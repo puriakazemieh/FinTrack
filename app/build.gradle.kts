@@ -82,6 +82,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.compose.components.resources)
     androidTestImplementation(libs.kotlinx.datetime)
     androidTestImplementation(libs.compose.components.resources)
     androidTestImplementation(libs.androidx.work.runtime.ktx)

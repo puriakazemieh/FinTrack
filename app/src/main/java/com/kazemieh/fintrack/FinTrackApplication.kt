@@ -13,6 +13,8 @@ import com.kazemieh.fixed_expense.FixedExpenseWorker
 import com.kazemieh.sync.SyncWorker
 import org.koin.android.ext.android.inject
 import org.koin.android.ext.koin.androidContext
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.setResourceReaderAndroidContext
 
 class FinTrackApplication : Application() {
 
@@ -20,8 +22,12 @@ class FinTrackApplication : Application() {
     private val crashReporter: CrashReporter by inject()
     private val preferenceUseCases: PreferenceUseCases by inject()
 
+    @OptIn(ExperimentalResourceApi::class)
     override fun onCreate() {
         super.onCreate()
+
+        // Channels read Compose strings before UI exists, including when provider initialization is unavailable.
+        setResourceReaderAndroidContext(applicationContext)
 
         initKoin {
             androidContext(this@FinTrackApplication)

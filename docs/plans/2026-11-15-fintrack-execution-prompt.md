@@ -2,6 +2,8 @@
 
 متن زیر را در چت عامل کدنویسی با workspace پروژهٔ FinTrack وارد کن. برای ادامه در چت جدید هم همان متن را بده؛ محل ادامه از چک‌لیست خوانده می‌شود.
 
+درخواست تازهٔ۲۸نوامبر: CRASH-01 و پروندهٔ `2026-11-28-fintrack-crash-c44084aa-investigation.md` جزو برنامه‌اند. issue c44084aa665874c66bb8cbb92542dd68 در fintrack-9d768/App ID 1:612847985062:android:91e5e678f9ef2b66942f67 پس از ورود و تأیید جداگانهٔ VPN آمریکا با MCP/REST بررسی شد؛۱۳event نسخه5.1.0(11)، Samsung SM-A032F/Android13 و revision06ebfd75، بدون log/breadcrumb/custom keys. a/b پذیرفته‌اند: مقداردهی صریح منابع با applicationContext قبل از Koin/کانال، fault injection provider، دو شروع سرد و شروع پس‌زمینهٔ واقعی بدون instrumentation روی API31/فارسی/تم فعلی؛۳۵جدول/۹کانال حفظ شدند. پیام فعلی MissingResource است؛ عین پیام IllegalStateException نسخهٔ قدیمی بازتولید نشده و artifact5.1.0 در محیط نیست. VERIFY پس از انتشار باز است؛ وضعیت issue سرور تغییر نکرد. **پیش از هر نشست تازهٔ Firebase کاربر را مطلع و اتصال VPN آمریکا را صریح تأیید کن؛ بدون آن هیچ CLI/MCP/REST/درخواست Firebase مجاز نیست.** نشست دریافت فعلی تمام شده و امولاتور آفلاین است. کارهای مستقل N-06b ادامه یابند؛ exception را نبلع یا null check کلی اضافه نکن.
+
 ```text
 در پروژهٔ FinTrack پیاده‌سازی را شروع کن. این فایل‌ها را بخوان:
 AGENTS.md
