@@ -2,6 +2,7 @@ package com.kazemieh.domain.repository
 
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.FixedExpensePostingRequest
+import com.kazemieh.common.model.InstallmentPaymentRequest
 import com.kazemieh.common.model.CategorySum
 import com.kazemieh.common.model.Page
 import com.kazemieh.common.model.PageRequest
@@ -15,6 +16,10 @@ import com.kazemieh.common.model.TransactionWithRelations
 import kotlinx.coroutines.flow.Flow
 
 interface TransactionRepository {
+
+    /** Atomically pays the selected installment version, optionally posting its financial transaction.
+     * False means stale/invalid: no balance, transaction or installment state was changed. */
+    suspend fun completeInstallmentPayment(request: InstallmentPaymentRequest, transaction: Transaction?): Boolean
 
     /** Atomically inserts the financial transaction, receipt and next occurrence.
      * Returns 0 for an already posted operation/period or a stale/ineligible snapshot. */

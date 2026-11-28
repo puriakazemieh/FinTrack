@@ -8,6 +8,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.FixedExpensePostingRequest
+import com.kazemieh.common.model.InstallmentPaymentRequest
 import com.kazemieh.common.model.SMS_IGNORED_RETENTION_MILLIS
 import com.kazemieh.common.model.CategorySum
 import com.kazemieh.common.model.Page
@@ -23,6 +24,7 @@ import com.kazemieh.data_contract.datasource.TransactionLocalDataSource
 import com.kazemieh.database.FinTrackDatabase
 import com.kazemieh.database.mapper.toCategory
 import com.kazemieh.database.mapper.toFixedExpense
+import com.kazemieh.database.mapper.toInstallment
 import com.kazemieh.database.mapper.toCategorySum
 import com.kazemieh.database.mapper.toPerson
 import com.kazemieh.database.mapper.toSource
@@ -691,6 +693,44 @@ class TransactionLocalDataSourceImpl(
                 updatedAt = person.updatedAt,
                 syncStatus = person.syncStatus.value.toLong()
             )
+        }
+    }
+
+    override suspend fun completeInstallmentPayment(
+        request: InstallmentPaymentRequest,
+        transaction: Transaction?
+    ): Boolean = withContext(Dispatchers.Default) {
+        db.transactionWithResult {
+            if (request.installment.id <= 0L) return@transactionWithResult false
+            val current = db.installmentQueries.getInstallmentWithRelationsById(request.installment.id)
+                .awaitAsOneOrNull()?.toInstallment() ?: return@transactionWithResult false
+            if (current != request.installment || current.isCompleted || current.totalInstallments <= 0 ||
+                current.paidInstallments < 0 || current.paidInstallments >= current.totalInstallments ||
+                current.installmentAmount <= 0) return@transactionWithResult false
+            val completed = current.paidInstallments + 1 >= current.totalInstallments
+            if ((completed && request.nextDueDate != current.nextDueDate) ||
+                (!completed && request.nextDueDate <= current.nextDueDate)) return@transactionWithResult false
+            if (current.postAsTransaction != (transaction != null)) return@transactionWithResult false
+            if (transaction != null) {
+                if (transaction.id != 0L || transaction.type != TransactionType.EXPENSE ||
+                    transaction.amount != current.installmentAmount || transaction.currencyCode != current.currencyCode ||
+                    transaction.categoryId != current.categoryId || transaction.sourceId != current.sourceId ||
+                    transaction.sourceEndId != null || transaction.relatedDebtId != null || transaction.amountTransfer != 0L)
+                    return@transactionWithResult false
+                val category = categoryQueries.getCategoryById(current.categoryId).awaitAsOneOrNull()
+                if (category == null || category.syncStatus == 2L || category.type != TransactionType.EXPENSE.count.toLong())
+                    return@transactionWithResult false
+                val source = sourceQueries.getSourceById(current.sourceId).awaitAsOneOrNull()
+                if (source == null || source.syncStatus == 2L || source.currencyCode != current.currencyCode ||
+                    source.balance < Long.MIN_VALUE + transaction.amount) return@transactionWithResult false
+                val tags = db.installmentTagQueries.getTagsForInstallment(current.id).awaitAsList().map { it.id }
+                val persons = db.installmentPersonQueries.getPersonsForInstallment(current.id).awaitAsList().map { it.id }
+                insertTransactionWithBalance(transaction, tags, persons, mapOf(current.sourceId to -transaction.amount))
+            }
+            // Last write: a failure also rolls back the transaction, links and balance above.
+            db.installmentQueries.completePayment(if (completed) 1L else 0L, request.nextDueDate,
+                Clock.System.now().toEpochMilliseconds(), current.id)
+            true
         }
     }
 

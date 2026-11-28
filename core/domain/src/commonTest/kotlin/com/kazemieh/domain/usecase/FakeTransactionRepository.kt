@@ -15,6 +15,7 @@ import com.kazemieh.common.model.FixedExpense
 import com.kazemieh.common.model.FixedExpensePostingRequest
 import com.kazemieh.common.model.FixedExpensePosting
 import com.kazemieh.common.model.Installment
+import com.kazemieh.common.model.InstallmentPaymentRequest
 import com.kazemieh.common.model.InstallmentWithRelations
 import com.kazemieh.common.model.Page
 import com.kazemieh.common.model.PageRequest
@@ -41,6 +42,11 @@ import kotlinx.coroutines.flow.flowOf
 
 
 open class FakeTransactionRepository : TransactionRepository {
+
+    var installmentPayment: (suspend (InstallmentPaymentRequest, Transaction?) -> Boolean)? = null
+
+    override suspend fun completeInstallmentPayment(request: InstallmentPaymentRequest, transaction: Transaction?): Boolean =
+        checkNotNull(installmentPayment) { "Atomic installment payment must be faked explicitly" }(request, transaction)
 
     var fixedExpensePosting: (suspend (FixedExpensePostingRequest, Transaction) -> Long)? = null
 

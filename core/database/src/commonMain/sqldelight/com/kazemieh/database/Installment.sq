@@ -136,3 +136,12 @@ UPDATE installment SET syncStatus = 0 WHERE id = ?;
 
 batchConvertAmounts:
 UPDATE installment SET totalAmount = CAST(CAST(totalAmount AS REAL) * :rate AS INTEGER), installmentAmount = CAST(CAST(installmentAmount AS REAL) * :rate AS INTEGER), currencyCode = :newCode, updatedAt = :now, syncStatus = 1 WHERE currencyCode = :oldCode AND syncStatus != 2;
+
+completePayment:
+UPDATE installment
+SET paidInstallments = paidInstallments + 1,
+    isCompleted = :isCompleted,
+    nextDueDate = :nextDueDate,
+    updatedAt = :updatedAt,
+    syncStatus = 1
+WHERE id = :id AND syncStatus != 2;

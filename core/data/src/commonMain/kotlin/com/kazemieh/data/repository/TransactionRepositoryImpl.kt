@@ -2,6 +2,7 @@ package com.kazemieh.data.repository
 
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.FixedExpensePostingRequest
+import com.kazemieh.common.model.InstallmentPaymentRequest
 import com.kazemieh.common.model.CategorySum
 import com.kazemieh.common.model.Page
 import com.kazemieh.common.model.PageRequest
@@ -69,6 +70,10 @@ class TransactionRepositoryImpl(
         request: FixedExpensePostingRequest,
         transaction: Transaction
     ): Long = localDataSource.addFixedExpenseTransactionWithBalance(request, transaction)
+
+    override suspend fun completeInstallmentPayment(
+        request: InstallmentPaymentRequest, transaction: Transaction?
+    ): Boolean = localDataSource.completeInstallmentPayment(request, transaction)
 
     override suspend fun addTransactionWithBalance(
         transaction: Transaction,
