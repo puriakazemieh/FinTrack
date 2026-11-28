@@ -6,6 +6,11 @@ import android.content.Intent
 import android.net.Uri
 import android.app.NotificationManager as AndroidNotificationManagerSystem
 import com.kazemieh.domain.usecase.InstallmentUseCaseGroup
+import com.kazemieh.domain.usecase.InstallmentPaymentResult
+import com.kazemieh.common.model.Installment
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.SerializationException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -34,6 +39,14 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
                 else -> null
             }
         fun cancelCard() {
+            if (intent.hasExtra(AndroidNotificationManager.EXTRA_INSTALLMENT_VERSION)) {
+                val manager = context.getSystemService(AndroidNotificationManagerSystem::class.java)
+                val active = manager.activeNotifications.firstOrNull {
+                    it.id == notificationId && it.tag == intent.getStringExtra(AndroidNotificationManager.EXTRA_NOTIFICATION_TAG)
+                } ?: return
+                if (active.notification.extras.getString(AndroidNotificationManager.EXTRA_INSTALLMENT_VERSION) !=
+                    intent.getStringExtra(AndroidNotificationManager.EXTRA_INSTALLMENT_VERSION)) return
+            }
             if (intent.hasExtra("notification_id")) AndroidNotificationManager.cancelDeliveredNotification(
                 context, notificationId, channel, intent.getStringExtra(AndroidNotificationManager.EXTRA_NOTIFICATION_TAG))
         }
@@ -81,22 +94,39 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
             "com.kazemieh.installment.ACTION_MARK_PAID" -> {
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationClicked("mark_paid"))
                 val installmentId = intent.getLongExtra("installment_id", -1L)
-                if (installmentId == -1L) return
+                // Legacy cards lack an occurrence/version: never guess the next payable period.
+                val encoded = intent.getStringExtra(AndroidNotificationManager.EXTRA_INSTALLMENT_SNAPSHOT) ?: return
+                val expected = try { Json.decodeFromString<Installment>(encoded) }
+                    catch (invalid: SerializationException) { return }
+                    catch (invalid: IllegalArgumentException) { return }
+                if (installmentId <= 0L || expected.id != installmentId) return
+                val pending = goAsync()
                 scope.launch {
-                    val installmentWithRelations = installmentUseCases.getInstallmentUseCase(installmentId)
-                    val installment = installmentWithRelations?.installment ?: return@launch
-                    
-                    val paymentDesc = getString(Res.string.payment_for, installment.title)
+                    try {
+                    val paymentDesc = getString(Res.string.payment_for, expected.title)
                     val reminderTitle = getString(Res.string.notif_installment_title)
-                    val reminderMsg = getString(Res.string.notif_installment_desc, installment.title)
+                    val reminderMsg = getString(Res.string.notif_installment_desc, expected.title)
 
-                    installmentUseCases.markInstallmentAsPaidUseCase(
+                    val result = installmentUseCases.markInstallmentAsPaidUseCase(
                         installmentId = installmentId,
                         transactionDescription = paymentDesc,
                         reminderTitle = reminderTitle,
-                        reminderMessage = reminderMsg
+                        reminderMessage = reminderMsg,
+                        expectedInstallment = expected
                     )
+                    if (result is InstallmentPaymentResult.Applied) {
+                        analytics.track(com.kazemieh.common.analytics.ProductEvent.InstallmentPaid)
+                        result.reminderFailure?.let { android.util.Log.e("InstallmentPayment", "Payment committed; reminder update failed", it) }
+                    }
                     cancelCard()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        // A failed atomic write leaves the original action available for retry.
+                        android.util.Log.e("InstallmentPayment", "Atomic payment failed", error)
+                    } finally {
+                        pending.finish()
+                    }
                 }
             }
         }

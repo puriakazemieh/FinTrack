@@ -7,6 +7,8 @@ import com.kazemieh.common.persiandatetime.domain.PersianDateTime
 import com.kazemieh.common.persiandatetime.extensions.plus
 import com.kazemieh.common.persiandatetime.extensions.toEpochMilliseconds
 import com.kazemieh.domain.usecase.InstallmentUseCaseGroup
+import com.kazemieh.domain.usecase.InstallmentPaymentResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -15,6 +17,7 @@ import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.installment_deleted
 import fintrack.core.designsystem.generated.resources.payment
 import fintrack.core.designsystem.generated.resources.transaction_failed
+import fintrack.core.designsystem.generated.resources.installment_payment_reminder_failed
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
@@ -93,6 +96,7 @@ class InstallmentViewModel(
 
     private val _searchQuery = MutableStateFlow("")
     private val _filterState = MutableStateFlow(FilterParams())
+    private val pendingPayments = mutableSetOf<Long>()
 
     fun onIntent(intent: InstallmentIntent) {
         when (intent) {
@@ -202,18 +206,37 @@ class InstallmentViewModel(
     }
 
     private fun markAsPaid(intent: InstallmentIntent.MarkAsPaid) {
+        val current = _state.value
+        val expected = (current.upcomingMonth + current.future + current.overdue)
+            .firstOrNull { it.installmentWithRelations.installment.id == intent.installmentId && it.isPayable }
+            ?.installmentWithRelations?.installment ?: return
+        if (!pendingPayments.add(intent.installmentId)) return
         viewModelScope.launch {
             try {
-                useCases.markInstallmentAsPaidUseCase(
+                val result = useCases.markInstallmentAsPaidUseCase(
                     installmentId = intent.installmentId,
                     transactionDescription = intent.transactionDescription,
                     reminderTitle = intent.reminderTitle,
-                    reminderMessage = intent.reminderMessage
+                    reminderMessage = intent.reminderMessage,
+                    expectedInstallment = expected
                 )
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.InstallmentPaid)
-                _effects.send(InstallmentEffect.ShowMessage(getString(Res.string.payment)))
+                when (result) {
+                    InstallmentPaymentResult.NotApplied ->
+                        _effects.send(InstallmentEffect.ShowMessage(getString(Res.string.transaction_failed)))
+                    is InstallmentPaymentResult.Applied -> {
+                        analytics.track(com.kazemieh.common.analytics.ProductEvent.InstallmentPaid)
+                        _effects.send(InstallmentEffect.ShowMessage(getString(
+                            if (result.reminderFailure == null) Res.string.payment
+                            else Res.string.installment_payment_reminder_failed
+                        )))
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 _effects.send(InstallmentEffect.ShowMessage(getString(Res.string.transaction_failed)))
+            } finally {
+                pendingPayments.remove(intent.installmentId)
             }
         }
     }

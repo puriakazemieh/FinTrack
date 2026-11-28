@@ -45,7 +45,16 @@ class InstallmentUseCaseTest {
         )
         AddInstallmentUseCase(repository, scheduler)(installment, emptyList(), emptyList(), "Title", "Message")
         UpdateInstallmentUseCase(repository, scheduler)(installment, emptyList(), emptyList(), "Title", "Message")
-        MarkInstallmentAsPaidUseCase(repository, FakeTransactionRepository(), scheduler)(1L, "Payment", "Title", "Message")
+        val payments = FakeTransactionRepository().apply {
+            installmentPayment = { request, transaction ->
+                kotlin.test.assertNull(transaction)
+                val current = request.installment
+                repository.updateInstallment(current.copy(paidInstallments = current.paidInstallments + 1,
+                    nextDueDate = request.nextDueDate), emptyList(), emptyList())
+                true
+            }
+        }
+        MarkInstallmentAsPaidUseCase(repository, payments, scheduler)(1L, "Payment", "Title", "Message")
 
         assertEquals(
             List<Pair<String, Long?>>(3) { com.kazemieh.domain.notification.NotificationManager.CHANNEL_INSTALLMENT to 1L },

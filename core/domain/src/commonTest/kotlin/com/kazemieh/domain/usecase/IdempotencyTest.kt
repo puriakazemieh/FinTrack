@@ -36,6 +36,17 @@ class IdempotencyTest {
         val repo = FakeTransactionRepository()
         val instRepo = FakeInstallmentRepository()
         val notifManager = FakeNotificationManager()
+        repo.installmentPayment = { request, transaction ->
+            val current = instRepo.getInstallmentById(request.installment.id)
+            if (current != request.installment) false else {
+                if (transaction != null) repo.addTransactionWithBalance(transaction, emptyList(), emptyList(),
+                    mapOf(transaction.sourceId to -transaction.amount))
+                instRepo.updateInstallment(current.copy(paidInstallments = current.paidInstallments + 1,
+                    isCompleted = current.paidInstallments + 1 >= current.totalInstallments,
+                    nextDueDate = request.nextDueDate), emptyList(), emptyList())
+                true
+            }
+        }
         
         val markPaidUseCase = MarkInstallmentAsPaidUseCase(instRepo, repo, notifManager)
         

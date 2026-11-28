@@ -33,6 +33,11 @@ import fintrack.core.designsystem.generated.resources.edit
 import fintrack.core.designsystem.generated.resources.title_fixed_expense_management
 import android.net.Uri
 import com.kazemieh.common.model.ToolFeature
+import com.kazemieh.common.model.Installment
+import com.kazemieh.domain.repository.InstallmentRepository
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.security.MessageDigest
 import com.kazemieh.domain.usecase.PreferenceUseCases
 import com.kazemieh.preferences.FinTrackPreferences
 import kotlinx.coroutines.runBlocking
@@ -41,7 +46,8 @@ import org.jetbrains.compose.resources.getString
 class AndroidNotificationManager(
     private val context: Context,
     private val preferenceUseCases: PreferenceUseCases,
-    private val analytics: com.kazemieh.common.analytics.AnalyticsService
+    private val analytics: com.kazemieh.common.analytics.AnalyticsService,
+    private val installmentRepository: InstallmentRepository
 ) : NotificationManager {
 
     companion object {
@@ -50,6 +56,8 @@ class AndroidNotificationManager(
         const val EXTRA_NOTIFICATION_ID = "fintrack_notification_id"
         const val EXTRA_NOTIFICATION_CHANNEL = "fintrack_notification_channel"
         const val EXTRA_NOTIFICATION_TAG = "fintrack_notification_tag"
+        const val EXTRA_INSTALLMENT_SNAPSHOT = "fintrack_installment_snapshot"
+        const val EXTRA_INSTALLMENT_VERSION = "fintrack_installment_version"
 
         /** New cards are exact; legacy untagged cards are removed only when their channel matches. */
         fun cancelDeliveredNotification(context: Context, id: Int, channelId: String?, tag: String?) {
@@ -376,6 +384,13 @@ class AndroidNotificationManager(
         if (!hasPermission()) return
         if (!isChannelAllowed(NotificationManager.CHANNEL_INSTALLMENT)) return
 
+        val installment = runBlocking { installmentRepository.getInstallmentById(installmentId) }
+        val snapshot = installment?.let { Json.encodeToString(it) }
+        val version = snapshot?.let { text ->
+            MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+        }
+
         val tag = notificationTag(NotificationManager.CHANNEL_INSTALLMENT, id, installmentId)
         val deepLinkUri = "fintrack://installment"
         val pendingIntent = getClickPendingIntent(id, deepLinkUri, NotificationManager.CHANNEL_INSTALLMENT, installmentId)
@@ -387,10 +402,13 @@ class AndroidNotificationManager(
         val registerIntent = Intent("com.kazemieh.installment.ACTION_MARK_PAID").apply {
             setClass(context, NotificationActionReceiver::class.java)
             putExtra("installment_id", installmentId)
+            putExtra(EXTRA_INSTALLMENT_SNAPSHOT, snapshot)
+            putExtra(EXTRA_INSTALLMENT_VERSION, version)
             putExtra("notification_id", id)
             putExtra(EXTRA_NOTIFICATION_TAG, tag)
             putExtra(EXTRA_NOTIFICATION_CHANNEL, NotificationManager.CHANNEL_INSTALLMENT)
-            data = Uri.parse("fintrack-notification://installment-action").buildUpon().appendPath(tag).build()
+            data = Uri.parse("fintrack-notification://installment-action").buildUpon()
+                .appendPath(tag).appendPath(version ?: "unavailable").build()
             `package` = context.packageName
         }
         val registerPendingIntent = PendingIntent.getBroadcast(
@@ -407,7 +425,9 @@ class AndroidNotificationManager(
             putExtra("notification_id", id)
             putExtra(EXTRA_NOTIFICATION_TAG, tag)
             putExtra(EXTRA_NOTIFICATION_CHANNEL, NotificationManager.CHANNEL_INSTALLMENT)
-            data = Uri.parse("fintrack-notification://installment-action").buildUpon().appendPath(tag).build()
+            putExtra(EXTRA_INSTALLMENT_VERSION, version)
+            data = Uri.parse("fintrack-notification://installment-action").buildUpon()
+                .appendPath(tag).appendPath(version ?: "unavailable").build()
             `package` = context.packageName
         }
         val ignorePendingIntent = PendingIntent.getBroadcast(
@@ -419,6 +439,7 @@ class AndroidNotificationManager(
         ).build()
 
         val notification = NotificationCompat.Builder(context, postingChannelId(NotificationManager.CHANNEL_INSTALLMENT))
+            .addExtras(android.os.Bundle().apply { putString(EXTRA_INSTALLMENT_VERSION, version) })
             .setSmallIcon(appIcon)
             .setContentTitle(title)
             .setContentText(message)

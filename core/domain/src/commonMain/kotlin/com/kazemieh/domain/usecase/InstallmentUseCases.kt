@@ -1,6 +1,7 @@
 package com.kazemieh.domain.usecase
 
 import com.kazemieh.common.model.Installment
+import com.kazemieh.common.model.InstallmentPaymentRequest
 import com.kazemieh.common.model.InstallmentFrequency
 import com.kazemieh.common.model.InstallmentWithRelations
 import com.kazemieh.common.model.Transaction
@@ -13,6 +14,7 @@ import com.kazemieh.domain.notification.NotificationManager
 import com.kazemieh.domain.repository.InstallmentRepository
 import com.kazemieh.domain.repository.TransactionRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
@@ -108,6 +110,11 @@ class DeleteInstallmentUseCase(
     }
 }
 
+sealed interface InstallmentPaymentResult {
+    data object NotApplied : InstallmentPaymentResult
+    data class Applied(val reminderFailure: Exception? = null) : InstallmentPaymentResult
+}
+
 class MarkInstallmentAsPaidUseCase(
     private val installmentRepository: InstallmentRepository,
     private val transactionRepository: TransactionRepository,
@@ -117,11 +124,15 @@ class MarkInstallmentAsPaidUseCase(
         installmentId: Long,
         transactionDescription: String,
         reminderTitle: String,
-        reminderMessage: String
-    ) {
-        val installmentWithRelations = installmentRepository.getInstallmentWithRelations(installmentId) ?: return
-        val installment = installmentWithRelations.installment
-        if (installment.isCompleted) return
+        reminderMessage: String,
+        expectedInstallment: Installment? = null
+    ): InstallmentPaymentResult {
+        val installment = installmentRepository.getInstallmentById(installmentId)
+            ?: return InstallmentPaymentResult.NotApplied
+        if ((expectedInstallment != null && expectedInstallment != installment) || installment.isCompleted ||
+            installment.id <= 0 || installment.totalInstallments <= 0 || installment.paidInstallments < 0 ||
+            installment.paidInstallments >= installment.totalInstallments || installment.installmentAmount <= 0)
+            return InstallmentPaymentResult.NotApplied
 
         val paidInstallments = installment.paidInstallments + 1
         val isCompleted = paidInstallments >= installment.totalInstallments
@@ -134,19 +145,9 @@ class MarkInstallmentAsPaidUseCase(
             sourceId = installment.sourceId,
             description = transactionDescription,
             type = TransactionType.EXPENSE,
+            currencyCode = installment.currencyCode,
             timeStamp = Clock.System.now().toEpochMilliseconds()
         )
-        val tagIds = installmentWithRelations.tags.mapNotNull { it.id }
-        val personIds = installmentWithRelations.persons.mapNotNull { it.id }
-
-        if (installment.postAsTransaction) {
-            transactionRepository.addTransactionWithBalance(
-                transaction = transaction,
-                tagIds = tagIds,
-                personIds = personIds,
-                balanceDeltas = mapOf(installment.sourceId to -installment.installmentAmount)
-            )
-        }
 
         // 2. Calculate next due date
         val nextDueDate = if (!isCompleted) {
@@ -161,15 +162,26 @@ class MarkInstallmentAsPaidUseCase(
             nextDueDate = nextDueDate
         )
 
-        // 3. Update Installment
-        installmentRepository.updateInstallment(updatedInstallment, tagIds, personIds)
+        // Storage owns the version check, money, relations and period as one atomic write.
+        if (!transactionRepository.completeInstallmentPayment(
+                InstallmentPaymentRequest(installment, nextDueDate),
+                transaction.takeIf { installment.postAsTransaction }
+            )) return InstallmentPaymentResult.NotApplied
 
-        // 4. Update Reminder
-        if (!isCompleted && updatedInstallment.reminderEnabled) {
-            scheduleReminder(updatedInstallment, reminderTitle, reminderMessage)
-        } else {
-            notificationScheduler.cancelReminder("installment_${installment.id}")
+        // A scheduler failure cannot turn an already committed payment into a failed payment.
+        val reminderFailure = try {
+            if (!isCompleted && updatedInstallment.reminderEnabled) {
+                scheduleReminder(updatedInstallment, reminderTitle, reminderMessage)
+            } else {
+                notificationScheduler.cancelReminder("installment_${installment.id}")
+            }
+            null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            error
         }
+        return InstallmentPaymentResult.Applied(reminderFailure)
     }
 
     private fun scheduleReminder(
@@ -196,6 +208,6 @@ class MarkInstallmentAsPaidUseCase(
             InstallmentFrequency.MONTHLY -> dateTime.plus(1, DateTimeUnit.MONTH)
             InstallmentFrequency.YEARLY -> dateTime.plus(1, DateTimeUnit.YEAR)
         }
-        return next.toEpochMilliseconds(TimeZone.currentSystemDefault())
+        return next.toEpochMilliseconds(TimeZone.currentSystemDefault()) + ((currentDueDate % 1000 + 1000) % 1000)
     }
 }

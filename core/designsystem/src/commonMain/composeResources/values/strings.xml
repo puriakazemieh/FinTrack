@@ -1633,4 +1633,5 @@
     <string name="fixed_expense_post_failed">نتیجهٔ ثبت مشخص نشد. وضعیت را بررسی کنید و در صورت نیاز دوباره تلاش کنید.</string>
     <string name="fixed_expense_posting_loading">در حال بررسی وضعیت ثبت…</string>
     <string name="fixed_expense_posting_status_failed">وضعیت ثبت بارگذاری نشد. صفحه را دوباره باز کنید.</string>
+    <string name="installment_payment_reminder_failed">پرداخت ثبت شد؛ تنظیم یادآور بعدی انجام نشد. یادآور قسط را دوباره تنظیم کنید.</string>
 </resources>

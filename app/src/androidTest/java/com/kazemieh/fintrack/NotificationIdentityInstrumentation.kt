@@ -49,7 +49,7 @@ class NotificationIdentityInstrumentation : Instrumentation() {
             finish(0, Bundle().apply { putString("setup_failure", "Target application DI did not become ready") })
             return
         }
-        val publisher = AndroidNotificationManager(targetContext, preferences, NoOpAnalyticsService())
+        val publisher = AndroidNotificationManager(targetContext, preferences, NoOpAnalyticsService(), getKoin().get())
         publisher.createChannels()
         check(publisher.hasPermission()) { "Grant POST_NOTIFICATIONS to the emulator target before running" }
 
