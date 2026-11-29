@@ -76,10 +76,20 @@ class InstallmentNotificationAcceptanceInstrumentation : Instrumentation() {
             val marker = owned.getString("marker")
             check(marker.matches(Regex("\\d+")))
             check(runBlocking { transactions.getSourceById(owned.getLong("source")) }?.name == "QA-N4-$marker")
-            val models = (0 until owned.getJSONArray("records").length()).map { index ->
-                val id = owned.getJSONArray("records").getLong(index)
-                runBlocking { installments.getInstallmentById(id) }!!.also {
-                    check(it.title == "QA-N4-$marker-${if (index == 0) "A" else "B"}" && it.sourceId == owned.getLong("source"))
+            val recordIds = (0 until owned.getJSONArray("records").length()).map { owned.getJSONArray("records").getLong(it) }
+            val allowMutatedState = mode in listOf("inspect-state", "delete-record", "edit-record") ||
+                arguments.getString("allowMutated") == "true"
+            val models = if (allowMutatedState) {
+                recordIds.mapNotNull { id ->
+                    runBlocking { installments.getInstallmentById(id) }?.also {
+                        check(it.sourceId == owned.getLong("source"))
+                    }
+                }
+            } else {
+                recordIds.mapIndexed { index, id ->
+                    runBlocking { installments.getInstallmentById(id) }!!.also {
+                        check(it.title == "QA-N4-$marker-${if (index == 0) "A" else "B"}" && it.sourceId == owned.getLong("source"))
+                    }
                 }
             }
             if (mode == "prepare" || mode == "reschedule") {
@@ -165,11 +175,71 @@ class InstallmentNotificationAcceptanceInstrumentation : Instrumentation() {
                 report.put("active", JSONArray(cards.map { JSONObject().put("id", it.id).put("tag", it.tag)
                     .put("title", it.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
                     .put("body", it.notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()) }))
+            } else if (mode == "delete-record") {
+                val targetIndex = when (arguments.getString("target") ?: "A") { "A" -> 0; "B" -> 1; else -> error("Unknown target") }
+                val targetId = recordIds[targetIndex]
+                runBlocking { cases.deleteInstallmentUseCase(targetId) }
+                report.put("deletedRecordId", targetId)
+            } else if (mode == "edit-record") {
+                val targetIndex = when (arguments.getString("target") ?: "A") { "A" -> 0; "B" -> 1; else -> error("Unknown target") }
+                val targetId = recordIds[targetIndex]
+                val current = runBlocking { installments.getInstallmentById(targetId) }!!
+                val newAmount = (arguments.getString("newAmount") ?: "1500").toLong()
+                val newTitle = arguments.getString("newTitle") ?: "${current.title}-EDITED"
+                val shiftDueMillis = (arguments.getString("shiftDueMillis") ?: "60000").toLong()
+                runBlocking {
+                    installments.updateInstallment(
+                        current.copy(
+                            title = newTitle,
+                            installmentAmount = newAmount,
+                            nextDueDate = current.nextDueDate + shiftDueMillis
+                        ),
+                        emptyList(),
+                        emptyList()
+                    )
+                }
+                val updated = runBlocking { installments.getInstallmentById(targetId) }!!
+                report.put("editedRecordId", targetId).put("newTitle", updated.title)
+                    .put("newAmount", updated.installmentAmount).put("newDue", updated.nextDueDate)
+            } else if (mode == "inspect-state") {
+                if (arguments.getString("awaitWork") == "true") {
+                    val selected = owned.getJSONArray("scheduled")
+                    for (index in 0 until selected.length()) await("real queued reminder completed") {
+                        val jobs = work.getWorkInfosForUniqueWork("installment_${selected.getLong(index)}").get(15, TimeUnit.SECONDS)
+                        jobs.isNotEmpty() && jobs.all { it.state == WorkInfo.State.SUCCEEDED }
+                    }
+                }
             } else if (mode != "money") error("Unknown mode")
-            check(runBlocking { transactions.getSourceById(owned.getLong("source")) }!!.balance == 10000L)
-            check(runBlocking { transactions.getAllTransactions() }.none { it.sourceId == owned.getLong("source") })
-            for (model in models) check(runBlocking { installments.getInstallmentById(model.id) }!!.paidInstallments == 0)
-            report.put("owned", owned).put("noFinancialEffect", true).put("mode", mode)
+
+            val sourceObj = runBlocking { transactions.getSourceById(owned.getLong("source")) }!!
+            val sourceTxs = runBlocking { transactions.getAllTransactions() }.filter { it.sourceId == owned.getLong("source") }
+            val currentModels = recordIds.map { id -> id to runBlocking { installments.getInstallmentById(id) } }
+            val cards = system.activeNotifications.filter { card -> recordIds.any { card.id == "installment_$it".hashCode() } }
+            val noFinancialEffect = sourceObj.balance == 10000L && sourceTxs.isEmpty() &&
+                currentModels.all { (_, item) -> item == null || item.paidInstallments == 0 }
+            if (!allowMutatedState) {
+                check(sourceObj.balance == 10000L)
+                check(sourceTxs.isEmpty())
+                for ((_, item) in currentModels) check(item!!.paidInstallments == 0)
+            }
+            report.put("owned", owned).put("noFinancialEffect", noFinancialEffect).put("mode", mode)
+                .put("sourceBalance", sourceObj.balance)
+                .put("sourceTransactionCount", sourceTxs.size)
+                .put("sourceTransactions", JSONArray(sourceTxs.map {
+                    JSONObject().put("id", it.id).put("amount", it.amount).put("description", it.description)
+                }))
+                .put("recordsState", JSONArray(currentModels.map { (id, item) ->
+                    JSONObject().put("id", id).put("present", item != null)
+                        .put("title", item?.title).put("amount", item?.installmentAmount)
+                        .put("paidInstallments", item?.paidInstallments)
+                        .put("isCompleted", item?.isCompleted).put("nextDueDate", item?.nextDueDate)
+                        .put("updatedAt", item?.updatedAt)
+                }))
+                .put("activeCards", JSONArray(cards.map {
+                    JSONObject().put("id", it.id).put("tag", it.tag)
+                        .put("title", it.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+                        .put("body", it.notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+                }))
                 .put("activeIds", JSONArray(system.activeNotifications.map { it.id }))
         } catch (error: Throwable) { failures += error.stackTraceToString() }
         finish(if (failures.isEmpty()) -1 else 0, Bundle().apply {

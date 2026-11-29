@@ -417,7 +417,9 @@ class AndroidNotificationManager(
         )
         val registerAction = NotificationCompat.Action.Builder(
             android.R.drawable.ic_menu_save, registerLabel, registerPendingIntent
-        ).build()
+        )
+            .setAuthenticationRequired(true)
+            .build()
 
         // Action for Ignore (Broadcast)
         val ignoreIntent = Intent("com.kazemieh.installment.ACTION_IGNORE").apply {
