@@ -4,12 +4,21 @@ import android.app.Instrumentation
 import android.app.NotificationChannel
 import android.app.NotificationManager as SystemNotificationManager
 import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.setContent
+import com.kazemieh.designsystem.FintrackTheme
+import com.kazemieh.notifications.ui.NotificationSettingsScreen
+import com.kazemieh.notifications.ui.NotificationSettingsViewModel
+import com.kazemieh.notifications.ui.NotificationSettingsIntent
+import java.util.concurrent.atomic.AtomicBoolean
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.Bundle
 import com.kazemieh.common.analytics.NoOpAnalyticsService
 import com.kazemieh.domain.notification.NotificationManager
 import com.kazemieh.domain.repository.InstallmentRepository
+import com.kazemieh.common.model.Installment
+import com.kazemieh.common.model.InstallmentFrequency
 import com.kazemieh.domain.usecase.PreferenceUseCases
 import com.kazemieh.notifications.AndroidNotificationManager
 import com.kazemieh.preferences.FinTrackPreferences
@@ -94,13 +103,25 @@ class NotificationUpgradeAndControlsInstrumentation : Instrumentation() {
             val prevEnabled = prefs.getBooleanPreference(FinTrackPreferences.PREF_NOTIF_QUIET_HOURS_ENABLED, false)
             val prevStart = prefs.getStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_START, "22:00")
             val prevEnd = prefs.getStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_END, "08:00")
-            val insidePublisher = AndroidNotificationManager(targetContext, prefs, NoOpAnalyticsService(), installments) { 23 * 60 + 15 }
-            val outsidePublisher = AndroidNotificationManager(targetContext, prefs, NoOpAnalyticsService(), installments) { 9 * 60 }
+            // A nonexistent record would be suppressed even with quiet hours broken.
+            val fixture = Installment(88203L, "QA Quiet Installment", 3000, 1000, 3, 0,
+                1L, 1L, System.currentTimeMillis(), System.currentTimeMillis(), InstallmentFrequency.MONTHLY)
+            val fixtureRepository = object : InstallmentRepository by installments {
+                override suspend fun getInstallmentById(id: Long): Installment? =
+                    if (id == fixture.id) fixture else installments.getInstallmentById(id)
+            }
+            val insidePublisher = AndroidNotificationManager(targetContext, prefs, NoOpAnalyticsService(), fixtureRepository) { 23 * 60 + 15 }
+            val outsidePublisher = AndroidNotificationManager(targetContext, prefs, NoOpAnalyticsService(), fixtureRepository) { 9 * 60 }
             try {
                 prefs.setBooleanPreference(FinTrackPreferences.PREF_NOTIF_QUIET_HOURS_ENABLED, true)
                 prefs.setStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_START, "22:00")
                 prefs.setStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_END, "08:00")
 
+                outsidePublisher.showInstallmentNotification(88203, "QA Awake Inst", "Positive control", fixture.id)
+                check(system.activeNotifications.any { it.id == 88203 }) {
+                    "Installment fixture must deliver outside quiet hours before testing suppression"
+                }
+                outsidePublisher.cancelNotification(88203, NotificationManager.CHANNEL_INSTALLMENT, fixture.id)
                 insidePublisher.showNotification(88201, "QA Quiet Generic", "Should suppress", NotificationManager.CHANNEL_BUDGET, 88201L)
                 insidePublisher.showStickyNotification(88202, "QA Quiet SMS", "Should suppress", 88202L)
                 insidePublisher.showInstallmentNotification(88203, "QA Quiet Inst", "Should suppress", 88203L)
@@ -115,11 +136,48 @@ class NotificationUpgradeAndControlsInstrumentation : Instrumentation() {
                     "Notification outside quiet hours was suppressed"
                 }
                 report.put("quietHoursSuppressedAllInside", true).put("quietHoursAllowedOutside", true)
+                    .put("validInstallmentPositiveControl", true)
             } finally {
+                outsidePublisher.cancelNotification(88203, NotificationManager.CHANNEL_INSTALLMENT, fixture.id)
                 outsidePublisher.cancelNotification(88204, NotificationManager.CHANNEL_BUDGET, 88204L)
                 prefs.setBooleanPreference(FinTrackPreferences.PREF_NOTIF_QUIET_HOURS_ENABLED, prevEnabled)
                 prefs.setStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_START, prevStart)
                 prefs.setStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_END, prevEnd)
+            }
+
+            // Exercise the real screen's resume hook with a controlled permission port on API 31.
+            // This does not claim to exercise Android 13's runtime permission dialog.
+            val granted = AtomicBoolean(false)
+            val permissionPort = object : NotificationManager by outsidePublisher {
+                override fun hasPermission(): Boolean = granted.get()
+            }
+            val activity = startActivitySync(Intent(targetContext, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
+            lateinit var viewModel: NotificationSettingsViewModel
+            try {
+                runOnMainSync {
+                    viewModel = NotificationSettingsViewModel(NoOpAnalyticsService(), prefs, permissionPort)
+                    activity.setContent {
+                        FintrackTheme { NotificationSettingsScreen(onBack = {}, viewModel = viewModel) }
+                    }
+                }
+                val initialDeadline = android.os.SystemClock.elapsedRealtime() + 15000
+                while (!viewModel.state.value.showPermissionRationale && android.os.SystemClock.elapsedRealtime() < initialDeadline) Thread.sleep(100)
+                check(viewModel.state.value.showPermissionRationale) { "Initial denial was not displayed" }
+                runOnMainSync { viewModel.onIntent(NotificationSettingsIntent.OpenSystemSettings) }
+                val pauseDeadline = android.os.SystemClock.elapsedRealtime() + 10000
+                while (activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
+                    android.os.SystemClock.elapsedRealtime() < pauseDeadline) Thread.sleep(100)
+                check(!activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) { "Settings did not pause the screen" }
+                granted.set(true)
+                targetContext.startActivity(Intent(targetContext, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                val resumeDeadline = android.os.SystemClock.elapsedRealtime() + 15000
+                while (viewModel.state.value.showPermissionRationale && android.os.SystemClock.elapsedRealtime() < resumeDeadline) Thread.sleep(100)
+                check(!viewModel.state.value.showPermissionRationale) { "Granted permission stayed stale after returning from settings" }
+                report.put("permissionRefreshedOnRealResume", true)
+            } finally {
+                runOnMainSync { activity.finish() }
             }
         } catch (error: Throwable) {
             failures += error.stackTraceToString()

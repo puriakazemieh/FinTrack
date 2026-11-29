@@ -101,7 +101,7 @@ fun NotificationSettingsScreen(
         }
     )
 
-    LaunchedEffect(shouldShowRationale) {
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         viewModel.onIntent(NotificationSettingsIntent.RefreshPermissionStatus(shouldShowRationale))
     }
 
