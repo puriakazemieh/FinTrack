@@ -17,4 +17,5 @@ sealed interface NotificationSettingsIntent {
     data class OnPermissionResult(val granted: Boolean) : NotificationSettingsIntent
     data class RefreshPermissionStatus(val shouldShowRationale: Boolean) : NotificationSettingsIntent
     data object DismissPermissionRationale : NotificationSettingsIntent
+    data object OpenSystemSettings : NotificationSettingsIntent
 }

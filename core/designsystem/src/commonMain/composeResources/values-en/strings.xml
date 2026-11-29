@@ -700,6 +700,9 @@
     <string name="notif_quiet_hours">Silent hours</string>
     <string name="notif_quiet_start_label">Start time</string>
     <string name="notif_quiet_end_label">End time</string>
+    <string name="notif_system_settings_title">System notification settings</string>
+    <string name="notif_system_settings_desc">Manage notification channel importance, sound, and display in device settings</string>
+    <string name="notif_open_system_settings">Channel &amp; sound settings</string>
     <string name="title_select_time">Choosing time</string>
     <string name="label_hour">Clock</string>
     <string name="label_minute">Minutes</string>

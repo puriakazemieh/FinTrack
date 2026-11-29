@@ -73,6 +73,9 @@ import fintrack.core.designsystem.generated.resources.notif_quiet_end_label
 import fintrack.core.designsystem.generated.resources.notif_quiet_hours
 import fintrack.core.designsystem.generated.resources.notif_quiet_hours_desc
 import fintrack.core.designsystem.generated.resources.notif_quiet_start_label
+import fintrack.core.designsystem.generated.resources.notif_open_system_settings
+import fintrack.core.designsystem.generated.resources.notif_system_settings_desc
+import fintrack.core.designsystem.generated.resources.notif_system_settings_title
 import fintrack.core.designsystem.generated.resources.setting_push_notifications
 import fintrack.core.designsystem.generated.resources.title_notification_settings
 import org.jetbrains.compose.resources.stringResource
@@ -207,6 +210,25 @@ fun NotificationSettingsScreen(
                         on = state.isQuickAddNotifEnabled,
                         onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleQuickAddNotif) }
                     )
+                }
+            }
+
+            item {
+                WidgetCard(title = stringResource(Res.string.notif_system_settings_title)) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = space.medium, vertical = space.small),
+                        verticalArrangement = Arrangement.spacedBy(space.medium)
+                    ) {
+                        FintrackBodySmallText(
+                            text = stringResource(Res.string.notif_system_settings_desc),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FintrackButton(
+                            text = stringResource(Res.string.notif_open_system_settings),
+                            onClick = { viewModel.onIntent(NotificationSettingsIntent.OpenSystemSettings) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
 

@@ -699,6 +699,9 @@
     <string name="notif_quiet_hours">Stille Stunden</string>
     <string name="notif_quiet_start_label">Startzeit</string>
     <string name="notif_quiet_end_label">Endzeit</string>
+    <string name="notif_system_settings_title">System-Benachrichtigungseinstellungen</string>
+    <string name="notif_system_settings_desc">Wichtigkeit, Ton und Anzeige der Benachrichtigungskanäle in den Geräteeinstellungen verwalten</string>
+    <string name="notif_open_system_settings">Kanal- &amp; Toneinstellungen</string>
     <string name="title_select_time">Zeit wählen</string>
     <string name="label_hour">Uhr</string>
     <string name="label_minute">Minuten</string>

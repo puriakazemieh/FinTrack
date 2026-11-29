@@ -4,6 +4,7 @@ import android.Manifest
 import com.kazemieh.domain.notification.NotificationManager
 import com.kazemieh.domain.notification.notificationTag
 import com.kazemieh.domain.notification.canonicalNotificationChannel
+import com.kazemieh.domain.notification.isWithinQuietHours
 import android.app.NotificationChannel
 import android.app.NotificationManager as AndroidNotificationManagerSystem
 import android.app.PendingIntent
@@ -47,7 +48,11 @@ class AndroidNotificationManager(
     private val context: Context,
     private val preferenceUseCases: PreferenceUseCases,
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
-    private val installmentRepository: InstallmentRepository
+    private val installmentRepository: InstallmentRepository,
+    private val minuteOfDayProvider: () -> Int = {
+        val now = java.util.Calendar.getInstance()
+        now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
+    }
 ) : NotificationManager {
 
     companion object {
@@ -94,7 +99,19 @@ class AndroidNotificationManager(
      * "Manage Tools" (or turning a channel off in notification settings, or turning SMS
      * reading off) silences the matching notifications everywhere.
      */
+    private fun isQuietHoursActive(): Boolean {
+        val quietEnabled = preferenceUseCases.getBooleanPreference(
+            FinTrackPreferences.PREF_NOTIF_QUIET_HOURS_ENABLED,
+            false
+        )
+        if (!quietEnabled) return false
+        val quietStart = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_START, "22:00")
+        val quietEnd = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_END, "08:00")
+        return isWithinQuietHours(true, quietStart, quietEnd, minuteOfDayProvider())
+    }
+
     private fun isChannelAllowed(channelId: String): Boolean = try {
+        if (isQuietHoursActive()) return false
         val disabledTools = ToolFeature.parseDisabled(
             preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_DISABLED_TOOLS, "")
         )
@@ -194,6 +211,7 @@ class AndroidNotificationManager(
         val manager = context.getSystemService(AndroidNotificationManagerSystem::class.java)
         val previous = manager.getNotificationChannel(channelId) ?: return channelId
         if (previous.importance >= AndroidNotificationManagerSystem.IMPORTANCE_HIGH ||
+            previous.importance == AndroidNotificationManagerSystem.IMPORTANCE_NONE ||
             previous.hasUserSetImportance() || previous.hasUserSetSound() || previous.sound == null
         ) {
             return channelId

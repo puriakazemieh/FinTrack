@@ -728,6 +728,9 @@
     <string name="notif_quiet_hours">ساعات سکوت</string>
     <string name="notif_quiet_start_label">زمان شروع</string>
     <string name="notif_quiet_end_label">زمان پایان</string>
+    <string name="notif_system_settings_title">تنظیمات اعلان در سیستم</string>
+    <string name="notif_system_settings_desc">مدیریت اهمیت، صدا و نمایش کانال‌های اعلان در تنظیمات دستگاه</string>
+    <string name="notif_open_system_settings">تنظیمات کانال‌ها و صدا</string>
     <string name="title_select_time">انتخاب زمان</string>
     <string name="label_hour">ساعت</string>
     <string name="label_minute">دقیقه</string>

@@ -190,11 +190,7 @@ class NotificationSettingsViewModel(
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationSettingToggled("quiet_end", true))
             }
             is NotificationSettingsIntent.RefreshPermissionStatus -> {
-                // Explain the reason before the first Android permission prompt too,
-                // not only after Android reports that a rationale is required.
-                if (!notificationManager.hasPermission()) {
-                    _state.update { it.copy(showPermissionRationale = true) }
-                }
+                _state.update { it.copy(showPermissionRationale = !notificationManager.hasPermission()) }
             }
             is NotificationSettingsIntent.RequestPermission -> {
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationPermissionRequested)
@@ -217,6 +213,10 @@ class NotificationSettingsViewModel(
                 if (intent.granted) {
                     _state.update { it.copy(showPermissionRationale = false) }
                 }
+            }
+            NotificationSettingsIntent.OpenSystemSettings -> {
+                analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationSettingsChanged)
+                notificationManager.openSettings()
             }
             NotificationSettingsIntent.DismissPermissionRationale -> {
                 _state.update { it.copy(showPermissionRationale = false) }
