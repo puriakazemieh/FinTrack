@@ -12,6 +12,7 @@ import androidx.work.WorkInfo
 import com.kazemieh.common.model.*
 import com.kazemieh.domain.notification.NotificationManager
 import com.kazemieh.domain.notification.canonicalNotificationChannel
+import com.kazemieh.domain.notification.notificationTag
 import com.kazemieh.domain.repository.InstallmentRepository
 import com.kazemieh.domain.repository.TransactionRepository
 import com.kazemieh.domain.usecase.GetDefaultCategoryUseCase
@@ -95,6 +96,51 @@ class InstallmentNotificationAcceptanceInstrumentation : Instrumentation() {
                 }
                 owned.put("due", due).put("scheduled", JSONArray(selected.map { it.id }))
                 manifest.writeText(owned.toString())
+            } else if (mode in listOf("publish", "publish-control", "publish-pair", "publish-pair-control")) {
+                // Gesture isolation reuses actual Worker text and the unchanged record version.
+                // It is deliberately reported separately from real Scheduler/Worker delivery.
+                val index = when (arguments.getString("target") ?: "A") {
+                    "A" -> 0
+                    "B" -> 1
+                    else -> error("One owned record is required")
+                }
+                val model = models[index]
+                val cached = owned.getJSONObject("delivered").getJSONObject(model.id.toString())
+                check(cached.getLong("updatedAt") == model.updatedAt && cached.getLong("due") == model.nextDueDate)
+                for (item in models) publisher.cancelNotification("installment_${item.id}".hashCode(),
+                    NotificationManager.CHANNEL_INSTALLMENT, item.id)
+                val id = "installment_${model.id}".hashCode()
+                val postedAfter = System.currentTimeMillis()
+                if (mode == "publish" || mode == "publish-pair") publisher.showInstallmentNotification(id,
+                    cached.getString("title"), cached.getString("body"), model.id)
+                else system.notify(notificationTag(NotificationManager.CHANNEL_INSTALLMENT, id, model.id), id,
+                    Notification.Builder(targetContext, cached.getString("channelId"))
+                        .setSmallIcon(targetContext.applicationInfo.icon)
+                        .setContentTitle(cached.getString("title")).setContentText(cached.getString("body"))
+                        .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE)
+                        // API31 uses the saved channel; DEFAULT_LIGHTS would add an extra flag here.
+                        .setPriority(Notification.PRIORITY_HIGH).setDefaults(0)
+                        .setAutoCancel(true).setOnlyAlertOnce(true).build())
+                await("fresh gesture card") { system.activeNotifications.any { it.id == id && it.postTime >= postedAfter } }
+                if (mode == "publish-pair" || mode == "publish-pair-control") {
+                    check(index == 0)
+                    val other = models[1]
+                    val otherCached = owned.getJSONObject("delivered").getJSONObject(other.id.toString())
+                    check(otherCached.getLong("updatedAt") == other.updatedAt && otherCached.getLong("due") == other.nextDueDate)
+                    Thread.sleep(25) // Deterministic ordering: B above A, matching the failed second-row probe.
+                    val otherPostedAfter = System.currentTimeMillis()
+                    publisher.showInstallmentNotification("installment_${other.id}".hashCode(),
+                        otherCached.getString("title"), otherCached.getString("body"), other.id)
+                    await("second owned card") { system.activeNotifications.any {
+                        it.id == "installment_${other.id}".hashCode() && it.postTime >= otherPostedAfter
+                    } }
+                }
+                val card = system.activeNotifications.single { it.id == id }
+                check(card.notification.channelId == cached.getString("channelId"))
+                check(card.notification.flags == cached.getInt("flags"))
+                report.put("publicationKind", mode).put("recordId", model.id).put("notificationId", id)
+                    .put("flags", card.notification.flags).put("postTime", card.postTime)
+                    .put("defaults", card.notification.defaults)
             } else if (mode == "inspect") {
                 val selected = owned.getJSONArray("scheduled")
                 for (index in 0 until selected.length()) await("real queued reminder completed") {
@@ -102,12 +148,20 @@ class InstallmentNotificationAcceptanceInstrumentation : Instrumentation() {
                     jobs.isNotEmpty() && jobs.all { it.state == WorkInfo.State.SUCCEEDED }
                 }
                 val cards = system.activeNotifications.filter { card -> models.any { card.id == "installment_${it.id}".hashCode() } }
+                val delivered = owned.optJSONObject("delivered") ?: JSONObject()
                 for (card in cards) {
                     check(canonicalNotificationChannel(card.notification.channelId) == NotificationManager.CHANNEL_INSTALLMENT)
                     check(card.notification.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_NO_CLEAR) == 0)
                     check(card.notification.actions.size == 2)
                     check(card.notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("QA-N4-$marker"))
+                    val model = models.single { card.id == "installment_${it.id}".hashCode() }
+                    delivered.put(model.id.toString(), JSONObject().put("updatedAt", model.updatedAt)
+                        .put("due", model.nextDueDate)
+                        .put("channelId", card.notification.channelId).put("flags", card.notification.flags)
+                        .put("title", card.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+                        .put("body", card.notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()))
                 }
+                if (cards.isNotEmpty()) { owned.put("delivered", delivered); manifest.writeText(owned.toString()) }
                 report.put("active", JSONArray(cards.map { JSONObject().put("id", it.id).put("tag", it.tag)
                     .put("title", it.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
                     .put("body", it.notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()) }))
@@ -116,6 +170,7 @@ class InstallmentNotificationAcceptanceInstrumentation : Instrumentation() {
             check(runBlocking { transactions.getAllTransactions() }.none { it.sourceId == owned.getLong("source") })
             for (model in models) check(runBlocking { installments.getInstallmentById(model.id) }!!.paidInstallments == 0)
             report.put("owned", owned).put("noFinancialEffect", true).put("mode", mode)
+                .put("activeIds", JSONArray(system.activeNotifications.map { it.id }))
         } catch (error: Throwable) { failures += error.stackTraceToString() }
         finish(if (failures.isEmpty()) -1 else 0, Bundle().apply {
             putInt("tests", 1); putInt("failures", failures.size)
