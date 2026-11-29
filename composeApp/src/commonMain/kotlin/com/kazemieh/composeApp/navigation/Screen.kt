@@ -63,6 +63,9 @@ sealed class Screen {
     data object Installment : Screen()
 
     @Serializable
+    data class InstallmentEdit(val installmentId: Long) : Screen()
+
+    @Serializable
     data object Categories : Screen()
 
     @Serializable

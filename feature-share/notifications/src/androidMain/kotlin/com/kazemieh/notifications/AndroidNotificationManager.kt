@@ -392,7 +392,7 @@ class AndroidNotificationManager(
         }
 
         val tag = notificationTag(NotificationManager.CHANNEL_INSTALLMENT, id, installmentId)
-        val deepLinkUri = "fintrack://installment"
+        val deepLinkUri = "fintrack://installment/detail?installmentId=$installmentId"
         val pendingIntent = getClickPendingIntent(id, deepLinkUri, NotificationManager.CHANNEL_INSTALLMENT, installmentId)
 
         val registerLabel = runBlocking { getString(Res.string.notif_action_register) }

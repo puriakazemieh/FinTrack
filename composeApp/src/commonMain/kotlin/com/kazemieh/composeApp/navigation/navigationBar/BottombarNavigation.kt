@@ -300,6 +300,18 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
             )
         }
 
+        composable<Screen.InstallmentEdit>(
+            deepLinks = listOf(
+                navDeepLink { uriPattern = "fintrack://installment/detail?installmentId={installmentId}" }
+            )
+        ) { backStackEntry ->
+            val args = backStackEntry.toRoute<Screen.InstallmentEdit>()
+            InstallmentsScreen(
+                onBack = { navController.popBackStack() },
+                initialInstallmentId = args.installmentId
+            )
+        }
+
         composable<Screen.Person> {
             PersonsScreen(
                 onNavigateToDetail = { person ->

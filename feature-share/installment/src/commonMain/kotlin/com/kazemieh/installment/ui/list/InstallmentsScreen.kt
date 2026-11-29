@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,15 +56,17 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun InstallmentsScreen(
     viewModel: InstallmentViewModel = koinViewModel(),
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    initialInstallmentId: Long? = null
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val space = LocalSpacing.current
     val glassColors = LocalGlassColors.current
 
     var selectedTabIndex by remember { mutableStateOf(0) }
-    var showAddInstallment by remember { mutableStateOf(false) }
-    var selectedInstallmentId by remember { mutableStateOf<Long?>(null) }
+    var showAddInstallment by rememberSaveable(initialInstallmentId) { mutableStateOf(false) }
+    var selectedInstallmentId by rememberSaveable(initialInstallmentId) { mutableStateOf<Long?>(null) }
+    var initialInstallmentOpened by rememberSaveable(initialInstallmentId) { mutableStateOf(false) }
     var installmentToDelete by remember { mutableStateOf<com.kazemieh.common.model.Installment?>(null) }
 
     val tabs = listOf(
@@ -75,6 +78,19 @@ fun InstallmentsScreen(
 
     LaunchedEffect(Unit) {
         viewModel.onIntent(InstallmentIntent.Init)
+    }
+
+    // Wait for the observed records before opening; a deleted reminder must not open a new draft.
+    LaunchedEffect(initialInstallmentId, state.upcomingMonth, state.future, state.overdue, state.completed) {
+        if (!initialInstallmentOpened && initialInstallmentId != null && initialInstallmentId > 0L) {
+            val exists = (state.upcomingMonth + state.future + state.overdue + state.completed)
+                .any { it.installmentWithRelations.installment.id == initialInstallmentId }
+            if (exists) {
+                initialInstallmentOpened = true
+                selectedInstallmentId = initialInstallmentId
+                showAddInstallment = true
+            }
+        }
     }
 
     FintrackScreen(
