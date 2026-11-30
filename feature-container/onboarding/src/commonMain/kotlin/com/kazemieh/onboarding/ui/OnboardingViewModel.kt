@@ -25,6 +25,8 @@ class OnboardingViewModel(
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(OnboardingState(
+        selectedTheme = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_THEME, "GLASS_DARK"),
+        selectedAccent = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_ACCENT, "Default"),
         smsReadingEnabled = preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_SMS_READING_ENABLED, true)
     ))
     val state = _state.asStateFlow()
@@ -79,10 +81,18 @@ class OnboardingViewModel(
             }
             is OnboardingIntent.SelectTheme -> {
                 _state.update { it.copy(selectedTheme = intent.theme) }
+                preferenceUseCases.setStringPreference(
+                    FinTrackPreferences.PREF_THEME,
+                    intent.theme
+                )
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.ThemeChanged(intent.theme))
             }
             is OnboardingIntent.SelectAccent -> {
                 _state.update { it.copy(selectedAccent = intent.accent) }
+                preferenceUseCases.setStringPreference(
+                    FinTrackPreferences.PREF_ACCENT,
+                    intent.accent
+                )
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureActionCompleted("onboarding_accent_selected"))
             }
             is OnboardingIntent.NotificationPermissionResult -> {

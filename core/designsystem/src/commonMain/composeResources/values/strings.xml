@@ -604,7 +604,7 @@
     <!-- Profile Edit -->
     <string name="title_edit_profile">ویرایش پروفایل</string>
     <string name="profile_completion">تکمیل پروفایل</string>
-    <string name="profile_completion_desc">با تکمیل پروفایل، از تمامی امکانات فین‌تراک بهره‌مند شوید.</string>
+    <string name="profile_completion_desc">با تکمیل پروفایل، از تمامی امکانات مدیریت مالی بهره‌مند شوید.</string>
     <string name="section_personal_info">اطلاعات شخصی</string>
     <string name="section_extra_info">اطلاعات تکمیلی</string>
     <string name="label_first_name">نام</string>
@@ -638,7 +638,7 @@
     <string name="lock_biometric_backup_pin">برای فعال شدن اثر انگشت باید یک رمز پشتیبان قرار دهید</string>
     <string name="lock_error_pin">کد وارد شده اشتباه است</string>
     <string name="lock_error_mismatch">کدها با هم مطابقت ندارند</string>
-    <string name="biometric_title">ورود به فین‌ترک</string>
+    <string name="biometric_title">ورود به مدیریت مالی</string>
     <string name="biometric_subtitle">احراز هویت با اثر انگشت یا تشخیص چهره</string>
     <string name="biometric_failed">احراز هویت بیومتریک ناموفق بود</string>
 
@@ -647,10 +647,10 @@
     <string name="onboarding_next">بعدی</string>
     <string name="onboarding_previous">قبلی</string>
     <string name="onboarding_start">شروع</string>
-    <string name="onboarding_welcome_title">خوش آمدید به فین‌تراک</string>
+    <string name="onboarding_welcome_title">خوش آمدید به مدیریت مالی</string>
     <string name="onboarding_welcome_desc">مدیریت هزینه‌ها و درآمدهای شما به ساده‌ترین شکل ممکن.</string>
     <string name="onboarding_permissions_title">دسترسی‌ها</string>
-    <string name="onboarding_permissions_desc">برای عملکرد بهتر، فین‌تراک به برخی دسترسی‌ها نیاز دارد (مثل اعلان‌ها برای یادآوری ثبت تراکنش).</string>
+    <string name="onboarding_permissions_desc">برای عملکرد بهتر، مدیریت مالی به برخی دسترسی‌ها نیاز دارد (مثل اعلان‌ها برای یادآوری ثبت تراکنش).</string>
     <string name="onboarding_permissions_btn">اعطای دسترسی</string>
     <string name="onboarding_setup_title">تنظیمات منبع مالی</string>
     <string name="onboarding_setup_desc">می‌توانید اولین منبع مالی خود را تعریف کنید یا از مقادیر پیش‌فرض استفاده کنید.</string>
@@ -1094,7 +1094,7 @@
     <string name="backup_destinations">مقصدهای پشتیبان</string>
     <string name="backup_drive_title">Google Drive</string>
     <string name="backup_drive_desc">متصل · هر روز</string>
-    <string name="backup_server_title">سرور FinTrack</string>
+    <string name="backup_server_title">سرور مدیریت مالی</string>
     <string name="backup_server_desc">پریمیوم · هر ۱۵ دقیقه</string>
     <string name="sync_server_hint">آدرس سرور و توکن خودت را وارد کن. تا وقتی هر دو پر نشوند، همگام‌سازی فعال نمی‌شود.</string>
     <string name="sync_server_enable">فعال‌سازی همگام‌سازی با سرور</string>
@@ -1112,7 +1112,7 @@
     <!-- Export -->
     <string name="export_title">خروجی گرفتن</string>
     <string name="export_subtitle">%1$d تراکنش · %2$s تا %3$s</string>
-    <string name="export_fintrack_file">فایل FinTrack</string>
+    <string name="export_fintrack_file">فایل مدیریت مالی</string>
     <string name="export_fintrack_desc">JSON رمزنگاری‌شده · برای بازیابی</string>
     <string name="export_excel_title">Excel (.xlsx)</string>
     <string name="export_excel_desc">جدول کامل · فقط اندروید</string>
@@ -1142,7 +1142,7 @@
     <string name="notif_channel_installment">یادآور اقساط</string>
     <string name="notif_channel_cheque">یادآور چک‌ها</string>
     <string name="notif_channel_debt">یادآور بدهی و طلب</string>
-    <string name="notif_channel_desc">اعلان‌های برنامه فین‌تراک</string>
+    <string name="notif_channel_desc">اعلان‌های برنامه مدیریت مالی</string>
     <string name="notif_action_register">ثبت سریع</string>
     <string name="notif_action_ignore">نادیده گرفتن</string>
     <string name="notif_action_manage">مدیریت</string>
@@ -1210,7 +1210,7 @@
     <string name="calculator_apply_discount">−۱۰٪ تخفیف</string>
     <string name="action_refresh">به‌روزرسانی</string>
     <string name="label_percentage">٪%1$s</string>
-    <string name="pdf_report_title">FinTrack - گزارش تراکنش‌ها</string>
+    <string name="pdf_report_title">مدیریت مالی - گزارش تراکنش‌ها</string>
     <string name="pdf_transaction_row">%1$s: %2$s - %3$s</string>
     <string name="text_scale_extra_small">XS</string>
     <string name="text_scale_small">S</string>
@@ -1231,7 +1231,7 @@
     <string name="label_privacy">حریم خصوصی</string>
     <string name="setting_analytics">ارسال آمار ناشناس برای بهبود برنامه</string>
     <string name="label_version_history">نسخه‌ها و تاریخچه</string>
-    <string name="footer_made_with_love">FinTrack · ساخته‌شده با ❤ در ایران</string>
+    <string name="footer_made_with_love">مدیریت مالی · ساخته‌شده با ❤ در ایران</string>
 
     <string name="label_follow_system">پیروی از تم سیستم</string>
     <string name="label_follow_system_desc">بین روشن و تیره خودکار جابه‌جا شود</string>
@@ -1426,11 +1426,11 @@
     <string name="title_currency_converter">تبدیل ارز</string>
     <string name="sub_currency_converter">ماشین‌حساب هوشمند تبدیل</string>
     <string name="title_news">آموزش و اخبار</string>
-    <string name="sub_news">تازه‌های دنیای اقتصاد و فین‌تراک</string>
+    <string name="sub_news">تازه‌های دنیای اقتصاد و مدیریت مالی</string>
     <string name="title_faq">سوالات متداول</string>
     <string name="sub_faq">پاسخ به پرسش‌های رایج شما</string>
     <string name="title_support">پشتیبانی</string>
-    <string name="sub_support">ارتباط با تیم فین‌تراک</string>
+    <string name="sub_support">ارتباط با تیم مدیریت مالی</string>
     <string name="title_events">رویدادهای مالی</string>
     <string name="sub_events">تقویم اقتصادی و مناسبت‌های مهم</string>
     <string name="label_read_time">%1$d دقیقه مطالعه</string>
@@ -1451,17 +1451,17 @@
     <string name="news_title_2">راهنمای جدید مالیات بر عایدی سرمایه</string>
     <string name="news_summary_2">جزئیات جدید از نبوه محاسبه مالیات بر خرید و فروش طلا و خودرو منتشر شد.</string>
     <string name="news_content_2">در این راهنما به بررسی دقیق قوانین جدید مالیاتی می‌پردازیم. طبق بخشنامه جدید، تمامی تراکنش‌های بالای حد نصاب...</string>
-    <string name="news_title_3">نسخه‌ی جدید فین‌تراک منتشر شد</string>
+    <string name="news_title_3">نسخه‌ی جدید مدیریت مالی منتشر شد</string>
     <string name="news_summary_3">ویژگی‌های جدید از جمله تحلیل هوشمند الگوی خرج‌کرد اضافه شد.</string>
     <string name="news_content_3">در این نسخه، ما بر روی هوش مصنوعی تمرکز کرده‌ایم تا به شما کمک کنیم بهتر پس‌انداز کنید. همچنین ویجت‌های جدید برای دسترسی سریع‌تر اضافه شده‌اند.</string>
     <string name="news_cat_edu">آموزش</string>
-    <string name="news_src_app">فین‌تراک</string>
+    <string name="news_src_app">مدیریت مالی</string>
 
     <string name="faq_q_1">چگونه تراکنش‌های خود را همگام‌سازی کنم؟</string>
     <string name="faq_a_1">در بخش تنظیمات، گزینه همگام‌سازی ابری را فعال کنید. داده‌های شما به صورت خودکار در Google Drive ذخیره می‌شوند.</string>
     <string name="faq_cat_gen">عمومی</string>
-    <string name="faq_q_2">آیا فین‌تراک دسترسی به حساب بانکی دارد؟</string>
-    <string name="faq_a_2">خیر، فین‌تراک فقط از طریق خواندن پیامک‌های بانکی (با اجازه شما) یا وارد کردن دستی، تراکنش‌ها را ثبت می‌کند.</string>
+    <string name="faq_q_2">آیا مدیریت مالی دسترسی به حساب بانکی دارد؟</string>
+    <string name="faq_a_2">خیر، مدیریت مالی فقط از طریق خواندن پیامک‌های بانکی (با اجازه شما) یا وارد کردن دستی، تراکنش‌ها را ثبت می‌کند.</string>
     <string name="faq_q_3">چگونه یک هدف پس‌انداز ایجاد کنم؟</string>
     <string name="faq_a_3">به بخش ابزارها رفته و گزینه اهداف پس‌انداز را انتخاب کنید. سپس با دکمه + می‌توانید هدف جدیدی با مبلغ و تاریخ مشخص تعریف کنید.</string>
     <string name="faq_cat_sec">امنیت</string>
@@ -1476,8 +1476,8 @@
     <string name="label_select_currency">انتخاب واحد پولی</string>
 
     <!-- Widget -->
-    <string name="widget_description">خلاصه امروز و افزودن سریع فین‌تراک</string>
-    <string name="widget_title">ویجت فین‌تراک</string>
+    <string name="widget_description">خلاصه امروز و افزودن سریع مدیریت مالی</string>
+    <string name="widget_title">ویجت مدیریت مالی</string>
     <string name="today_summary">خلاصه امروز</string>
     <string name="quick_add">افزودن سریع</string>
     <string name="income_widget">درآمد</string>
