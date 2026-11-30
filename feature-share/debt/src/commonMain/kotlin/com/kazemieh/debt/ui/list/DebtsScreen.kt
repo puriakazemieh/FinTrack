@@ -347,6 +347,51 @@ private fun DebtSettlementBottomSheet(
                         enabled = canPostAsTransaction
                     )
                 }
+
+                if (postAsTransaction && canPostAsTransaction) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(0.5.dp)
+                            .background(glassColors.glassEdge)
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        debt.category?.let { category ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FintrackLabelSmallText(
+                                    text = stringResource(Res.string.category) + ":",
+                                    color = glassColors.text3
+                                )
+                                FintrackLabelMediumText(
+                                    text = category.name,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+
+                        debt.source?.let { source ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FintrackLabelSmallText(
+                                    text = stringResource(Res.string.source) + ":",
+                                    color = glassColors.text3
+                                )
+                                FintrackLabelMediumText(
+                                    text = source.name,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
