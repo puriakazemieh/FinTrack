@@ -112,6 +112,10 @@ class AddBudgetViewModel(
     private val _effect = Channel<AddBudgetEffect>()
     val effect = _effect.receiveAsFlow()
 
+    private var pendingSourceId: Long? = null
+    private var pendingTagIds: List<Long>? = null
+    private var pendingPersonIds: List<Long>? = null
+
     init {
         observeMostUsed()
     }
@@ -157,6 +161,9 @@ class AddBudgetViewModel(
             is AddBudgetIntent.SelectSource -> _state.update { it.copy(selectedSource = intent.source) }
             is AddBudgetIntent.InitialData -> {
                 if (intent.budget != null) {
+                    pendingSourceId = intent.budget.sourceId
+                    pendingTagIds = intent.budget.tagIds
+                    pendingPersonIds = intent.budget.personIds
                     _state.update {
                         it.copy(
                             id = intent.budget.id,
@@ -168,7 +175,11 @@ class AddBudgetViewModel(
                             isAlertEnabled = intent.budget.isAlertEnabled
                         )
                     }
+                    applyPendingExtras()
                 } else {
+                    pendingSourceId = null
+                    pendingTagIds = null
+                    pendingPersonIds = null
                     // Anchor to "today" when the viewed range contains it (so a daily budget starts
                     // today, a weekly one this week, etc.); otherwise anchor to the viewed range's
                     // start so a budget added while browsing another period lands in that period.
@@ -186,8 +197,11 @@ class AddBudgetViewModel(
                             categories = it.categories,
                             tags = it.tags,
                             sources = it.sources,
+                            persons = it.persons,
                             mostUsedCategories = it.mostUsedCategories,
                             mostUsedSources = it.mostUsedSources,
+                            mostUsedTags = it.mostUsedTags,
+                            mostUsedPersons = it.mostUsedPersons,
                             startAt = adjusted,
                             baseAt = base,
                             period = BudgetPeriod.MONTHLY
@@ -196,6 +210,37 @@ class AddBudgetViewModel(
                 }
             }
             is AddBudgetIntent.ToggleSheet -> _state.update { it.copy(topSheet = intent.sheet) }
+        }
+    }
+
+    private fun applyPendingExtras() {
+        _state.update { current ->
+            var next = current
+            pendingSourceId?.let { srcId ->
+                if (current.sources.isNotEmpty()) {
+                    next = next.copy(selectedSource = current.sources.firstOrNull { it.id == srcId })
+                    pendingSourceId = null
+                }
+            }
+            pendingTagIds?.let { tagIds ->
+                if (tagIds.isEmpty()) {
+                    next = next.copy(selectedTags = emptySet())
+                    pendingTagIds = null
+                } else if (current.tags.isNotEmpty()) {
+                    next = next.copy(selectedTags = current.tags.filter { it.id in tagIds }.toSet())
+                    pendingTagIds = null
+                }
+            }
+            pendingPersonIds?.let { personIds ->
+                if (personIds.isEmpty()) {
+                    next = next.copy(selectedPersons = emptySet())
+                    pendingPersonIds = null
+                } else if (current.persons.isNotEmpty()) {
+                    next = next.copy(selectedPersons = current.persons.filter { it.id in personIds }.toSet())
+                    pendingPersonIds = null
+                }
+            }
+            next
         }
     }
 
@@ -226,16 +271,19 @@ class AddBudgetViewModel(
             launch {
                 observeTagsUseCase().collect { tags ->
                     _state.update { s -> s.copy(tags = tags) }
+                    applyPendingExtras()
                 }
             }
             launch {
                 observeSourcesUseCase().collect { sources ->
                     _state.update { it.copy(sources = sources) }
+                    applyPendingExtras()
                 }
             }
             launch {
                 observePersonsUseCase().collect { persons ->
                     _state.update { it.copy(persons = persons) }
+                    applyPendingExtras()
                 }
             }
         }

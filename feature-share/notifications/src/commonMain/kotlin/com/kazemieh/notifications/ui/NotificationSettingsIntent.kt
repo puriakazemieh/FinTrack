@@ -11,6 +11,7 @@ sealed interface NotificationSettingsIntent {
     data object ToggleDebtNotif : NotificationSettingsIntent
     data object ToggleQuickAddNotif : NotificationSettingsIntent
     data object ToggleQuietHours : NotificationSettingsIntent
+    data object ToggleHideLockscreenSensitive : NotificationSettingsIntent
     data class SetQuietStart(val time: String) : NotificationSettingsIntent
     data class SetQuietEnd(val time: String) : NotificationSettingsIntent
     data class RequestPermission(val isRationaleShown: Boolean) : NotificationSettingsIntent

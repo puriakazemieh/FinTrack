@@ -16,7 +16,7 @@ class AddCheckUseCase(
 ) {
     suspend operator fun invoke(check: Check, reminderTitle: String, reminderMessage: String) {
         val id = repository.insertCheck(check)
-        if (check.reminderEnabled) {
+        if (check.reminderEnabled && check.status == CheckStatus.PENDING) {
             scheduleReminder(check.copy(id = id), reminderTitle, reminderMessage)
         }
     }
@@ -44,7 +44,7 @@ class UpdateCheckUseCase(
         reminderMessage: String? = null
     ) {
         repository.updateCheck(check)
-        if (check.reminderEnabled && reminderTitle != null && reminderMessage != null) {
+        if (check.reminderEnabled && check.status == CheckStatus.PENDING && reminderTitle != null && reminderMessage != null) {
             val dueInstant = Instant.fromEpochMilliseconds(check.dueDate)
             notificationScheduler.scheduleReminder(
                 id = "check_${check.id}",
@@ -54,7 +54,7 @@ class UpdateCheckUseCase(
                 channelId = NotificationManager.CHANNEL_CHEQUE,
                 extraId = check.id
             )
-        } else if (!check.reminderEnabled) {
+        } else if (!check.reminderEnabled || check.status != CheckStatus.PENDING) {
             notificationScheduler.cancelReminder("check_${check.id}")
         }
     }

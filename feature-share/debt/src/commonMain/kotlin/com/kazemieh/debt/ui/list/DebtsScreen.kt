@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,7 +50,8 @@ import org.koin.compose.viewmodel.koinViewModel
 fun DebtsScreen(
     onBack: () -> Unit,
     onNavigateToPersonDetail: (Long) -> Unit,
-    viewModel: DebtViewModel = koinViewModel()
+    viewModel: DebtViewModel = koinViewModel(),
+    initialDebtId: Long? = null
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val space = LocalSpacing.current
@@ -59,11 +61,23 @@ fun DebtsScreen(
         viewModel.onIntent(DebtIntent.ObserveAllDebts)
     }
 
-    var selectedDebtForEdit by remember { mutableStateOf<Long?>(null) }
+    var selectedDebtForEdit by rememberSaveable(initialDebtId) { mutableStateOf<Long?>(null) }
     var selectedDebtForDelete by remember { mutableStateOf<DebtWithRelations?>(null) }
-    var showAddDebt by remember { mutableStateOf(false) }
+    var showAddDebt by rememberSaveable(initialDebtId) { mutableStateOf(false) }
+    var initialDebtOpened by rememberSaveable(initialDebtId) { mutableStateOf(false) }
     var debtToSettle by remember { mutableStateOf<DebtWithRelations?>(null) }
     var postSettlementAsTransaction by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialDebtId, state.debts) {
+        if (!initialDebtOpened && initialDebtId != null && initialDebtId > 0L) {
+            val match = state.debts.firstOrNull { it.debt.id == initialDebtId }
+            if (match != null) {
+                initialDebtOpened = true
+                selectedDebtForEdit = initialDebtId
+                showAddDebt = true
+            }
+        }
+    }
 
     FintrackScreen(
         title = stringResource(Res.string.navigation_debts),

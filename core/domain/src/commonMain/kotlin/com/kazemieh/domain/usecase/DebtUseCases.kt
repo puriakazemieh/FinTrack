@@ -45,11 +45,11 @@ class AddDebtUseCase(
 ) {
     suspend operator fun invoke(debt: Debt, tagIds: List<Long> = emptyList()): Long {
         val id = repository.insertDebt(debt, tagIds)
-        if (debt.reminderEnabled && debt.dueDate != null) {
+        if (debt.reminderEnabled && debt.dueDate != null && !debt.isSettled) {
             notificationScheduler.scheduleReminder(
                 id = "debt_$id",
-                title = debt.personName ?: "یادآور بدهی",
-                message = debt.description ?: "سررسید بدهی/طلب",
+                title = debt.personName ?: "",
+                message = debt.description ?: "",
                 scheduledTime = kotlinx.datetime.Instant.fromEpochMilliseconds(debt.dueDate!!)
                     .toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault()),
                 channelId = NotificationManager.CHANNEL_DEBT,
@@ -66,11 +66,11 @@ class UpdateDebtUseCase(
 ) {
     suspend operator fun invoke(debt: Debt, tagIds: List<Long> = emptyList()): Int {
         val result = repository.updateDebt(debt, tagIds)
-        if (debt.reminderEnabled && debt.dueDate != null) {
+        if (debt.reminderEnabled && debt.dueDate != null && !debt.isSettled) {
             notificationScheduler.scheduleReminder(
                 id = "debt_${debt.id}",
-                title = debt.personName ?: "یادآور بدهی",
-                message = debt.description ?: "سررسید بدهی/طلب",
+                title = debt.personName ?: "",
+                message = debt.description ?: "",
                 scheduledTime = kotlinx.datetime.Instant.fromEpochMilliseconds(debt.dueDate!!)
                     .toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault()),
                 channelId = NotificationManager.CHANNEL_DEBT,
@@ -92,13 +92,20 @@ class ObserveDebtsByPersonUseCase(private val repository: DebtRepository) {
         repository.observeDebtsByPerson(personId)
 }
 
-class DeleteDebtUseCase(private val repository: DebtRepository) {
-    suspend operator fun invoke(id: Long) = repository.deleteDebt(id)
+class DeleteDebtUseCase(
+    private val repository: DebtRepository,
+    private val notificationScheduler: com.kazemieh.domain.notification.NotificationScheduler? = null
+) {
+    suspend operator fun invoke(id: Long) {
+        repository.deleteDebt(id)
+        notificationScheduler?.cancelReminder("debt_$id")
+    }
 }
 
 class SettleDebtUseCase(
     private val debtRepository: DebtRepository,
-    private val transactionRepository: TransactionRepository
+    private val transactionRepository: TransactionRepository,
+    private val notificationScheduler: com.kazemieh.domain.notification.NotificationScheduler? = null
 ) {
     suspend operator fun invoke(
         debtId: Long,
@@ -137,7 +144,8 @@ class SettleDebtUseCase(
             )
         }
 
-        // 2. Mark Debt as settled
+        // 2. Mark Debt as settled and cancel any pending reminder
         debtRepository.settleDebt(debtId)
+        notificationScheduler?.cancelReminder("debt_$debtId")
     }
 }

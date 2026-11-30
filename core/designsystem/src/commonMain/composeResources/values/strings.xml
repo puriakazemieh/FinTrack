@@ -1637,4 +1637,16 @@
     <string name="fixed_expense_posting_loading">در حال بررسی وضعیت ثبت…</string>
     <string name="fixed_expense_posting_status_failed">وضعیت ثبت بارگذاری نشد. صفحه را دوباره باز کنید.</string>
     <string name="installment_payment_reminder_failed">پرداخت ثبت شد؛ تنظیم یادآور بعدی انجام نشد. یادآور قسط را دوباره تنظیم کنید.</string>
+    <string name="notif_hide_lockscreen_title">مخفی‌سازی جزئیات در صفحه قفل</string>
+    <string name="notif_hide_lockscreen_desc">مبالغ، متن پیامک و جزئیات مالی روی صفحه قفل نمایش داده نشوند</string>
+    <string name="notif_private_public_title">مدیریت مالی</string>
+    <string name="notif_private_public_message">یک اعلان جدید دارید</string>
+    <string name="notif_debt_pay_title">سررسید پرداخت بدهی</string>
+    <string name="notif_debt_collect_title">سررسید وصول طلب</string>
+    <string name="notif_debt_desc">موعد تسویه با %1$s</string>
+    <string name="notif_debt_desc_amount">موعد تسویه %1$s (%2$s)</string>
+    <string name="notif_check_due_title">سررسید چک</string>
+    <string name="notif_check_desc_amount">%1$s · %2$s</string>
+    <string name="notif_budget_exceeded_desc_private">مصرف بودجه دسته %1$s به آستانه هشدار رسید.</string>
+    <string name="notif_sms_private_desc">یک پیامک بانکی جدید شناسایی شد.</string>
 </resources>

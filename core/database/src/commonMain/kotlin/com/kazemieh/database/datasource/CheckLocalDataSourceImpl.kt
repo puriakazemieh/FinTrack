@@ -21,24 +21,26 @@ class CheckLocalDataSourceImpl(
 
     override suspend fun insertCheck(check: Check): Long = withContext(Dispatchers.Default) {
         val now = Clock.System.now().toEpochMilliseconds()
-        queries.insertCheck(
-            amount = check.amount,
-            date = check.date,
-            dueDate = check.dueDate,
-            status = check.status.name,
-            personId = check.personId,
-            categoryId = check.categoryId,
-            sourceId = check.sourceId,
-            tagIds = check.tagIds?.joinToString(","),
-            reminderEnabled = if (check.reminderEnabled) 1L else 0L,
-            photoPath = check.photoPath,
-            description = check.description,
-            isIncoming = if (check.isIncoming) 1L else 0L,
-            updatedAt = now,
-            currencyCode = check.currencyCode,
-            syncStatus = 1
-        )
-        queries.lastInsertRowId().executeAsOne()
+        database.transactionWithResult {
+            queries.insertCheck(
+                amount = check.amount,
+                date = check.date,
+                dueDate = check.dueDate,
+                status = check.status.name,
+                personId = check.personId,
+                categoryId = check.categoryId,
+                sourceId = check.sourceId,
+                tagIds = check.tagIds?.joinToString(","),
+                reminderEnabled = if (check.reminderEnabled) 1L else 0L,
+                photoPath = check.photoPath,
+                description = check.description,
+                isIncoming = if (check.isIncoming) 1L else 0L,
+                updatedAt = now,
+                currencyCode = check.currencyCode,
+                syncStatus = 1
+            )
+            queries.lastInsertRowId().executeAsOne()
+        }
     }
 
     override suspend fun updateCheck(check: Check) {

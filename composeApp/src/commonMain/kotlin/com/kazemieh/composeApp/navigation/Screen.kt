@@ -57,6 +57,9 @@ sealed class Screen {
     data object Budget : Screen()
 
     @Serializable
+    data class BudgetDetail(val budgetId: Long) : Screen()
+
+    @Serializable
     data object Goal : Screen()
 
     @Serializable
@@ -93,7 +96,13 @@ sealed class Screen {
     data object Debt : Screen()
 
     @Serializable
+    data class DebtEdit(val debtId: Long) : Screen()
+
+    @Serializable
     data object Check : Screen()
+
+    @Serializable
+    data class CheckEdit(val checkId: Long) : Screen()
 
     @Serializable
     data object FixedExpense : Screen()
@@ -119,6 +128,9 @@ sealed class Screen {
 
     @Serializable
     data object Shopping : Screen()
+
+    @Serializable
+    data class ShoppingEdit(val shoppingId: Long) : Screen()
 
     @Serializable
     data object Notes : Screen()

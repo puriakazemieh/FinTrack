@@ -1,6 +1,7 @@
 package com.kazemieh.domain.usecase
 
 import com.kazemieh.common.model.Note
+import com.kazemieh.domain.notification.NotificationScheduler
 import com.kazemieh.domain.repository.NoteRepository
 import kotlinx.coroutines.flow.Flow
 
@@ -20,8 +21,14 @@ class UpdateNoteUseCase(private val repository: NoteRepository) {
     suspend operator fun invoke(note: Note) = repository.updateNote(note)
 }
 
-class DeleteNoteUseCase(private val repository: NoteRepository) {
-    suspend operator fun invoke(id: Long) = repository.deleteNote(id)
+class DeleteNoteUseCase(
+    private val repository: NoteRepository,
+    private val notificationScheduler: NotificationScheduler? = null
+) {
+    suspend operator fun invoke(id: Long) {
+        repository.deleteNote(id)
+        notificationScheduler?.cancelReminder("note_$id")
+    }
 }
 
 class ToggleNotePinUseCase(private val repository: NoteRepository) {

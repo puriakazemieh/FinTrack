@@ -91,6 +91,7 @@ class FinTrackPreferences(private val settings: Settings) {
         const val PREF_NOTIF_QUIET_HOURS_ENABLED = "pref_notif_quiet_hours_enabled"
         const val PREF_NOTIF_QUIET_START = "pref_notif_quiet_start"
         const val PREF_NOTIF_QUIET_END = "pref_notif_quiet_end"
+        const val PREF_NOTIF_HIDE_LOCKSCREEN_SENSITIVE = "pref_notif_hide_lockscreen_sensitive"
 
         const val PREF_ROUNDUP_ENABLED = "pref_roundup_enabled"
         const val PREF_ROUNDUP_GOAL_ID = "pref_roundup_goal_id"

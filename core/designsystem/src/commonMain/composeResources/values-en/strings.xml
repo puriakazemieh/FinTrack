@@ -1597,4 +1597,16 @@
     <string name="error_reminder_must_be_future">Choose a reminder time in the future.</string>
     <string name="fixed_expense_not_found">This fixed expense was not found or has been deleted.</string>
     <string name="fixed_expense_load_failed">The fixed expense could not be loaded. Please try again.</string>
+    <string name="notif_hide_lockscreen_title">Hide sensitive details on lock screen</string>
+    <string name="notif_hide_lockscreen_desc">Hide amounts, SMS text, and financial details on the lock screen</string>
+    <string name="notif_private_public_title">FinTrack</string>
+    <string name="notif_private_public_message">You have a new notification</string>
+    <string name="notif_debt_pay_title">Debt payment due</string>
+    <string name="notif_debt_collect_title">Receivable collection due</string>
+    <string name="notif_debt_desc">Settlement due with %1$s</string>
+    <string name="notif_debt_desc_amount">Settlement due for %1$s (%2$s)</string>
+    <string name="notif_check_due_title">Check due</string>
+    <string name="notif_check_desc_amount">%1$s · %2$s</string>
+    <string name="notif_budget_exceeded_desc_private">Budget usage for %1$s reached the alert threshold.</string>
+    <string name="notif_sms_private_desc">A new bank SMS was detected.</string>
 </resources>

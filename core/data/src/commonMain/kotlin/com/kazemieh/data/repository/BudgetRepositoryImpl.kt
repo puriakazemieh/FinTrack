@@ -20,6 +20,26 @@ class BudgetRepositoryImpl(
         return localDataSource.getBudgetWithProgressByCategory(categoryId)
     }
 
+    override suspend fun getMatchingBudgetsWithProgress(
+        categoryId: Long,
+        transactionTimeMillis: Long,
+        sourceId: Long?,
+        tagIds: List<Long>,
+        personIds: List<Long>
+    ): List<BudgetWithProgress> {
+        return localDataSource.getMatchingBudgetsWithProgress(
+            categoryId = categoryId,
+            transactionTimeMillis = transactionTimeMillis,
+            sourceId = sourceId,
+            tagIds = tagIds,
+            personIds = personIds
+        )
+    }
+
+    override suspend fun getBudgetWithProgressById(id: Long): BudgetWithProgress? {
+        return localDataSource.getBudgetWithProgressById(id)
+    }
+
     override suspend fun getBudgetByCategoryId(categoryId: Long): Budget? {
         return localDataSource.getBudgetByCategoryId(categoryId)
     }

@@ -60,7 +60,9 @@ class AddTransactionUseCase(
 
         // Check budget threshold for expenses
         if (transaction.type == TransactionType.EXPENSE) {
-            postCommitEffect("transaction_budget_check_failed") { checkBudgetThreshold(transaction.categoryId) }
+            postCommitEffect("transaction_budget_check_failed") {
+                checkBudgetThreshold(transaction, tagIds, personIds)
+            }
         }
 
         // Gamification
@@ -82,15 +84,29 @@ class AddTransactionUseCase(
         }
     }
 
-    private suspend fun checkBudgetThreshold(categoryId: Long) {
-        val budgetProgress = budgetRepository.getBudgetWithProgressByCategory(categoryId) ?: return
-
-        if (budgetProgress.budget.isAlertEnabled && budgetProgress.progress >= 0.8f) {
-            notificationManager.showBudgetAlert(
-                categoryId = categoryId.toInt(),
-                categoryName = budgetProgress.category?.name ?: "",
-                progressPercentage = (budgetProgress.progress * 100).toInt()
-            )
+    private suspend fun checkBudgetThreshold(
+        transaction: Transaction,
+        tagIds: List<Long>,
+        personIds: List<Long>
+    ) {
+        val matchingBudgets = budgetRepository.getMatchingBudgetsWithProgress(
+            categoryId = transaction.categoryId,
+            transactionTimeMillis = transaction.timeStamp,
+            sourceId = transaction.sourceId,
+            tagIds = tagIds,
+            personIds = personIds
+        )
+        matchingBudgets.forEach { budgetProgress ->
+            if (budgetProgress.budget.isAlertEnabled && budgetProgress.progress >= 0.8f) {
+                notificationManager.showBudgetAlert(
+                    budgetId = budgetProgress.budget.id ?: transaction.categoryId,
+                    categoryId = transaction.categoryId.toInt(),
+                    categoryName = budgetProgress.category?.name ?: "",
+                    progressPercentage = (budgetProgress.progress * 100).toInt(),
+                    periodStartMillis = budgetProgress.budget.startAt,
+                    budgetAmount = budgetProgress.budget.amount
+                )
+            }
         }
     }
 }

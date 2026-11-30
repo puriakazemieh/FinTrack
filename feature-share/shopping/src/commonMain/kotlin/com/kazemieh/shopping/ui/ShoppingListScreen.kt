@@ -46,7 +46,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -128,10 +130,22 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ShoppingListScreen(
     viewModel: ShoppingViewModel = koinViewModel(),
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    initialShoppingId: Long? = null
 ) {
     val state by viewModel.state.collectAsState()
     val glassColors = LocalGlassColors.current
+    var initialShoppingOpened by rememberSaveable(initialShoppingId) { mutableStateOf(false) }
+
+    LaunchedEffect(initialShoppingId, state.items) {
+        if (!initialShoppingOpened && initialShoppingId != null && initialShoppingId > 0L) {
+            val match = state.items.firstOrNull { it.id == initialShoppingId }
+            if (match != null) {
+                initialShoppingOpened = true
+                viewModel.onIntent(ShoppingIntent.OnEditItem(match))
+            }
+        }
+    }
 
     val active = state.filteredItems.filter { !it.isChecked }
     val purchased = state.filteredItems.filter { it.isChecked }
@@ -247,14 +261,16 @@ fun ShoppingListScreen(
     }
 
     state.editingItem?.let { editing ->
-        ShoppingItemSheet(
-            item = editing,
-            initialCategory = state.editingCategory,
-            mostUsedCategories = state.mostUsedCategories,
-            mostUsedTags = state.mostUsedTags,
-            onDismiss = { viewModel.onIntent(ShoppingIntent.OnEditItem(null)) },
-            onConfirm = { viewModel.onIntent(ShoppingIntent.OnUpdateItem(it)) }
-        )
+        key(editing.id) {
+            ShoppingItemSheet(
+                item = editing,
+                initialCategory = state.editingCategory,
+                mostUsedCategories = state.mostUsedCategories,
+                mostUsedTags = state.mostUsedTags,
+                onDismiss = { viewModel.onIntent(ShoppingIntent.OnEditItem(null)) },
+                onConfirm = { viewModel.onIntent(ShoppingIntent.OnUpdateItem(it)) }
+            )
+        }
     }
 
     if (state.showFilterSheet) {

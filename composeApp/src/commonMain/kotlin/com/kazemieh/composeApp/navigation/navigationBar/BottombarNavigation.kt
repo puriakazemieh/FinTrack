@@ -284,6 +284,19 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
             )
         }
 
+        composable<Screen.BudgetDetail>(
+            deepLinks = listOf(navDeepLink { uriPattern = "fintrack://budget/detail?budgetId={budgetId}" })
+        ) { backStackEntry ->
+            val args = backStackEntry.toRoute<Screen.BudgetDetail>()
+            BudgetScreen(
+                onBack = { navController.popBackStack() },
+                onNavigateToTransactions = { category ->
+                    navigateToTransactions(category)
+                },
+                initialBudgetId = args.budgetId
+            )
+        }
+
         composable<Screen.Goal> {
             GoalScreen(
                 onBack = { navController.popBackStack() }
@@ -356,11 +369,34 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
             )
         }
 
+        composable<Screen.DebtEdit>(
+            deepLinks = listOf(navDeepLink { uriPattern = "fintrack://debt/detail?debtId={debtId}" })
+        ) { backStackEntry ->
+            val args = backStackEntry.toRoute<Screen.DebtEdit>()
+            DebtsScreen(
+                onBack = { navController.popBackStack() },
+                onNavigateToPersonDetail = { personId ->
+                    navController.navigate(Screen.PersonDetail(personId))
+                },
+                initialDebtId = args.debtId
+            )
+        }
+
         composable<Screen.Check>(
             deepLinks = listOf(navDeepLink { uriPattern = "fintrack://check" })
         ) {
             CheckListScreen(
                 onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable<Screen.CheckEdit>(
+            deepLinks = listOf(navDeepLink { uriPattern = "fintrack://check/detail?checkId={checkId}" })
+        ) { backStackEntry ->
+            val args = backStackEntry.toRoute<Screen.CheckEdit>()
+            CheckListScreen(
+                onBack = { navController.popBackStack() },
+                initialCheckId = args.checkId
             )
         }
 
@@ -418,6 +454,16 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
         ) {
             ShoppingListScreen(
                 onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable<Screen.ShoppingEdit>(
+            deepLinks = listOf(navDeepLink { uriPattern = "fintrack://shopping/detail?shoppingId={shoppingId}" })
+        ) { backStackEntry ->
+            val args = backStackEntry.toRoute<Screen.ShoppingEdit>()
+            ShoppingListScreen(
+                onBack = { navController.popBackStack() },
+                initialShoppingId = args.shoppingId
             )
         }
 

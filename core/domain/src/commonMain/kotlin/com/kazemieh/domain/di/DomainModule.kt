@@ -88,15 +88,16 @@ val domainModule = module {
     factory { GetInstallmentUseCase(get()) }
     factory { UpdateInstallmentUseCase(get(), get()) }
     factory { GetBudgetByCategoryIdUseCase(get()) }
+    factory { GetBudgetWithProgressByIdUseCase(get()) }
     factory { GetBudgetSpentAmountUseCase(get()) }
     factory { HasAnyBudgetsUseCase(get()) }
 
     factory { AddDebtUseCase(get(), get()) }
     factory { UpdateDebtUseCase(get(), get()) }
-    factory { DeleteDebtUseCase(get()) }
+    factory { DeleteDebtUseCase(get(), get()) }
     factory { ObserveDebtsUseCase(get()) }
     factory { ObserveDebtsByPersonUseCase(get()) }
-    factory { SettleDebtUseCase(get(), get()) }
+    factory { SettleDebtUseCase(get(), get(), get()) }
     factory { GetDebtWithRelationsUseCase(get()) }
 
     factory { AddCheckUseCase(get(), get()) }

@@ -5,6 +5,7 @@ import com.kazemieh.domain.notification.NotificationManager
 import com.kazemieh.domain.notification.notificationTag
 import com.kazemieh.domain.notification.canonicalNotificationChannel
 import com.kazemieh.domain.notification.isWithinQuietHours
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager as AndroidNotificationManagerSystem
 import android.app.PendingIntent
@@ -20,6 +21,7 @@ import fintrack.core.designsystem.generated.resources.notif_action_ignore
 import fintrack.core.designsystem.generated.resources.notif_action_manage
 import fintrack.core.designsystem.generated.resources.notif_action_register
 import fintrack.core.designsystem.generated.resources.notif_budget_exceeded_desc
+import fintrack.core.designsystem.generated.resources.notif_budget_exceeded_desc_private
 import fintrack.core.designsystem.generated.resources.notif_budget_exceeded_title
 import fintrack.core.designsystem.generated.resources.notif_channel_budget
 import fintrack.core.designsystem.generated.resources.notif_channel_cheque
@@ -30,6 +32,10 @@ import fintrack.core.designsystem.generated.resources.notif_channel_note
 import fintrack.core.designsystem.generated.resources.notif_channel_quick_add
 import fintrack.core.designsystem.generated.resources.notif_channel_shopping
 import fintrack.core.designsystem.generated.resources.notif_channel_sms
+import fintrack.core.designsystem.generated.resources.notif_note_private
+import fintrack.core.designsystem.generated.resources.notif_private_public_message
+import fintrack.core.designsystem.generated.resources.notif_private_public_title
+import fintrack.core.designsystem.generated.resources.notif_sms_private_desc
 import fintrack.core.designsystem.generated.resources.edit
 import fintrack.core.designsystem.generated.resources.title_fixed_expense_management
 import android.net.Uri
@@ -49,6 +55,9 @@ class AndroidNotificationManager(
     private val preferenceUseCases: PreferenceUseCases,
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
     private val installmentRepository: InstallmentRepository,
+    private val isKeyguardLockedProvider: () -> Boolean = {
+        (context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
+    },
     private val minuteOfDayProvider: () -> Int = {
         val now = java.util.Calendar.getInstance()
         now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
@@ -93,6 +102,28 @@ class AndroidNotificationManager(
 
     private val appIcon: Int
         get() = context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info
+
+    private fun isHideBalanceEnabled(): Boolean =
+        preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_HIDE_BALANCE, "false").toBoolean()
+
+    private fun isHideLockscreenPrefEnabled(): Boolean =
+        preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_NOTIF_HIDE_LOCKSCREEN_SENSITIVE, false)
+
+    private fun isLockscreenSensitiveHidden(): Boolean =
+        isHideLockscreenPrefEnabled() && isKeyguardLockedProvider()
+
+    private fun buildPublicVersion(channelId: String): android.app.Notification {
+        val (publicTitle, publicMessage) = runBlocking {
+            getString(Res.string.notif_private_public_title) to getString(Res.string.notif_private_public_message)
+        }
+        return NotificationCompat.Builder(context, postingChannelId(channelId))
+            .setSmallIcon(appIcon)
+            .setContentTitle(publicTitle)
+            .setContentText(publicMessage)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+    }
 
     /**
      * A notification is only shown when its owning feature is on. Disabling a tool from
@@ -274,6 +305,17 @@ class AndroidNotificationManager(
     }
 
     override fun showNotification(id: Int, title: String, message: String, channelId: String, extraId: Long) {
+        showNotificationInternal(id, title, message, channelId, extraId, onlyAlertOnce = true)
+    }
+
+    private fun showNotificationInternal(
+        id: Int,
+        title: String,
+        message: String,
+        channelId: String,
+        extraId: Long,
+        onlyAlertOnce: Boolean
+    ) {
         if (!hasPermission()) return
         if (!isChannelAllowed(channelId)) return
 
@@ -283,28 +325,52 @@ class AndroidNotificationManager(
             NotificationManager.CHANNEL_INSTALLMENT -> "fintrack://installment"
             NotificationManager.CHANNEL_FIXED_EXPENSE -> recordId?.let { "fintrack://fixed-expense/detail?expenseId=$it" }
                 ?: "fintrack://fixed-expense"
-            NotificationManager.CHANNEL_BUDGET -> "fintrack://budget"
-            NotificationManager.CHANNEL_SHOPPING -> "fintrack://shopping"
+            NotificationManager.CHANNEL_BUDGET -> recordId?.let { "fintrack://budget/detail?budgetId=$it" }
+                ?: "fintrack://budget"
+            NotificationManager.CHANNEL_CHEQUE -> recordId?.let { "fintrack://check/detail?checkId=$it" }
+                ?: "fintrack://check"
+            NotificationManager.CHANNEL_DEBT -> recordId?.let { "fintrack://debt/detail?debtId=$it" }
+                ?: "fintrack://debt"
+            NotificationManager.CHANNEL_SHOPPING -> recordId?.let { "fintrack://shopping/detail?shoppingId=$it" }
+                ?: "fintrack://shopping"
             NotificationManager.CHANNEL_NOTE -> recordId?.let { "fintrack://note?noteId=$it" } ?: "fintrack://notes"
             else -> "fintrack://dashboard"
         }
+
+        val displayMessage = if (isLockscreenSensitiveHidden()) {
+            runBlocking {
+                when (channelId) {
+                    NotificationManager.CHANNEL_NOTE -> getString(Res.string.notif_note_private)
+                    NotificationManager.CHANNEL_CHEQUE,
+                    NotificationManager.CHANNEL_DEBT,
+                    NotificationManager.CHANNEL_FIXED_EXPENSE -> getString(Res.string.notif_private_public_message)
+                    else -> message
+                }
+            }
+        } else {
+            message
+        }
+
         val builder = NotificationCompat.Builder(context, postingChannelId(channelId))
             .setSmallIcon(appIcon)
             .setContentTitle(title)
-            .setContentText(message)
+            .setContentText(displayMessage)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(android.app.Notification.DEFAULT_ALL)
-            .setOnlyAlertOnce(true)
+            .setOnlyAlertOnce(onlyAlertOnce)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setDeleteIntent(getDismissPendingIntent(id, channelId, recordId))
             .setContentIntent(getClickPendingIntent(id, defaultUri, channelId, recordId))
+            .apply {
+                if (isHideLockscreenPrefEnabled()) {
+                    setPublicVersion(buildPublicVersion(channelId))
+                }
+            }
 
         when (channelId) {
             NotificationManager.CHANNEL_CHEQUE -> {
-                builder.setContentIntent(getClickPendingIntent(id, "fintrack://check", channelId, recordId))
-
-                val managePendingIntent = getClickPendingIntent(id, "fintrack://check", channelId, recordId)
+                val managePendingIntent = getClickPendingIntent(id, defaultUri, channelId, recordId)
                 builder.addAction(0, runBlocking { getString(Res.string.notif_action_manage) }, managePendingIntent)
 
                 val ignoreIntent = Intent("com.kazemieh.check.ACTION_IGNORE").apply {
@@ -319,9 +385,7 @@ class AndroidNotificationManager(
                 builder.addAction(0, runBlocking { getString(Res.string.notif_action_ignore) }, ignorePendingIntent)
             }
             NotificationManager.CHANNEL_DEBT -> {
-                builder.setContentIntent(getClickPendingIntent(id, "fintrack://debt", channelId, recordId))
-
-                val managePendingIntent = getClickPendingIntent(id, "fintrack://debt", channelId, recordId)
+                val managePendingIntent = getClickPendingIntent(id, defaultUri, channelId, recordId)
                 builder.addAction(0, runBlocking { getString(Res.string.notif_action_manage) }, managePendingIntent)
 
                 val ignoreIntent = Intent("com.kazemieh.debt.ACTION_IGNORE").apply {
@@ -352,6 +416,11 @@ class AndroidNotificationManager(
 
         val editLabel = runBlocking { getString(Res.string.edit) }
         val ignoreLabel = runBlocking { getString(Res.string.notif_action_ignore) }
+        val displayMessage = if (isLockscreenSensitiveHidden()) {
+            runBlocking { getString(Res.string.notif_sms_private_desc) }
+        } else {
+            message
+        }
 
         val managePendingIntent = getClickPendingIntent(id, deepLinkUri, NotificationManager.CHANNEL_SMS, smsDraftId)
         val editAction = NotificationCompat.Action.Builder(0, editLabel, managePendingIntent).build()
@@ -375,7 +444,7 @@ class AndroidNotificationManager(
         val notification = NotificationCompat.Builder(context, postingChannelId(NotificationManager.CHANNEL_SMS))
             .setSmallIcon(appIcon)
             .setContentTitle(title)
-            .setContentText(message)
+            .setContentText(displayMessage)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(android.app.Notification.DEFAULT_ALL)
             .setOnlyAlertOnce(true)
@@ -385,17 +454,67 @@ class AndroidNotificationManager(
             .addAction(editAction)
             .addAction(ignoreAction)
             .setAutoCancel(true)
+            .apply {
+                if (isHideLockscreenPrefEnabled()) {
+                    setPublicVersion(buildPublicVersion(NotificationManager.CHANNEL_SMS))
+                }
+            }
             .build()
         analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationReceived(NotificationManager.CHANNEL_SMS))
         postNotification(id, tag, NotificationManager.CHANNEL_SMS, notification)
     }
 
     override fun showBudgetAlert(categoryId: Int, categoryName: String, progressPercentage: Int) {
-        runBlocking {
-            val title = getString(Res.string.notif_budget_exceeded_title)
-            val message = getString(Res.string.notif_budget_exceeded_desc, categoryName, progressPercentage)
-            showNotification(categoryId, title, message, NotificationManager.CHANNEL_BUDGET)
+        showBudgetAlert(
+            budgetId = -1L,
+            categoryId = categoryId,
+            categoryName = categoryName,
+            progressPercentage = progressPercentage,
+            periodStartMillis = 0L,
+            budgetAmount = 0L
+        )
+    }
+
+    override fun showBudgetAlert(
+        budgetId: Long,
+        categoryId: Int,
+        categoryName: String,
+        progressPercentage: Int,
+        periodStartMillis: Long,
+        budgetAmount: Long
+    ) {
+        if (!hasPermission() || !isChannelAllowed(NotificationManager.CHANNEL_BUDGET)) return
+
+        val effectiveId = if (budgetId > 0L) budgetId else categoryId.toLong()
+        val deliveryPreferences = context.getSharedPreferences(DELIVERY_PREFERENCES, Context.MODE_PRIVATE)
+        val dedupeKey = "budget_alert_${effectiveId}_${periodStartMillis}"
+        val tier = if (progressPercentage >= 100) 2 else 1
+        val parts = deliveryPreferences.getString(dedupeKey, null)?.split(":")
+        val prevTier = parts?.getOrNull(0)?.toIntOrNull() ?: 0
+        val prevAmount = parts?.getOrNull(1)?.toLongOrNull() ?: -1L
+        if (prevAmount == budgetAmount && prevTier >= tier) return
+
+        val escalateAlert = prevTier == 1 && tier == 2
+        val hideContent = isHideBalanceEnabled() || isLockscreenSensitiveHidden()
+        val (title, message) = runBlocking {
+            val alertTitle = getString(Res.string.notif_budget_exceeded_title)
+            val alertMsg = if (hideContent) {
+                getString(Res.string.notif_budget_exceeded_desc_private, categoryName)
+            } else {
+                getString(Res.string.notif_budget_exceeded_desc, categoryName, progressPercentage)
+            }
+            alertTitle to alertMsg
         }
+
+        deliveryPreferences.edit().putString(dedupeKey, "$tier:$budgetAmount").apply()
+        showNotificationInternal(
+            id = effectiveId.toInt(),
+            title = title,
+            message = message,
+            channelId = NotificationManager.CHANNEL_BUDGET,
+            extraId = if (budgetId > 0L) budgetId else -1L,
+            onlyAlertOnce = !escalateAlert
+        )
     }
 
     override fun showInstallmentNotification(id: Int, title: String, message: String, installmentId: Long) {
@@ -415,6 +534,11 @@ class AndroidNotificationManager(
 
         val registerLabel = runBlocking { getString(Res.string.notif_action_register) }
         val ignoreLabel = runBlocking { getString(Res.string.notif_action_ignore) }
+        val displayMessage = if (isLockscreenSensitiveHidden()) {
+            runBlocking { getString(Res.string.notif_private_public_message) }
+        } else {
+            message
+        }
 
         // Action for Mark as Paid (Broadcast)
         val registerIntent = Intent("com.kazemieh.installment.ACTION_MARK_PAID").apply {
@@ -462,7 +586,7 @@ class AndroidNotificationManager(
             .addExtras(android.os.Bundle().apply { putString(EXTRA_INSTALLMENT_VERSION, version) })
             .setSmallIcon(appIcon)
             .setContentTitle(title)
-            .setContentText(message)
+            .setContentText(displayMessage)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -473,6 +597,11 @@ class AndroidNotificationManager(
             .setAutoCancel(true)
             .setDefaults(android.app.Notification.DEFAULT_ALL)
             .setOnlyAlertOnce(true)
+            .apply {
+                if (isHideLockscreenPrefEnabled()) {
+                    setPublicVersion(buildPublicVersion(NotificationManager.CHANNEL_INSTALLMENT))
+                }
+            }
             .build()
         analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationReceived(NotificationManager.CHANNEL_INSTALLMENT))
         postNotification(id, tag, NotificationManager.CHANNEL_INSTALLMENT, notification)
@@ -484,6 +613,9 @@ class AndroidNotificationManager(
         if (deliveryPreferences.getBoolean(QUICK_ADD_DISMISSED, false)) return
 
         val id = NotificationManager.ID_QUICK_ADD
+        val tag = notificationTag(NotificationManager.CHANNEL_QUICK_ADD, id)
+        val systemManager = context.getSystemService(AndroidNotificationManagerSystem::class.java)
+        val alreadyActive = systemManager?.activeNotifications?.any { it.id == id && it.tag == tag } == true
         val deepLinkUri = "fintrack://dashboard?showAddTransaction=true"
         val pendingIntent = getClickPendingIntent(id, deepLinkUri, NotificationManager.CHANNEL_QUICK_ADD)
         val action = NotificationCompat.Action.Builder(0, actionLabel, pendingIntent).build()
@@ -500,9 +632,16 @@ class AndroidNotificationManager(
             .setContentIntent(pendingIntent)
             .setDeleteIntent(getDismissPendingIntent(id, NotificationManager.CHANNEL_QUICK_ADD))
             .addAction(action)
+            .apply {
+                if (isHideLockscreenPrefEnabled()) {
+                    setPublicVersion(buildPublicVersion(NotificationManager.CHANNEL_QUICK_ADD))
+                }
+            }
             .build()
-        analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationReceived(NotificationManager.CHANNEL_QUICK_ADD))
-        postNotification(id, notificationTag(NotificationManager.CHANNEL_QUICK_ADD, id), NotificationManager.CHANNEL_QUICK_ADD, notification)
+        if (!alreadyActive) {
+            analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationReceived(NotificationManager.CHANNEL_QUICK_ADD))
+        }
+        postNotification(id, tag, NotificationManager.CHANNEL_QUICK_ADD, notification)
     }
 
     override fun cancelNotification(id: Int) {

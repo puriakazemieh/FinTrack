@@ -4,18 +4,14 @@ import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import com.kazemieh.common.budgetMatchesTransaction
+import com.kazemieh.common.budgetPeriodRange
 import com.kazemieh.common.model.Budget
 import com.kazemieh.common.model.BudgetPeriod
 import com.kazemieh.common.model.BudgetWithProgress
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.model.SyncStatus
-import com.kazemieh.common.persiandatetime.domain.PersianDateTime
-import com.kazemieh.common.persiandatetime.extensions.toEpochMilliseconds
-import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
-import com.kazemieh.common.persiandatetime.extensions.plus
-import com.kazemieh.common.persiandatetime.extensions.minus
-import com.kazemieh.common.persiandatetime.extensions.dayOfWeekIndex
 import com.kazemieh.data_contract.datasource.BudgetLocalDataSource
 import com.kazemieh.database.FinTrackDatabase
 import com.kazemieh.database.ObserveBudgetsByRange
@@ -23,9 +19,7 @@ import com.kazemieh.database.ObserveBudgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 
@@ -60,28 +54,61 @@ class BudgetLocalDataSourceImpl(
     }
 
     override suspend fun getBudgetWithProgressByCategory(categoryId: Long): BudgetWithProgress? = withContext(Dispatchers.Default) {
-        queries.observeBudgets().awaitAsList().find { it.categoryId == categoryId }?.let { item ->
-            val now = Clock.System.now()
-            val timeZone = TimeZone.currentSystemDefault()
-            val pNow = now.toPersianDateTime(timeZone)
-            val from = pNow.copy(day = 1, hour = 0, minute = 0, second = 0).toEpochMilliseconds(timeZone)
-            val nextMonth = if (pNow.month == 12) PersianDateTime(pNow.year + 1, 1, 1) else PersianDateTime(pNow.year, pNow.month + 1, 1)
-            val to = nextMonth.toEpochMilliseconds(timeZone)
-            
-            val tagIds = item.tagIds?.split(",")?.mapNotNull { it.toLongOrNull() } ?: emptyList()
-            val personIds = item.personIds?.split(",")?.mapNotNull { it.toLongOrNull() } ?: emptyList()
-            val spent = transactionQueries.getSpentAmountByFilter(
-                categoryId = item.categoryId,
-                fromTimestamp = from,
-                toTimestamp = to,
-                sourceId = item.sourceId,
-                tagIds = tagIds,
-                tagIdsSize = tagIds.size.toLong(),
-                personIds = personIds,
-                personIdsSize = personIds.size.toLong()
-            ).executeAsOne().SUM ?: 0L
-            item.toBudgetWithProgress(spent)
-        }
+        val nowMillis = Clock.System.now().toEpochMilliseconds()
+        val timeZone = TimeZone.currentSystemDefault()
+        val matching = queries.observeBudgets().awaitAsList().filter { it.categoryId == categoryId }
+        val item = matching.firstOrNull { candidate ->
+            val model = candidate.toModel()
+            val (from, to) = budgetPeriodRange(model.startAt, model.period, timeZone)
+            nowMillis in from until to
+        } ?: matching.firstOrNull()
+        item?.toBudgetWithProgressForOwnPeriod(timeZone)
+    }
+
+    override suspend fun getMatchingBudgetsWithProgress(
+        categoryId: Long,
+        transactionTimeMillis: Long,
+        sourceId: Long?,
+        tagIds: List<Long>,
+        personIds: List<Long>
+    ): List<BudgetWithProgress> = withContext(Dispatchers.Default) {
+        val timeZone = TimeZone.currentSystemDefault()
+        queries.observeBudgets().awaitAsList()
+            .filter { item ->
+                budgetMatchesTransaction(
+                    budget = item.toModel(),
+                    categoryId = categoryId,
+                    transactionTimeMillis = transactionTimeMillis,
+                    sourceId = sourceId,
+                    tagIds = tagIds,
+                    personIds = personIds,
+                    timeZone = timeZone
+                )
+            }
+            .map { it.toBudgetWithProgressForOwnPeriod(timeZone) }
+    }
+
+    override suspend fun getBudgetWithProgressById(id: Long): BudgetWithProgress? = withContext(Dispatchers.Default) {
+        val timeZone = TimeZone.currentSystemDefault()
+        queries.observeBudgets().awaitAsList().firstOrNull { it.id == id }?.toBudgetWithProgressForOwnPeriod(timeZone)
+    }
+
+    private fun ObserveBudgets.toBudgetWithProgressForOwnPeriod(timeZone: TimeZone): BudgetWithProgress {
+        val model = toModel()
+        val (from, to) = budgetPeriodRange(model.startAt, model.period, timeZone)
+        val bTagIds = model.tagIds.orEmpty()
+        val bPersonIds = model.personIds.orEmpty()
+        val spent = transactionQueries.getSpentAmountByFilter(
+            categoryId = categoryId,
+            fromTimestamp = from,
+            toTimestamp = to,
+            sourceId = sourceId,
+            tagIds = bTagIds,
+            tagIdsSize = bTagIds.size.toLong(),
+            personIds = bPersonIds,
+            personIdsSize = bPersonIds.size.toLong()
+        ).executeAsOne().SUM ?: 0L
+        return toBudgetWithProgress(spent)
     }
 
     override suspend fun getBudgetByCategoryId(categoryId: Long): Budget? = withContext(Dispatchers.Default) {
@@ -94,20 +121,22 @@ class BudgetLocalDataSourceImpl(
 
     override suspend fun addBudget(budget: Budget): Long = withContext(Dispatchers.Default) {
         val now = Clock.System.now().toEpochMilliseconds()
-        queries.insertBudget(
-            categoryId = budget.categoryId,
-            amount = budget.amount,
-            period = budget.period.name,
-            startAt = budget.startAt,
-            tagIds = budget.tagIds?.joinToString(","),
-            sourceId = budget.sourceId,
-            personIds = budget.personIds?.joinToString(","),
-            isAlertEnabled = if (budget.isAlertEnabled) 1L else 0L,
-            updatedAt = now,
-            currencyCode = budget.currencyCode,
-            syncStatus = 1
-        )
-        queries.lastInsertRowId().executeAsOne()
+        db.transactionWithResult {
+            queries.insertBudget(
+                categoryId = budget.categoryId,
+                amount = budget.amount,
+                period = budget.period.name,
+                startAt = budget.startAt,
+                tagIds = budget.tagIds?.joinToString(","),
+                sourceId = budget.sourceId,
+                personIds = budget.personIds?.joinToString(","),
+                isAlertEnabled = if (budget.isAlertEnabled) 1L else 0L,
+                updatedAt = now,
+                currencyCode = budget.currencyCode,
+                syncStatus = 1
+            )
+            queries.lastInsertRowId().executeAsOne()
+        }
     }
 
     override suspend fun updateBudget(budget: Budget): Int = withContext(Dispatchers.Default) {
@@ -231,6 +260,7 @@ class BudgetLocalDataSourceImpl(
         sourceId = sourceId,
         personIds = personIds?.split(",")?.mapNotNull { it.toLongOrNull() },
         isAlertEnabled = isAlertEnabled == 1L,
+        currencyCode = currencyCode,
         updatedAt = updatedAt,
         syncStatus = SyncStatus.fromInt(syncStatus.toInt())
     )
@@ -245,6 +275,7 @@ class BudgetLocalDataSourceImpl(
         sourceId = sourceId,
         personIds = personIds?.split(",")?.mapNotNull { it.toLongOrNull() },
         isAlertEnabled = isAlertEnabled == 1L,
+        currencyCode = currencyCode,
         updatedAt = updatedAt,
         syncStatus = SyncStatus.fromInt(syncStatus.toInt())
     )
@@ -259,6 +290,7 @@ class BudgetLocalDataSourceImpl(
         sourceId = sourceId,
         personIds = personIds?.split(",")?.mapNotNull { it.toLongOrNull() },
         isAlertEnabled = isAlertEnabled == 1L,
+        currencyCode = currencyCode,
         updatedAt = updatedAt,
         syncStatus = SyncStatus.fromInt(syncStatus.toInt())
     )

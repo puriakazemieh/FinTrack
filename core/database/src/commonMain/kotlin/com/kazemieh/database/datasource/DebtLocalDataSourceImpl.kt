@@ -40,7 +40,7 @@ class DebtLocalDataSourceImpl(private val db: FinTrackDatabase) : DebtLocalDataS
 
     override suspend fun insertDebt(debt: Debt, tagIds: List<Long>): Long = withContext(Dispatchers.Default) {
         val now = Clock.System.now().toEpochMilliseconds()
-        db.transaction {
+        db.transactionWithResult {
             queries.insertDebt(
                 personId = debt.personId,
                 amount = debt.amount,
@@ -53,15 +53,15 @@ class DebtLocalDataSourceImpl(private val db: FinTrackDatabase) : DebtLocalDataS
                 isSettled = if (debt.isSettled) 1L else 0L,
                 reminderEnabled = if (debt.reminderEnabled) 1L else 0L,
                 updatedAt = now,
-            currencyCode = debt.currencyCode,
+                currencyCode = debt.currencyCode,
                 syncStatus = 1
             )
             val id = queries.lastInsertRowId().executeAsOne()
             tagIds.forEach { tagId ->
                 db.debtTagQueries.insertDebtTag(id, tagId)
             }
+            id
         }
-        queries.lastInsertRowId().executeAsOne()
     }
 
     override suspend fun updateDebt(debt: Debt, tagIds: List<Long>): Int = withContext(Dispatchers.Default) {

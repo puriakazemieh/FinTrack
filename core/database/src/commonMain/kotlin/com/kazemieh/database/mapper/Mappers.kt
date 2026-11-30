@@ -238,6 +238,7 @@ fun ObserveAllDebts.toDebt() = Debt(
     reminderEnabled = reminderEnabled == 1L,
     personName = personName,
     sourceName = sourceName,
+    currencyCode = currencyCode,
     updatedAt = updatedAt,
     syncStatus = SyncStatus.fromInt(syncStatus.toInt())
 )
@@ -256,6 +257,7 @@ fun ObserveDebtsByPerson.toDebt() = Debt(
     reminderEnabled = reminderEnabled == 1L,
     personName = personName,
     sourceName = sourceName,
+    currencyCode = currencyCode,
     updatedAt = updatedAt,
     syncStatus = SyncStatus.fromInt(syncStatus.toInt())
 )
@@ -606,6 +608,7 @@ fun CheckDb.toCheck() = Check(
     photoPath = photoPath,
     description = description,
     isIncoming = isIncoming == 1L,
+    currencyCode = currencyCode,
     updatedAt = updatedAt,
     syncStatus = SyncStatus.fromInt(syncStatus.toInt())
 )
@@ -625,6 +628,7 @@ fun ObserveAllChecks.toCheck() = Check(
     photoPath = photoPath,
     description = description,
     isIncoming = isIncoming == 1L,
+    currencyCode = currencyCode,
     updatedAt = updatedAt,
     syncStatus = SyncStatus.fromInt(syncStatus.toInt())
 )
@@ -644,6 +648,7 @@ fun ObserveChecksByStatus.toCheck() = Check(
     photoPath = photoPath,
     description = description,
     isIncoming = isIncoming == 1L,
+    currencyCode = currencyCode,
     updatedAt = updatedAt,
     syncStatus = SyncStatus.fromInt(syncStatus.toInt())
 )

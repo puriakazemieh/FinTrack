@@ -33,3 +33,7 @@ class GetBudgetSpentAmountUseCase(private val repository: BudgetRepository) {
 class HasAnyBudgetsUseCase(private val repository: BudgetRepository) {
     suspend operator fun invoke() = repository.hasAnyBudgets()
 }
+
+class GetBudgetWithProgressByIdUseCase(private val repository: BudgetRepository) {
+    suspend operator fun invoke(id: Long) = repository.getBudgetWithProgressById(id)
+}

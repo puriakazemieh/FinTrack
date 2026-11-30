@@ -21,9 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,12 +76,26 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun CheckListScreen(
     onBack: () -> Unit,
-    viewModel: CheckListViewModel = koinViewModel()
+    viewModel: CheckListViewModel = koinViewModel(),
+    initialCheckId: Long? = null
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableStateOf(0) }
-    var showAddCheck by remember { mutableStateOf(false) }
-    var selectedCheckId by remember { mutableStateOf<Long?>(null) }
+    var showAddCheck by rememberSaveable(initialCheckId) { mutableStateOf(false) }
+    var selectedCheckId by rememberSaveable(initialCheckId) { mutableStateOf<Long?>(null) }
+    var initialCheckOpened by rememberSaveable(initialCheckId) { mutableStateOf(false) }
+
+    LaunchedEffect(initialCheckId, state.checks) {
+        if (!initialCheckOpened && initialCheckId != null && initialCheckId > 0L) {
+            val match = state.checks.firstOrNull { it.id == initialCheckId }
+            if (match != null) {
+                initialCheckOpened = true
+                selectedTab = CheckStatus.entries.indexOf(match.status).coerceAtLeast(0)
+                selectedCheckId = initialCheckId
+                showAddCheck = true
+            }
+        }
+    }
     val filtersActive = state.filterCategories.isNotEmpty() || state.filterSources.isNotEmpty() ||
         state.filterTags.isNotEmpty() || state.filterPersons.isNotEmpty()
 

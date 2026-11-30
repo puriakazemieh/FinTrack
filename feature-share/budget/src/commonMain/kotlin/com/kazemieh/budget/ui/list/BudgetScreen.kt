@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,9 +49,18 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 fun BudgetScreen(
     viewModel: BudgetViewModel = koinViewModel(),
     onBack: () -> Unit,
-    onNavigateToTransactions: ((Category) -> Unit)? = null
+    onNavigateToTransactions: ((Category) -> Unit)? = null,
+    initialBudgetId: Long? = null
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var initialBudgetHandled by rememberSaveable(initialBudgetId) { mutableStateOf(false) }
+
+    LaunchedEffect(initialBudgetId) {
+        if (!initialBudgetHandled && initialBudgetId != null && initialBudgetId > 0L) {
+            initialBudgetHandled = true
+            viewModel.onIntent(BudgetIntent.OpenBudgetById(initialBudgetId))
+        }
+    }
 
     val totalBudget = (state.dailyBudgets + state.weeklyBudgets + state.monthlyBudgets + state.yearlyBudgets).sumOf { it.budget.amount }
     val totalSpent = (state.dailyBudgets + state.weeklyBudgets + state.monthlyBudgets + state.yearlyBudgets).sumOf { it.spentAmount }

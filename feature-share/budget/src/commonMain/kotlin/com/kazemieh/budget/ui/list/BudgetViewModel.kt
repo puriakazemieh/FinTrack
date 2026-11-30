@@ -6,11 +6,13 @@ import com.kazemieh.common.DateFilterHelper
 import com.kazemieh.common.DateFilterType
 import com.kazemieh.common.DateRange
 import com.kazemieh.common.Direction
+import com.kazemieh.common.model.Budget
 import com.kazemieh.common.model.BudgetWithProgress
 import com.kazemieh.common.model.BudgetPeriod
 import com.kazemieh.common.model.SyncStatus
 import com.kazemieh.domain.usecase.AddBudgetUseCase
 import com.kazemieh.domain.usecase.DeleteBudgetUseCase
+import com.kazemieh.domain.usecase.GetBudgetWithProgressByIdUseCase
 import com.kazemieh.domain.usecase.ObserveBudgetsWithProgressUseCase
 import com.kazemieh.domain.usecase.HasAnyBudgetsUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 
 data class BudgetState(
     val dailyBudgets: List<BudgetWithProgress> = emptyList(),
@@ -50,6 +53,7 @@ sealed interface BudgetIntent {
     data object ConfirmDeleteBudget : BudgetIntent
     data object CancelDeleteBudget : BudgetIntent
     data class ShowAddBudget(val budget: BudgetWithProgress? = null) : BudgetIntent
+    data class OpenBudgetById(val budgetId: Long) : BudgetIntent
     data class ChangeFilterType(val type: DateFilterType) : BudgetIntent
     data class ShiftRange(val direction: Direction) : BudgetIntent
     data class CloneFromPrevious(val period: BudgetPeriod? = null) : BudgetIntent
@@ -66,7 +70,8 @@ class BudgetViewModel(
     private val observeBudgetsWithProgressUseCase: ObserveBudgetsWithProgressUseCase,
     private val deleteBudgetUseCase: DeleteBudgetUseCase,
     private val addBudgetUseCase: AddBudgetUseCase,
-    private val hasAnyBudgetsUseCase: HasAnyBudgetsUseCase
+    private val hasAnyBudgetsUseCase: HasAnyBudgetsUseCase,
+    private val getBudgetWithProgressByIdUseCase: GetBudgetWithProgressByIdUseCase
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BudgetState())
@@ -98,6 +103,7 @@ class BudgetViewModel(
             is BudgetIntent.ShowAddBudget -> {
                 _state.update { it.copy(isAddBudgetShow = !it.isAddBudgetShow, selectedBudget = intent.budget) }
             }
+            is BudgetIntent.OpenBudgetById -> openBudgetById(intent.budgetId)
             is BudgetIntent.ChangeFilterType -> {
                 val newRange = DateFilterHelper.getRange(intent.type)
                 _dateRange.value = newRange
@@ -111,6 +117,45 @@ class BudgetViewModel(
             }
             is BudgetIntent.CloneFromPrevious -> cloneFromPrevious(intent.period)
         }
+    }
+
+    private fun openBudgetById(budgetId: Long) {
+        if (budgetId <= 0L) return
+        viewModelScope.launch {
+            val budgetWithProgress = getBudgetWithProgressByIdUseCase(budgetId) ?: return@launch
+            val targetRange = dateRangeForBudget(budgetWithProgress.budget)
+            _dateRange.value = targetRange
+            _state.update {
+                it.copy(
+                    dateRange = targetRange,
+                    selectedBudget = budgetWithProgress,
+                    isAddBudgetShow = true
+                )
+            }
+        }
+    }
+
+    private fun dateRangeForBudget(
+        budget: Budget,
+        timeZone: TimeZone = TimeZone.currentSystemDefault()
+    ): DateRange {
+        val baseType = when (budget.period) {
+            BudgetPeriod.DAILY -> DateFilterType.TODAY
+            BudgetPeriod.WEEKLY -> DateFilterType.THIS_WEEK
+            BudgetPeriod.MONTHLY -> DateFilterType.THIS_MONTH
+            BudgetPeriod.YEARLY -> DateFilterType.THIS_YEAR
+        }
+        var range = requireNotNull(DateFilterHelper.getRange(baseType, timeZone = timeZone))
+        var steps = 0
+        while (budget.startAt < range.start && steps < 120) {
+            range = DateFilterHelper.shiftDateRange(range.start, range.end, range.filterType, Direction.PREVIOUS, timeZone)
+            steps++
+        }
+        while (budget.startAt > range.end && steps < 120) {
+            range = DateFilterHelper.shiftDateRange(range.start, range.end, range.filterType, Direction.NEXT, timeZone)
+            steps++
+        }
+        return range
     }
 
     private fun observeBudgets() {

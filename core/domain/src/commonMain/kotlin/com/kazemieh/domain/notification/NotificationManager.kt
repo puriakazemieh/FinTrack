@@ -8,6 +8,14 @@ interface NotificationManager {
     fun openSettings()
     fun showStickyNotification(id: Int, title: String, message: String, smsDraftId: Long = -1L)
     fun showBudgetAlert(categoryId: Int, categoryName: String, progressPercentage: Int)
+    fun showBudgetAlert(
+        budgetId: Long,
+        categoryId: Int,
+        categoryName: String,
+        progressPercentage: Int,
+        periodStartMillis: Long = 0L,
+        budgetAmount: Long = 0L
+    ) = showBudgetAlert(categoryId, categoryName, progressPercentage)
 
     fun showInstallmentNotification(id: Int, title: String, message: String, installmentId: Long)
 

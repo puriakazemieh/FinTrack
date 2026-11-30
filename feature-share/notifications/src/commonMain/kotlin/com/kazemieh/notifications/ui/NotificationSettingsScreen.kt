@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +63,8 @@ import fintrack.core.designsystem.generated.resources.label_quick_add_notificati
 import fintrack.core.designsystem.generated.resources.notif_budget_label
 import fintrack.core.designsystem.generated.resources.notif_bank_receipt_label
 import fintrack.core.designsystem.generated.resources.notif_fixed_expense_label
+import fintrack.core.designsystem.generated.resources.notif_hide_lockscreen_desc
+import fintrack.core.designsystem.generated.resources.notif_hide_lockscreen_title
 import fintrack.core.designsystem.generated.resources.notif_shopping_label
 import fintrack.core.designsystem.generated.resources.notif_notes_label
 import fintrack.core.designsystem.generated.resources.notif_debt_label
@@ -229,6 +232,23 @@ fun NotificationSettingsScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
+                }
+            }
+
+            item {
+                WidgetCard(title = stringResource(Res.string.notif_hide_lockscreen_title)) {
+                    Column(modifier = Modifier.padding(horizontal = space.medium, vertical = space.small)) {
+                        FintrackBodySmallText(
+                            text = stringResource(Res.string.notif_hide_lockscreen_desc),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    NotificationSettingItem(
+                        title = stringResource(Res.string.notif_hide_lockscreen_title),
+                        icon = Icons.Default.VisibilityOff,
+                        on = state.isHideLockscreenSensitiveEnabled,
+                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleHideLockscreenSensitive) }
+                    )
                 }
             }
 

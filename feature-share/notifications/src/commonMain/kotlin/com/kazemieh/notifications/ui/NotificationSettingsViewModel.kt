@@ -45,7 +45,8 @@ class NotificationSettingsViewModel(
                 isQuickAddNotifEnabled = preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_QUICK_ADD_NOTIF_ENABLED, false),
                 isQuietHoursEnabled = preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_NOTIF_QUIET_HOURS_ENABLED, false),
                 quietStart = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_START, "22:00"),
-                quietEnd = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_END, "08:00")
+                quietEnd = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_END, "08:00"),
+                isHideLockscreenSensitiveEnabled = preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_NOTIF_HIDE_LOCKSCREEN_SENSITIVE, false)
             )
         }
     }
@@ -176,6 +177,13 @@ class NotificationSettingsViewModel(
                     analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationSettingsChanged)
                 _state.update { it.copy(isQuietHoursEnabled = newValue) }
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationSettingToggled("quiet_hours", newValue))
+            }
+            NotificationSettingsIntent.ToggleHideLockscreenSensitive -> {
+                val newValue = !_state.value.isHideLockscreenSensitiveEnabled
+                preferenceUseCases.setBooleanPreference(FinTrackPreferences.PREF_NOTIF_HIDE_LOCKSCREEN_SENSITIVE, newValue)
+                analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationSettingsChanged)
+                _state.update { it.copy(isHideLockscreenSensitiveEnabled = newValue) }
+                analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationSettingToggled("hide_lockscreen_sensitive", newValue))
             }
             is NotificationSettingsIntent.SetQuietStart -> {
                 preferenceUseCases.setStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_START, intent.time)

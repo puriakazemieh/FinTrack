@@ -18,7 +18,7 @@ val notesModule = module {
     factory { GetNoteByIdUseCase(get()) }
     factory { AddNoteUseCase(get()) }
     factory { UpdateNoteUseCase(get()) }
-    factory { DeleteNoteUseCase(get()) }
+    factory { DeleteNoteUseCase(get(), get()) }
     factory { ToggleNotePinUseCase(get()) }
     factory { ToggleNoteLockUseCase(get()) }
     factory { ObserveTagsUseCase(get()) }

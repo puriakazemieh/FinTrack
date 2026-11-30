@@ -13,6 +13,7 @@ data class NotificationSettingsState(
     val isQuietHoursEnabled: Boolean = false,
     val quietStart: String = "22:00",
     val quietEnd: String = "08:00",
+    val isHideLockscreenSensitiveEnabled: Boolean = false,
     val showPermissionRationale: Boolean = false,
     val triggerSystemPermissionRequest: Boolean = false,
     val isLoading: Boolean = false
