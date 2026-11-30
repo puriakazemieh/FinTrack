@@ -19,6 +19,7 @@ interface BudgetLocalDataSource {
     suspend fun addBudget(budget: Budget): Long
     suspend fun updateBudget(budget: Budget): Int
     suspend fun deleteBudget(id: Long)
+    suspend fun deleteBudgetsByCategoryId(categoryId: Long)
     suspend fun getSpentAmountByCategory(categoryId: Long, from: Long, to: Long): Long
 
     suspend fun getAllBudgets(): List<Budget>

@@ -43,20 +43,26 @@ data class BudgetState(
     val canCloneDaily: Boolean = false,
     val canCloneWeekly: Boolean = false,
     val canCloneMonthly: Boolean = false,
-    val canCloneYearly: Boolean = false
+    val canCloneYearly: Boolean = false,
+    val cloneCandidates: List<BudgetWithProgress>? = null,
+    val selectedCloneBudgetIds: Set<Long> = emptySet(),
+    val cloneTargetPeriod: BudgetPeriod? = null
 )
 
 sealed interface BudgetIntent {
     data object LoadBudgets : BudgetIntent
     data class UpdateSearchQuery(val query: String) : BudgetIntent
     data class DeleteBudget(val budget: BudgetWithProgress) : BudgetIntent
-    data object ConfirmDeleteBudget : BudgetIntent
+    data class ConfirmDeleteBudget(val deleteAllSeries: Boolean = false) : BudgetIntent
     data object CancelDeleteBudget : BudgetIntent
     data class ShowAddBudget(val budget: BudgetWithProgress? = null) : BudgetIntent
     data class OpenBudgetById(val budgetId: Long) : BudgetIntent
     data class ChangeFilterType(val type: DateFilterType) : BudgetIntent
     data class ShiftRange(val direction: Direction) : BudgetIntent
     data class CloneFromPrevious(val period: BudgetPeriod? = null) : BudgetIntent
+    data class ToggleCloneSelection(val budgetId: Long) : BudgetIntent
+    data object ConfirmCloneBudgets : BudgetIntent
+    data object CancelCloneBudgets : BudgetIntent
 }
 
 sealed interface BudgetEffect {
@@ -98,7 +104,7 @@ class BudgetViewModel(
             }
             is BudgetIntent.UpdateSearchQuery -> _searchQuery.value = intent.query
             is BudgetIntent.DeleteBudget -> _state.update { it.copy(pendingDeleteBudget = intent.budget) }
-            BudgetIntent.ConfirmDeleteBudget -> deleteBudget()
+            is BudgetIntent.ConfirmDeleteBudget -> deleteBudget(intent.deleteAllSeries)
             BudgetIntent.CancelDeleteBudget -> _state.update { it.copy(pendingDeleteBudget = null) }
             is BudgetIntent.ShowAddBudget -> {
                 _state.update { it.copy(isAddBudgetShow = !it.isAddBudgetShow, selectedBudget = intent.budget) }
@@ -115,7 +121,12 @@ class BudgetViewModel(
                 _dateRange.value = newRange
                 _state.update { it.copy(dateRange = newRange) }
             }
-            is BudgetIntent.CloneFromPrevious -> cloneFromPrevious(intent.period)
+            is BudgetIntent.CloneFromPrevious -> prepareCloneFromPrevious(intent.period)
+            is BudgetIntent.ToggleCloneSelection -> toggleCloneSelection(intent.budgetId)
+            BudgetIntent.ConfirmCloneBudgets -> confirmCloneBudgets()
+            BudgetIntent.CancelCloneBudgets -> _state.update {
+                it.copy(cloneCandidates = null, selectedCloneBudgetIds = emptySet(), cloneTargetPeriod = null)
+            }
         }
     }
 
@@ -230,7 +241,7 @@ class BudgetViewModel(
         val canCloneYearly: Boolean
     )
 
-    private fun cloneFromPrevious(period: BudgetPeriod?) {
+    private fun prepareCloneFromPrevious(period: BudgetPeriod?) {
         val currentRange = _dateRange.value ?: return
 
         viewModelScope.launch {
@@ -243,6 +254,39 @@ class BudgetViewModel(
                 list.filter { it.budget.startAt == maxStart }
             }
 
+            if (toClone.isEmpty()) {
+                _state.update { it.copy(isLoading = false) }
+                return@launch
+            }
+
+            _state.update {
+                it.copy(
+                    isLoading = false,
+                    cloneCandidates = toClone,
+                    selectedCloneBudgetIds = toClone.mapNotNull { item -> item.budget.id }.toSet(),
+                    cloneTargetPeriod = period
+                )
+            }
+        }
+    }
+
+    private fun toggleCloneSelection(budgetId: Long) {
+        _state.update { current ->
+            val set = current.selectedCloneBudgetIds.toMutableSet()
+            if (set.contains(budgetId)) set.remove(budgetId) else set.add(budgetId)
+            current.copy(selectedCloneBudgetIds = set)
+        }
+    }
+
+    private fun confirmCloneBudgets() {
+        val currentRange = _dateRange.value ?: return
+        val candidates = _state.value.cloneCandidates ?: return
+        val selectedIds = _state.value.selectedCloneBudgetIds
+
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true) }
+
+            val toClone = candidates.filter { it.budget.id in selectedIds }
             toClone.forEach { item ->
                 val newBudget = item.budget.copy(
                     id = null,
@@ -252,15 +296,27 @@ class BudgetViewModel(
                 )
                 addBudgetUseCase(newBudget)
             }
-            _state.update { it.copy(isLoading = false) }
+
+            _state.update {
+                it.copy(
+                    isLoading = false,
+                    cloneCandidates = null,
+                    selectedCloneBudgetIds = emptySet(),
+                    cloneTargetPeriod = null
+                )
+            }
             _effect.send(BudgetEffect.BudgetsCloned)
         }
     }
 
-    private fun deleteBudget() {
+    private fun deleteBudget(deleteAllSeries: Boolean) {
         val budgetToDelete = _state.value.pendingDeleteBudget ?: return
         viewModelScope.launch {
-            deleteBudgetUseCase(budgetToDelete.budget.id ?: 0L)
+            if (deleteAllSeries && budgetToDelete.budget.categoryId != 0L) {
+                deleteBudgetUseCase.deleteSeries(budgetToDelete.budget.categoryId)
+            } else {
+                deleteBudgetUseCase(budgetToDelete.budget.id ?: 0L)
+            }
             analytics.track(com.kazemieh.common.analytics.ProductEvent.BudgetDeleted)
             _state.update { it.copy(pendingDeleteBudget = null) }
         }

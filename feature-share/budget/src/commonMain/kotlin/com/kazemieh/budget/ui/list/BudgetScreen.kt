@@ -182,10 +182,76 @@ fun BudgetScreen(
 
         state.pendingDeleteBudget?.let { pending ->
             DeleteBottomSheet(
+                title = stringResource(Res.string.budget_delete_title),
                 itemName = pending.category?.name ?: "",
+                message = stringResource(Res.string.budget_delete_message, pending.category?.name ?: ""),
+                confirmButtonText = stringResource(Res.string.budget_delete_single_period),
+                secondaryButtonText = stringResource(Res.string.budget_delete_all_series),
+                dismissButtonText = stringResource(Res.string.cancell_),
                 dismissClicked = { viewModel.onIntent(BudgetIntent.CancelDeleteBudget) },
-                confirmClicked = { viewModel.onIntent(BudgetIntent.ConfirmDeleteBudget) }
+                confirmClicked = { viewModel.onIntent(BudgetIntent.ConfirmDeleteBudget(deleteAllSeries = false)) },
+                secondaryClicked = { viewModel.onIntent(BudgetIntent.ConfirmDeleteBudget(deleteAllSeries = true)) }
             )
+        }
+
+        state.cloneCandidates?.let { candidates ->
+            SheetFrame(
+                title = stringResource(Res.string.budget_clone_dialog_title),
+                sub = stringResource(Res.string.budget_clone_dialog_message),
+                onDismiss = { viewModel.onIntent(BudgetIntent.CancelCloneBudgets) },
+                isFullScreen = false
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    candidates.forEach { candidate ->
+                        val isSelected = candidate.budget.id in state.selectedCloneBudgetIds
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(LocalGlassColors.current.glass)
+                                .border(1.dp, if (isSelected) GlassGreen else LocalGlassColors.current.glassEdge, RoundedCornerShape(12.dp))
+                                .clickable { candidate.budget.id?.let { viewModel.onIntent(BudgetIntent.ToggleCloneSelection(it)) } }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Checkbox(
+                                checked = isSelected,
+                                onCheckedChange = { candidate.budget.id?.let { viewModel.onIntent(BudgetIntent.ToggleCloneSelection(it)) } }
+                            )
+                            FintrackBodyLargeText(
+                                text = candidate.category?.name ?: stringResource(Res.string.label_unknown),
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            MoneyText(amount = candidate.budget.amount, size = 13)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(if (state.selectedCloneBudgetIds.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable(enabled = state.selectedCloneBudgetIds.isNotEmpty() && !state.isLoading) {
+                                viewModel.onIntent(BudgetIntent.ConfirmCloneBudgets)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FintrackBodyLargeText(
+                            text = stringResource(Res.string.budget_clone_confirm_btn, state.selectedCloneBudgetIds.size),
+                            color = if (state.selectedCloneBudgetIds.isNotEmpty()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
         }
     }
 }

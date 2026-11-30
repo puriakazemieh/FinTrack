@@ -60,6 +60,9 @@ WHERE id = :id AND syncStatus != 2;
 deleteBudget:
 UPDATE budget SET syncStatus = 2, updatedAt = ? WHERE id = ?;
 
+deleteBudgetByCategoryId:
+UPDATE budget SET syncStatus = 2, updatedAt = :now WHERE categoryId = :categoryId AND syncStatus != 2;
+
 physicallyDeleteBudget:
 DELETE FROM budget WHERE id = ?;
 

@@ -1515,6 +1515,13 @@
     <string name="budget_clone_weekly">Copies from previous weeks.</string>
     <string name="budget_clone_monthly">Copies from previous months</string>
     <string name="budget_clone_yearly">Copies from previous years</string>
+    <string name="budget_delete_title">Delete Budget</string>
+    <string name="budget_delete_single_period">Delete This Period Only</string>
+    <string name="budget_delete_all_series">Delete Entire Budget Series</string>
+    <string name="budget_delete_message">Budget for %1$s selected. Would you like to delete this single period or the entire budget series?\nHistorical transactions will remain preserved.</string>
+    <string name="budget_clone_dialog_title">Copy Budgets From Previous Period</string>
+    <string name="budget_clone_dialog_message">Select which budgets from the previous period to copy into the current period:</string>
+    <string name="budget_clone_confirm_btn">Copy %1$d Selected Budgets</string>
     <string name="note_text_label">Text of the note</string>
     <string name="note_color_label">Color</string>
     <string name="shopping_title_label">Title</string>

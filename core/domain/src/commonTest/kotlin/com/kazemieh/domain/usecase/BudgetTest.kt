@@ -86,4 +86,34 @@ class BudgetTest {
         val flowResult = observeBudgetsWithProgressUseCase(0, 100L).first()
         assertTrue(flowResult.isEmpty())
     }
+
+    @Test
+    fun `test delete single period budget vs delete entire budget series`() = runTest {
+        val idPeriod1 = addBudgetUseCase(
+            Budget(categoryId = 10, amount = 1000L, period = BudgetPeriod.MONTHLY, startAt = 100L)
+        )
+        val idPeriod2 = addBudgetUseCase(
+            Budget(categoryId = 10, amount = 1000L, period = BudgetPeriod.MONTHLY, startAt = 500L)
+        )
+        val idOtherCategory = addBudgetUseCase(
+            Budget(categoryId = 20, amount = 2000L, period = BudgetPeriod.MONTHLY, startAt = 100L)
+        )
+
+        // Delete single period (idPeriod1)
+        deleteBudgetUseCase(idPeriod1)
+
+        val range1 = observeBudgetsWithProgressUseCase(0, 200L).first()
+        assertEquals(1, range1.size)
+        assertEquals(20L, range1[0].budget.categoryId)
+
+        val range2 = observeBudgetsWithProgressUseCase(400, 600L).first()
+        assertEquals(1, range2.size)
+        assertEquals(10L, range2[0].budget.categoryId)
+
+        // Delete entire series for category 10
+        deleteBudgetUseCase.deleteSeries(10L)
+
+        val range2AfterSeriesDelete = observeBudgetsWithProgressUseCase(400, 600L).first()
+        assertTrue(range2AfterSeriesDelete.isEmpty())
+    }
 }

@@ -307,6 +307,14 @@ open class FakeBudgetRepository : BudgetRepository {
 
     }
 
+    override suspend fun deleteBudgetsByCategoryId(categoryId: Long) {
+        budgets.values.filter { it.categoryId == categoryId }.forEach { b ->
+            b.id?.let { id ->
+                budgets[id] = b.copy(syncStatus = SyncStatus.DELETED)
+            }
+        }
+    }
+
 
     override suspend fun getBudgetByCategoryId(categoryId: Long): Budget? {
 

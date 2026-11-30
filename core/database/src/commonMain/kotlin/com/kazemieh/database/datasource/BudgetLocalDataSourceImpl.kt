@@ -204,8 +204,14 @@ class BudgetLocalDataSourceImpl(
         queries.markBudgetAsSynced(id)
     }
 
+    private fun now(): Long = Clock.System.now().toEpochMilliseconds()
+
     override suspend fun physicallyDeleteBudget(id: Long) {
         queries.physicallyDeleteBudget(id)
+    }
+
+    override suspend fun deleteBudgetsByCategoryId(categoryId: Long): Unit = withContext(Dispatchers.Default) {
+        queries.deleteBudgetByCategoryId(now(), categoryId)
     }
 
     override suspend fun hasAnyBudgets(): Boolean = withContext(Dispatchers.Default) {

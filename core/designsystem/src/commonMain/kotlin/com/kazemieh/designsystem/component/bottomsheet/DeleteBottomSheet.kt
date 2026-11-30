@@ -58,13 +58,19 @@ fun DeleteBottomSheet(
     itemName: String? = null,
     itemType: String? = null,
     confirmButtonText: String = stringResource(Res.string.confirm),
+    secondaryButtonText: String? = null,
     dismissButtonText: String = stringResource(Res.string.cancell_),
     confirmButtonColors: ButtonColors = ButtonDefaults.buttonColors(
         containerColor = MaterialTheme.colorScheme.error,
         contentColor = MaterialTheme.colorScheme.onError
     ),
+    secondaryButtonColors: ButtonColors = ButtonDefaults.buttonColors(
+        containerColor = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer
+    ),
     dismissClicked: () -> Unit,
     confirmClicked: () -> Unit,
+    secondaryClicked: (() -> Unit)? = null,
     // Destructive confirmations are intentionally compact: they should not read like a screen.
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
 
@@ -122,58 +128,131 @@ fun DeleteBottomSheet(
                 }
 
                 // Footer / CTAs
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 16.dp).height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(space.mediumLarge)
-                ) {
-
-                    Button(
-                        onClick = confirmClicked,
-                        enabled = confirmEnabled && !isLoading,
-                        colors = confirmButtonColors,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                if (secondaryButtonText != null && secondaryClicked != null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(),
-                            contentAlignment = Alignment.Center,
-
+                        Button(
+                            onClick = confirmClicked,
+                            enabled = confirmEnabled && !isLoading,
+                            colors = confirmButtonColors,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
                             ) {
-                            if (isLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    color = LocalContentColor.current,
-                                    strokeWidth = 2.dp
-                                )
-                            } else {
+                                if (isLoading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        color = LocalContentColor.current,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    FintrackTitleMediumText(
+                                        text = confirmButtonText,
+                                        color = LocalContentColor.current,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.W600
+                                    )
+                                }
+                            }
+                        }
+
+                        Button(
+                            onClick = secondaryClicked,
+                            enabled = confirmEnabled && !isLoading,
+                            colors = secondaryButtonColors,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 FintrackTitleMediumText(
-                                    text = confirmButtonText,
+                                    text = secondaryButtonText,
                                     color = LocalContentColor.current,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.W600
                                 )
                             }
                         }
-                    }
-                    OutlinedButton(
-                        onClick = { if (dismissEnabled && !isLoading) dismissClicked() },
-                        enabled = dismissEnabled && !isLoading,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(),
-                            contentAlignment = Alignment.Center
+
+                        OutlinedButton(
+                            onClick = { if (dismissEnabled && !isLoading) dismissClicked() },
+                            enabled = dismissEnabled && !isLoading,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
-                            FintrackTitleSmallText(
-                                text = dismissButtonText,
-                                fontWeight = FontWeight.W500,
-                                color = LocalContentColor.current
-                            )
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                FintrackTitleSmallText(
+                                    text = dismissButtonText,
+                                    fontWeight = FontWeight.W500,
+                                    color = LocalContentColor.current
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 16.dp).height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(space.mediumLarge)
+                    ) {
+                        Button(
+                            onClick = confirmClicked,
+                            enabled = confirmEnabled && !isLoading,
+                            colors = confirmButtonColors,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (isLoading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        color = LocalContentColor.current,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    FintrackTitleMediumText(
+                                        text = confirmButtonText,
+                                        color = LocalContentColor.current,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.W600
+                                    )
+                                }
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = { if (dismissEnabled && !isLoading) dismissClicked() },
+                            enabled = dismissEnabled && !isLoading,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                FintrackTitleSmallText(
+                                    text = dismissButtonText,
+                                    fontWeight = FontWeight.W500,
+                                    color = LocalContentColor.current
+                                )
+                            }
                         }
                     }
                 }
