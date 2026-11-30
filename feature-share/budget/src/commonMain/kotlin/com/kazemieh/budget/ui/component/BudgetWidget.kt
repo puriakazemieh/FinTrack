@@ -5,6 +5,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +35,7 @@ fun BudgetWidget(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var showAllBudgets by remember { mutableStateOf(false) }
 
     val budgets = state.dailyBudgets + state.weeklyBudgets + state.monthlyBudgets + state.yearlyBudgets
     val totalBudget = budgets.sumOf { it.budget.amount }
@@ -84,11 +88,26 @@ fun BudgetWidget(
                     }
                 }
 
-                mostUsed.take(2).forEach { budgetProgress ->
+                val itemsToShow = if (showAllBudgets) mostUsed.size else 5
+                mostUsed.take(itemsToShow).forEach { budgetProgress ->
                     BudgetRow(
                         budgetProgress = budgetProgress,
                         onEdit = { onEditBudget(budgetProgress) }
                     )
+                }
+
+                if (mostUsed.size > 5 && !showAllBudgets) {
+                    androidx.compose.material3.TextButton(
+                        onClick = { showAllBudgets = true },
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        FintrackLabelSmallText(
+                            text = stringResource(Res.string.view_all),
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                            fontSize = 10.sp
+                        )
+                    }
                 }
             }
         }

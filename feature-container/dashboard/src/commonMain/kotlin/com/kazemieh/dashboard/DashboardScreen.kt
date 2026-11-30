@@ -21,8 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -684,35 +688,73 @@ private fun DashboardWidgetMenu(
         isFullScreen = false,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            TextButton(
-                onClick = onOpenList,
-                modifier = Modifier.fillMaxWidth().height(56.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenList)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.List,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                com.kazemieh.designsystem.component.FintrackBodyLargeText(
                     text = stringResource(Res.string.more_details),
-                    fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
-            TextButton(
-                onClick = onOpenSettings,
-                modifier = Modifier.fillMaxWidth().height(56.dp)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenSettings)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
+                Icon(
+                    imageVector = Icons.Default.GridView,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                com.kazemieh.designsystem.component.FintrackBodyLargeText(
                     text = stringResource(Res.string.dashboard_customize_title),
-                    fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
-            TextButton(
-                onClick = onHide,
-                modifier = Modifier.fillMaxWidth().height(56.dp)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onHide)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
+                Icon(
+                    imageVector = Icons.Default.VisibilityOff,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
+                com.kazemieh.designsystem.component.FintrackBodyLargeText(
                     text = stringResource(Res.string.dashboard_widget_hide),
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }

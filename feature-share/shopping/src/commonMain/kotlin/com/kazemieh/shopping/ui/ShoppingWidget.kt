@@ -56,7 +56,7 @@ fun ShoppingWidget(
 ) {
     val state by viewModel.state.collectAsState()
     val uncheckedItems = state.items.filter { !it.isChecked }
-    var showMoreItems by remember { mutableStateOf(false) }
+    var visibleItemCount by remember { mutableStateOf(5) }
 
     WidgetCard(
         title = stringResource(Res.string.shopping_list),
@@ -73,8 +73,7 @@ fun ShoppingWidget(
             )
         } else {
             Column {
-                val itemsToShow = if (showMoreItems) 10 else 5
-                uncheckedItems.take(itemsToShow).forEach { item ->
+                uncheckedItems.take(visibleItemCount).forEach { item ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -104,9 +103,9 @@ fun ShoppingWidget(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    if (uncheckedItems.size > 5 && !showMoreItems) {
+                    if (uncheckedItems.size > visibleItemCount) {
                         TextButton(
-                            onClick = { showMoreItems = true },
+                            onClick = { visibleItemCount += 5 },
                             contentPadding = PaddingValues(0.dp),
                             modifier = Modifier.height(32.dp)
                         ) {
