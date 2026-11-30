@@ -10,6 +10,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.designsystem.LocalGlassColors
@@ -28,6 +30,17 @@ fun SearchBar(
     placeholder: String = stringResource(Res.string.search_placeholder)
 ) {
     val glassColors = LocalGlassColors.current
+
+    var textFieldValue by remember {
+        mutableStateOf(TextFieldValue(text = query, selection = TextRange(query.length)))
+    }
+
+    LaunchedEffect(query) {
+        if (textFieldValue.text != query) {
+            textFieldValue = textFieldValue.copy(text = query, selection = TextRange(query.length))
+        }
+    }
+
     GlassCard(
         modifier = modifier.fillMaxWidth(),
         padding = 0.dp
@@ -45,19 +58,24 @@ fun SearchBar(
                 tint = glassColors.text3,
                 modifier = Modifier.size(18.dp)
             )
-            
+
             Box(modifier = Modifier.weight(1f)) {
-                if (query.isEmpty()) {
+                if (textFieldValue.text.isEmpty()) {
                     FintrackBodyMediumText(
                         text = placeholder,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                         fontSize = 13.sp
                     )
                 }
-                
+
                 BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
+                    value = textFieldValue,
+                    onValueChange = { newValue ->
+                        textFieldValue = newValue
+                        if (newValue.text != query) {
+                            onQueryChange(newValue.text)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurface,

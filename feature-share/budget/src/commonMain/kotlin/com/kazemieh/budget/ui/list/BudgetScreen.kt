@@ -67,6 +67,14 @@ fun BudgetScreen(
     val totalRemaining = (totalBudget - totalSpent).coerceAtLeast(0)
 
     val displayLabel = dateRangeLabelText(state.dateRange?.label)
+    val periodSubLabel = remember(state.dateRange) {
+        val range = state.dateRange
+        if (range != null && range.start > 0L && range.end > 0L) {
+            "${com.kazemieh.common.util.DateUtils.formatDate(range.start)} تا ${com.kazemieh.common.util.DateUtils.formatDate(range.end)}"
+        } else {
+            ""
+        }
+    }
 
     FintrackScreen(
         title = stringResource(Res.string.title_my_budgets),
@@ -78,7 +86,7 @@ fun BudgetScreen(
             PeriodNavigator(
                 currentPeriod = state.dateRange?.filterType ?: DateFilterType.THIS_MONTH,
                 periodLabel = displayLabel,
-                periodSubLabel = "",
+                periodSubLabel = periodSubLabel,
                 onPeriodSelected = { viewModel.onIntent(BudgetIntent.ChangeFilterType(it)) },
                 onPrevClick = { viewModel.onIntent(BudgetIntent.ShiftRange(com.kazemieh.common.Direction.PREVIOUS)) },
                 onNextClick = { viewModel.onIntent(BudgetIntent.ShiftRange(com.kazemieh.common.Direction.NEXT)) },
