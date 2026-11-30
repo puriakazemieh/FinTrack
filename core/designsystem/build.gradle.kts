@@ -151,6 +151,12 @@ kotlin {
             dependencies {
             }
         }
+
+        jvmTest {
+            dependencies {
+                implementation(kotlin("test"))
+            }
+        }
     }
 
 }
