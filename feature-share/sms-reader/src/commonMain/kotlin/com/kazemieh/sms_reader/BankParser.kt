@@ -10,7 +10,9 @@ interface BankParser {
 
 object BankParserRegistry {
     private val authenticationMessage = Regex(
-        "رمز[\\s\u200c]*(?:پویا|دوم|یک[\\s\u200c]*بار[\\s\u200c]*مصرف)|\\b(?:otp|one[ -]?time[ -]?password)\\b",
+        "رمز[\\s\u200c]*(?:پویا|دوم|یک[\\s\u200c]*بار[\\s\u200c]*مصرف|ورود|احراز|فعال[\\s\u200c]*سازی)" +
+            "|کد[\\s\u200c]*(?:ت[اآأ]یید|تائید|یک[\\s\u200c]*بار[\\s\u200c]*مصرف|ورود|احراز|فعال[\\s\u200c]*سازی|امنیتی)" +
+            "|\\b(?:otp|one[ -]?time[ -]?password|verification[ -]?code|passcode)\\b",
         RegexOption.IGNORE_CASE
     )
     private val parsers = mutableListOf<BankParser>()
