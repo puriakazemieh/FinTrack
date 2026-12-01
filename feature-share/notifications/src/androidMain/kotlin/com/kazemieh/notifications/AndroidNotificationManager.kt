@@ -55,6 +55,7 @@ class AndroidNotificationManager(
     private val preferenceUseCases: PreferenceUseCases,
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
     private val installmentRepository: InstallmentRepository,
+    @Suppress("unused")
     private val isKeyguardLockedProvider: () -> Boolean = {
         (context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
     },
@@ -110,7 +111,7 @@ class AndroidNotificationManager(
         preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_NOTIF_HIDE_LOCKSCREEN_SENSITIVE, false)
 
     private fun isLockscreenSensitiveHidden(): Boolean =
-        isHideLockscreenPrefEnabled() && isKeyguardLockedProvider()
+        isHideLockscreenPrefEnabled()
 
     private fun buildPublicVersion(channelId: String): android.app.Notification {
         val (publicTitle, publicMessage) = runBlocking {
@@ -343,7 +344,8 @@ class AndroidNotificationManager(
                     NotificationManager.CHANNEL_NOTE -> getString(Res.string.notif_note_private)
                     NotificationManager.CHANNEL_CHEQUE,
                     NotificationManager.CHANNEL_DEBT,
-                    NotificationManager.CHANNEL_FIXED_EXPENSE -> getString(Res.string.notif_private_public_message)
+                    NotificationManager.CHANNEL_FIXED_EXPENSE,
+                    NotificationManager.CHANNEL_SHOPPING -> getString(Res.string.notif_private_public_message)
                     else -> message
                 }
             }
