@@ -11,11 +11,13 @@ CREATE TABLE IF NOT EXISTS budget (
     updatedAt INTEGER NOT NULL DEFAULT 0,
     syncStatus INTEGER NOT NULL DEFAULT 0,
     currencyCode TEXT NOT NULL DEFAULT 'IRT',
+    seriesId TEXT NOT NULL DEFAULT '',
     FOREIGN KEY (categoryId) REFERENCES category(id) ON DELETE CASCADE,
     FOREIGN KEY (sourceId) REFERENCES source(id) ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_budget_category ON budget(categoryId);
+CREATE INDEX IF NOT EXISTS idx_budget_series ON budget(seriesId);
 
 observeBudgets:
 SELECT
@@ -49,26 +51,26 @@ getBudgetById:
 SELECT * FROM budget WHERE id = ? AND syncStatus != 2;
 
 insertBudget:
-INSERT INTO budget(categoryId, amount, period, startAt, tagIds, sourceId, personIds, isAlertEnabled, updatedAt, syncStatus, currencyCode)
-VALUES (:categoryId, :amount, :period, :startAt, :tagIds, :sourceId, :personIds, :isAlertEnabled, :updatedAt, :syncStatus, :currencyCode);
+INSERT INTO budget(categoryId, amount, period, startAt, tagIds, sourceId, personIds, isAlertEnabled, updatedAt, syncStatus, currencyCode, seriesId)
+VALUES (:categoryId, :amount, :period, :startAt, :tagIds, :sourceId, :personIds, :isAlertEnabled, :updatedAt, :syncStatus, :currencyCode, :seriesId);
 
 updateBudget:
 UPDATE budget
-SET categoryId = :categoryId, amount = :amount, period = :period, startAt = :startAt, tagIds = :tagIds, sourceId = :sourceId, personIds = :personIds, isAlertEnabled = :isAlertEnabled, updatedAt = :updatedAt, syncStatus = :syncStatus, currencyCode = :currencyCode
+SET categoryId = :categoryId, amount = :amount, period = :period, startAt = :startAt, tagIds = :tagIds, sourceId = :sourceId, personIds = :personIds, isAlertEnabled = :isAlertEnabled, updatedAt = :updatedAt, syncStatus = :syncStatus, currencyCode = :currencyCode, seriesId = :seriesId
 WHERE id = :id AND syncStatus != 2;
 
 deleteBudget:
 UPDATE budget SET syncStatus = 2, updatedAt = ? WHERE id = ?;
 
-deleteBudgetByCategoryId:
-UPDATE budget SET syncStatus = 2, updatedAt = :now WHERE categoryId = :categoryId AND syncStatus != 2;
+deleteBudgetBySeriesId:
+UPDATE budget SET syncStatus = 2, updatedAt = :now WHERE seriesId = :seriesId AND syncStatus != 2;
 
 physicallyDeleteBudget:
 DELETE FROM budget WHERE id = ?;
 
 insertFullBudget:
-INSERT OR REPLACE INTO budget(id, categoryId, amount, period, startAt, tagIds, sourceId, personIds, isAlertEnabled, updatedAt, syncStatus, currencyCode)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO budget(id, categoryId, amount, period, startAt, tagIds, sourceId, personIds, isAlertEnabled, updatedAt, syncStatus, currencyCode, seriesId)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 getModifiedBudgets:
 SELECT * FROM budget WHERE syncStatus = 1;

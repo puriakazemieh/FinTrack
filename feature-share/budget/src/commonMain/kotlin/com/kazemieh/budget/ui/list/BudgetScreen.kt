@@ -20,6 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +60,17 @@ fun BudgetScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var initialBudgetHandled by rememberSaveable(initialBudgetId) { mutableStateOf(false) }
     var showPeriodOptions by rememberSaveable { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val cloneSuccessMessage = stringResource(Res.string.budget_clone_success)
+
+    LaunchedEffect(viewModel) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                is BudgetEffect.ShowError -> snackbarHostState.showSnackbar(effect.message)
+                BudgetEffect.BudgetsCloned -> snackbarHostState.showSnackbar(cloneSuccessMessage)
+            }
+        }
+    }
 
     LaunchedEffect(initialBudgetId) {
         if (initialBudgetId != null && initialBudgetId > 0L) {
@@ -237,20 +250,54 @@ fun BudgetScreen(
         }
 
         state.pendingDeleteBudget?.let { pending ->
+            var selectedScope by remember(pending.budget.id) { mutableStateOf<BudgetDeleteScope?>(null) }
             DeleteBottomSheet(
                 title = stringResource(Res.string.budget_delete_title),
                 itemName = pending.category?.name ?: "",
                 message = stringResource(Res.string.budget_delete_message, pending.category?.name ?: ""),
-                confirmButtonText = stringResource(Res.string.budget_delete_single_period),
-                secondaryButtonText = stringResource(Res.string.budget_delete_all_series),
+                confirmButtonText = stringResource(Res.string.delete),
+                confirmEnabled = selectedScope != null,
                 dismissButtonText = stringResource(Res.string.cancell_),
                 dismissClicked = { viewModel.onIntent(BudgetIntent.CancelDeleteBudget) },
-                confirmClicked = { viewModel.onIntent(BudgetIntent.ConfirmDeleteBudget(deleteAllSeries = false)) },
-                secondaryClicked = { viewModel.onIntent(BudgetIntent.ConfirmDeleteBudget(deleteAllSeries = true)) }
+                confirmClicked = {
+                    val scope = selectedScope ?: return@DeleteBottomSheet
+                    viewModel.onIntent(
+                        BudgetIntent.ConfirmDeleteBudget(
+                            deleteAllSeries = scope == BudgetDeleteScope.ALL_SERIES
+                        )
+                    )
+                },
+                content = {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FintrackLabelMediumText(
+                            text = stringResource(Res.string.budget_delete_scope_hint),
+                            fontWeight = FontWeight.SemiBold,
+                            color = LocalGlassColors.current.text2
+                        )
+                        BudgetDeleteScopeOption(
+                            title = stringResource(Res.string.budget_delete_single_period),
+                            description = stringResource(Res.string.budget_delete_single_period_desc),
+                            selected = selectedScope == BudgetDeleteScope.SINGLE_PERIOD,
+                            onClick = { selectedScope = BudgetDeleteScope.SINGLE_PERIOD }
+                        )
+                        BudgetDeleteScopeOption(
+                            title = stringResource(Res.string.budget_delete_all_series),
+                            description = stringResource(Res.string.budget_delete_all_series_desc),
+                            selected = selectedScope == BudgetDeleteScope.ALL_SERIES,
+                            onClick = { selectedScope = BudgetDeleteScope.ALL_SERIES }
+                        )
+                    }
+                }
             )
         }
 
         state.cloneCandidates?.let { candidates ->
+            val glassColors = LocalGlassColors.current
             SheetFrame(
                 title = stringResource(Res.string.budget_clone_dialog_title),
                 sub = stringResource(Res.string.budget_clone_dialog_message),
@@ -258,57 +305,107 @@ fun BudgetScreen(
                 isFullScreen = false
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    candidates.forEach { candidate ->
-                        val isSelected = candidate.budget.id in state.selectedCloneBudgetIds
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(LocalGlassColors.current.glass)
-                                .border(1.dp, if (isSelected) GlassGreen else LocalGlassColors.current.glassEdge, RoundedCornerShape(12.dp))
-                                .clickable { candidate.budget.id?.let { viewModel.onIntent(BudgetIntent.ToggleCloneSelection(it)) } }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Checkbox(
-                                checked = isSelected,
-                                onCheckedChange = { candidate.budget.id?.let { viewModel.onIntent(BudgetIntent.ToggleCloneSelection(it)) } }
-                            )
-                            FintrackBodyLargeText(
-                                text = candidate.category?.name ?: stringResource(Res.string.label_unknown),
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            MoneyText(amount = candidate.budget.amount, size = 13)
+                    FintrackLabelMediumText(
+                        text = stringResource(
+                            Res.string.budget_clone_count_summary,
+                            candidates.size.toLong().toPersianDigits(),
+                            state.selectedCloneBudgetIds.size.toLong().toPersianDigits()
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                        color = glassColors.text2
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 320.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        candidates.forEach { candidate ->
+                            val isSelected = candidate.budget.id in state.selectedCloneBudgetIds
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(glassColors.glass)
+                                    .border(
+                                        1.dp,
+                                        if (isSelected) GlassGreen else glassColors.glassEdge,
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable {
+                                        candidate.budget.id?.let {
+                                            viewModel.onIntent(BudgetIntent.ToggleCloneSelection(it))
+                                        }
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Checkbox(
+                                    checked = isSelected,
+                                    onCheckedChange = {
+                                        candidate.budget.id?.let {
+                                            viewModel.onIntent(BudgetIntent.ToggleCloneSelection(it))
+                                        }
+                                    }
+                                )
+                                FintrackBodyLargeText(
+                                    text = candidate.category?.name ?: stringResource(Res.string.label_unknown),
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                MoneyText(amount = candidate.budget.amount, size = 13)
+                            }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(if (state.selectedCloneBudgetIds.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable(enabled = state.selectedCloneBudgetIds.isNotEmpty() && !state.isLoading) {
-                                viewModel.onIntent(BudgetIntent.ConfirmCloneBudgets)
-                            },
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        FintrackBodyLargeText(
-                            text = stringResource(Res.string.budget_clone_confirm_btn, state.selectedCloneBudgetIds.size),
-                            color = if (state.selectedCloneBudgetIds.isNotEmpty()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Bold
-                        )
+                        OutlinedButton(
+                            onClick = { viewModel.onIntent(BudgetIntent.CancelCloneBudgets) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(99.dp)
+                        ) {
+                            FintrackTitleSmallText(
+                                text = stringResource(Res.string.cancell_),
+                                fontWeight = FontWeight.W500,
+                                color = LocalContentColor.current
+                            )
+                        }
+                        Button(
+                            onClick = { viewModel.onIntent(BudgetIntent.ConfirmCloneBudgets) },
+                            enabled = state.selectedCloneBudgetIds.isNotEmpty() && !state.isLoading,
+                            modifier = Modifier.weight(1.4f).heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(99.dp)
+                        ) {
+                            FintrackBodyLargeText(
+                                text = stringResource(
+                                    Res.string.budget_clone_confirm_btn,
+                                    state.selectedCloneBudgetIds.size.toLong().toPersianDigits()
+                                ),
+                                color = LocalContentColor.current,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 80.dp)
+        )
     }
 }
 
@@ -551,3 +648,46 @@ private fun ActionIcon(
     }
 }
 
+private enum class BudgetDeleteScope {
+    SINGLE_PERIOD,
+    ALL_SERIES
+}
+
+@Composable
+private fun BudgetDeleteScopeOption(
+    title: String,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val glassColors = LocalGlassColors.current
+    val borderColor = if (selected) MaterialTheme.colorScheme.error else glassColors.glassEdge
+    val containerColor = if (selected) MaterialTheme.colorScheme.error.copy(alpha = 0.08f) else glassColors.glass
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(containerColor)
+            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            FintrackBodyLargeText(
+                text = title,
+                fontWeight = FontWeight.SemiBold,
+                color = glassColors.text
+            )
+            FintrackLabelSmallText(
+                text = description,
+                color = glassColors.text3
+            )
+        }
+    }
+}

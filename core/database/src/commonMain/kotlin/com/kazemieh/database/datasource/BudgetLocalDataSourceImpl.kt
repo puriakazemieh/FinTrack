@@ -124,6 +124,7 @@ class BudgetLocalDataSourceImpl(
 
     override suspend fun addBudget(budget: Budget): Long = withContext(Dispatchers.Default) {
         val now = Clock.System.now().toEpochMilliseconds()
+        val seriesId = budget.resolvedSeriesId()
         db.transactionWithResult {
             queries.insertBudget(
                 categoryId = budget.categoryId,
@@ -136,6 +137,7 @@ class BudgetLocalDataSourceImpl(
                 isAlertEnabled = if (budget.isAlertEnabled) 1L else 0L,
                 updatedAt = now,
                 currencyCode = budget.currencyCode,
+                seriesId = seriesId,
                 syncStatus = 1
             )
             queries.lastInsertRowId().executeAsOne()
@@ -144,6 +146,7 @@ class BudgetLocalDataSourceImpl(
 
     override suspend fun updateBudget(budget: Budget): Int = withContext(Dispatchers.Default) {
         val now = Clock.System.now().toEpochMilliseconds()
+        val seriesId = budget.resolvedSeriesId()
         queries.updateBudget(
             id = budget.id!!,
             categoryId = budget.categoryId,
@@ -156,6 +159,7 @@ class BudgetLocalDataSourceImpl(
             isAlertEnabled = if (budget.isAlertEnabled) 1L else 0L,
             updatedAt = now,
             currencyCode = budget.currencyCode,
+            seriesId = seriesId,
             syncStatus = 1
         )
         1
@@ -192,7 +196,8 @@ class BudgetLocalDataSourceImpl(
                 isAlertEnabled = if (budget.isAlertEnabled) 1L else 0L,
                 updatedAt = budget.updatedAt,
                 syncStatus = budget.syncStatus.value.toLong(),
-                currencyCode = budget.currencyCode
+                currencyCode = budget.currencyCode,
+                seriesId = budget.resolvedSeriesId()
             )
         }
     }
@@ -213,8 +218,8 @@ class BudgetLocalDataSourceImpl(
         queries.physicallyDeleteBudget(id)
     }
 
-    override suspend fun deleteBudgetsByCategoryId(categoryId: Long): Unit = withContext(Dispatchers.Default) {
-        queries.deleteBudgetByCategoryId(now(), categoryId)
+    override suspend fun deleteBudgetsBySeriesId(seriesId: String): Unit = withContext(Dispatchers.Default) {
+        queries.deleteBudgetBySeriesId(now(), seriesId)
     }
 
     override suspend fun hasAnyBudgets(): Boolean = withContext(Dispatchers.Default) {
@@ -270,6 +275,7 @@ class BudgetLocalDataSourceImpl(
         personIds = personIds?.split(",")?.mapNotNull { it.toLongOrNull() },
         isAlertEnabled = isAlertEnabled == 1L,
         currencyCode = currencyCode,
+        seriesId = seriesId,
         updatedAt = updatedAt,
         syncStatus = SyncStatus.fromInt(syncStatus.toInt())
     )
@@ -285,6 +291,7 @@ class BudgetLocalDataSourceImpl(
         personIds = personIds?.split(",")?.mapNotNull { it.toLongOrNull() },
         isAlertEnabled = isAlertEnabled == 1L,
         currencyCode = currencyCode,
+        seriesId = seriesId,
         updatedAt = updatedAt,
         syncStatus = SyncStatus.fromInt(syncStatus.toInt())
     )
@@ -300,6 +307,7 @@ class BudgetLocalDataSourceImpl(
         personIds = personIds?.split(",")?.mapNotNull { it.toLongOrNull() },
         isAlertEnabled = isAlertEnabled == 1L,
         currencyCode = currencyCode,
+        seriesId = seriesId,
         updatedAt = updatedAt,
         syncStatus = SyncStatus.fromInt(syncStatus.toInt())
     )

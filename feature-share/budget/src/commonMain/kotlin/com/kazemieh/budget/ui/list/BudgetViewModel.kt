@@ -88,7 +88,7 @@ class BudgetViewModel(
     private val _state = MutableStateFlow(BudgetState())
     val state = _state.asStateFlow()
 
-    private val _effect = Channel<BudgetEffect>()
+    private val _effect = Channel<BudgetEffect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
 
     private val _searchQuery = MutableStateFlow("")
@@ -96,6 +96,7 @@ class BudgetViewModel(
 
     private var observeJob: Job? = null
     private var savedRangeRestored = false
+    private var isCloningInProgress = false
 
     init {
         analytics.track(com.kazemieh.common.analytics.ProductEvent.BudgetListViewed)
@@ -304,11 +305,27 @@ class BudgetViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
 
-            val earlier = observeBudgetsWithProgressUseCase(0L, currentRange.start - 1).first()
+            val timeZone = TimeZone.currentSystemDefault()
+            val allBudgets = observeBudgetsWithProgressUseCase(0L, Long.MAX_VALUE).first()
+            val existingSeriesStarts = allBudgets.map {
+                it.budget.resolvedSeriesId() to budgetPeriodRange(it.budget.startAt, it.budget.period, timeZone).first
+            }.toSet()
+
+            val earlier = allBudgets.filter { candidate ->
+                val (_, pTo) = budgetPeriodRange(candidate.budget.startAt, candidate.budget.period, timeZone)
+                pTo <= currentRange.start
+            }
             val candidates = if (period == null) earlier else earlier.filter { it.budget.period == period }
             val toClone = candidates.groupBy { it.budget.period }.flatMap { (_, list) ->
-                val maxStart = list.maxOfOrNull { it.budget.startAt } ?: return@flatMap emptyList()
-                list.filter { it.budget.startAt == maxStart }
+                val maxPeriodStart = list.maxOfOrNull {
+                    budgetPeriodRange(it.budget.startAt, it.budget.period, timeZone).first
+                } ?: return@flatMap emptyList()
+                list.filter {
+                    budgetPeriodRange(it.budget.startAt, it.budget.period, timeZone).first == maxPeriodStart
+                }
+            }.filter { candidate ->
+                val targetStartAt = budgetPeriodRange(currentRange.start, candidate.budget.period, timeZone).first
+                (candidate.budget.resolvedSeriesId() to targetStartAt) !in existingSeriesStarts
             }
 
             if (toClone.isEmpty()) {
@@ -336,43 +353,61 @@ class BudgetViewModel(
     }
 
     private fun confirmCloneBudgets() {
+        if (isCloningInProgress) return
         val currentRange = _dateRange.value ?: return
         val candidates = _state.value.cloneCandidates ?: return
         val selectedIds = _state.value.selectedCloneBudgetIds
+        if (selectedIds.isEmpty()) return
+
+        isCloningInProgress = true
+        _state.update {
+            it.copy(
+                isLoading = true,
+                cloneCandidates = null,
+                selectedCloneBudgetIds = emptySet(),
+                cloneTargetPeriod = null
+            )
+        }
 
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
+            try {
+                val timeZone = TimeZone.currentSystemDefault()
+                val existingBudgets = observeBudgetsWithProgressUseCase(0L, Long.MAX_VALUE).first()
+                val existingSeriesStarts = existingBudgets.map {
+                    it.budget.resolvedSeriesId() to budgetPeriodRange(it.budget.startAt, it.budget.period, timeZone).first
+                }.toMutableSet()
 
-            val toClone = candidates.filter { it.budget.id in selectedIds }
-            toClone.forEach { item ->
-                val newBudget = item.budget.copy(
-                    id = null,
-                    startAt = currentRange.start,
-                    updatedAt = 0,
-                    syncStatus = SyncStatus.MODIFIED
-                )
-                addBudgetUseCase(newBudget)
-            }
+                val toClone = candidates.filter { it.budget.id in selectedIds }
+                toClone.forEach { item ->
+                    val seriesKey = item.budget.resolvedSeriesId()
+                    val targetStartAt = budgetPeriodRange(currentRange.start, item.budget.period, timeZone).first
+                    if (existingSeriesStarts.add(seriesKey to targetStartAt)) {
+                        val newBudget = item.budget.copy(
+                            id = null,
+                            startAt = targetStartAt,
+                            seriesId = seriesKey,
+                            updatedAt = 0,
+                            syncStatus = SyncStatus.MODIFIED
+                        )
+                        addBudgetUseCase(newBudget)
+                    }
+                }
 
-            _state.update {
-                it.copy(
-                    isLoading = false,
-                    cloneCandidates = null,
-                    selectedCloneBudgetIds = emptySet(),
-                    cloneTargetPeriod = null
-                )
+                _state.update { it.copy(isLoading = false) }
+                _effect.send(BudgetEffect.BudgetsCloned)
+            } finally {
+                isCloningInProgress = false
             }
-            _effect.send(BudgetEffect.BudgetsCloned)
         }
     }
 
     private fun deleteBudget(deleteAllSeries: Boolean) {
         val budgetToDelete = _state.value.pendingDeleteBudget ?: return
         viewModelScope.launch {
-            if (deleteAllSeries && budgetToDelete.budget.categoryId != 0L) {
-                deleteBudgetUseCase.deleteSeries(budgetToDelete.budget.categoryId)
+            if (deleteAllSeries) {
+                deleteBudgetUseCase.deleteSeries(budgetToDelete.budget.resolvedSeriesId())
             } else {
-                deleteBudgetUseCase(budgetToDelete.budget.id ?: 0L)
+                budgetToDelete.budget.id?.let { deleteBudgetUseCase(it) }
             }
             analytics.track(com.kazemieh.common.analytics.ProductEvent.BudgetDeleted)
             _state.update { it.copy(pendingDeleteBudget = null) }

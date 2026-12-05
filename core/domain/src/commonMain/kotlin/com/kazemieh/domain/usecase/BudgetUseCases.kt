@@ -19,7 +19,7 @@ class UpdateBudgetUseCase(private val repository: BudgetRepository) {
 
 class DeleteBudgetUseCase(private val repository: BudgetRepository) {
     suspend operator fun invoke(id: Long) = repository.deleteBudget(id)
-    suspend fun deleteSeries(categoryId: Long) = repository.deleteBudgetsByCategoryId(categoryId)
+    suspend fun deleteSeries(seriesId: String) = repository.deleteBudgetsBySeriesId(seriesId)
 }
 
 class GetBudgetByCategoryIdUseCase(private val repository: BudgetRepository) {

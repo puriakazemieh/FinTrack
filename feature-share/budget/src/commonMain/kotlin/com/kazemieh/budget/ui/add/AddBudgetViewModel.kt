@@ -55,6 +55,8 @@ data class AddBudgetState(
     val mostUsedSources: List<Source> = emptyList(),
     val mostUsedTags: List<Tag> = emptyList(),
     val mostUsedPersons: List<Person> = emptyList(),
+    val seriesId: String = "",
+    val currencyCode: String? = null,
     val isLoading: Boolean = false,
     val topSheet: AddBudgetSheet? = null
 )
@@ -172,7 +174,9 @@ class AddBudgetViewModel(
                             period = intent.budget.period,
                             startAt = intent.budget.startAt,
                             baseAt = intent.budget.startAt,
-                            isAlertEnabled = intent.budget.isAlertEnabled
+                            isAlertEnabled = intent.budget.isAlertEnabled,
+                            seriesId = intent.budget.resolvedSeriesId(),
+                            currencyCode = intent.budget.currencyCode
                         )
                     }
                     applyPendingExtras()
@@ -295,17 +299,31 @@ class AddBudgetViewModel(
         val categoryId = currentState.selectedCategory?.id ?: return
 
         viewModelScope.launch {
-            val budget = Budget(
+            val resolvedSeriesId = if (currentState.id == null) {
+                currentState.seriesId.takeIf { it.isNotBlank() } ?: Budget.generateSeriesId()
+            } else {
+                currentState.seriesId.takeIf { it.isNotBlank() }
+            }
+            val tagIds = currentState.selectedTags.mapNotNull { it.id }.distinct().sorted()
+            val personIds = currentState.selectedPersons.mapNotNull { it.id }.distinct().sorted()
+            val baseBudget = Budget(
                 id = currentState.id,
                 categoryId = categoryId,
                 amount = amountLong,
                 period = currentState.period,
                 startAt = currentState.startAt,
-                tagIds = currentState.selectedTags.mapNotNull { it.id },
+                tagIds = tagIds,
                 sourceId = currentState.selectedSource?.id,
-                personIds = currentState.selectedPersons.mapNotNull { it.id },
-                isAlertEnabled = currentState.isAlertEnabled
+                personIds = personIds,
+                isAlertEnabled = currentState.isAlertEnabled,
+                currencyCode = currentState.currencyCode ?: "IRT",
+                seriesId = resolvedSeriesId ?: ""
             )
+            val budget = if (baseBudget.seriesId.isBlank()) {
+                baseBudget.copy(seriesId = baseBudget.resolvedSeriesId())
+            } else {
+                baseBudget
+            }
 
             if (budget.id == null) {
                 addBudgetUseCase(budget)

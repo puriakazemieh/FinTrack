@@ -279,7 +279,7 @@ open class FakeBudgetRepository : BudgetRepository {
 
         val id = budget.id ?: (budgets.size + 1).toLong()
 
-        budgets[id] = budget.copy(id = id)
+        budgets[id] = budget.copy(id = id, seriesId = budget.resolvedSeriesId())
 
         return id
 
@@ -290,7 +290,7 @@ open class FakeBudgetRepository : BudgetRepository {
 
         if (budget.id == null) return 0
 
-        budgets[budget.id!!] = budget
+        budgets[budget.id!!] = budget.copy(seriesId = budget.resolvedSeriesId())
 
         return 1
 
@@ -307,8 +307,8 @@ open class FakeBudgetRepository : BudgetRepository {
 
     }
 
-    override suspend fun deleteBudgetsByCategoryId(categoryId: Long) {
-        budgets.values.filter { it.categoryId == categoryId }.forEach { b ->
+    override suspend fun deleteBudgetsBySeriesId(seriesId: String) {
+        budgets.values.filter { it.resolvedSeriesId() == seriesId }.forEach { b ->
             b.id?.let { id ->
                 budgets[id] = b.copy(syncStatus = SyncStatus.DELETED)
             }

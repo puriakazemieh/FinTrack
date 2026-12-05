@@ -1,0 +1,6 @@
+-- Assign deterministic per-series identifiers to legacy budget rows based on category, period, and filters.
+ALTER TABLE budget ADD COLUMN seriesId TEXT NOT NULL DEFAULT '';
+UPDATE budget
+SET seriesId = categoryId || '|' || period || '|' || COALESCE(CAST(sourceId AS TEXT), '') || '|' || COALESCE(tagIds, '') || '|' || COALESCE(personIds, '')
+WHERE seriesId = '';
+CREATE INDEX IF NOT EXISTS idx_budget_series ON budget(seriesId);

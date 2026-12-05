@@ -216,6 +216,84 @@ class BudgetAndDebtAlertQueryTest {
         assertEquals("EUR", savedCheck.currencyCode)
     }
 
+    @Test
+    fun migration37To38BackfillsLegacySeriesAndSeriesDeleteKeepsOtherSeriesAndTransactions() = runBlocking {
+        val directory = Files.createTempDirectory("budget-series-migration-")
+        val url = "jdbc:sqlite:" + directory.resolve("legacy37.db")
+        val driver = JdbcSqliteDriver(
+            url,
+            Properties().apply { setProperty("foreign_keys", "true") }
+        )
+        try {
+            driver.execute(null, "CREATE TABLE category(id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', type INTEGER NOT NULL DEFAULT 0, colorId INTEGER NOT NULL DEFAULT 1, iconId INTEGER NOT NULL DEFAULT 1, position INTEGER NOT NULL DEFAULT 0, parentId INTEGER, isDefault INTEGER NOT NULL DEFAULT 0, updatedAt INTEGER NOT NULL DEFAULT 0, syncStatus INTEGER NOT NULL DEFAULT 0)", 0)
+            driver.execute(null, "CREATE TABLE source(id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL DEFAULT '', balance INTEGER NOT NULL DEFAULT 0, colorId INTEGER NOT NULL DEFAULT 1, iconId INTEGER NOT NULL DEFAULT 1, position INTEGER NOT NULL DEFAULT 0, cardNumber TEXT, iban TEXT, bankName TEXT, isDefault INTEGER NOT NULL DEFAULT 0, updatedAt INTEGER NOT NULL DEFAULT 0, syncStatus INTEGER NOT NULL DEFAULT 0, currencyCode TEXT NOT NULL DEFAULT 'IRT', smsSender TEXT)", 0)
+            driver.execute(null, "CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, amount INTEGER NOT NULL, amountTransfer INTEGER NOT NULL DEFAULT 0, categoryId INTEGER NOT NULL, sourceId INTEGER NOT NULL, sourceEndId INTEGER, relatedDebtId INTEGER, description TEXT NOT NULL DEFAULT '', photoPath TEXT, timeStamp INTEGER NOT NULL, date TEXT NOT NULL DEFAULT '', type INTEGER NOT NULL DEFAULT 0, updatedAt INTEGER NOT NULL DEFAULT 0, syncStatus INTEGER NOT NULL DEFAULT 0, currencyCode TEXT NOT NULL DEFAULT 'IRT')", 0)
+            driver.execute(null, "CREATE TABLE transaction_tag(transactionId INTEGER NOT NULL, tagId INTEGER NOT NULL, PRIMARY KEY(transactionId, tagId))", 0)
+            driver.execute(null, "CREATE TABLE transaction_person(transactionId INTEGER NOT NULL, personId INTEGER NOT NULL, PRIMARY KEY(transactionId, personId))", 0)
+            driver.execute(null, """
+                CREATE TABLE budget (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    categoryId INTEGER NOT NULL,
+                    amount INTEGER NOT NULL,
+                    period TEXT NOT NULL,
+                    startAt INTEGER NOT NULL,
+                    tagIds TEXT,
+                    sourceId INTEGER,
+                    personIds TEXT,
+                    isAlertEnabled INTEGER NOT NULL DEFAULT 1,
+                    updatedAt INTEGER NOT NULL DEFAULT 0,
+                    syncStatus INTEGER NOT NULL DEFAULT 0,
+                    currencyCode TEXT NOT NULL DEFAULT 'IRT',
+                    FOREIGN KEY (categoryId) REFERENCES category(id) ON DELETE CASCADE,
+                    FOREIGN KEY (sourceId) REFERENCES source(id) ON DELETE SET NULL
+                )
+            """.trimIndent(), 0)
+
+            driver.execute(null, "INSERT INTO category(id, name, type) VALUES(6, 'Food', 1)", 0)
+            driver.execute(null, "INSERT INTO source(id, name, balance) VALUES(1, 'Main Card', 500000), (2, 'Second Card', 300000)", 0)
+            driver.execute(null, "INSERT INTO transactions(id, amount, categoryId, sourceId, timeStamp, date, type, syncStatus) VALUES(101, 45000, 6, 1, 1790500000000, '1405/07/05', 1, 0)", 0)
+
+            // Two legacy monthly budgets in category 6 (Mehr & Aban) -> same legacy series
+            driver.execute(null, "INSERT INTO budget(id, categoryId, amount, period, startAt, tagIds, sourceId, personIds, isAlertEnabled, updatedAt, syncStatus, currencyCode) VALUES(1, 6, 180000, 'MONTHLY', 1790022600000, NULL, NULL, NULL, 1, 100, 1, 'IRT')", 0)
+            driver.execute(null, "INSERT INTO budget(id, categoryId, amount, period, startAt, tagIds, sourceId, personIds, isAlertEnabled, updatedAt, syncStatus, currencyCode) VALUES(2, 6, 180000, 'MONTHLY', 1792614600000, NULL, NULL, NULL, 1, 200, 1, 'IRT')", 0)
+            // Distinct series in SAME category 6 (yearly & sourceId=2 monthly)
+            driver.execute(null, "INSERT INTO budget(id, categoryId, amount, period, startAt, tagIds, sourceId, personIds, isAlertEnabled, updatedAt, syncStatus, currencyCode) VALUES(3, 6, 2000000, 'YEARLY', 1774038600000, NULL, NULL, NULL, 1, 300, 1, 'IRT')", 0)
+            driver.execute(null, "INSERT INTO budget(id, categoryId, amount, period, startAt, tagIds, sourceId, personIds, isAlertEnabled, updatedAt, syncStatus, currencyCode) VALUES(4, 6, 90000, 'MONTHLY', 1792614600000, NULL, 2, NULL, 1, 400, 1, 'USD')", 0)
+            driver.execute(null, "PRAGMA user_version=37", 0)
+
+            FinTrackDatabase.Schema.synchronous().migrate(driver, 37, 38)
+
+            val db = FinTrackDatabase(driver, Asset.Adapter(EnumColumnAdapter()), Rate_cache.Adapter(EnumColumnAdapter()))
+            val budgets = BudgetLocalDataSourceImpl(db)
+            val txSource = TransactionLocalDataSourceImpl(db)
+
+            val migratedAll = budgets.getAllBudgets().sortedBy { it.id }
+            assertEquals(4, migratedAll.size)
+            val b1 = migratedAll[0]
+            val b2 = migratedAll[1]
+            val b3 = migratedAll[2]
+            val b4 = migratedAll[3]
+            assertEquals(b1.seriesId, b2.seriesId)
+            assertTrue(b1.seriesId.isNotBlank())
+            assertTrue(b3.seriesId != b1.seriesId)
+            assertTrue(b4.seriesId != b1.seriesId)
+            assertEquals("USD", b4.currencyCode)
+
+            // Deleting series of b1 deletes ONLY b1 and b2, keeping b3, b4, and historical transaction 101 intact
+            budgets.deleteBudgetsBySeriesId(b1.seriesId)
+
+            val remaining = budgets.getAllBudgets().sortedBy { it.id }
+            assertEquals(listOf(3L, 4L), remaining.map { it.id })
+            val allTransactions = txSource.getAllTransactions()
+            assertEquals(listOf(101L), allTransactions.map { it.id })
+            assertEquals(45_000L, allTransactions.single().amount)
+        } finally {
+            driver.close()
+            for (suffix in listOf("", "-journal", "-wal", "-shm")) Files.deleteIfExists(directory.resolve("legacy37.db$suffix"))
+            Files.deleteIfExists(directory)
+        }
+    }
+
     private fun fixture(
         block: suspend (
             FinTrackDatabase,

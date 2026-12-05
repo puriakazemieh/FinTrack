@@ -246,6 +246,163 @@ class BudgetViewModelTest {
         assertTrue(vm.state.value.canCloneYearly)
     }
 
+    @Test
+    fun selectiveCloneUnchecksCandidateCancelsCleanlyAndGuardsAgainstRepeatRequests() = runTest(dispatcher) {
+        val aban = requireNotNull(DateFilterHelper.getRange(DateFilterType.THIS_MONTH))
+        val mehr = DateFilterHelper.shiftDateRange(aban.start, aban.end, aban.filterType, Direction.PREVIOUS)
+        val foodCat = Category(id = 6L, name = "خوراک", colorId = 1, iconId = 1, type = TransactionType.EXPENSE)
+        val transportCat = Category(id = 7L, name = "حمل‌ونقل", colorId = 2, iconId = 2, type = TransactionType.EXPENSE)
+        budgetRepository.setBudgets(
+            listOf(
+                BudgetWithProgress(
+                    budget = Budget(
+                        id = 101L,
+                        categoryId = 6L,
+                        amount = 180_000L,
+                        period = BudgetPeriod.MONTHLY,
+                        startAt = mehr.start,
+                        seriesId = "ser_food"
+                    ),
+                    category = foodCat,
+                    spentAmount = 40_000L,
+                    progress = 40_000f / 180_000f
+                ),
+                BudgetWithProgress(
+                    budget = Budget(
+                        id = 102L,
+                        categoryId = 7L,
+                        amount = 250_000L,
+                        period = BudgetPeriod.MONTHLY,
+                        startAt = mehr.start,
+                        seriesId = "ser_transport"
+                    ),
+                    category = transportCat,
+                    spentAmount = 0L,
+                    progress = 0f
+                )
+            )
+        )
+
+        val vm = createViewModel()
+        runCurrent()
+        assertTrue(vm.state.value.monthlyBudgets.isEmpty())
+        assertTrue(vm.state.value.canCloneMonthly)
+
+        // Cancel must be a complete no-op
+        vm.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.MONTHLY))
+        runCurrent()
+        val candidates = vm.state.value.cloneCandidates
+        assertEquals(2, candidates?.size)
+        assertEquals(setOf(101L, 102L), vm.state.value.selectedCloneBudgetIds)
+
+        vm.onIntent(BudgetIntent.CancelCloneBudgets)
+        runCurrent()
+        assertEquals(null, vm.state.value.cloneCandidates)
+        assertTrue(vm.state.value.selectedCloneBudgetIds.isEmpty())
+        assertTrue(vm.state.value.monthlyBudgets.isEmpty())
+
+        // Re-open, uncheck transport, and submit ConfirmCloneBudgets twice rapidly
+        vm.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.MONTHLY))
+        runCurrent()
+        vm.onIntent(BudgetIntent.ToggleCloneSelection(102L))
+        assertEquals(setOf(101L), vm.state.value.selectedCloneBudgetIds)
+
+        vm.onIntent(BudgetIntent.ConfirmCloneBudgets)
+        vm.onIntent(BudgetIntent.ConfirmCloneBudgets)
+        runCurrent()
+
+        assertEquals(1, vm.state.value.monthlyBudgets.size)
+        val cloned = vm.state.value.monthlyBudgets.single().budget
+        assertEquals(6L, cloned.categoryId)
+        assertEquals(180_000L, cloned.amount)
+        assertEquals(aban.start, cloned.startAt)
+        assertEquals("ser_food", cloned.seriesId)
+        assertFalse(vm.state.value.canCloneMonthly)
+
+        // Even triggering CloneFromPrevious again must not propose already-cloned food budget
+        vm.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.MONTHLY))
+        runCurrent()
+        val remainingCandidates = vm.state.value.cloneCandidates
+        assertEquals(listOf(102L), remainingCandidates?.mapNotNull { it.budget.id })
+        vm.onIntent(BudgetIntent.CancelCloneBudgets)
+
+        // Sequential clone into the next period (Azar) must also succeed without blocking even if effect isn't collected
+        vm.onIntent(BudgetIntent.ShiftRange(Direction.NEXT))
+        runCurrent()
+        assertTrue(vm.state.value.canCloneMonthly)
+        vm.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.MONTHLY))
+        runCurrent()
+        assertEquals(1, vm.state.value.cloneCandidates?.size)
+        vm.onIntent(BudgetIntent.ConfirmCloneBudgets)
+        runCurrent()
+        assertEquals(1, vm.state.value.monthlyBudgets.size)
+        assertEquals("ser_food", vm.state.value.monthlyBudgets.single().budget.seriesId)
+    }
+
+    @Test
+    fun deleteSinglePeriodLeavesOtherPeriodUntouchedAndDeleteSeriesTargetsOnlySameSeries() = runTest(dispatcher) {
+        val aban = requireNotNull(DateFilterHelper.getRange(DateFilterType.THIS_MONTH))
+        val mehr = DateFilterHelper.shiftDateRange(aban.start, aban.end, aban.filterType, Direction.PREVIOUS)
+        val foodCat = Category(id = 6L, name = "خوراک", colorId = 1, iconId = 1, type = TransactionType.EXPENSE)
+
+        val mehrFood = BudgetWithProgress(
+            budget = Budget(
+                id = 201L,
+                categoryId = 6L,
+                amount = 180_000L,
+                period = BudgetPeriod.MONTHLY,
+                startAt = mehr.start,
+                seriesId = "ser_food_main"
+            ),
+            category = foodCat,
+            spentAmount = 0L,
+            progress = 0f
+        )
+        val abanFood = BudgetWithProgress(
+            budget = mehrFood.budget.copy(id = 202L, startAt = aban.start),
+            category = foodCat,
+            spentAmount = 0L,
+            progress = 0f
+        )
+        val abanFoodSeparateCardSeries = BudgetWithProgress(
+            budget = Budget(
+                id = 203L,
+                categoryId = 6L,
+                amount = 90_000L,
+                period = BudgetPeriod.MONTHLY,
+                startAt = aban.start,
+                sourceId = 2L,
+                seriesId = "ser_food_card2"
+            ),
+            category = foodCat,
+            spentAmount = 0L,
+            progress = 0f
+        )
+        budgetRepository.setBudgets(listOf(mehrFood, abanFood, abanFoodSeparateCardSeries))
+
+        val vm = createViewModel()
+        vm.onIntent(BudgetIntent.ShiftRange(Direction.PREVIOUS))
+        runCurrent()
+        assertEquals(listOf(201L), vm.state.value.monthlyBudgets.mapNotNull { it.budget.id })
+
+        // Delete only Mehr period
+        vm.onIntent(BudgetIntent.DeleteBudget(mehrFood))
+        vm.onIntent(BudgetIntent.ConfirmDeleteBudget(deleteAllSeries = false))
+        runCurrent()
+        assertTrue(vm.state.value.monthlyBudgets.isEmpty())
+
+        // Aban must still retain both 202L (same series) and 203L (different series, same category)
+        vm.onIntent(BudgetIntent.ShiftRange(Direction.NEXT))
+        runCurrent()
+        assertEquals(setOf(202L, 203L), vm.state.value.monthlyBudgets.mapNotNull { it.budget.id }.toSet())
+
+        // Delete entire series for 202L -> must remove 202L only and keep 203L intact
+        vm.onIntent(BudgetIntent.DeleteBudget(abanFood))
+        vm.onIntent(BudgetIntent.ConfirmDeleteBudget(deleteAllSeries = true))
+        runCurrent()
+        assertEquals(listOf(203L), vm.state.value.monthlyBudgets.mapNotNull { it.budget.id })
+    }
+
     private class InMemoryBudgetRepository : BudgetRepository {
         private val items = MutableStateFlow<List<BudgetWithProgress>>(emptyList())
 
@@ -268,7 +425,7 @@ class BudgetViewModelTest {
         override suspend fun addBudget(budget: Budget): Long {
             val nextId = (items.value.maxOfOrNull { it.budget.id ?: 0L } ?: 0L) + 1L
             items.value = items.value + BudgetWithProgress(
-                budget = budget.copy(id = nextId),
+                budget = budget.copy(id = nextId, seriesId = budget.resolvedSeriesId()),
                 category = null,
                 spentAmount = 0L,
                 progress = 0f
@@ -282,8 +439,8 @@ class BudgetViewModelTest {
             items.value = items.value.filterNot { it.budget.id == id }
         }
 
-        override suspend fun deleteBudgetsByCategoryId(categoryId: Long) {
-            items.value = items.value.filterNot { it.budget.categoryId == categoryId }
+        override suspend fun deleteBudgetsBySeriesId(seriesId: String) {
+            items.value = items.value.filterNot { it.budget.resolvedSeriesId() == seriesId }
         }
 
         override suspend fun getSpentAmountByCategory(categoryId: Long, from: Long, to: Long): Long = 0L

@@ -57,8 +57,8 @@ class BudgetRepositoryImpl(
         localDataSource.deleteBudget(id)
     }
 
-    override suspend fun deleteBudgetsByCategoryId(categoryId: Long) {
-        localDataSource.deleteBudgetsByCategoryId(categoryId)
+    override suspend fun deleteBudgetsBySeriesId(seriesId: String) {
+        localDataSource.deleteBudgetsBySeriesId(seriesId)
     }
 
     override suspend fun getSpentAmountByCategory(categoryId: Long, from: Long, to: Long): Long {

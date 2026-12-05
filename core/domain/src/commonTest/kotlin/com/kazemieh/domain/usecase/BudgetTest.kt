@@ -89,14 +89,19 @@ class BudgetTest {
 
     @Test
     fun `test delete single period budget vs delete entire budget series`() = runTest {
+        val seriesA = "ser_cat10_monthly"
+        val seriesBSameCategory = "ser_cat10_yearly"
         val idPeriod1 = addBudgetUseCase(
-            Budget(categoryId = 10, amount = 1000L, period = BudgetPeriod.MONTHLY, startAt = 100L)
+            Budget(categoryId = 10, amount = 1000L, period = BudgetPeriod.MONTHLY, startAt = 100L, seriesId = seriesA)
         )
-        val idPeriod2 = addBudgetUseCase(
-            Budget(categoryId = 10, amount = 1000L, period = BudgetPeriod.MONTHLY, startAt = 500L)
+        addBudgetUseCase(
+            Budget(categoryId = 10, amount = 1000L, period = BudgetPeriod.MONTHLY, startAt = 500L, seriesId = seriesA)
         )
-        val idOtherCategory = addBudgetUseCase(
-            Budget(categoryId = 20, amount = 2000L, period = BudgetPeriod.MONTHLY, startAt = 100L)
+        val idSameCategoryOtherSeries = addBudgetUseCase(
+            Budget(categoryId = 10, amount = 9000L, period = BudgetPeriod.YEARLY, startAt = 500L, seriesId = seriesBSameCategory)
+        )
+        addBudgetUseCase(
+            Budget(categoryId = 20, amount = 2000L, period = BudgetPeriod.MONTHLY, startAt = 100L, seriesId = "ser_cat20")
         )
 
         // Delete single period (idPeriod1)
@@ -107,13 +112,14 @@ class BudgetTest {
         assertEquals(20L, range1[0].budget.categoryId)
 
         val range2 = observeBudgetsWithProgressUseCase(400, 600L).first()
-        assertEquals(1, range2.size)
-        assertEquals(10L, range2[0].budget.categoryId)
+        assertEquals(2, range2.size)
 
-        // Delete entire series for category 10
-        deleteBudgetUseCase.deleteSeries(10L)
+        // Delete entire series A only (must NOT delete series B in same categoryId=10)
+        deleteBudgetUseCase.deleteSeries(seriesA)
 
         val range2AfterSeriesDelete = observeBudgetsWithProgressUseCase(400, 600L).first()
-        assertTrue(range2AfterSeriesDelete.isEmpty())
+        assertEquals(1, range2AfterSeriesDelete.size)
+        assertEquals(idSameCategoryOtherSeries, range2AfterSeriesDelete.single().budget.id)
+        assertEquals(seriesBSameCategory, range2AfterSeriesDelete.single().budget.seriesId)
     }
 }
