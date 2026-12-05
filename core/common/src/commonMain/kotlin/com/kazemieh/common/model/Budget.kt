@@ -46,4 +46,15 @@ data class BudgetWithProgress(
     val category: Category?,
     val spentAmount: Long,
     val progress: Float // 0.0 to 1.0+
-)
+) {
+    fun exactPercentage(): Int {
+        val amount = budget.amount
+        if (amount <= 0L || spentAmount <= 0L) return 0
+        val raw = if (spentAmount <= Long.MAX_VALUE / 100L) {
+            (spentAmount * 100L) / amount
+        } else {
+            ((spentAmount.toDouble() / amount.toDouble()) * 100.0).toLong()
+        }
+        return raw.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+    }
+}

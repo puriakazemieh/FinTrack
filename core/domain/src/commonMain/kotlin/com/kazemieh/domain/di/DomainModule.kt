@@ -7,7 +7,7 @@ val domainModule = module {
     factory { AddTransactionUseCase(get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { RegisterSmsDraftsUseCase(get(), get(), get(), get()) }
     factory { DeleteTransactionUseCase(get()) }
-    factory { UpdateTransactionUseCase(get()) }
+    factory { UpdateTransactionUseCase(get(), get(), get(), get()) }
     factory { ObserveTransactionsUseCase(get()) }
     factory { ObserveCategorySumsUseCase(get()) }
     factory { ObserveSpendingPatternUseCase(get()) }

@@ -173,6 +173,60 @@ class BudgetAndDebtAlertQueryTest {
     }
 
     @Test
+    fun annualBudgetAggregatesAcrossMonthsAndMatchesAlongsideMonthlyBudget() = fixture { _, transactions, budgets, _, _ ->
+        val tz = TimeZone.currentSystemDefault()
+        val yearStart = LocalDateTime(2026, 3, 21, 0, 0, 0).toInstant(tz).toEpochMilliseconds()
+        val abanTime = LocalDateTime(2026, 10, 25, 12, 0, 0).toInstant(tz).toEpochMilliseconds()
+        val azarStart = LocalDateTime(2026, 11, 22, 0, 0, 0).toInstant(tz).toEpochMilliseconds()
+        val azarTime = LocalDateTime(2026, 12, 5, 12, 0, 0).toInstant(tz).toEpochMilliseconds()
+
+        val annualId = budgets.addBudget(
+            Budget(
+                categoryId = 1L,
+                amount = 180_000L,
+                period = BudgetPeriod.YEARLY,
+                startAt = yearStart,
+                sourceId = 1L,
+                isAlertEnabled = true
+            )
+        )
+        val monthlyId = budgets.addBudget(
+            Budget(
+                categoryId = 1L,
+                amount = 20_000L,
+                period = BudgetPeriod.MONTHLY,
+                startAt = azarStart,
+                sourceId = 1L,
+                isAlertEnabled = true
+            )
+        )
+
+        // Prior month expenses on source 1 (137,000) + wrong-source expense in Azar (50,000 on source 2)
+        transactions.addTransactionWithBalance(
+            Transaction(id = 0L, amount = 137_000L, sourceId = 1L, categoryId = 1L, type = TransactionType.EXPENSE, timeStamp = abanTime, date = "1405/08/03"),
+            emptyList(), emptyList(), mapOf(1L to -137_000L)
+        )
+        transactions.addTransactionWithBalance(
+            Transaction(id = 0L, amount = 50_000L, sourceId = 2L, categoryId = 1L, type = TransactionType.EXPENSE, timeStamp = azarTime, date = "1405/09/14"),
+            emptyList(), emptyList(), mapOf(2L to -50_000L)
+        )
+
+        // Matching Azar expense (17,000) pushes annual to 154,000 (85%) and monthly to 17,000 (85%)
+        transactions.addTransactionWithBalance(
+            Transaction(id = 0L, amount = 17_000L, sourceId = 1L, categoryId = 1L, type = TransactionType.EXPENSE, timeStamp = azarTime, date = "1405/09/14"),
+            emptyList(), emptyList(), mapOf(1L to -17_000L)
+        )
+
+        val matched = budgets.getMatchingBudgetsWithProgress(1L, azarTime, 1L, emptyList(), emptyList())
+            .associateBy { it.budget.id }
+        assertEquals(2, matched.size)
+        assertEquals(154_000L, matched[annualId]?.spentAmount)
+        assertEquals(85, matched[annualId]?.exactPercentage())
+        assertEquals(17_000L, matched[monthlyId]?.spentAmount)
+        assertEquals(85, matched[monthlyId]?.exactPercentage())
+    }
+
+    @Test
     fun insertDebtWithTagsReturnsParentDebtIdAndPreservesCurrency() = fixture { _, _, _, debts, checks ->
         debts.insertDebt(
             Debt(

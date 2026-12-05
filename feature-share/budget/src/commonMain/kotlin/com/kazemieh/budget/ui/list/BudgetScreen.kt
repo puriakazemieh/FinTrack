@@ -537,7 +537,7 @@ private fun BudgetRow(
                 FintrackLabelSmallText(
                     text = stringResource(
                         Res.string.percentage_format,
-                        (item.progress * 100).toInt().toLong().toPersianDigits()
+                        item.exactPercentage().toLong().toPersianDigits()
                     ),
                     fontWeight = FontWeight.Bold,
                     color = if (isOver) GlassRed else LocalGlassColors.current.text,

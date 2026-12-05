@@ -89,24 +89,41 @@ class AddTransactionUseCase(
         tagIds: List<Long>,
         personIds: List<Long>
     ) {
-        val matchingBudgets = budgetRepository.getMatchingBudgetsWithProgress(
-            categoryId = transaction.categoryId,
-            transactionTimeMillis = transaction.timeStamp,
-            sourceId = transaction.sourceId,
+        triggerMatchingBudgetAlerts(
+            budgetRepository = budgetRepository,
+            notificationManager = notificationManager,
+            transaction = transaction,
             tagIds = tagIds,
             personIds = personIds
         )
-        matchingBudgets.forEach { budgetProgress ->
-            if (budgetProgress.budget.isAlertEnabled && budgetProgress.progress >= 0.8f) {
-                notificationManager.showBudgetAlert(
-                    budgetId = budgetProgress.budget.id ?: transaction.categoryId,
-                    categoryId = transaction.categoryId.toInt(),
-                    categoryName = budgetProgress.category?.name ?: "",
-                    progressPercentage = (budgetProgress.progress * 100).toInt(),
-                    periodStartMillis = budgetProgress.budget.startAt,
-                    budgetAmount = budgetProgress.budget.amount
-                )
-            }
+    }
+}
+
+internal suspend fun triggerMatchingBudgetAlerts(
+    budgetRepository: BudgetRepository,
+    notificationManager: NotificationManager,
+    transaction: Transaction,
+    tagIds: List<Long>,
+    personIds: List<Long>
+) {
+    val matchingBudgets = budgetRepository.getMatchingBudgetsWithProgress(
+        categoryId = transaction.categoryId,
+        transactionTimeMillis = transaction.timeStamp,
+        sourceId = transaction.sourceId,
+        tagIds = tagIds,
+        personIds = personIds
+    )
+    matchingBudgets.forEach { budgetProgress ->
+        val percentage = budgetProgress.exactPercentage()
+        if (budgetProgress.budget.isAlertEnabled && percentage >= 80) {
+            notificationManager.showBudgetAlert(
+                budgetId = budgetProgress.budget.id ?: transaction.categoryId,
+                categoryId = transaction.categoryId.toInt(),
+                categoryName = budgetProgress.category?.name ?: "",
+                progressPercentage = percentage,
+                periodStartMillis = budgetProgress.budget.startAt,
+                budgetAmount = budgetProgress.budget.amount
+            )
         }
     }
 }
