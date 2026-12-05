@@ -1616,4 +1616,6 @@
     <string name="notif_check_desc_amount">%1$s · %2$s</string>
     <string name="notif_budget_exceeded_desc_private">Budget usage for %1$s reached the alert threshold.</string>
     <string name="notif_sms_private_desc">A new bank SMS was detected.</string>
+    <string name="label_previous_period">Previous period</string>
+    <string name="label_next_period">Next period</string>
 </resources>

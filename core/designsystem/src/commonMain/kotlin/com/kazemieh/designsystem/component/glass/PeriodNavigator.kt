@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,12 +16,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.DateFilterType
-import com.kazemieh.designsystem.GlassGreen
 import com.kazemieh.designsystem.LocalGlassColors
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.label_next_period
+import fintrack.core.designsystem.generated.resources.label_previous_period
 import fintrack.core.designsystem.generated.resources.label_range
 import fintrack.core.designsystem.generated.resources.label_this_year
 import fintrack.core.designsystem.generated.resources.this_month
@@ -40,6 +42,7 @@ fun PeriodNavigator(
     showTypes: Boolean = true,
     excludeCustomRange: Boolean = false
 ) {
+    val activeAccent = MaterialTheme.colorScheme.primary
     val periods = listOfNotNull(
         DateFilterType.TODAY to stringResource(Res.string.today),
         DateFilterType.THIS_WEEK to stringResource(Res.string.this_week),
@@ -62,7 +65,7 @@ fun PeriodNavigator(
                 IconButton(onClick = onPrevClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = null,
+                        contentDescription = stringResource(Res.string.label_previous_period),
                         tint = LocalGlassColors.current.text2,
                         modifier = Modifier.size(20.dp)
                     )
@@ -89,7 +92,7 @@ fun PeriodNavigator(
                 IconButton(onClick = onNextClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
+                        contentDescription = stringResource(Res.string.label_next_period),
                         tint = LocalGlassColors.current.text2,
                         modifier = Modifier.size(20.dp)
                     )
@@ -109,13 +112,13 @@ fun PeriodNavigator(
                     val active = currentPeriod == type
                     Chip(
                         active = active,
-                        color = GlassGreen,
+                        color = activeAccent,
                         onClick = { onPeriodSelected(type) }
                     ) {
                         FintrackLabelMediumText(
                             text = label,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            color = if (active) LocalGlassColors.current.bg0 else LocalGlassColors.current.text2
+                            color = if (active) activeAccent else LocalGlassColors.current.text2
                         )
                     }
                 }

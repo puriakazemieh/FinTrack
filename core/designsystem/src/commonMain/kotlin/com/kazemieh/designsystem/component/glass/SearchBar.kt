@@ -30,15 +30,24 @@ fun SearchBar(
     placeholder: String = stringResource(Res.string.search_placeholder)
 ) {
     val glassColors = LocalGlassColors.current
+    val sentQueries = remember { ArrayDeque<String>() }
 
     var textFieldValue by remember {
         mutableStateOf(TextFieldValue(text = query, selection = TextRange(query.length)))
     }
 
     LaunchedEffect(query) {
-        if (textFieldValue.text != query) {
-            textFieldValue = textFieldValue.copy(text = query, selection = TextRange(query.length))
+        if (textFieldValue.text == query) {
+            sentQueries.clear()
+            return@LaunchedEffect
         }
+        val matchingIndex = sentQueries.indexOfLast { it == query }
+        if (matchingIndex >= 0) {
+            repeat(matchingIndex + 1) { sentQueries.removeFirst() }
+            return@LaunchedEffect
+        }
+        sentQueries.clear()
+        textFieldValue = TextFieldValue(text = query, selection = TextRange(query.length))
     }
 
     GlassCard(
@@ -71,8 +80,11 @@ fun SearchBar(
                 BasicTextField(
                     value = textFieldValue,
                     onValueChange = { newValue ->
+                        val previousText = textFieldValue.text
                         textFieldValue = newValue
-                        if (newValue.text != query) {
+                        if (newValue.text != previousText) {
+                            if (sentQueries.size >= 32) sentQueries.removeFirst()
+                            sentQueries.addLast(newValue.text)
                             onQueryChange(newValue.text)
                         }
                     },

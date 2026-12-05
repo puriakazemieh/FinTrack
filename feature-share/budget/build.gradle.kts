@@ -42,12 +42,15 @@ kotlin {
     jvm()
 
     sourceSets {
+        commonTest.dependencies { implementation(kotlin("test")) }
+        jvmTest.dependencies { implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1") }
         commonMain {
             dependencies {
                 implementation(libs.kotlinx.serialization)
                 implementation(libs.kotlinx.datetime)
                 implementation(project(":core:common"))
                 implementation(project(":core:domain"))
+                implementation(project(":core:preferences"))
                 implementation(project(":core:jalali"))
                 implementation(project(":core:designsystem"))
                 implementation(project(":feature-share:category"))

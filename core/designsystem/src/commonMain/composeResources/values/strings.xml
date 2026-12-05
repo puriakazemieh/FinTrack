@@ -1656,4 +1656,6 @@
     <string name="notif_check_desc_amount">%1$s · %2$s</string>
     <string name="notif_budget_exceeded_desc_private">مصرف بودجه دسته %1$s به آستانه هشدار رسید.</string>
     <string name="notif_sms_private_desc">یک پیامک بانکی جدید شناسایی شد.</string>
+    <string name="label_previous_period">بازه قبلی</string>
+    <string name="label_next_period">بازه بعدی</string>
 </resources>

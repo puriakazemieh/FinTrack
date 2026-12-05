@@ -1,5 +1,6 @@
 package com.kazemieh.budget.ui.list
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,23 +20,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.budget.ui.add.AddBudgetBottomSheet
 import com.kazemieh.common.DateFilterType
+import com.kazemieh.common.Direction
 import com.kazemieh.common.model.BudgetPeriod
 import com.kazemieh.common.model.BudgetWithProgress
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
+import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.designsystem.component.glass.*
-import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.*
@@ -54,11 +57,16 @@ fun BudgetScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var initialBudgetHandled by rememberSaveable(initialBudgetId) { mutableStateOf(false) }
+    var showPeriodOptions by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(initialBudgetId) {
-        if (!initialBudgetHandled && initialBudgetId != null && initialBudgetId > 0L) {
-            initialBudgetHandled = true
-            viewModel.onIntent(BudgetIntent.OpenBudgetById(initialBudgetId))
+        if (initialBudgetId != null && initialBudgetId > 0L) {
+            if (!initialBudgetHandled) {
+                initialBudgetHandled = true
+                viewModel.onIntent(BudgetIntent.OpenBudgetById(initialBudgetId))
+            }
+        } else {
+            viewModel.onIntent(BudgetIntent.RestoreSavedRange)
         }
     }
 
@@ -67,32 +75,68 @@ fun BudgetScreen(
     val totalRemaining = (totalBudget - totalSpent).coerceAtLeast(0)
 
     val displayLabel = dateRangeLabelText(state.dateRange?.label)
-    val periodSubLabel = remember(state.dateRange) {
-        val range = state.dateRange
-        if (range != null && range.start > 0L && range.end > 0L) {
-            "${com.kazemieh.common.util.DateUtils.formatDate(range.start)} تا ${com.kazemieh.common.util.DateUtils.formatDate(range.end)}"
+    val range = state.dateRange
+    val periodSubLabel = if (range != null && range.start > 0L && range.end > 0L) {
+        val startText = DateUtils.formatDate(range.start)
+        val endText = DateUtils.formatDate(range.end)
+        if (startText == endText) {
+            startText
         } else {
-            ""
+            stringResource(Res.string.label_date_range_span, startText, endText)
         }
+    } else {
+        ""
     }
+
+    val periodButtonColor = MaterialTheme.colorScheme.primary
+    val periodButtonContentDescription = stringResource(Res.string.label_budget_period) + ": " + displayLabel
 
     FintrackScreen(
         title = stringResource(Res.string.title_my_budgets),
-        sub = displayLabel,
-        onBack = onBack
+        sub = periodSubLabel.ifEmpty { null },
+        onBack = onBack,
+        trailingContent = {
+            Chip(
+                active = true,
+                color = periodButtonColor,
+                onClick = { showPeriodOptions = !showPeriodOptions },
+                modifier = Modifier
+                    .padding(end = 10.dp)
+                    .semantics { contentDescription = periodButtonContentDescription }
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    FintrackLabelMediumText(
+                        text = displayLabel,
+                        fontWeight = FontWeight.Bold,
+                        color = periodButtonColor,
+                        maxLines = 1
+                    )
+                    Icon(
+                        imageVector = if (showPeriodOptions) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = periodButtonColor,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            
-            PeriodNavigator(
-                currentPeriod = state.dateRange?.filterType ?: DateFilterType.THIS_MONTH,
-                periodLabel = displayLabel,
-                periodSubLabel = periodSubLabel,
-                onPeriodSelected = { viewModel.onIntent(BudgetIntent.ChangeFilterType(it)) },
-                onPrevClick = { viewModel.onIntent(BudgetIntent.ShiftRange(com.kazemieh.common.Direction.PREVIOUS)) },
-                onNextClick = { viewModel.onIntent(BudgetIntent.ShiftRange(com.kazemieh.common.Direction.NEXT)) },
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                excludeCustomRange = true
-            )
+            AnimatedVisibility(visible = showPeriodOptions) {
+                PeriodNavigator(
+                    currentPeriod = state.dateRange?.filterType ?: DateFilterType.THIS_MONTH,
+                    periodLabel = displayLabel,
+                    periodSubLabel = periodSubLabel,
+                    onPeriodSelected = { viewModel.onIntent(BudgetIntent.ChangeFilterType(it)) },
+                    onPrevClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.PREVIOUS)) },
+                    onNextClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.NEXT)) },
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    excludeCustomRange = true
+                )
+            }
 
             SummaryHeader(
                 totalBudget = totalBudget,
@@ -114,50 +158,62 @@ fun BudgetScreen(
             ) {
                 // DAILY SECTION
                 if (state.dailyBudgets.isNotEmpty() || state.canCloneDaily) {
-                    stickyHeader {
+                    stickyHeader(key = "header_daily") {
                         SectionHeader(
                             title = stringResource(Res.string.label_budget_period_daily),
                             cloneLabel = if (state.canCloneDaily) stringResource(Res.string.budget_clone_daily) else null,
                             onClone = { viewModel.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.DAILY)) }
                         )
                     }
-                    items(state.dailyBudgets) { BudgetRow(it, viewModel, onNavigateToTransactions) }
+                    items(
+                        items = state.dailyBudgets,
+                        key = { "daily_${it.budget.id ?: "${it.budget.categoryId}_${it.budget.startAt}"}" }
+                    ) { BudgetRow(it, viewModel, onNavigateToTransactions) }
                 }
 
                 // WEEKLY SECTION
                 if (state.weeklyBudgets.isNotEmpty() || state.canCloneWeekly) {
-                    stickyHeader {
+                    stickyHeader(key = "header_weekly") {
                         SectionHeader(
                             title = stringResource(Res.string.label_budget_period_weekly),
                             cloneLabel = if (state.canCloneWeekly) stringResource(Res.string.budget_clone_weekly) else null,
                             onClone = { viewModel.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.WEEKLY)) }
                         )
                     }
-                    items(state.weeklyBudgets) { BudgetRow(it, viewModel, onNavigateToTransactions) }
+                    items(
+                        items = state.weeklyBudgets,
+                        key = { "weekly_${it.budget.id ?: "${it.budget.categoryId}_${it.budget.startAt}"}" }
+                    ) { BudgetRow(it, viewModel, onNavigateToTransactions) }
                 }
 
                 // MONTHLY SECTION
                 if (state.monthlyBudgets.isNotEmpty() || state.canCloneMonthly) {
-                    stickyHeader {
+                    stickyHeader(key = "header_monthly") {
                         SectionHeader(
                             title = stringResource(Res.string.label_budget_period_monthly),
                             cloneLabel = if (state.canCloneMonthly) stringResource(Res.string.budget_clone_monthly) else null,
                             onClone = { viewModel.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.MONTHLY)) }
                         )
                     }
-                    items(state.monthlyBudgets) { BudgetRow(it, viewModel, onNavigateToTransactions) }
+                    items(
+                        items = state.monthlyBudgets,
+                        key = { "monthly_${it.budget.id ?: "${it.budget.categoryId}_${it.budget.startAt}"}" }
+                    ) { BudgetRow(it, viewModel, onNavigateToTransactions) }
                 }
 
                 // YEARLY SECTION
                 if (state.yearlyBudgets.isNotEmpty() || state.canCloneYearly) {
-                    stickyHeader {
+                    stickyHeader(key = "header_yearly") {
                         SectionHeader(
                             title = stringResource(Res.string.label_budget_period_yearly),
                             cloneLabel = if (state.canCloneYearly) stringResource(Res.string.budget_clone_yearly) else null,
                             onClone = { viewModel.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.YEARLY)) }
                         )
                     }
-                    items(state.yearlyBudgets) { BudgetRow(it, viewModel, onNavigateToTransactions) }
+                    items(
+                        items = state.yearlyBudgets,
+                        key = { "yearly_${it.budget.id ?: "${it.budget.categoryId}_${it.budget.startAt}"}" }
+                    ) { BudgetRow(it, viewModel, onNavigateToTransactions) }
                 }
             }
         }
@@ -360,10 +416,10 @@ private fun BudgetRow(
                 )
             }
 
-            // Row 2: Progress Bar + Actions
+            // Row 2: Progress Bar + Percentage
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -390,26 +446,56 @@ private fun BudgetRow(
                     color = if (isOver) GlassRed else LocalGlassColors.current.text,
                     fontSize = 11.sp
                 )
+            }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    onNavigateToTransactions?.let { callback ->
-                        ActionIcon(
-                            icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                            onClick = { item.category?.let { callback(it) } },
-                            color = GlassGreen
+            // Row 3: Readable Transactions action + Edit / Delete icons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                onNavigateToTransactions?.let { callback ->
+                    val enabled = item.category != null
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 32.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(GlassGreen.copy(alpha = 0.12f))
+                            .border(1.dp, GlassGreen.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+                            .clickable(enabled = enabled) { item.category?.let { callback(it) } }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
+                            contentDescription = null,
+                            tint = GlassGreen,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        FintrackLabelSmallText(
+                            text = stringResource(Res.string.navigation_transactions),
+                            color = GlassGreen,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
                         )
                     }
-                    ActionIcon(
-                        icon = Icons.Default.Edit,
-                        onClick = { viewModel.onIntent(BudgetIntent.ShowAddBudget(item)) },
-                        color = glassColors.text2
-                    )
-                    ActionIcon(
-                        icon = Icons.Default.Delete,
-                        onClick = { viewModel.onIntent(BudgetIntent.DeleteBudget(item)) },
-                        color = Color.Red
-                    )
                 }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                ActionIcon(
+                    icon = Icons.Default.Edit,
+                    contentDescription = stringResource(Res.string.edit),
+                    onClick = { viewModel.onIntent(BudgetIntent.ShowAddBudget(item)) },
+                    color = glassColors.text2
+                )
+                ActionIcon(
+                    icon = Icons.Default.Delete,
+                    contentDescription = stringResource(Res.string.delete),
+                    onClick = { viewModel.onIntent(BudgetIntent.DeleteBudget(item)) },
+                    color = Color.Red
+                )
             }
         }
     }
@@ -417,7 +503,6 @@ private fun BudgetRow(
 
 @Composable
 private fun SummaryHeader(totalBudget: Long, totalSpent: Long, totalRemaining: Long) {
-    val glassColors = LocalGlassColors.current
     GlassCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -446,7 +531,12 @@ private fun SummaryItem(label: String, value: String, color: androidx.compose.ui
 }
 
 @Composable
-private fun ActionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, color: androidx.compose.ui.graphics.Color) {
+private fun ActionIcon(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    color: androidx.compose.ui.graphics.Color
+) {
     val glassColors = LocalGlassColors.current
     Box(
         modifier = Modifier
@@ -457,6 +547,7 @@ private fun ActionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, on
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(13.dp))
+        Icon(imageVector = icon, contentDescription = contentDescription, tint = color, modifier = Modifier.size(14.dp))
     }
 }
+

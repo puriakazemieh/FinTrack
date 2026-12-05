@@ -18,6 +18,7 @@ import com.kazemieh.database.datasource.BudgetLocalDataSourceImpl
 import com.kazemieh.database.datasource.CheckLocalDataSourceImpl
 import com.kazemieh.database.datasource.DebtLocalDataSourceImpl
 import com.kazemieh.database.datasource.TransactionLocalDataSourceImpl
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -30,6 +31,80 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class BudgetAndDebtAlertQueryTest {
+
+    @Test
+    fun observeBudgetsWithProgressUsesEachBudgetsOwnPeriodRangeAndExcludesDeleted() = fixture { db, transactions, budgets, _, _ ->
+        val tz = TimeZone.currentSystemDefault()
+        val yearStart = LocalDateTime(2026, 3, 21, 0, 0, 0).toInstant(tz).toEpochMilliseconds()
+        val yearEnd = LocalDateTime(2027, 3, 20, 23, 59, 59).toInstant(tz).toEpochMilliseconds()
+        // Monthly budget starting in Azar 1405 (2026-11-22)
+        val azarStart = LocalDateTime(2026, 11, 22, 0, 0, 0).toInstant(tz).toEpochMilliseconds()
+        val insideAzar = LocalDateTime(2026, 11, 29, 12, 0, 0).toInstant(tz).toEpochMilliseconds()
+        val earlierMonth = LocalDateTime(2026, 10, 25, 12, 0, 0).toInstant(tz).toEpochMilliseconds()
+
+        val monthlyId = budgets.addBudget(
+            Budget(
+                categoryId = 1L,
+                amount = 100_000L,
+                period = BudgetPeriod.MONTHLY,
+                startAt = azarStart
+            )
+        )
+
+        // Transaction inside Azar
+        transactions.addTransactionWithBalance(
+            transaction = Transaction(
+                id = 0L,
+                amount = 40_000L,
+                sourceId = 1L,
+                categoryId = 1L,
+                type = TransactionType.EXPENSE,
+                timeStamp = insideAzar,
+                date = "1405/09/08"
+            ),
+            tagIds = emptyList(),
+            personIds = emptyList(),
+            balanceDeltas = mapOf(1L to -40_000L)
+        )
+        // Soft-deleted transaction inside Azar (must be ignored)
+        val deletedTx = Transaction(
+            id = 0L,
+            amount = 25_000L,
+            sourceId = 1L,
+            categoryId = 1L,
+            type = TransactionType.EXPENSE,
+            timeStamp = insideAzar,
+            date = "1405/09/08"
+        )
+        val deletedTxId = transactions.addTransactionWithBalance(
+            transaction = deletedTx,
+            tagIds = emptyList(),
+            personIds = emptyList(),
+            balanceDeltas = mapOf(1L to -25_000L)
+        )
+        transactions.deleteTransactionWithBalance(deletedTx.copy(id = deletedTxId), mapOf(1L to 25_000L))
+
+        // Transaction in Aban (must NOT count toward Azar's monthly budget even when observing THIS_YEAR)
+        transactions.addTransactionWithBalance(
+            transaction = Transaction(
+                id = 0L,
+                amount = 55_000L,
+                sourceId = 1L,
+                categoryId = 1L,
+                type = TransactionType.EXPENSE,
+                timeStamp = earlierMonth,
+                date = "1405/08/03"
+            ),
+            tagIds = emptyList(),
+            personIds = emptyList(),
+            balanceDeltas = mapOf(1L to -55_000L)
+        )
+
+        val observedInYear = budgets.observeBudgetsWithProgress(yearStart, yearEnd).first()
+        assertEquals(1, observedInYear.size)
+        assertEquals(monthlyId, observedInYear.single().budget.id)
+        assertEquals(40_000L, observedInYear.single().spentAmount)
+    }
 
     @Test
     fun annualAndFilteredBudgetsMatchAcrossFullPeriodAndPreserveCurrency() = fixture { db, transactions, budgets, _, _ ->

@@ -96,5 +96,7 @@ class FinTrackPreferences(private val settings: Settings) {
         const val PREF_ROUNDUP_ENABLED = "pref_roundup_enabled"
         const val PREF_ROUNDUP_GOAL_ID = "pref_roundup_goal_id"
         const val PREF_ROUNDUP_UNIT = "pref_roundup_unit"
+
+        const val PREF_BUDGET_SELECTED_RANGE = "pref_budget_selected_range"
     }
 }

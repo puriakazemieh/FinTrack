@@ -208,6 +208,7 @@ SELECT SUM(t.amount)
 FROM transactions t
 WHERE t.categoryId = :categoryId
 AND t.type = 2 -- TransactionType.EXPENSE
+AND t.syncStatus != 2
 AND t.timeStamp >= :fromTimestamp AND t.timeStamp < :toTimestamp
 AND (:sourceId IS NULL OR t.sourceId = :sourceId)
 AND (:tagIdsSize = 0 OR EXISTS (

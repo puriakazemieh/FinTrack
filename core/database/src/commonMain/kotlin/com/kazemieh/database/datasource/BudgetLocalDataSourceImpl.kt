@@ -35,13 +35,16 @@ class BudgetLocalDataSourceImpl(
         val transactionsFlow: Flow<List<com.kazemieh.database.Transactions>> = transactionQueries.getAllTransactions().asFlow().mapToList(Dispatchers.Default)
         
         return budgetsFlow.combine(transactionsFlow) { budgets, _ ->
+            val timeZone = TimeZone.currentSystemDefault()
             budgets.map { item ->
-                val tagIds = item.tagIds?.split(",")?.mapNotNull { it.toLongOrNull() } ?: emptyList()
-                val personIds = item.personIds?.split(",")?.mapNotNull { it.toLongOrNull() } ?: emptyList()
+                val model = item.toModel()
+                val (periodFrom, periodTo) = budgetPeriodRange(model.startAt, model.period, timeZone)
+                val tagIds = model.tagIds.orEmpty()
+                val personIds = model.personIds.orEmpty()
                 val spent = transactionQueries.getSpentAmountByFilter(
                     categoryId = item.categoryId,
-                    fromTimestamp = from,
-                    toTimestamp = to,
+                    fromTimestamp = periodFrom,
+                    toTimestamp = periodTo,
                     sourceId = item.sourceId,
                     tagIds = tagIds,
                     tagIdsSize = tagIds.size.toLong(),

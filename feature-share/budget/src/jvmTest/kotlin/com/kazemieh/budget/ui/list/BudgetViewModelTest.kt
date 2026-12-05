@@ -1,0 +1,333 @@
+package com.kazemieh.budget.ui.list
+
+import androidx.lifecycle.viewModelScope
+import com.kazemieh.common.DateFilterHelper
+import com.kazemieh.common.DateFilterType
+import com.kazemieh.common.Direction
+import com.kazemieh.common.analytics.NoOpAnalyticsService
+import com.kazemieh.common.model.Budget
+import com.kazemieh.common.model.BudgetPeriod
+import com.kazemieh.common.model.BudgetWithProgress
+import com.kazemieh.common.model.Category
+import com.kazemieh.common.model.TransactionType
+import com.kazemieh.domain.repository.BudgetRepository
+import com.kazemieh.domain.repository.PreferenceRepository
+import com.kazemieh.domain.usecase.AddBudgetUseCase
+import com.kazemieh.domain.usecase.ClearPreferencesUseCase
+import com.kazemieh.domain.usecase.DeleteBudgetUseCase
+import com.kazemieh.domain.usecase.GetBooleanPreferenceUseCase
+import com.kazemieh.domain.usecase.GetBudgetWithProgressByIdUseCase
+import com.kazemieh.domain.usecase.GetStringFlowUseCase
+import com.kazemieh.domain.usecase.GetStringPreferenceUseCase
+import com.kazemieh.domain.usecase.HasAnyBudgetsUseCase
+import com.kazemieh.domain.usecase.ObserveBudgetsWithProgressUseCase
+import com.kazemieh.domain.usecase.PreferenceUseCases
+import com.kazemieh.domain.usecase.SetBooleanPreferenceUseCase
+import com.kazemieh.domain.usecase.SetStringPreferenceUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class BudgetViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private lateinit var budgetRepository: InMemoryBudgetRepository
+    private lateinit var preferenceRepository: InMemoryPreferenceRepository
+    private val viewModels = mutableListOf<BudgetViewModel>()
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        budgetRepository = InMemoryBudgetRepository()
+        preferenceRepository = InMemoryPreferenceRepository()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        viewModels.forEach { it.viewModelScope.cancel() }
+        viewModels.clear()
+        Dispatchers.resetMain()
+    }
+
+    private fun createViewModel(): BudgetViewModel {
+        val prefUseCases = PreferenceUseCases(
+            getBooleanPreference = GetBooleanPreferenceUseCase(preferenceRepository),
+            setBooleanPreference = SetBooleanPreferenceUseCase(preferenceRepository),
+            getStringPreference = GetStringPreferenceUseCase(preferenceRepository),
+            setStringPreference = SetStringPreferenceUseCase(preferenceRepository),
+            getStringFlow = GetStringFlowUseCase(preferenceRepository),
+            clearPreferences = ClearPreferencesUseCase(preferenceRepository)
+        )
+        return BudgetViewModel(
+            analytics = NoOpAnalyticsService(),
+            observeBudgetsWithProgressUseCase = ObserveBudgetsWithProgressUseCase(budgetRepository),
+            deleteBudgetUseCase = DeleteBudgetUseCase(budgetRepository),
+            addBudgetUseCase = AddBudgetUseCase(budgetRepository),
+            hasAnyBudgetsUseCase = HasAnyBudgetsUseCase(budgetRepository),
+            getBudgetWithProgressByIdUseCase = GetBudgetWithProgressByIdUseCase(budgetRepository),
+            preferenceUseCases = prefUseCases
+        ).also { viewModels += it }
+    }
+
+    @Test
+    fun savedRangePersistsAcrossScreenReopenWithoutHijackingDefaultWidget() = runTest(dispatcher) {
+        val thisYear = requireNotNull(DateFilterHelper.getRange(DateFilterType.THIS_YEAR))
+        val thisMonth = requireNotNull(DateFilterHelper.getRange(DateFilterType.THIS_MONTH))
+        budgetRepository.setBudgets(
+            listOf(
+                BudgetWithProgress(
+                    budget = Budget(
+                        id = 1L,
+                        categoryId = 6L,
+                        amount = 180_000L,
+                        period = BudgetPeriod.YEARLY,
+                        startAt = thisYear.start
+                    ),
+                    category = Category(id = 6L, name = "خوراکی", colorId = 1, iconId = 1, type = TransactionType.EXPENSE),
+                    spentAmount = 137_000L,
+                    progress = 137_000f / 180_000f
+                )
+            )
+        )
+
+        val screenVm1 = createViewModel()
+        screenVm1.onIntent(BudgetIntent.RestoreSavedRange)
+        runCurrent()
+        assertEquals(DateFilterType.THIS_MONTH, screenVm1.state.value.dateRange?.filterType)
+
+        screenVm1.onIntent(BudgetIntent.ChangeFilterType(DateFilterType.THIS_YEAR))
+        runCurrent()
+        assertEquals(DateFilterType.THIS_YEAR, screenVm1.state.value.dateRange?.filterType)
+        assertEquals(1, screenVm1.state.value.yearlyBudgets.size)
+
+        // Dashboard widget VM does not call RestoreSavedRange and stays on THIS_MONTH.
+        val widgetVm = createViewModel()
+        runCurrent()
+        assertEquals(DateFilterType.THIS_MONTH, widgetVm.state.value.dateRange?.filterType)
+
+        // Reopening BudgetScreen restores the saved range and shifted month/year.
+        val screenVm2 = createViewModel()
+        screenVm2.onIntent(BudgetIntent.RestoreSavedRange)
+        runCurrent()
+        assertEquals(DateFilterType.THIS_YEAR, screenVm2.state.value.dateRange?.filterType)
+        assertEquals(thisYear.start, screenVm2.state.value.dateRange?.start)
+        assertEquals(1, screenVm2.state.value.yearlyBudgets.size)
+
+        // Shifting range also persists across reopen.
+        screenVm2.onIntent(BudgetIntent.ShiftRange(Direction.PREVIOUS))
+        runCurrent()
+        val shiftedStart = screenVm2.state.value.dateRange?.start
+        val screenVm3 = createViewModel()
+        screenVm3.onIntent(BudgetIntent.RestoreSavedRange)
+        runCurrent()
+        assertEquals(shiftedStart, screenVm3.state.value.dateRange?.start)
+        assertTrue(shiftedStart != thisMonth.start)
+    }
+
+    @Test
+    fun rapidPersianSearchUpdatesSynchronouslyAndDoesNotTriggerSpuriousClone() = runTest(dispatcher) {
+        val thisMonth = requireNotNull(DateFilterHelper.getRange(DateFilterType.THIS_MONTH))
+        budgetRepository.setBudgets(
+            listOf(
+                BudgetWithProgress(
+                    budget = Budget(
+                        id = 10L,
+                        categoryId = 1L,
+                        amount = 500_000L,
+                        period = BudgetPeriod.MONTHLY,
+                        startAt = thisMonth.start
+                    ),
+                    category = Category(id = 1L, name = "خوراک روزانه", colorId = 1, iconId = 1, type = TransactionType.EXPENSE),
+                    spentAmount = 120_000L,
+                    progress = 0.24f
+                ),
+                BudgetWithProgress(
+                    budget = Budget(
+                        id = 11L,
+                        categoryId = 2L,
+                        amount = 300_000L,
+                        period = BudgetPeriod.MONTHLY,
+                        startAt = thisMonth.start
+                    ),
+                    category = Category(id = 2L, name = "حمل‌ونقل", colorId = 2, iconId = 2, type = TransactionType.EXPENSE),
+                    spentAmount = 50_000L,
+                    progress = 50_000f / 300_000f
+                ),
+                BudgetWithProgress(
+                    budget = Budget(
+                        id = 12L,
+                        categoryId = 3L,
+                        amount = 200_000L,
+                        period = BudgetPeriod.MONTHLY,
+                        startAt = DateFilterHelper.shiftDateRange(
+                            thisMonth.start,
+                            thisMonth.end,
+                            thisMonth.filterType,
+                            Direction.PREVIOUS
+                        ).start
+                    ),
+                    category = Category(id = 3L, name = "موبایل", colorId = 3, iconId = 3, type = TransactionType.EXPENSE),
+                    spentAmount = 20_000L,
+                    progress = 0.1f
+                )
+            )
+        )
+
+        val vm = createViewModel()
+        runCurrent()
+        assertEquals(2, vm.state.value.monthlyBudgets.size)
+        assertFalse(vm.state.value.canCloneMonthly)
+
+        // Simulate rapid typing before flow emissions settle
+        vm.onIntent(BudgetIntent.UpdateSearchQuery("خ"))
+        assertEquals("خ", vm.state.value.searchQuery)
+        vm.onIntent(BudgetIntent.UpdateSearchQuery("خو"))
+        assertEquals("خو", vm.state.value.searchQuery)
+        vm.onIntent(BudgetIntent.UpdateSearchQuery("خوراک"))
+        assertEquals("خوراک", vm.state.value.searchQuery)
+
+        runCurrent()
+        assertEquals("خوراک", vm.state.value.searchQuery)
+        assertEquals(1, vm.state.value.monthlyBudgets.size)
+        assertEquals(500_000L, vm.state.value.monthlyBudgets.single().budget.amount)
+        assertFalse(vm.state.value.canCloneMonthly)
+
+        // Searching a non-matching term must keep canCloneMonthly false because this month already has budgets
+        vm.onIntent(BudgetIntent.UpdateSearchQuery("موردناموجود"))
+        assertEquals("موردناموجود", vm.state.value.searchQuery)
+        runCurrent()
+        assertTrue(vm.state.value.monthlyBudgets.isEmpty())
+        assertFalse(vm.state.value.canCloneMonthly)
+    }
+
+    @Test
+    fun activeCoveringYearlyBudgetDoesNotOfferCloneInsideThisMonth() = runTest(dispatcher) {
+        val thisYear = requireNotNull(DateFilterHelper.getRange(DateFilterType.THIS_YEAR))
+        budgetRepository.setBudgets(
+            listOf(
+                BudgetWithProgress(
+                    budget = Budget(
+                        id = 1L,
+                        categoryId = 6L,
+                        amount = 180_000L,
+                        period = BudgetPeriod.YEARLY,
+                        startAt = thisYear.start
+                    ),
+                    category = Category(id = 6L, name = "تفریح", colorId = 1, iconId = 1, type = TransactionType.EXPENSE),
+                    spentAmount = 137_000L,
+                    progress = 137_000f / 180_000f
+                )
+            )
+        )
+
+        val vm = createViewModel()
+        runCurrent()
+        assertEquals(DateFilterType.THIS_MONTH, vm.state.value.dateRange?.filterType)
+        assertFalse(vm.state.value.canCloneYearly)
+
+        // Switching to next year (where no yearly budget exists yet) should allow cloning the completed year.
+        vm.onIntent(BudgetIntent.ChangeFilterType(DateFilterType.NEXT_YEAR))
+        runCurrent()
+        assertTrue(vm.state.value.canCloneYearly)
+    }
+
+    private class InMemoryBudgetRepository : BudgetRepository {
+        private val items = MutableStateFlow<List<BudgetWithProgress>>(emptyList())
+
+        fun setBudgets(value: List<BudgetWithProgress>) {
+            items.value = value
+        }
+
+        override fun observeBudgetsWithProgress(from: Long, to: Long): Flow<List<BudgetWithProgress>> =
+            items.map { list -> list.filter { it.budget.startAt in from..to } }
+
+        override suspend fun getBudgetWithProgressByCategory(categoryId: Long): BudgetWithProgress? =
+            items.value.firstOrNull { it.budget.categoryId == categoryId }
+
+        override suspend fun getBudgetWithProgressById(id: Long): BudgetWithProgress? =
+            items.value.firstOrNull { it.budget.id == id }
+
+        override suspend fun getBudgetByCategoryId(categoryId: Long): Budget? =
+            items.value.firstOrNull { it.budget.categoryId == categoryId }?.budget
+
+        override suspend fun addBudget(budget: Budget): Long {
+            val nextId = (items.value.maxOfOrNull { it.budget.id ?: 0L } ?: 0L) + 1L
+            items.value = items.value + BudgetWithProgress(
+                budget = budget.copy(id = nextId),
+                category = null,
+                spentAmount = 0L,
+                progress = 0f
+            )
+            return nextId
+        }
+
+        override suspend fun updateBudget(budget: Budget): Int = 1
+
+        override suspend fun deleteBudget(id: Long) {
+            items.value = items.value.filterNot { it.budget.id == id }
+        }
+
+        override suspend fun deleteBudgetsByCategoryId(categoryId: Long) {
+            items.value = items.value.filterNot { it.budget.categoryId == categoryId }
+        }
+
+        override suspend fun getSpentAmountByCategory(categoryId: Long, from: Long, to: Long): Long = 0L
+
+        override suspend fun hasAnyBudgets(): Boolean = items.value.isNotEmpty()
+    }
+
+    private class InMemoryPreferenceRepository : PreferenceRepository {
+        private val strings = mutableMapOf<String, String>()
+        private val booleans = mutableMapOf<String, Boolean>()
+        private val ints = mutableMapOf<String, Int>()
+        private val longs = mutableMapOf<String, Long>()
+        private val flows = mutableMapOf<String, MutableStateFlow<String>>()
+
+        override fun getString(key: String, defaultValue: String): String = strings[key] ?: defaultValue
+
+        override fun putString(key: String, value: String) {
+            strings[key] = value
+            flows[key]?.value = value
+        }
+
+        override fun getBoolean(key: String, defaultValue: Boolean): Boolean = booleans[key] ?: defaultValue
+        override fun putBoolean(key: String, value: Boolean) { booleans[key] = value }
+        override fun getInt(key: String, defaultValue: Int): Int = ints[key] ?: defaultValue
+        override fun putInt(key: String, value: Int) { ints[key] = value }
+        override fun getLong(key: String, defaultValue: Long): Long = longs[key] ?: defaultValue
+        override fun putLong(key: String, value: Long) { longs[key] = value }
+
+        override fun getStringFlow(key: String, defaultValue: String): Flow<String> =
+            flows.getOrPut(key) { MutableStateFlow(getString(key, defaultValue)) }
+
+        override fun remove(key: String) {
+            strings.remove(key)
+            booleans.remove(key)
+            ints.remove(key)
+            longs.remove(key)
+        }
+
+        override fun clear() {
+            strings.clear()
+            booleans.clear()
+            ints.clear()
+            longs.clear()
+            flows.clear()
+        }
+    }
+}

@@ -1604,4 +1604,6 @@
     <string name="notif_check_desc_amount">%1$s · %2$s</string>
     <string name="notif_budget_exceeded_desc_private">Das Budget für %1$s hat die Warnschwelle erreicht.</string>
     <string name="notif_sms_private_desc">Eine neue Bank-SMS wurde erkannt.</string>
+    <string name="label_previous_period">Vorheriger Zeitraum</string>
+    <string name="label_next_period">Nächster Zeitraum</string>
 </resources>

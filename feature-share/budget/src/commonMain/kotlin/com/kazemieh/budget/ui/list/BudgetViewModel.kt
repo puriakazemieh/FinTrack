@@ -6,6 +6,7 @@ import com.kazemieh.common.DateFilterHelper
 import com.kazemieh.common.DateFilterType
 import com.kazemieh.common.DateRange
 import com.kazemieh.common.Direction
+import com.kazemieh.common.budgetPeriodRange
 import com.kazemieh.common.model.Budget
 import com.kazemieh.common.model.BudgetWithProgress
 import com.kazemieh.common.model.BudgetPeriod
@@ -15,6 +16,8 @@ import com.kazemieh.domain.usecase.DeleteBudgetUseCase
 import com.kazemieh.domain.usecase.GetBudgetWithProgressByIdUseCase
 import com.kazemieh.domain.usecase.ObserveBudgetsWithProgressUseCase
 import com.kazemieh.domain.usecase.HasAnyBudgetsUseCase
+import com.kazemieh.domain.usecase.PreferenceUseCases
+import com.kazemieh.preferences.FinTrackPreferences
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -51,6 +54,7 @@ data class BudgetState(
 
 sealed interface BudgetIntent {
     data object LoadBudgets : BudgetIntent
+    data object RestoreSavedRange : BudgetIntent
     data class UpdateSearchQuery(val query: String) : BudgetIntent
     data class DeleteBudget(val budget: BudgetWithProgress) : BudgetIntent
     data class ConfirmDeleteBudget(val deleteAllSeries: Boolean = false) : BudgetIntent
@@ -77,7 +81,8 @@ class BudgetViewModel(
     private val deleteBudgetUseCase: DeleteBudgetUseCase,
     private val addBudgetUseCase: AddBudgetUseCase,
     private val hasAnyBudgetsUseCase: HasAnyBudgetsUseCase,
-    private val getBudgetWithProgressByIdUseCase: GetBudgetWithProgressByIdUseCase
+    private val getBudgetWithProgressByIdUseCase: GetBudgetWithProgressByIdUseCase,
+    private val preferenceUseCases: PreferenceUseCases
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BudgetState())
@@ -90,6 +95,7 @@ class BudgetViewModel(
     private val _dateRange = MutableStateFlow(_state.value.dateRange)
 
     private var observeJob: Job? = null
+    private var savedRangeRestored = false
 
     init {
         analytics.track(com.kazemieh.common.analytics.ProductEvent.BudgetListViewed)
@@ -102,7 +108,11 @@ class BudgetViewModel(
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureOpened("budget_list"))
                 observeBudgets()
             }
-            is BudgetIntent.UpdateSearchQuery -> _searchQuery.value = intent.query
+            BudgetIntent.RestoreSavedRange -> restoreSavedRange()
+            is BudgetIntent.UpdateSearchQuery -> {
+                _searchQuery.value = intent.query
+                _state.update { it.copy(searchQuery = intent.query) }
+            }
             is BudgetIntent.DeleteBudget -> _state.update { it.copy(pendingDeleteBudget = intent.budget) }
             is BudgetIntent.ConfirmDeleteBudget -> deleteBudget(intent.deleteAllSeries)
             BudgetIntent.CancelDeleteBudget -> _state.update { it.copy(pendingDeleteBudget = null) }
@@ -111,15 +121,19 @@ class BudgetViewModel(
             }
             is BudgetIntent.OpenBudgetById -> openBudgetById(intent.budgetId)
             is BudgetIntent.ChangeFilterType -> {
-                val newRange = DateFilterHelper.getRange(intent.type)
+                val newRange = DateFilterHelper.getRange(intent.type) ?: return
+                savedRangeRestored = true
                 _dateRange.value = newRange
                 _state.update { it.copy(dateRange = newRange) }
+                persistSelectedRange(newRange)
             }
             is BudgetIntent.ShiftRange -> {
                 val current = _dateRange.value ?: return
                 val newRange = DateFilterHelper.shiftDateRange(current.start, current.end, current.filterType, intent.direction)
+                savedRangeRestored = true
                 _dateRange.value = newRange
                 _state.update { it.copy(dateRange = newRange) }
+                persistSelectedRange(newRange)
             }
             is BudgetIntent.CloneFromPrevious -> prepareCloneFromPrevious(intent.period)
             is BudgetIntent.ToggleCloneSelection -> toggleCloneSelection(intent.budgetId)
@@ -130,8 +144,32 @@ class BudgetViewModel(
         }
     }
 
+    private fun restoreSavedRange() {
+        if (savedRangeRestored) return
+        savedRangeRestored = true
+        val raw = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_BUDGET_SELECTED_RANGE, "")
+        if (raw.isBlank()) return
+        val parts = raw.split('|')
+        if (parts.size != 3) return
+        val filterType = runCatching { DateFilterType.valueOf(parts[0]) }.getOrNull() ?: return
+        val start = parts[1].toLongOrNull() ?: return
+        val end = parts[2].toLongOrNull() ?: return
+        val label = DateFilterHelper.getDateRangeLabel(start, end, filterType)
+        val restored = DateRange(start = start, end = end, filterType = filterType, label = label)
+        _dateRange.value = restored
+        _state.update { it.copy(dateRange = restored) }
+    }
+
+    private fun persistSelectedRange(range: DateRange) {
+        preferenceUseCases.setStringPreference(
+            FinTrackPreferences.PREF_BUDGET_SELECTED_RANGE,
+            "${range.filterType.name}|${range.start}|${range.end}"
+        )
+    }
+
     private fun openBudgetById(budgetId: Long) {
         if (budgetId <= 0L) return
+        savedRangeRestored = true
         viewModelScope.launch {
             val budgetWithProgress = getBudgetWithProgressByIdUseCase(budgetId) ?: return@launch
             val targetRange = dateRangeForBudget(budgetWithProgress.budget)
@@ -173,34 +211,53 @@ class BudgetViewModel(
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
-            
+
             _dateRange.flatMapLatest { range ->
-                combine(
-                    observeBudgetsWithProgressUseCase(range?.start ?: 0L, range?.end ?: Long.MAX_VALUE),
-                    _searchQuery
-                ) { budgets, query ->
-                    val filtered = budgets.filter {
-                        it.category?.name?.contains(query, ignoreCase = true) == true
+                val inRangeFlow = observeBudgetsWithProgressUseCase(
+                    range?.start ?: 0L,
+                    range?.end ?: Long.MAX_VALUE
+                )
+                val allBudgetsFlow = observeBudgetsWithProgressUseCase(0L, Long.MAX_VALUE)
+
+                combine(inRangeFlow, allBudgetsFlow) { budgets, allBudgets ->
+                    budgets to allBudgets
+                }.combine(_searchQuery) { (budgets, allBudgets), query ->
+                    val normalizedQuery = query.trim()
+                    val filtered = if (normalizedQuery.isEmpty()) {
+                        budgets
+                    } else {
+                        budgets.filter {
+                            it.category?.name?.contains(normalizedQuery, ignoreCase = true) == true
+                        }
                     }
-                    
+
                     val daily = filtered.filter { it.budget.period == BudgetPeriod.DAILY }
                     val weekly = filtered.filter { it.budget.period == BudgetPeriod.WEEKLY }
                     val monthly = filtered.filter { it.budget.period == BudgetPeriod.MONTHLY }
                     val yearly = filtered.filter { it.budget.period == BudgetPeriod.YEARLY }
 
-                    var canCloneDaily = false
-                    var canCloneWeekly = false
-                    var canCloneMonthly = false
-                    var canCloneYearly = false
-
-                    if (range != null) {
-                        val earlier = observeBudgetsWithProgressUseCase(0L, range.start - 1).first()
-                        canCloneDaily = daily.isEmpty() && earlier.any { it.budget.period == BudgetPeriod.DAILY }
-                        canCloneWeekly = weekly.isEmpty() && earlier.any { it.budget.period == BudgetPeriod.WEEKLY }
-                        canCloneMonthly = monthly.isEmpty() && earlier.any { it.budget.period == BudgetPeriod.MONTHLY }
-                        canCloneYearly = yearly.isEmpty() && earlier.any { it.budget.period == BudgetPeriod.YEARLY }
+                    val timeZone = TimeZone.currentSystemDefault()
+                    fun canCloneFor(period: BudgetPeriod): Boolean {
+                        if (range == null) return false
+                        if (budgets.any { it.budget.period == period }) return false
+                        val hasCoveringPeriod = allBudgets.any { candidate ->
+                            if (candidate.budget.period != period) return@any false
+                            val (pFrom, pTo) = budgetPeriodRange(candidate.budget.startAt, candidate.budget.period, timeZone)
+                            pFrom <= range.end && pTo > range.start
+                        }
+                        if (hasCoveringPeriod) return false
+                        return allBudgets.any { candidate ->
+                            if (candidate.budget.period != period) return@any false
+                            val (_, pTo) = budgetPeriodRange(candidate.budget.startAt, candidate.budget.period, timeZone)
+                            pTo <= range.start
+                        }
                     }
-                    
+
+                    val canCloneDaily = canCloneFor(BudgetPeriod.DAILY)
+                    val canCloneWeekly = canCloneFor(BudgetPeriod.WEEKLY)
+                    val canCloneMonthly = canCloneFor(BudgetPeriod.MONTHLY)
+                    val canCloneYearly = canCloneFor(BudgetPeriod.YEARLY)
+
                     val allWarned = mutableSetOf<Long>()
                     filtered.forEach { bw ->
                         if (bw.spentAmount > bw.budget.amount && !allWarned.contains(bw.budget.id)) {
