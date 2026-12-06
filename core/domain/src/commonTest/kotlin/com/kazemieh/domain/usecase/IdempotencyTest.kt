@@ -13,21 +13,56 @@ class IdempotencyTest {
     fun `settle debt idempotency does not apply twice`() = runTest {
         val repo = FakeTransactionRepository()
         val debtRepo = FakeDebtRepository()
-        
+        repo.debtSettlement = { debtId, postAsTransaction, sourceId, categoryId, description, timeStamp ->
+            val current = debtRepo.getDebtById(debtId)
+            if (current == null || current.isSettled) {
+                DebtSettlementResult.AlreadySettledOrNotFound
+            } else if (postAsTransaction) {
+                if (sourceId == null) DebtSettlementResult.MissingSource
+                else if (categoryId == null) DebtSettlementResult.MissingCategory
+                else {
+                    val txType = if (current.type == DebtType.OWED_TO_ME) TransactionType.INCOME else TransactionType.EXPENSE
+                    val delta = if (txType == TransactionType.INCOME) current.amount else -current.amount
+                    val txId = repo.addTransactionWithBalance(
+                        transaction = Transaction(
+                            id = 0,
+                            amount = current.amount,
+                            categoryId = categoryId,
+                            sourceId = sourceId,
+                            relatedDebtId = debtId,
+                            description = description,
+                            type = txType,
+                            timeStamp = timeStamp
+                        ),
+                        tagIds = emptyList(),
+                        personIds = listOf(current.personId),
+                        balanceDeltas = mapOf(sourceId to delta)
+                    )
+                    debtRepo.settleDebt(debtId)
+                    DebtSettlementResult.Settled(txId)
+                }
+            } else {
+                debtRepo.settleDebt(debtId)
+                DebtSettlementResult.Settled()
+            }
+        }
+
         val settleUseCase = SettleDebtUseCase(debtRepo, repo)
-        
+
         val debtId = debtRepo.insertDebt(
             Debt(id = 1, amount = 5000L, personId = 1, type = DebtType.OWED_TO_ME, categoryId = 1, sourceId = 10, isSettled = false, date = 0L, reminderEnabled = false),
             emptyList()
         )
-        
-        settleUseCase(debtId, "Settle", postAsTransaction = true)
-        
+
+        val first = settleUseCase(debtId, "Settle", postAsTransaction = true)
+        assertTrue(first is DebtSettlementResult.Settled)
+
         val balancesAfterFirst = repo.balanceDeltasApplied.toMap()
         assertEquals(5000L, balancesAfterFirst[10])
-        
-        settleUseCase(debtId, "Settle again", postAsTransaction = true)
-        
+
+        val second = settleUseCase(debtId, "Settle again", postAsTransaction = true)
+        assertEquals(DebtSettlementResult.AlreadySettledOrNotFound, second)
+
         assertEquals(balancesAfterFirst, repo.balanceDeltasApplied)
     }
 

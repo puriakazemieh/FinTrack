@@ -123,7 +123,9 @@ class AddDebtViewModel(
                     dueDate = debt.dueDate,
                     reminderEnabled = debt.reminderEnabled,
                     source = withRelations.source,
-                    description = debt.description ?: ""
+                    description = debt.description ?: "",
+                    isSettled = debt.isSettled,
+                    currencyCode = debt.currencyCode
                 )
             }
             updateMostUsedCategories(debt.type)
@@ -148,9 +150,10 @@ class AddDebtViewModel(
                 sourceId = currentState.source?.id,
                 description = currentState.description,
                 type = currentState.type,
-                isSettled = false,
+                isSettled = currentState.isSettled,
                 reminderEnabled = currentState.reminderEnabled,
-                personName = currentState.person.name
+                personName = currentState.person.name,
+                currencyCode = currentState.currencyCode
             )
             
             val tagIds = currentState.tags.mapNotNull { it.id }
@@ -179,6 +182,8 @@ data class AddDebtState(
     val reminderEnabled: Boolean = false,
     val source: Source? = null,
     val description: String = "",
+    val isSettled: Boolean = false,
+    val currencyCode: String = "IRT",
     val isLoading: Boolean = false,
     
     // Most used

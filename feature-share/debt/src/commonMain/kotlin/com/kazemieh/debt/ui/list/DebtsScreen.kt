@@ -1,5 +1,6 @@
 package com.kazemieh.debt.ui.list
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,28 +21,40 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
+import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
 import com.kazemieh.common.model.*
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.debt.ui.add.AddDebtBottomSheet
+import com.kazemieh.designsystem.GlassBlue
 import com.kazemieh.designsystem.GlassGreen
 import com.kazemieh.designsystem.GlassRed
 import com.kazemieh.designsystem.LocalGlassColors
-import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import com.kazemieh.designsystem.component.FintrackInlineFeedback
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.designsystem.component.glass.*
 import com.kazemieh.designsystem.component.model.UiText
+import com.kazemieh.designsystem.component.model.asString
+import com.kazemieh.designsystem.picker.FinTrackIcons
+import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
+import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
 import com.kazemieh.tag.ui.list.TagFilterSelectionContent
 import fintrack.core.designsystem.generated.resources.*
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -54,7 +67,6 @@ fun DebtsScreen(
     initialDebtId: Long? = null
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val space = LocalSpacing.current
     val glassColors = LocalGlassColors.current
 
     LaunchedEffect(Unit) {
@@ -65,8 +77,6 @@ fun DebtsScreen(
     var selectedDebtForDelete by remember { mutableStateOf<DebtWithRelations?>(null) }
     var showAddDebt by rememberSaveable(initialDebtId) { mutableStateOf(false) }
     var initialDebtOpened by rememberSaveable(initialDebtId) { mutableStateOf(false) }
-    var debtToSettle by remember { mutableStateOf<DebtWithRelations?>(null) }
-    var postSettlementAsTransaction by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialDebtId, state.debts) {
         if (!initialDebtOpened && initialDebtId != null && initialDebtId > 0L) {
@@ -143,7 +153,10 @@ fun DebtsScreen(
                 contentPadding = PaddingValues(bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(state.filteredDebts.size) { index ->
+                items(
+                    count = state.filteredDebts.size,
+                    key = { index -> state.filteredDebts[index].debt.id }
+                ) { index ->
                     val item = state.filteredDebts[index]
                     val typeColor = if (item.debt.type == DebtType.OWED_TO_ME) GlassGreen else GlassRed
                     val typeLabel = stringResource(
@@ -173,10 +186,7 @@ fun DebtsScreen(
                                 } else {
                                     SettleDebtAction(
                                         debtType = item.debt.type,
-                                        onClick = {
-                                            debtToSettle = item
-                                            postSettlementAsTransaction = false
-                                        }
+                                        onClick = { viewModel.onIntent(DebtIntent.OpenSettlementSheet(item)) }
                                     )
                                 }
                             }
@@ -236,21 +246,18 @@ fun DebtsScreen(
             )
         }
 
-        debtToSettle?.let { debt ->
+        state.settlementSheet?.let { sheetState ->
+            val defaultSettlementDesc = sheetState.debt.debt.description?.takeIf { it.isNotBlank() }
+                ?: stringResource(Res.string.settle_debt_desc, sheetState.debt.person.name)
             DebtSettlementBottomSheet(
-                debt = debt,
-                postAsTransaction = postSettlementAsTransaction,
-                onPostAsTransactionChange = { postSettlementAsTransaction = it },
-                onConfirm = {
-                    viewModel.onIntent(
-                        DebtIntent.SettleDebt(
-                            debtId = debt.debt.id,
-                            postAsTransaction = postSettlementAsTransaction
-                        )
-                    )
-                    debtToSettle = null
+                sheetState = sheetState,
+                onPostAsTransactionChange = {
+                    viewModel.onIntent(DebtIntent.UpdateSettlementPostAsTransaction(it))
                 },
-                onDismiss = { debtToSettle = null }
+                onSourceSelected = { viewModel.onIntent(DebtIntent.SelectSettlementSource(it)) },
+                onCategorySelected = { viewModel.onIntent(DebtIntent.SelectSettlementCategory(it)) },
+                onConfirm = { viewModel.onIntent(DebtIntent.ConfirmSettlement(defaultSettlementDesc)) },
+                onDismiss = { viewModel.onIntent(DebtIntent.DismissSettlementSheet) }
             )
         }
     }
@@ -262,20 +269,36 @@ private fun SettleDebtAction(
     onClick: () -> Unit
 ) {
     val color = if (debtType == DebtType.OWED_TO_ME) GlassGreen else GlassRed
-    Box(
+    val label = stringResource(
+        if (debtType == DebtType.OWED_TO_ME) Res.string.action_collect_credit
+        else Res.string.action_pay_debt
+    )
+    Row(
         modifier = Modifier
-            .size(32.dp)
+            .heightIn(min = 32.dp)
             .clip(RoundedCornerShape(9.dp))
             .background(color.copy(alpha = 0.12f))
             .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+            .semantics {
+                role = Role.Button
+                contentDescription = label
+            }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Icon(
             imageVector = Icons.Default.Check,
-            contentDescription = stringResource(Res.string.settle_debt),
+            contentDescription = null,
             tint = color,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(14.dp)
+        )
+        FintrackLabelSmallText(
+            text = label,
+            color = color,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
         )
     }
 }
@@ -294,21 +317,26 @@ private fun SettledDebtIndicator(debtType: DebtType) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DebtSettlementBottomSheet(
-    debt: DebtWithRelations,
-    postAsTransaction: Boolean,
+    sheetState: DebtSettlementSheetState,
     onPostAsTransactionChange: (Boolean) -> Unit,
+    onSourceSelected: (Source) -> Unit,
+    onCategorySelected: (Category) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val canPostAsTransaction = debt.debt.sourceId != null
-    val completionLabel = stringResource(
-        if (debt.debt.type == DebtType.OWED_TO_ME) Res.string.credit_collected
-        else Res.string.debt_paid
+    val debt = sheetState.debt
+    val sheetTitle = stringResource(
+        if (debt.debt.type == DebtType.OWED_TO_ME) Res.string.transaction_credit_collection
+        else Res.string.transaction_debt_payment
     )
     val glassColors = LocalGlassColors.current
+    val rainbowColors = FinTrackPickerColors.rainbow()
+
+    var showSourcePicker by remember(debt.debt.id) { mutableStateOf(false) }
+    var showCategoryPicker by remember(debt.debt.id) { mutableStateOf(false) }
 
     SheetFrame(
-        title = completionLabel,
+        title = sheetTitle,
         sub = stringResource(Res.string.debt_settle_confirm),
         onDismiss = onDismiss,
         isFullScreen = false,
@@ -317,83 +345,149 @@ private fun DebtSettlementBottomSheet(
         secondaryButtonText = stringResource(Res.string.cancell_),
         onSecondaryClick = onDismiss
     ) {
-        GlassCard(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
-            padding = 16.dp
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                padding = 14.dp
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        FintrackLabelMediumText(
-                            text = stringResource(Res.string.label_post_as_transaction),
-                            color = if (canPostAsTransaction) glassColors.text else glassColors.text3
-                        )
-                        if (!canPostAsTransaction) {
+                    FintrackLabelMediumText(
+                        text = stringResource(Res.string.label_post_as_transaction),
+                        color = glassColors.text,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        on = sheetState.postAsTransaction,
+                        onToggle = onPostAsTransactionChange,
+                        enabled = !sheetState.isSubmitting
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = sheetState.postAsTransaction) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Field(
+                            label = stringResource(Res.string.source),
+                            required = true,
+                            error = sheetState.sourceError != null,
+                            enabled = !sheetState.isSubmitting,
+                            onClick = { showSourcePicker = true }
+                        ) {
+                            val selectedSource = sheetState.selectedSource
+                            SettlementPickerValue(
+                                label = selectedSource?.name ?: stringResource(Res.string.select_source),
+                                color = if (selectedSource != null) GlassBlue else glassColors.text3,
+                                iconRes = FinTrackIcons.findIcon(selectedSource?.iconId).resource
+                            )
+                        }
+                        sheetState.sourceError?.let { errorText ->
                             FintrackLabelSmallText(
-                                text = stringResource(Res.string.settlement_no_source),
-                                color = glassColors.text3
+                                text = errorText.asString(),
+                                color = GlassRed,
+                                modifier = Modifier.padding(horizontal = 4.dp)
                             )
                         }
                     }
-                    Switch(
-                        on = postAsTransaction,
-                        onToggle = onPostAsTransactionChange,
-                        enabled = canPostAsTransaction
-                    )
-                }
 
-                if (postAsTransaction && canPostAsTransaction) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(0.5.dp)
-                            .background(glassColors.glassEdge)
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        debt.category?.let { category ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                FintrackLabelSmallText(
-                                    text = stringResource(Res.string.category) + ":",
-                                    color = glassColors.text3
-                                )
-                                FintrackLabelMediumText(
-                                    text = category.name,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Field(
+                            label = stringResource(Res.string.category),
+                            required = true,
+                            error = sheetState.categoryError != null,
+                            enabled = !sheetState.isSubmitting,
+                            onClick = { showCategoryPicker = true }
+                        ) {
+                            val selectedCategory = sheetState.selectedCategory
+                            val categoryColor = if (selectedCategory != null) {
+                                rainbowColors.firstOrNull { it.id == selectedCategory.colorId }?.color ?: GlassGreen
+                            } else {
+                                glassColors.text3
                             }
+                            SettlementPickerValue(
+                                label = selectedCategory?.name ?: stringResource(Res.string.select_category),
+                                color = categoryColor,
+                                iconRes = FinTrackIcons.findIcon(selectedCategory?.iconId).resource
+                            )
                         }
-
-                        debt.source?.let { source ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                FintrackLabelSmallText(
-                                    text = stringResource(Res.string.source) + ":",
-                                    color = glassColors.text3
-                                )
-                                FintrackLabelMediumText(
-                                    text = source.name,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
+                        sheetState.categoryError?.let { errorText ->
+                            FintrackLabelSmallText(
+                                text = errorText.asString(),
+                                color = GlassRed,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
                         }
                     }
                 }
             }
+
+            sheetState.formError?.let { errorText ->
+                FintrackInlineFeedback(
+                    text = errorText.asString(),
+                    isError = true
+                )
+            }
         }
+    }
+
+    if (showSourcePicker) {
+        SourcePickerBottomSheet(
+            onSourceClick = { source ->
+                onSourceSelected(source)
+                showSourcePicker = false
+            },
+            onDismiss = { showSourcePicker = false }
+        )
+    }
+
+    if (showCategoryPicker) {
+        val transactionType = if (debt.debt.type == DebtType.OWED_TO_ME) {
+            TransactionType.INCOME
+        } else {
+            TransactionType.EXPENSE
+        }
+        CategoryPickerBottomSheet(
+            transactionType = transactionType,
+            onCategoryClick = { category ->
+                onCategorySelected(category)
+                showCategoryPicker = false
+            },
+            onDismiss = { showCategoryPicker = false }
+        )
+    }
+}
+
+@Composable
+private fun SettlementPickerValue(
+    label: String,
+    color: Color,
+    iconRes: org.jetbrains.compose.resources.DrawableResource
+) {
+    val glassColors = LocalGlassColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        FintrackBodyMediumText(
+            text = label,
+            fontWeight = FontWeight.SemiBold,
+            color = color
+        )
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = glassColors.text3,
+            modifier = Modifier.size(16.dp)
+        )
     }
 }
 

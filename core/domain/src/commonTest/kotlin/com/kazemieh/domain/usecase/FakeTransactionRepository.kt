@@ -10,6 +10,7 @@ import com.kazemieh.common.model.CategorySum
 import com.kazemieh.common.model.Check
 import com.kazemieh.common.model.CheckStatus
 import com.kazemieh.common.model.Debt
+import com.kazemieh.common.model.DebtSettlementResult
 import com.kazemieh.common.model.DebtWithRelations
 import com.kazemieh.common.model.FixedExpense
 import com.kazemieh.common.model.FixedExpensePostingRequest
@@ -47,6 +48,19 @@ open class FakeTransactionRepository : TransactionRepository {
 
     override suspend fun completeInstallmentPayment(request: InstallmentPaymentRequest, transaction: Transaction?): Boolean =
         checkNotNull(installmentPayment) { "Atomic installment payment must be faked explicitly" }(request, transaction)
+
+    var debtSettlement: (suspend (Long, Boolean, Long?, Long?, String, Long) -> DebtSettlementResult)? = null
+
+    override suspend fun settleDebtAtomically(
+        debtId: Long,
+        postAsTransaction: Boolean,
+        sourceId: Long?,
+        categoryId: Long?,
+        description: String,
+        timeStamp: Long
+    ): DebtSettlementResult = checkNotNull(debtSettlement) {
+        "Atomic debt settlement must be faked explicitly"
+    }(debtId, postAsTransaction, sourceId, categoryId, description, timeStamp)
 
     var fixedExpensePosting: (suspend (FixedExpensePostingRequest, Transaction) -> Long)? = null
 

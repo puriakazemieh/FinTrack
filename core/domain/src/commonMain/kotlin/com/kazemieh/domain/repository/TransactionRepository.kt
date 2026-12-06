@@ -1,6 +1,7 @@
 package com.kazemieh.domain.repository
 
 import com.kazemieh.common.model.Category
+import com.kazemieh.common.model.DebtSettlementResult
 import com.kazemieh.common.model.FixedExpensePostingRequest
 import com.kazemieh.common.model.InstallmentPaymentRequest
 import com.kazemieh.common.model.CategorySum
@@ -20,6 +21,16 @@ interface TransactionRepository {
     /** Atomically pays the selected installment version, optionally posting its financial transaction.
      * False means stale/invalid: no balance, transaction or installment state was changed. */
     suspend fun completeInstallmentPayment(request: InstallmentPaymentRequest, transaction: Transaction?): Boolean
+
+    /** Atomically settles a debt/receivable, optionally posting its transaction & balance delta. */
+    suspend fun settleDebtAtomically(
+        debtId: Long,
+        postAsTransaction: Boolean,
+        sourceId: Long?,
+        categoryId: Long?,
+        description: String,
+        timeStamp: Long
+    ): DebtSettlementResult
 
     /** Atomically inserts the financial transaction, receipt and next occurrence.
      * Returns 0 for an already posted operation/period or a stale/ineligible snapshot. */

@@ -1,6 +1,7 @@
 package com.kazemieh.data.repository
 
 import com.kazemieh.common.model.Category
+import com.kazemieh.common.model.DebtSettlementResult
 import com.kazemieh.common.model.FixedExpensePostingRequest
 import com.kazemieh.common.model.InstallmentPaymentRequest
 import com.kazemieh.common.model.CategorySum
@@ -74,6 +75,22 @@ class TransactionRepositoryImpl(
     override suspend fun completeInstallmentPayment(
         request: InstallmentPaymentRequest, transaction: Transaction?
     ): Boolean = localDataSource.completeInstallmentPayment(request, transaction)
+
+    override suspend fun settleDebtAtomically(
+        debtId: Long,
+        postAsTransaction: Boolean,
+        sourceId: Long?,
+        categoryId: Long?,
+        description: String,
+        timeStamp: Long
+    ): DebtSettlementResult = localDataSource.settleDebtAtomically(
+        debtId = debtId,
+        postAsTransaction = postAsTransaction,
+        sourceId = sourceId,
+        categoryId = categoryId,
+        description = description,
+        timeStamp = timeStamp
+    )
 
     override suspend fun addTransactionWithBalance(
         transaction: Transaction,

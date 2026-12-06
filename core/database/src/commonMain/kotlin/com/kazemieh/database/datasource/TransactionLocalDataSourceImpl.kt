@@ -7,6 +7,8 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.kazemieh.common.model.Category
+import com.kazemieh.common.model.DebtSettlementResult
+import com.kazemieh.common.model.DebtType
 import com.kazemieh.common.model.FixedExpensePostingRequest
 import com.kazemieh.common.model.InstallmentPaymentRequest
 import com.kazemieh.common.model.SMS_IGNORED_RETENTION_MILLIS
@@ -23,6 +25,7 @@ import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.data_contract.datasource.TransactionLocalDataSource
 import com.kazemieh.database.FinTrackDatabase
 import com.kazemieh.database.mapper.toCategory
+import com.kazemieh.database.mapper.toDebt
 import com.kazemieh.database.mapper.toFixedExpense
 import com.kazemieh.database.mapper.toInstallment
 import com.kazemieh.database.mapper.toCategorySum
@@ -731,6 +734,83 @@ class TransactionLocalDataSourceImpl(
             db.installmentQueries.completePayment(if (completed) 1L else 0L, request.nextDueDate,
                 Clock.System.now().toEpochMilliseconds(), current.id)
             true
+        }
+    }
+
+    override suspend fun settleDebtAtomically(
+        debtId: Long,
+        postAsTransaction: Boolean,
+        sourceId: Long?,
+        categoryId: Long?,
+        description: String,
+        timeStamp: Long
+    ): DebtSettlementResult = withContext(Dispatchers.Default) {
+        db.transactionWithResult {
+            if (debtId <= 0L) return@transactionWithResult DebtSettlementResult.AlreadySettledOrNotFound
+            val current = db.debtQueries.getDebtById(debtId).awaitAsOneOrNull()?.toDebt()
+                ?: return@transactionWithResult DebtSettlementResult.AlreadySettledOrNotFound
+            if (current.isSettled) {
+                return@transactionWithResult DebtSettlementResult.AlreadySettledOrNotFound
+            }
+
+            val now = Clock.System.now().toEpochMilliseconds()
+            if (!postAsTransaction) {
+                db.debtQueries.settleDebt(now, 1L, debtId)
+                return@transactionWithResult DebtSettlementResult.Settled(transactionId = null)
+            }
+
+            val resolvedSourceId = sourceId ?: return@transactionWithResult DebtSettlementResult.MissingSource
+            val resolvedCategoryId = categoryId ?: return@transactionWithResult DebtSettlementResult.MissingCategory
+            if (current.amount <= 0L) {
+                return@transactionWithResult DebtSettlementResult.InvalidSourceOrCategory
+            }
+
+            val source = sourceQueries.getSourceById(resolvedSourceId).awaitAsOneOrNull()
+            if (source == null || source.syncStatus == 2L) {
+                return@transactionWithResult DebtSettlementResult.InvalidSourceOrCategory
+            }
+            if (source.currencyCode != current.currencyCode) {
+                return@transactionWithResult DebtSettlementResult.CurrencyMismatch
+            }
+
+            val txType = if (current.type == DebtType.OWED_TO_ME) {
+                TransactionType.INCOME
+            } else {
+                TransactionType.EXPENSE
+            }
+            val category = categoryQueries.getCategoryById(resolvedCategoryId).awaitAsOneOrNull()
+            if (category == null || category.syncStatus == 2L || category.type != txType.count.toLong()) {
+                return@transactionWithResult DebtSettlementResult.InvalidSourceOrCategory
+            }
+
+            val balanceDelta = if (txType == TransactionType.INCOME) current.amount else -current.amount
+            if ((balanceDelta > 0L && source.balance > Long.MAX_VALUE - balanceDelta) ||
+                (balanceDelta < 0L && source.balance < Long.MIN_VALUE - balanceDelta)
+            ) {
+                return@transactionWithResult DebtSettlementResult.BalanceOverflow
+            }
+
+            val tagIds = db.debtTagQueries.getTagIdsForDebt(debtId).awaitAsList()
+            val transactionId = insertTransactionWithBalance(
+                transaction = Transaction(
+                    id = 0L,
+                    amount = current.amount,
+                    currencyCode = current.currencyCode,
+                    categoryId = resolvedCategoryId,
+                    sourceId = resolvedSourceId,
+                    relatedDebtId = debtId,
+                    description = description,
+                    type = txType,
+                    timeStamp = timeStamp
+                ),
+                tagIds = tagIds,
+                personIds = listOf(current.personId),
+                balanceDeltas = mapOf(resolvedSourceId to balanceDelta)
+            )
+
+            // Last write: any trigger/constraint failure rolls back transaction, tags, person and balance.
+            db.debtQueries.settleDebt(now, 1L, debtId)
+            DebtSettlementResult.Settled(transactionId = transactionId)
         }
     }
 

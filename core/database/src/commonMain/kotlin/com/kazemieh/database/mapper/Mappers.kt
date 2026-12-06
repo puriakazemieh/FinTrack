@@ -287,23 +287,25 @@ fun ObserveAllDebts.toDebtWithRelations(): DebtWithRelations {
             updatedAt = 0,
             syncStatus = SyncStatus.SYNCED
         ),
-        category = categoryId?.let {
+        category = categoryId?.takeIf { categoryName != null }?.let {
             Category(
                 id = it,
                 name = categoryName ?: "",
                 colorId = categoryColorId?.toInt() ?: 1,
                 iconId = categoryIconId?.toInt() ?: 1,
-                type = TransactionType.fromInt(type.toInt()), // or map based on DebtType
+                type = categoryType?.toInt()?.let { raw -> TransactionType.fromInt(raw) }
+                    ?: if (type.toInt() == DebtType.OWED_TO_ME.value) TransactionType.INCOME else TransactionType.EXPENSE,
                 updatedAt = 0,
                 syncStatus = SyncStatus.SYNCED
             )
         },
-        source = sourceId?.let {
+        source = sourceId?.takeIf { sourceName != null }?.let {
             Source(
                 id = it,
                 name = sourceName ?: "",
                 colorId = sourceColorId?.toInt() ?: 0,
                 iconId = sourceIconId?.toInt() ?: 0,
+                currencyCode = sourceCurrencyCode ?: currencyCode,
                 updatedAt = 0,
                 syncStatus = SyncStatus.SYNCED
             )
@@ -337,23 +339,25 @@ fun ObserveDebtsByPerson.toDebtWithRelations(): DebtWithRelations {
             updatedAt = 0,
             syncStatus = SyncStatus.SYNCED
         ),
-        category = categoryId?.let {
+        category = categoryId?.takeIf { categoryName != null }?.let {
             Category(
                 id = it,
                 name = categoryName ?: "",
                 colorId = categoryColorId?.toInt() ?: 1,
                 iconId = categoryIconId?.toInt() ?: 1,
-                type = TransactionType.fromInt(type.toInt()),
+                type = categoryType?.toInt()?.let { raw -> TransactionType.fromInt(raw) }
+                    ?: if (type.toInt() == DebtType.OWED_TO_ME.value) TransactionType.INCOME else TransactionType.EXPENSE,
                 updatedAt = 0,
                 syncStatus = SyncStatus.SYNCED
             )
         },
-        source = sourceId?.let {
+        source = sourceId?.takeIf { sourceName != null }?.let {
             Source(
                 id = it,
                 name = sourceName ?: "",
                 colorId = sourceColorId?.toInt() ?: 0,
                 iconId = sourceIconId?.toInt() ?: 0,
+                currencyCode = sourceCurrencyCode ?: currencyCode,
                 updatedAt = 0,
                 syncStatus = SyncStatus.SYNCED
             )

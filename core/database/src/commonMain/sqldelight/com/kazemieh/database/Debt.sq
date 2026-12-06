@@ -47,16 +47,18 @@ SELECT
     s.name AS sourceName,
     s.colorId AS sourceColorId,
     s.iconId AS sourceIconId,
+    s.currencyCode AS sourceCurrencyCode,
     c.name AS categoryName,
     c.colorId AS categoryColorId,
     c.iconId AS categoryIconId,
+    c.type AS categoryType,
     GROUP_CONCAT(DISTINCT t.id) AS tagIds,
     GROUP_CONCAT(DISTINCT t.name) AS tagNames,
     GROUP_CONCAT(DISTINCT t.colorId) AS tagColorIds
 FROM debt d
 INNER JOIN person p ON d.personId = p.id
-LEFT JOIN source s ON d.sourceId = s.id
-LEFT JOIN category c ON d.categoryId = c.id
+LEFT JOIN source s ON d.sourceId = s.id AND s.syncStatus != 2
+LEFT JOIN category c ON d.categoryId = c.id AND c.syncStatus != 2
 LEFT JOIN debt_tag dt ON d.id = dt.debtId
 LEFT JOIN tag t ON dt.tagId = t.id
 WHERE d.syncStatus != 2
@@ -71,16 +73,18 @@ SELECT
     s.name AS sourceName,
     s.colorId AS sourceColorId,
     s.iconId AS sourceIconId,
+    s.currencyCode AS sourceCurrencyCode,
     c.name AS categoryName,
     c.colorId AS categoryColorId,
     c.iconId AS categoryIconId,
+    c.type AS categoryType,
     GROUP_CONCAT(DISTINCT t.id) AS tagIds,
     GROUP_CONCAT(DISTINCT t.name) AS tagNames,
     GROUP_CONCAT(DISTINCT t.colorId) AS tagColorIds
 FROM debt d
 INNER JOIN person p ON d.personId = p.id
-LEFT JOIN source s ON d.sourceId = s.id
-LEFT JOIN category c ON d.categoryId = c.id
+LEFT JOIN source s ON d.sourceId = s.id AND s.syncStatus != 2
+LEFT JOIN category c ON d.categoryId = c.id AND c.syncStatus != 2
 LEFT JOIN debt_tag dt ON d.id = dt.debtId
 LEFT JOIN tag t ON dt.tagId = t.id
 WHERE d.personId = ? AND d.syncStatus != 2

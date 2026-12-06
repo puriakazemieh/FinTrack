@@ -1,10 +1,8 @@
 package com.kazemieh.domain.usecase
 
 import com.kazemieh.common.model.Debt
-import com.kazemieh.common.model.DebtType
+import com.kazemieh.common.model.DebtSettlementResult
 import com.kazemieh.common.model.DebtWithRelations
-import com.kazemieh.common.model.Transaction
-import com.kazemieh.common.model.TransactionType
 import com.kazemieh.domain.notification.NotificationManager
 import com.kazemieh.domain.repository.DebtRepository
 import com.kazemieh.domain.repository.TransactionRepository
@@ -110,42 +108,38 @@ class SettleDebtUseCase(
     suspend operator fun invoke(
         debtId: Long,
         description: String,
-        postAsTransaction: Boolean = false
-    ) {
-        val debtWithRelations = debtRepository.getDebtById(debtId) ?: return
-        if (debtWithRelations.isSettled) return
-
-        // 1. Create a transaction only when explicitly requested by the user.
-        if (postAsTransaction) debtWithRelations.sourceId?.let { sourceId ->
-            val transactionType = if (debtWithRelations.type == DebtType.OWED_TO_ME) {
-                TransactionType.INCOME // Receiving money that was owed to me
-            } else {
-                TransactionType.EXPENSE // Paying money that I owed
+        postAsTransaction: Boolean = false,
+        sourceId: Long? = null,
+        categoryId: Long? = null
+    ): DebtSettlementResult {
+        val resolvedSourceId: Long?
+        val resolvedCategoryId: Long?
+        if (postAsTransaction) {
+            val existingDebt = debtRepository.getDebtById(debtId)
+                ?: return DebtSettlementResult.AlreadySettledOrNotFound
+            if (existingDebt.isSettled) {
+                return DebtSettlementResult.AlreadySettledOrNotFound
             }
-
-            val categoryId = debtWithRelations.categoryId ?: transactionRepository.getDefaultCategory(transactionType).id ?: 0L
-
-            val transaction = Transaction(
-                id = 0,
-                amount = debtWithRelations.amount,
-                categoryId = categoryId,
-                sourceId = sourceId,
-                relatedDebtId = debtId,
-                description = description,
-                type = transactionType,
-                timeStamp = Clock.System.now().toEpochMilliseconds()
-            )
-
-            transactionRepository.addTransactionWithBalance(
-                transaction = transaction,
-                tagIds = emptyList(),
-                personIds = listOf(debtWithRelations.personId),
-                balanceDeltas = mapOf(sourceId to (if (transactionType == TransactionType.INCOME) debtWithRelations.amount else -debtWithRelations.amount))
-            )
+            resolvedSourceId = sourceId ?: existingDebt.sourceId
+                ?: return DebtSettlementResult.MissingSource
+            resolvedCategoryId = categoryId ?: existingDebt.categoryId
+                ?: return DebtSettlementResult.MissingCategory
+        } else {
+            resolvedSourceId = null
+            resolvedCategoryId = null
         }
 
-        // 2. Mark Debt as settled and cancel any pending reminder
-        debtRepository.settleDebt(debtId)
-        notificationScheduler?.cancelReminder("debt_$debtId")
+        val result = transactionRepository.settleDebtAtomically(
+            debtId = debtId,
+            postAsTransaction = postAsTransaction,
+            sourceId = resolvedSourceId,
+            categoryId = resolvedCategoryId,
+            description = description,
+            timeStamp = Clock.System.now().toEpochMilliseconds()
+        )
+        if (result is DebtSettlementResult.Settled) {
+            notificationScheduler?.cancelReminder("debt_$debtId")
+        }
+        return result
     }
 }

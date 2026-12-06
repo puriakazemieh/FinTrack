@@ -12,5 +12,8 @@ CREATE INDEX IF NOT EXISTS idx_debt_tag_tag ON debt_tag(tagId);
 insertDebtTag:
 INSERT OR REPLACE INTO debt_tag(debtId, tagId) VALUES (?, ?);
 
+getTagIdsForDebt:
+SELECT tagId FROM debt_tag WHERE debtId = ?;
+
 deleteTagsByDebtId:
 DELETE FROM debt_tag WHERE debtId = ?;

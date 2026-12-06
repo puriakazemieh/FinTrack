@@ -1,6 +1,7 @@
 package com.kazemieh.data_contract.datasource
 
 import com.kazemieh.common.model.Category
+import com.kazemieh.common.model.DebtSettlementResult
 import com.kazemieh.common.model.FixedExpensePostingRequest
 import com.kazemieh.common.model.InstallmentPaymentRequest
 import com.kazemieh.common.model.CategorySum
@@ -18,6 +19,15 @@ import kotlinx.coroutines.flow.Flow
 interface TransactionLocalDataSource {
 
     suspend fun completeInstallmentPayment(request: InstallmentPaymentRequest, transaction: Transaction?): Boolean
+
+    suspend fun settleDebtAtomically(
+        debtId: Long,
+        postAsTransaction: Boolean,
+        sourceId: Long?,
+        categoryId: Long?,
+        description: String,
+        timeStamp: Long
+    ): DebtSettlementResult
 
     suspend fun addFixedExpenseTransactionWithBalance(request: FixedExpensePostingRequest, transaction: Transaction): Long
 

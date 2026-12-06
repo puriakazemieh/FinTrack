@@ -1,0 +1,69 @@
+# DEBT-01 و QA-N6 — پرداخت/وصول اتمی بدهی و طلب و ماتریس کامل یادآورها
+
+۶ دسامبر ۲۰۲۶؛ مبنای کد `0127998c` (همراه با تغییرات `DEBT-01`)، `DirectDebug`، امولاتور `FinTrack_QA_API31` / API 31، زبان فارسی (RTL)، تم فعلی `GLASS_DARK`، شبکه خاموش (`wifi_on=0`، `mobile_data=0`، `zen_mode=0`) و بدون دسترسی Firebase. APK آزموده‌شده: `app/build/outputs/apk/direct/debug/app-direct-debug.apk` با SHA-256 `CFDE7CCD4985EA161320DB0060BC73095EA0A6457EED8EE4497DA52B1D9ED04F`.
+
+> طبق سیاست آزمون تک‌نسخه‌ای ۲۳ نوامبر ۲۰۲۶، آزمون روی همان نسخهٔ منتخب (`FinTrack_QA_API31` / API 31)، فارسی و تم فعلی انجام شد؛ مجوز زمان اجرای `POST_NOTIFICATIONS` در API 31 وجود ندارد و تأیید شنیداری پیشین کاربر در `QA-AUDIO` محفوظ است.
+
+## بازتولید، طراحی و تغییرات کد (`DEBT-01`)
+
+- **نواقص پیش از تغییر:**
+  1. دکمهٔ اقدام ردیف در [DebtsScreen.kt](../../feature-share/debt/src/commonMain/kotlin/com/kazemieh/debt/ui/list/DebtsScreen.kt) فقط آیکون تیک داشت و برچسب متنی متمایز «پرداخت» / «وصول» نداشت.
+  2. سوییچ «ثبت به‌عنوان تراکنش» وقتی بدهی/طلب منبع ازپیش‌تعیین‌شده نداشت (`sourceId == null`) قفل بود و کاربر نمی‌توانست درون شیت تسویه منبع یا دسته‌بندی انتخاب/جایگزین کند.
+  3. ثبت تراکنش و تسویهٔ بدهی در دو مرحلهٔ جدا (`addTransactionWithBalance` و سپس `settleDebt`) انجام می‌شد و خطر ثبت نصفه در خطای میانی یا دوبارلمس داشت؛ همچنین ویرایش رکورد تسویه‌شده در [AddDebtViewModel.kt](../../feature-share/debt/src/commonMain/kotlin/com/kazemieh/debt/ui/add/AddDebtViewModel.kt) فیلدهای `isSettled` و `currencyCode` را حفظ نمی‌کرد.
+- **اصلاحات اعمال‌شده:**
+  - **مدل نتیجهٔ تسویه:** افزودن [`DebtSettlementResult`](class://com.kazemieh.common.model.DebtSettlementResult) در [DebtSettlementResult.kt](../../core/common/src/commonMain/kotlin/com/kazemieh/common/model/DebtSettlementResult.kt) با وضعیت‌های صریح `Settled(transactionId)`, `AlreadySettledOrNotFound`, `MissingSource`, `MissingCategory`, `InvalidSourceOrCategory`, `CurrencyMismatch`, `BalanceOverflow`.
+  - **تراکنش اتمی در SQLite و کپی روابط:**
+    - افزودن کوئری `getTagIdsForDebt` در [DebtTag.sq](../../core/database/src/commonMain/sqldelight/com/kazemieh/database/DebtTag.sq) و اصلاح `observeAllDebts` / `observeDebtsByPerson` در [Debt.sq](../../core/database/src/commonMain/sqldelight/com/kazemieh/database/Debt.sq) و [Mappers.kt](../../core/database/src/commonMain/kotlin/com/kazemieh/database/mapper/Mappers.kt) برای حذف منابع/دسته‌های حذف‌نرم‌شده (`syncStatus != 2`) و نگاشت دقیق `currencyCode` منبع و `type` دسته.
+    - پیاده‌سازی [`settleDebtAtomically`](method://com.kazemieh.database.datasource.TransactionLocalDataSourceImpl#settleDebtAtomically) در [TransactionLocalDataSource.kt](../../core/data-contract/src/commonMain/kotlin/com/kazemieh/data_contract/datasource/TransactionLocalDataSource.kt)، [TransactionRepository.kt](../../core/domain/src/commonMain/kotlin/com/kazemieh/domain/repository/TransactionRepository.kt)، [TransactionRepositoryImpl.kt](../../core/data/src/commonMain/kotlin/com/kazemieh/data/repository/TransactionRepositoryImpl.kt) و [TransactionLocalDataSourceImpl.kt](../../core/database/src/commonMain/kotlin/com/kazemieh/database/datasource/TransactionLocalDataSourceImpl.kt) درون `db.transactionWithResult`: بررسی وجود و تسویه‌نشدن بدهی، اعتبارسنجی منبع فعال و تطابق ارز (`currencyCode`)، بررسی عدم سرریز `Long`، اعتبارسنجی تطابق نوع دسته (`INCOME` برای `OWED_TO_ME` و `EXPENSE` برای `OWED_BY_ME`)، ثبت تراکنش همراه با `tagIds`، `personId` و `balanceDeltas` و در آخرین نوشتن اجرای `settleDebt` (rollback خودکار کل عملیات در خطای میانی).
+    - به‌روزرسانی [`SettleDebtUseCase`](class://com.kazemieh.domain.usecase.SettleDebtUseCase) در [DebtUseCases.kt](../../core/domain/src/commonMain/kotlin/com/kazemieh/domain/usecase/DebtUseCases.kt) و لغو یادآور `"debt_$debtId"` پس از `Settled`.
+    - حفظ `isSettled` و `currencyCode` هنگام ویرایش در [AddDebtViewModel.kt](../../feature-share/debt/src/commonMain/kotlin/com/kazemieh/debt/ui/add/AddDebtViewModel.kt).
+  - **UI، رشته‌ها و MVI شیت تسویه:**
+    - افزودن رشته‌های `action_pay_debt` («پرداخت»)، `action_collect_credit` («وصول»)، `error_source_required_for_settlement`، `error_category_required_for_settlement`، `error_settlement_currency_mismatch` و `error_settlement_failed` به [strings.xml](../../core/designsystem/src/commonMain/composeResources/values/strings.xml)، [values-en/strings.xml](../../core/designsystem/src/commonMain/composeResources/values-en/strings.xml) و [values-de/strings.xml](../../core/designsystem/src/commonMain/composeResources/values-de/strings.xml).
+    - بازطراحی [`DebtViewModel`](class://com.kazemieh.debt.ui.list.DebtViewModel) در [DebtViewModel.kt](../../feature-share/debt/src/commonMain/kotlin/com/kazemieh/debt/ui/list/DebtViewModel.kt) با `DebtSettlementSheetState`، `Channel<DebtEffect>` (`SettlementSucceeded`)، محافظ دوبارلمس `isSubmitting`، پیش‌پرکردن منبع/دستهٔ معتبر، خطاهای سطح فیلد و بدون fallback پنهان به منبع/دستهٔ پیش‌فرض.
+    - بازطراحی `SettleDebtAction` (دکمهٔ متنی «پرداخت» / «وصول» با حاشیه و کنتراست واضح) و `DebtSettlementBottomSheet` (`isFullScreen = false`، سوییچ همیشه فعال، بازشدن انتخابگر منبع و دسته با `AnimatedVisibility` و پیغام‌های خطا زیر هر فیلد) در [DebtsScreen.kt](../../feature-share/debt/src/commonMain/kotlin/com/kazemieh/debt/ui/list/DebtsScreen.kt).
+
+## آزمون‌های خودکار (Gradle JVM / SQLite)
+
+همهٔ آزمون‌های زیر با خروج `0` پاس شدند (**۲۹۸ تست** در ۵ ماژول):
+
+- `:core:database:jvmTest`: **۱۰۶ تست** (۰ خطا/ردشده) — شامل ۱۰ تست تازه در [DebtAtomicSettlementTest.kt](../../core/database/src/jvmTest/kotlin/com/kazemieh/database/DebtAtomicSettlementTest.kt) (سوییچ خاموش/روشن، کپی تگ و پیوند شخص، جایگزینی منبع/دسته، رد منبع/دستهٔ خالی یا حذف‌شده، ناسازگاری ارز و نوع دسته، رقابت ۸ درخواست هم‌زمان با یک اثر، شکست نوشتن آخر با trigger و retry، و پوشش منبع حذف‌نرم‌شده در `observeAllDebts`).
+- `:core:domain:jvmTest`: **۱۶۳ تست** (۰ خطا/ردشده) — از جمله به‌روزرسانی [`IdempotencyTest`](class://com.kazemieh.domain.usecase.IdempotencyTest) و [`FakeTransactionRepository`](class://com.kazemieh.domain.usecase.FakeTransactionRepository).
+- `:core:data:jvmTest`: **۲۳ تست** (۰ خطا/ردشده).
+- `:feature-share:debt:jvmTest`: **۳ تست** (۰ خطا/ردشده) — فعال‌سازی منبع تست در [feature-share/debt/build.gradle.kts](../../feature-share/debt/build.gradle.kts) و افزودن [DebtViewModelTest.kt](../../feature-share/debt/src/jvmTest/kotlin/com/kazemieh/debt/ui/list/DebtViewModelTest.kt) (فعال‌بودن سوییچ بدون منبع قبلی، خطاهای فیلد و انتخاب درون شیت، تغییر منبع/دسته، انصراف بی‌اثر و محافظ دوبارلمس).
+- `:core:designsystem:jvmTest`: **۳ تست** (۰ خطا/ردشده).
+
+## نتایج آزمون دستگاهی `DEBT-01` روی `FinTrack_QA_API31` / API 31
+
+پیش از شروع QA، snapshot تمیز `qa_debt01_pre` روی وضعیت مبنای دیتابیس ذخیره و سپس `app-direct-debug.apk` نصب شد (`PRAGMA user_version = 38`، ۳۵ جدول):
+
+| # | سناریو و محرک واقعی | نتیجهٔ واقعی و شواهد |
+|---|---|---|
+| ۱ | نمایش اقدام ردیف و بازکردن شیت کوتاه | ردیف‌های بدهی دکمهٔ متنی «پرداخت» و ردیف‌های طلب دکمهٔ متنی «وصول» را با هدف لمسی استاندارد (`48dp`) نمایش دادند؛ شیت کوتاه (`isFullScreen = false`) در پایین صفحه باز شد (`y=1972..2848`). |
+| ۲ | انصراف پس از روشن‌کردن سوییچ (`Debt id=1`, `3,000` IRT, `Blu Work`, `خوراک`) | با روشن‌شدن سوییچ، `Blu Work` و `خوراک` پیش‌پر نمایش داده شدند؛ پس از لمس «لغو»، `isSettled=0`، تعداد تراکنش‌ها ثابت (`4`) و ماندهٔ `Blu Work` بدون تغییر (`-137000`) ماند. |
+| ۳ | تسویه با سوییچ خاموش (`Debt id=1`) | پس از تأیید با سوییچ خاموش، `id=1` به `isSettled=1` و وضعیت ردیف به «پرداخت شد» تغییر کرد؛ هیچ تراکنشی افزوده نشد (`transactions=4`) و ماندهٔ `Blu Work` ثابت (`-137000`) ماند. |
+| ۴ | اعتبارسنجی، خطای ارز و دوبارلمس اتمی بدون منبع قبلی (`Debt id=3`, `45,000` IRT, `OWED_BY_ME`, تگ `کار`) | با وجود `sourceId=NULL`، سوییچ فعال بود؛ تأیید با فیلد خالی شیت را باز نگه داشت و دو خطای قرمز «انتخاب منبع مالی برای ثبت تراکنش الزامی است» و «انتخاب دسته‌بندی برای ثبت تراکنش الزامی است» نمایش داده شد. انتخاب `USD QA` خطای «واحد پول منبع انتخاب‌شده با واحد پول این بدهی/طلب هم‌خوانی ندارد» نشان داد. پس از انتخاب `Blu Personal` و `خوراک` و **دوبارلمس سریع «تایید»**، تنها ۱ تراکنش هزینه (`id=5`, `relatedDebtId=3`) همراه با `transaction_person` (`5\|2`) و کپی `transaction_tag` (`5\|1`) ثبت و ماندهٔ `Blu Personal` از `0` به `-45000` تغییر کرد. |
+| ۵ | وصول طلب و جایگزینی منبع/دستهٔ قبلی (`Debt id=2`, `4,000` IRT, `OWED_TO_ME`) | شیت با عنوان «وصول طلب» و مقادیر پیش‌پر `Blu Work` و `حقوق` باز شد؛ با تغییر به `Blu Personal` و دستهٔ درآمدی `پاداش` (`id=2`) و تأیید، فقط ۱ تراکنش درآمد (`id=6`, `relatedDebtId=2`, `type=1`) ثبت و ماندهٔ `Blu Personal` به `-41000` به‌روز شد (در حالی که `Blu Work` روی `-137000` ثابت ماند). |
+
+## نتایج آزمون دستگاهی `QA-N6` روی `FinTrack_QA_API31` / API 31
+
+| # | سناریو و محرک واقعی | نتیجهٔ واقعی و شواهد |
+|---|---|---|
+| ۱ | زمان‌بندی و تحویل واقعی دو نوع هم‌زمان (`debt_5` بدهی `25,000` و `debt_6` طلب `35,000`) | هر دو از `AddDebtBottomSheet` با یادآور روشن ثبت و از مسیر `AndroidNotificationScheduler` ← `WorkManager` ← `NotificationWorker` ← `AndroidNotificationManager` روی کانال `debt_reminders` (`importance=4`, `isNoisy=true`) با بنر واقعی تحویل شدند (`debt_5`: `سررسید پرداخت بدهی` / `موعد تسویه QA Same Name (۲۵,۰۰۰ تومان)`, `airtimeCount=1`؛ `debt_6`: `سررسید وصول طلب` / `موعد تسویه TestPerson (۳۵,۰۰۰ تومان)`, `airtimeCount=1`). هر دو کارت هم‌زمان با اکشن‌های «مدیریت» و «نادیده گرفتن» در پنل فعال بودند. |
+| ۲ | اکشن «نادیده گرفتن» (`ACTION_IGNORE`) و سوایپ پنل | لمس «نادیده گرفتن» روی `debt_6` فقط کارت `debt_6` را پاک کرد و `debt_5` فعال ماند؛ سوایپ `debt_5` نیز آن را حذف کرد. هر دو ردیف `isSettled=0` و تعداد تراکنش‌ها (`6`) بدون تغییر ماند. |
+| ۳ | لمس بدنه در اپ باز و «مدیریت» در شروع سرد (`am kill`) | با زمان‌بندی مجدد هر دو برای `15:51:00`: لمس بدنهٔ `debt_6` در اپ باز شیت `ویرایش` (`AddDebtBottomSheet`) برای `۳۵,۰۰۰` / `TestPerson` را باز کرد (با باقی‌ماندن کارت `debt_5`). پس از `am kill com.kazemieh.fintrack`، لمس «مدیریت» روی `debt_5` اپ را سرد راه‌اندازی و مستقیماً `AddDebtBottomSheet` رکورد `۲۵,۰۰۰` / `QA Same Name` را باز کرد. |
+| ۴ | کنترل‌های منفی چرخهٔ عمر (تسویه، تغییر موعد، حذف) | تسویهٔ `debt_5` پیش از سررسید کار `WorkSpec` آن را به `state=5` (`CANCELLED`) برد و در `15:55` `0` اعلان صادر شد. ویرایش موعد `debt_6` (`15:55` ← `15:57`) کار قبلی `b3000a73` را جایگزین `e8292013` کرد؛ در `15:55` اعلانی نیامد و در `15:57` اعلان به‌موقع تحویل شد. ایجاد و حذف `debt_7` (`15,000`) پیش از `15:58` آن را `syncStatus=2` و `WorkSpec state=5` کرد و پس از `15:58` `0` اعلان صادر شد. |
+| ۵ | حریم خصوصی صفحهٔ قفل خاموش با PIN `1234` | روی صفحهٔ قفل کارت `debt_6` عنوان و جزئیات کامل (`TestPerson (۳۵,۰۰۰ تومان)`) را نشان داد؛ لمس کارت صفحهٔ `keyguard_pin_view` را باز کرد و پس از ورود `1234` مستقیماً شیت ویرایش `debt_6` (`۳۵,۰۰۰`, `TestPerson`, طلب) باز شد. |
+| ۶ | حریم خصوصی صفحهٔ قفل روشن (`pref_notif_hide_lockscreen_sensitive = true`) با PIN `1234` | در `تنظیمات اعلان` فعال و برای `16:12` زمان‌بندی شد؛ `dumpsys notification --noredact` مقدار `vis=PRIVATE` با متن پوشیده‌شده و `publicVersion` (`مدیریت مالی` / `یک اعلان جدید دارید`) ثبت کرد و روی قفل نام شخص و مبلغ مخفی ماند. سوایپ کارت روی قفل، اعلان را بدون بازشدن قفل (`lock_icon_view`) و بدون تغییر دیتابیس پاک کرد. در تکرار `16:14`، لمس کارت صفحهٔ PIN را آورد و زدن `KEYCODE_BACK` بدون نشت مقصد به صفحهٔ قفل برگشت (پس از بازکردن دستی PIN اپ روی `DebtsScreen` ماند). PIN پاک شد (`get-disabled = true`). |
+| ۷ | کلید درون‌برنامه‌ای «بدهی و طلب» (`PREF_NOTIF_DEBT_ENABLED = false`) | خاموش‌شدن در `تنظیمات اعلان`، ساخت `debt_8` (`20,000`, `16:24:00`)، اتمام کار `WorkSpec 8cd12afb...` با `state=2` در `16:24:14` و مشاهدهٔ `NO_ACTIVE_NOTIF` (`0` اعلان فعال)؛ سپس روشن شد. |
+| ۸ | ساعات سکوت درون‌برنامه‌ای (`pref_notif_quiet_hours_enabled = true`, بازهٔ `15:00`..`08:00`) | فعال‌شدن «ساعات سکوت»، زمان‌بندی `debt_8` برای `16:31:00` (`WorkSpec 36acc8a3...`)، اتمام کار با `state=2` در `16:31:13` و `NO_ACTIVE_NOTIF` (`0` اعلان)؛ سپس خاموش شد. |
+| ۹ | خاموش‌کردن ابزار `ToolFeature.DEBT` از UI پیش از سررسید | زمان‌بندی `debt_8` برای `16:35:00` (`WorkSpec dcff43bb...`, `state=0`)، خاموش‌کردن «بدهی و طلب» در `مدیریت ابزارها و قابلیت‌ها` در `16:32:47` (`pref_disabled_tools=...,DEBT`)، رسیدن به `state=2` در `16:35:17` با `NO_ACTIVE_NOTIF` (`0` اعلان)؛ سپس روشن شد. |
+| ۱۰ | کنترل‌های سیستم اندروید روی `debt_reminders`: `Silent` / `Blocked` / `Global OFF` | در **Silent** (`mImportance=2`, `16:37:00`, `WorkSpec a42da7fe...`): اعلان `tag=fintrack:debt_reminders:8` با `requestedImportance=4`، `naturalImportance=2`، `mImportance=LOW`، `mRecentlyIntrusive=false` و `airtimeCount=0` تحویل شد و سوایپ گردید. در **Channel Blocked** (`mImportance=0`, `16:40:00`, `WorkSpec 07e9de71...`): `NO_ACTIVE_NOTIF` و `AggregatedStats.numBlocked=1`. در **Global OFF** (`importance=NONE`, `16:42:00`, `WorkSpec 59fd28dd...`): `NO_ACTIVE_NOTIF` و `numBlocked=2`. هر دو به حالت عادی بازگردانده شدند. |
+| ۱۱ | حالت مزاحم‌نشدن سیستم (`zen_mode=1` / Priority DND) | پس از `cmd notification set_dnd priority` و زمان‌بندی `debt_8` برای `16:46:00` (`WorkSpec c5c5e7ea...`): `NotificationRecord` با `importance=4`، `mImportance=HIGH`، `mIntercept=true`، `mSuppressedVisualEffects=511` و `airtimeCount=0` ثبت شد؛ سپس `cmd notification set_dnd off` (`zen_mode=0`) بازگردانده شد. |
+
+## بازیابی نهایی محیط و تأیید سلامت پس از بازگشت
+
+- snapshot موقت `qa_debt01_pre` بازیابی و حذف شد (`avd snapshot list` تنها شامل `FTQA_N05_BASELINE`، `FTQA_CLEAN_UPGRADED` و `default_boot`).
+- امولاتور به‌صورت سرد (`-no-snapshot-load`) راه‌اندازی، `app-direct-debug.apk` نصب و وضعیت نهایی پس از اجرای اپ بررسی شد:
+  - `PRAGMA user_version = 38` و `35` جدول؛ `4` تراکنش مبنا (`TestBank=-150000`, `Blu Personal=0`, `Blu Work=-137000`, `USD QA=0`) و `4` رکورد مبنای جدول `debt`.
+  - `wifi_on=0`، `mobile_data=0`، `zen_mode=0`، `locksettings get-disabled = true`، `NO_ACTIVE_NOTIF` و ترجیحات تمیز در `shared_prefs/com.kazemieh.fintrack_preferences.xml`.
+  - فایل‌های موقت `/sdcard/qa_*` و `scratch/qa_*` و فایل موقت `core/data/test.db` پاک و امولاتور خاموش شد.
