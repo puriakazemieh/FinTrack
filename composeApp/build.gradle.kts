@@ -143,7 +143,7 @@ kotlin {
 
 compose.desktop {
     application {
-        mainClass = "com.kazemieh.composeApp.MainKt"
+        mainClass = "com.kazemieh.fintrack.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)

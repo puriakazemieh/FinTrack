@@ -64,5 +64,16 @@ kotlin {
                 implementation(libs.fastexcel)
             }
         }
+        jvmMain {
+            dependencies {
+                implementation(libs.fastexcel)
+            }
+        }
+        jvmTest {
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(kotlin("test-junit"))
+            }
+        }
     }
 }
