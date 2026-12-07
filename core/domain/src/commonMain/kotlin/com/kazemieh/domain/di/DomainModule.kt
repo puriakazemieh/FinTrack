@@ -97,7 +97,7 @@ val domainModule = module {
     factory { DeleteDebtUseCase(get(), get()) }
     factory { ObserveDebtsUseCase(get()) }
     factory { ObserveDebtsByPersonUseCase(get()) }
-    factory { SettleDebtUseCase(get(), get(), get()) }
+    factory { SettleDebtUseCase(get(), get(), get(), get()) }
     factory { GetDebtWithRelationsUseCase(get()) }
 
     factory { AddCheckUseCase(get(), get()) }

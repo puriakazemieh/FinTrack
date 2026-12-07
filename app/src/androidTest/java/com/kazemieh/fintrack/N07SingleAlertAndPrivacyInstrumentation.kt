@@ -28,6 +28,8 @@ import com.kazemieh.domain.repository.NoteRepository
 import com.kazemieh.domain.usecase.PreferenceUseCases
 import com.kazemieh.notifications.AndroidNotificationManager
 import com.kazemieh.notifications.NotificationWorker
+import com.kazemieh.notifications.ui.NotificationSettingsIntent
+import com.kazemieh.notifications.ui.NotificationSettingsViewModel
 import com.kazemieh.preferences.FinTrackPreferences
 import java.util.UUID
 import java.util.concurrent.Executor
@@ -261,6 +263,35 @@ class N07SingleAlertAndPrivacyInstrumentation : Instrumentation() {
                 report.put("workRetrySuppressedAfterDelivery", true)
             }
 
+            test("enabling_privacy_redacts_existing_cards_without_losing_actions") {
+                prefs.setBooleanPreference(FinTrackPreferences.PREF_NOTIF_HIDE_LOCKSCREEN_SENSITIVE, false)
+                val id = 787015
+                val draftId = 787015L
+                val tag = notificationTag(NotificationManager.CHANNEL_SMS, id, draftId)
+                cleanupCards += Triple(id, NotificationManager.CHANNEL_SMS, draftId)
+                publisher.showStickyNotification(id, "پیامک بانکی شناسایی شد", "PRIVATE-EXISTING-SMS ۹۹,۰۰۰", draftId)
+                val before = awaitCardByTag(system, id, tag).notification
+                check(before.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("PRIVATE-EXISTING-SMS"))
+                val channelBefore = system.getNotificationChannel(before.channelId)
+                val viewModel = NotificationSettingsViewModel(NoOpAnalyticsService(), prefs, publisher)
+                runOnMainSync { viewModel.onIntent(NotificationSettingsIntent.ToggleHideLockscreenSensitive) }
+                awaitCondition {
+                    system.activeNotifications.singleOrNull { it.id == id && it.tag == tag }?.notification?.let {
+                        !it.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("PRIVATE-EXISTING-SMS")
+                    } == true
+                }
+                val after = awaitCardByTag(system, id, tag).notification
+                check(after.publicVersion != null)
+                check(after.channelId == before.channelId)
+                check(system.getNotificationChannel(after.channelId) == channelBefore) { "Privacy changed channel choices" }
+                check(after.contentIntent == before.contentIntent && after.deleteIntent == before.deleteIntent)
+                check(after.actions.size == before.actions.size)
+                check(after.actions.map { it.actionIntent } == before.actions.map { it.actionIntent })
+                check(after.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+                report.put("privacyToggleRedactsExistingCards", true)
+                    .put("privacyUpdatePreservesActionsAndChannel", true)
+            }
+
             // 4. Lockscreen privacy across SMS, amounts, and locked notes
             test("lockscreen_privacy_controls_sms_amounts_and_locked_notes") {
                 // 4A. Toggle OFF: locked note STILL hides title/content via real WorkManager delivery
@@ -359,12 +390,20 @@ class N07SingleAlertAndPrivacyInstrumentation : Instrumentation() {
             }.commit()
         }
 
-        finish(if (failures.isEmpty() && tests == 4) -1 else 0, Bundle().apply {
+        finish(if (failures.isEmpty() && tests == 5) -1 else 0, Bundle().apply {
             putInt("tests", tests)
             putInt("failures", failures.size)
             putString("failure_details", failures.joinToString("\n"))
             putString("result", report.toString())
         })
+    }
+
+    private fun awaitCondition(condition: () -> Boolean) {
+        repeat(30) {
+            if (condition()) return
+            Thread.sleep(100)
+        }
+        error("Notification update was not observed")
     }
 
     private fun awaitCardByTag(system: SystemNotificationManager, id: Int, tag: String) =

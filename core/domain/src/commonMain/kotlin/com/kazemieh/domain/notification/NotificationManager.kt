@@ -6,6 +6,8 @@ interface NotificationManager {
     fun showNotification(id: Int, title: String, message: String, channelId: String, extraId: Long = -1L)
     fun hasPermission(): Boolean
     fun openSettings()
+    /** Immediately removes sensitive display content from cards already delivered by this app. */
+    fun redactActiveNotifications() {}
     fun showStickyNotification(id: Int, title: String, message: String, smsDraftId: Long = -1L)
     fun showBudgetAlert(categoryId: Int, categoryName: String, progressPercentage: Int)
     fun showBudgetAlert(

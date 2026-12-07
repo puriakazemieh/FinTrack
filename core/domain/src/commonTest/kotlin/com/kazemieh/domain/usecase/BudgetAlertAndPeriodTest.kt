@@ -19,6 +19,17 @@ import kotlin.test.assertTrue
 
 class BudgetAlertAndPeriodTest {
 
+    @Test
+    fun largeAmountsDoNotRoundUpAcrossAlertThreshold() {
+        val budget = Budget(id = 1L, categoryId = 1L, amount = Long.MAX_VALUE,
+            period = BudgetPeriod.MONTHLY, startAt = 0L)
+        val justBelow = BudgetWithProgress(budget, null, 7_378_697_629_483_820_645L, 0.8f)
+        assertEquals(79, justBelow.exactPercentage())
+        assertEquals(80, justBelow.copy(spentAmount = 7_378_697_629_483_820_646L).exactPercentage())
+        assertEquals(100, justBelow.copy(spentAmount = Long.MAX_VALUE).exactPercentage())
+        assertEquals(Int.MAX_VALUE, justBelow.copy(budget = budget.copy(amount = 1L)).exactPercentage())
+    }
+
     private val tz = TimeZone.UTC
 
     @Test

@@ -181,6 +181,7 @@ class NotificationSettingsViewModel(
             NotificationSettingsIntent.ToggleHideLockscreenSensitive -> {
                 val newValue = !_state.value.isHideLockscreenSensitiveEnabled
                 preferenceUseCases.setBooleanPreference(FinTrackPreferences.PREF_NOTIF_HIDE_LOCKSCREEN_SENSITIVE, newValue)
+                if (newValue) notificationManager.redactActiveNotifications()
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationSettingsChanged)
                 _state.update { it.copy(isHideLockscreenSensitiveEnabled = newValue) }
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationSettingToggled("hide_lockscreen_sensitive", newValue))

@@ -1,6 +1,9 @@
 package com.kazemieh.domain.usecase
 
 import com.kazemieh.common.model.Debt
+import com.kazemieh.common.analytics.CrashReporter
+import com.kazemieh.common.analytics.NoOpCrashReporter
+import kotlinx.coroutines.CancellationException
 import com.kazemieh.common.model.DebtSettlementResult
 import com.kazemieh.common.model.DebtWithRelations
 import com.kazemieh.domain.notification.NotificationManager
@@ -103,7 +106,8 @@ class DeleteDebtUseCase(
 class SettleDebtUseCase(
     private val debtRepository: DebtRepository,
     private val transactionRepository: TransactionRepository,
-    private val notificationScheduler: com.kazemieh.domain.notification.NotificationScheduler? = null
+    private val notificationScheduler: com.kazemieh.domain.notification.NotificationScheduler? = null,
+    private val crashReporter: CrashReporter = NoOpCrashReporter()
 ) {
     suspend operator fun invoke(
         debtId: Long,
@@ -138,7 +142,14 @@ class SettleDebtUseCase(
             timeStamp = Clock.System.now().toEpochMilliseconds()
         )
         if (result is DebtSettlementResult.Settled) {
-            notificationScheduler?.cancelReminder("debt_$debtId")
+            try {
+                notificationScheduler?.cancelReminder("debt_$debtId")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The financial operation has committed; cleanup failure must not report payment failure.
+                runCatching { crashReporter.recordException(e, "debt_settlement_reminder_cancel_failed") }
+            }
         }
         return result
     }

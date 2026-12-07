@@ -50,11 +50,20 @@ data class BudgetWithProgress(
     fun exactPercentage(): Int {
         val amount = budget.amount
         if (amount <= 0L || spentAmount <= 0L) return 0
-        val raw = if (spentAmount <= Long.MAX_VALUE / 100L) {
-            (spentAmount * 100L) / amount
-        } else {
-            ((spentAmount.toDouble() / amount.toDouble()) * 100.0).toLong()
+        val whole = spentAmount / amount
+        if (whole > Int.MAX_VALUE / 100L) return Int.MAX_VALUE
+        val remainder = spentAmount % amount
+        var accumulated = 0L
+        var fraction = 0L
+        // Long division of remainder * 100, without overflowing or rounding through Double.
+        repeat(100) {
+            if (accumulated >= amount - remainder) {
+                accumulated -= amount - remainder
+                fraction++
+            } else {
+                accumulated += remainder
+            }
         }
-        return raw.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        return (whole * 100L + fraction).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 }

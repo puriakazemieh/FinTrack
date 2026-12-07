@@ -111,6 +111,22 @@ class JvmPlatformExporterTest {
     }
 
     @Test
+    fun pdfPreservesPersianDescriptionWithShapedGlyphsAndUnicodeActualText() {
+        val description = "خرید نان"
+        val output = java.io.ByteArrayOutputStream()
+        JvmPdfExporter().exportTransactions(listOf(Transaction(id = 7, amount = 5000,
+            description = description, timeStamp = 0, type = TransactionType.EXPENSE,
+            sourceId = 1, categoryId = 1)), output)
+        val pdf = output.toString(Charsets.US_ASCII)
+        File("build/reports/tests/persian-export-sample.pdf").apply { parentFile.mkdirs(); writeBytes(output.toByteArray()) }
+        val unicode = description.toByteArray(Charsets.UTF_16BE).joinToString("") { "%02X".format(it.toInt() and 255) }
+        assertTrue(pdf.contains(unicode), "Original Persian text must survive in ActualText")
+        assertTrue(pdf.contains("/ActualText <FEFF"))
+        assertTrue(pdf.contains(" c\n"), "Bundled-font glyph outlines must be drawn")
+        assertTrue(!pdf.contains("????"), "Descriptions must not become question marks")
+    }
+
+    @Test
     fun shareText_savesJsonAndCsvByTitleAndHandlesOpenerFailure() {
         val opened = mutableListOf<File>()
         val exporter = JvmPlatformExporter(

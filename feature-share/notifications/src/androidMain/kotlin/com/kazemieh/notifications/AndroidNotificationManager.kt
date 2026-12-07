@@ -126,6 +126,38 @@ class AndroidNotificationManager(
             .build()
     }
 
+    override fun redactActiveNotifications() {
+        if (!isHideLockscreenPrefEnabled()) return
+        val manager = context.getSystemService(AndroidNotificationManagerSystem::class.java)
+        val ownedChannels = setOf(NotificationManager.CHANNEL_BUDGET, NotificationManager.CHANNEL_INSTALLMENT,
+            NotificationManager.CHANNEL_CHEQUE, NotificationManager.CHANNEL_DEBT, NotificationManager.CHANNEL_SMS,
+            NotificationManager.CHANNEL_SHOPPING, NotificationManager.CHANNEL_NOTE,
+            NotificationManager.CHANNEL_FIXED_EXPENSE, NotificationManager.CHANNEL_QUICK_ADD)
+        val (title, message) = runBlocking {
+            getString(Res.string.notif_private_public_title) to getString(Res.string.notif_private_public_message)
+        }
+        for (card in manager.activeNotifications) {
+            val original = card.notification
+            val channelId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) original.channelId
+                else card.tag?.takeIf { it.startsWith("fintrack:") }?.split(':')?.getOrNull(1)
+                    ?: original.extras.getString(EXTRA_NOTIFICATION_CHANNEL)
+            if (channelId == null || canonicalNotificationChannel(channelId) !in ownedChannels) continue
+            // Recover rather than cancel/recreate: retain actions, record-version extras and exact identity.
+            val public = NotificationCompat.Builder(context, channelId)
+                .setSmallIcon(appIcon).setContentTitle(title).setContentText(message)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build()
+            val builder = android.app.Notification.Builder.recoverBuilder(context, original)
+                .setContentTitle(title).setContentText(message).setSubText(null)
+                .setStyle(null).setPublicVersion(public)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setOnlyAlertOnce(true)
+            builder.extras.remove(android.app.Notification.EXTRA_BIG_TEXT)
+            builder.extras.remove(android.app.Notification.EXTRA_SUMMARY_TEXT)
+            builder.extras.remove(android.app.Notification.EXTRA_TEXT_LINES)
+            // No postingChannelId(): changing privacy must not migrate or unmute a user's channel.
+            notificationManagerCompat.notify(card.tag, card.id, builder.build())
+        }
+    }
+
     /**
      * A notification is only shown when its owning feature is on. Disabling a tool from
      * "Manage Tools" (or turning a channel off in notification settings, or turning SMS

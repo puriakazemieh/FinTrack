@@ -4,8 +4,18 @@ import com.kazemieh.common.model.Transaction
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.nio.charset.StandardCharsets
+import java.awt.Font
+import java.awt.font.FontRenderContext
+import java.awt.font.TextLayout
+import java.awt.geom.PathIterator
+import java.util.Locale
 
 class JvmPdfExporter {
+    private val reportFont by lazy {
+        val path = "/composeResources/fintrack.core.designsystem.generated.resources/font/vazirmatn_regular.ttf"
+        requireNotNull(javaClass.getResourceAsStream(path)) { "Bundled report font is missing" }
+            .use { Font.createFont(Font.TRUETYPE_FONT, it).deriveFont(11f) }
+    }
 
     fun exportTransactions(transactions: List<Transaction>, outputStream: OutputStream) {
         val lines = buildList {
@@ -96,6 +106,12 @@ class JvmPdfExporter {
         val sb = StringBuilder()
         sb.append("BT\n/F1 11 Tf\n40 800 Td\n18 TL\n")
         lines.forEachIndexed { idx, line ->
+            if (line.any { it.code > 255 && !it.isDigit() }) {
+                sb.append("ET\n")
+                sb.append(outlinedText(line, 40.0, 800.0 - idx * 18.0))
+                sb.append("BT\n/F1 11 Tf\n40 ${800 - idx * 18} Td\n18 TL\n")
+                return@forEachIndexed
+            }
             val escaped = escapePdfText(toPdfAsciiSafe(line))
             if (idx == 0) {
                 sb.append("($escaped) Tj\n")
@@ -105,6 +121,32 @@ class JvmPdfExporter {
         }
         sb.append("ET")
         return sb.toString()
+    }
+
+    /** Embed shaped glyph outlines, with original Unicode ActualText for accessible extraction. */
+    private fun outlinedText(text: String, x: Double, y: Double): String = buildString {
+        fun n(value: Double) = String.format(Locale.ROOT, "%.4f", value)
+        val unicode = text.toByteArray(StandardCharsets.UTF_16BE).joinToString("") { "%02X".format(it.toInt() and 255) }
+        append("/Span << /ActualText <FEFF$unicode> >> BDC\nq 1 0 0 -1 ${n(x)} ${n(y)} cm\n")
+        val layout = TextLayout(text, reportFont, FontRenderContext(null, true, true))
+        val iterator = layout.getOutline(null).getPathIterator(null)
+        val c = DoubleArray(6)
+        var px = 0.0; var py = 0.0
+        while (!iterator.isDone) {
+            when (iterator.currentSegment(c)) {
+                PathIterator.SEG_MOVETO -> { append("${n(c[0])} ${n(c[1])} m\n"); px = c[0]; py = c[1] }
+                PathIterator.SEG_LINETO -> { append("${n(c[0])} ${n(c[1])} l\n"); px = c[0]; py = c[1] }
+                PathIterator.SEG_QUADTO -> {
+                    append("${n(px + (c[0] - px) * 2 / 3)} ${n(py + (c[1] - py) * 2 / 3)} " +
+                        "${n(c[2] + (c[0] - c[2]) * 2 / 3)} ${n(c[3] + (c[1] - c[3]) * 2 / 3)} ${n(c[2])} ${n(c[3])} c\n")
+                    px = c[2]; py = c[3]
+                }
+                PathIterator.SEG_CUBICTO -> { append((0..5).joinToString(" ") { n(c[it]) } + " c\n"); px = c[4]; py = c[5] }
+                PathIterator.SEG_CLOSE -> append("h\n")
+            }
+            iterator.next()
+        }
+        append("f\nQ\nEMC\n")
     }
 
     private fun toPdfAsciiSafe(text: String): String {
