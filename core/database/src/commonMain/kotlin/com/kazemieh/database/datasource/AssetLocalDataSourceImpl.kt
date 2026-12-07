@@ -34,23 +34,25 @@ class AssetLocalDataSourceImpl(
     }
 
     override suspend fun addAsset(asset: Asset): Long = withContext(Dispatchers.Default) {
-        val now = Clock.System.now().toEpochMilliseconds()
-        assetQueries.addAsset(
-            name = asset.name,
-            type = asset.type,
-            quantity = asset.quantity,
-            purchasePrice = asset.purchasePrice,
-            currentPrice = asset.currentPrice,
-            currency = asset.currency,
-            marketCode = asset.marketCode,
-            description = asset.description,
-            colorId = asset.colorId.toLong(),
-            iconId = asset.iconId.toLong(),
-            lastUpdate = asset.lastUpdate?.toEpochMilliseconds(),
-            updatedAt = now,
-            syncStatus = 1
-        )
-        assetQueries.lastInsertRowId().awaitAsOne()
+        db.transactionWithResult {
+            val now = Clock.System.now().toEpochMilliseconds()
+            assetQueries.addAsset(
+                name = asset.name,
+                type = asset.type,
+                quantity = asset.quantity,
+                purchasePrice = asset.purchasePrice,
+                currentPrice = asset.currentPrice,
+                currency = asset.currency,
+                marketCode = asset.marketCode,
+                description = asset.description,
+                colorId = asset.colorId.toLong(),
+                iconId = asset.iconId.toLong(),
+                lastUpdate = asset.lastUpdate?.toEpochMilliseconds(),
+                updatedAt = now,
+                syncStatus = 1
+            )
+            assetQueries.lastInsertRowId().awaitAsOne()
+        }
     }
 
     override suspend fun updateAsset(asset: Asset) {
@@ -160,22 +162,44 @@ class AssetLocalDataSourceImpl(
 
     override suspend fun insertFullAsset(asset: Asset) {
         withContext(Dispatchers.Default) {
-            assetQueries.insertFullAsset(
-                id = asset.id ?: 0,
-                name = asset.name,
-                type = asset.type,
-                quantity = asset.quantity,
-                purchasePrice = asset.purchasePrice,
-                currentPrice = asset.currentPrice,
-                currency = asset.currency,
-                marketCode = asset.marketCode,
-                description = asset.description,
-                colorId = asset.colorId.toLong(),
-                iconId = asset.iconId.toLong(),
-                lastUpdate = asset.lastUpdate?.toEpochMilliseconds(),
-                updatedAt = asset.updatedAt,
-                syncStatus = asset.syncStatus.value.toLong()
-            )
+            val id = asset.id ?: 0
+            db.transaction {
+                if (id > 0 && assetQueries.assetExistsIncludingDeleted(id).executeAsOne() > 0L) {
+                    assetQueries.updateFullAsset(
+                        name = asset.name,
+                        type = asset.type,
+                        quantity = asset.quantity,
+                        purchasePrice = asset.purchasePrice,
+                        currentPrice = asset.currentPrice,
+                        currency = asset.currency,
+                        marketCode = asset.marketCode,
+                        description = asset.description,
+                        colorId = asset.colorId.toLong(),
+                        iconId = asset.iconId.toLong(),
+                        lastUpdate = asset.lastUpdate?.toEpochMilliseconds(),
+                        updatedAt = asset.updatedAt,
+                        syncStatus = asset.syncStatus.value.toLong(),
+                        id = id
+                    )
+                } else {
+                    assetQueries.insertFullAsset(
+                        id = id,
+                        name = asset.name,
+                        type = asset.type,
+                        quantity = asset.quantity,
+                        purchasePrice = asset.purchasePrice,
+                        currentPrice = asset.currentPrice,
+                        currency = asset.currency,
+                        marketCode = asset.marketCode,
+                        description = asset.description,
+                        colorId = asset.colorId.toLong(),
+                        iconId = asset.iconId.toLong(),
+                        lastUpdate = asset.lastUpdate?.toEpochMilliseconds(),
+                        updatedAt = asset.updatedAt,
+                        syncStatus = asset.syncStatus.value.toLong()
+                    )
+                }
+            }
         }
     }
 

@@ -40,6 +40,9 @@ UPDATE tag SET position = ?, updatedAt = ?, syncStatus = ? WHERE id = ?;
 lastInsertRowId:
 SELECT last_insert_rowid();
 
+tagExistsIncludingDeleted:
+SELECT count(*) FROM tag WHERE id = ?;
+
 insertFullTag:
 INSERT OR REPLACE INTO tag(id, name, description, colorId, iconId, position, updatedAt, syncStatus)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?);

@@ -75,6 +75,9 @@ UPDATE shopping_item_table SET position = ?, updatedAt = ?, syncStatus = ? WHERE
 lastInsertRowId:
 SELECT last_insert_rowid();
 
+shoppingItemExistsIncludingDeleted:
+SELECT count(*) FROM shopping_item_table WHERE id = ?;
+
 insertFullShoppingItem:
 INSERT OR REPLACE INTO shopping_item_table(id, name, isChecked, priority, estimatedPrice, currencyCode, reminderTime, categoryId, note, position, updatedAt, syncStatus)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);

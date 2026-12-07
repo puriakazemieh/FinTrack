@@ -15,10 +15,7 @@ class SyncRepositoryImpl(
     override suspend fun uploadModifiedEntities() {
         // Push everything modified since the beginning; the server upserts by id.
         val delta = backupRepository.getDeltaBackupData(0L)
-        if (delta.transactions.isNotEmpty() ||
-            delta.categories.isNotEmpty() ||
-            delta.sources.isNotEmpty()
-        ) {
+        if (delta.hasAnyData()) {
             syncService.uploadBackup(SyncConfig.userId, delta)
         }
     }

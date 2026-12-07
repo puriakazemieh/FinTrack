@@ -97,6 +97,9 @@ UPDATE debt SET isSettled = 1, updatedAt = ?, syncStatus = ? WHERE id = ?;
 lastInsertRowId:
 SELECT last_insert_rowid();
 
+debtExistsIncludingDeleted:
+SELECT count(*) FROM debt WHERE id = ?;
+
 insertFullDebt:
 INSERT OR REPLACE INTO debt(id, personId, amount, categoryId, date, dueDate, sourceId, description, type, isSettled, reminderEnabled, updatedAt, syncStatus, currencyCode)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);

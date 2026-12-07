@@ -126,8 +126,7 @@ fun TransactionDetailBottomSheet(
 @Composable
 private fun DetailAmountCard(item: TransactionWithRelations) {
     val (color, _) = getTransactionColors(item.transaction.type)
-    val isTransfer = item.transaction.type == TransactionType.TRANSFER
-    val amount = if (isTransfer) item.transaction.amountTransfer.toLong() else item.transaction.amount.toLong()
+    val amount = item.transaction.amount.toLong()
     
     GlassCard(tone = GlassTone.Strong, padding = 20.dp) {
         Column(

@@ -71,6 +71,7 @@ class BackupExportViewModel(
     }
 
     private fun importJson(content: String) {
+        if (_state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             try {
@@ -78,6 +79,8 @@ class BackupExportViewModel(
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupRestored)
                 _effect.send(BackupExportEffect.ShowMessage("Restore successful"))
                 loadStats()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _effect.send(BackupExportEffect.ShowMessage("Import failed: ${e.message}"))
             } finally {
@@ -87,54 +90,86 @@ class BackupExportViewModel(
     }
 
     private fun exportJson() {
+        if (_state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
-            val json = backupManager.exportToJson()
-            platformExporter.shareText(json, "FinTrack Backup JSON")
-            analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupExportedLocal)
-            _state.update { it.copy(isLoading = false) }
+            try {
+                val json = backupManager.exportToJson()
+                platformExporter.shareText(json, "FinTrack Backup JSON")
+                analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupExportedLocal)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effect.send(BackupExportEffect.ShowMessage("JSON export failed: ${e.message}"))
+            } finally {
+                _state.update { it.copy(isLoading = false) }
+            }
         }
     }
 
     private fun exportCsv() {
+        if (_state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
-            val csv = backupManager.exportToCsv()
-            platformExporter.shareText(csv, "FinTrack Export CSV")
-            analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupExportedLocal)
-            _state.update { it.copy(isLoading = false) }
+            try {
+                val csv = backupManager.exportToCsv()
+                platformExporter.shareText(csv, "FinTrack Export CSV")
+                analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupExportedLocal)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effect.send(BackupExportEffect.ShowMessage("CSV export failed: ${e.message}"))
+            } finally {
+                _state.update { it.copy(isLoading = false) }
+            }
         }
     }
 
     private fun exportExcel() {
+        if (_state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
-            val timestamps = getTimestampsFromRange(_state.value.selectedRange)
-            val transactions = backupRepository.getBackupData(timestamps.first, timestamps.second).transactions
-            val path = platformExporter.exportToExcel(transactions)
-            if (path != null) {
-                platformExporter.shareFile(path)
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupExportedLocal)
-            } else {
-                _effect.send(BackupExportEffect.ShowMessage("Excel export failed"))
+            try {
+                val timestamps = getTimestampsFromRange(_state.value.selectedRange)
+                val transactions = backupRepository.getBackupData(timestamps.first, timestamps.second).transactions
+                val path = platformExporter.exportToExcel(transactions)
+                if (path != null) {
+                    platformExporter.shareFile(path)
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupExportedLocal)
+                } else {
+                    _effect.send(BackupExportEffect.ShowMessage("Excel export failed"))
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effect.send(BackupExportEffect.ShowMessage("Excel export failed: ${e.message}"))
+            } finally {
+                _state.update { it.copy(isLoading = false) }
             }
-            _state.update { it.copy(isLoading = false) }
         }
     }
 
     private fun exportPdf() {
+        if (_state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
-            val timestamps = getTimestampsFromRange(_state.value.selectedRange)
-            val transactions = backupRepository.getBackupData(timestamps.first, timestamps.second).transactions
-            val path = platformExporter.exportToPdf(transactions)
-            if (path != null) {
-                platformExporter.shareFile(path)
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupExportedLocal)
-            } else {
-                _effect.send(BackupExportEffect.ShowMessage("PDF export failed"))
+            try {
+                val timestamps = getTimestampsFromRange(_state.value.selectedRange)
+                val transactions = backupRepository.getBackupData(timestamps.first, timestamps.second).transactions
+                val path = platformExporter.exportToPdf(transactions)
+                if (path != null) {
+                    platformExporter.shareFile(path)
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupExportedLocal)
+                } else {
+                    _effect.send(BackupExportEffect.ShowMessage("PDF export failed"))
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effect.send(BackupExportEffect.ShowMessage("PDF export failed: ${e.message}"))
+            } finally {
+                _state.update { it.copy(isLoading = false) }
             }
-            _state.update { it.copy(isLoading = false) }
         }
     }
 

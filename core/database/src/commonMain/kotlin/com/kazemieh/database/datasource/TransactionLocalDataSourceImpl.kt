@@ -119,20 +119,22 @@ class TransactionLocalDataSourceImpl(
     }
 
     override suspend fun addCategory(category: Category): Long = withContext(Dispatchers.Default) {
-        val now = Clock.System.now().toEpochMilliseconds()
-        categoryQueries.addCategory(
-            name = category.name,
-            description = category.description,
-            type = category.type.count.toLong(),
-            colorId = category.colorId.toLong(),
-            iconId = category.iconId.toLong(),
-            position = category.position.toLong(),
-            parentId = category.parentId,
-            updatedAt = now,
-            syncStatus = 1,
-            isDefault = if (category.isDefault) 1L else 0L
-        )
-        categoryQueries.lastInsertRowId().awaitAsOne()
+        db.transactionWithResult {
+            val now = Clock.System.now().toEpochMilliseconds()
+            categoryQueries.addCategory(
+                name = category.name,
+                description = category.description,
+                type = category.type.count.toLong(),
+                colorId = category.colorId.toLong(),
+                iconId = category.iconId.toLong(),
+                position = category.position.toLong(),
+                parentId = category.parentId,
+                updatedAt = now,
+                syncStatus = 1,
+                isDefault = if (category.isDefault) 1L else 0L
+            )
+            categoryQueries.lastInsertRowId().awaitAsOne()
+        }
     }
 
     override suspend fun setDefaultCategory(id: Long): Boolean = withContext(Dispatchers.Default) {
@@ -331,44 +333,48 @@ class TransactionLocalDataSourceImpl(
         }
 
     override suspend fun addSource(source: Source): Long = withContext(Dispatchers.Default) {
-        val now = Clock.System.now().toEpochMilliseconds()
-        sourceQueries.addSource(
-            name = source.name,
-            balance = source.balance.toLong(),
-            cardNumber = source.cardNumber,
-            description = source.description,
-            type = source.type.toLong(),
-            colorId = source.colorId.toLong(),
-            iconId = source.iconId.toLong(),
-            shabaNumber = source.shabaNumber,
-            accountNumber = source.accountNumber,
-            cvv2 = source.cvv2,
-            expirationMonth = source.expirationMonth,
-            expirationYear = source.expirationYear,
-            branchCode = source.branchCode,
-            branchName = source.branchName,
-            position = source.position.toLong(),
-            updatedAt = now,
-            syncStatus = 1,
-            currencyCode = source.currencyCode,
-            isDefault = if (source.isDefault) 1L else 0L,
+        db.transactionWithResult {
+            val now = Clock.System.now().toEpochMilliseconds()
+            sourceQueries.addSource(
+                name = source.name,
+                balance = source.balance.toLong(),
+                cardNumber = source.cardNumber,
+                description = source.description,
+                type = source.type.toLong(),
+                colorId = source.colorId.toLong(),
+                iconId = source.iconId.toLong(),
+                shabaNumber = source.shabaNumber,
+                accountNumber = source.accountNumber,
+                cvv2 = source.cvv2,
+                expirationMonth = source.expirationMonth,
+                expirationYear = source.expirationYear,
+                branchCode = source.branchCode,
+                branchName = source.branchName,
+                position = source.position.toLong(),
+                updatedAt = now,
+                syncStatus = 1,
+                currencyCode = source.currencyCode,
+                isDefault = if (source.isDefault) 1L else 0L,
                 smsSender = source.smsSender
-        )
-        sourceQueries.lastInsertRowId().awaitAsOne()
+            )
+            sourceQueries.lastInsertRowId().awaitAsOne()
+        }
     }
 
     override suspend fun addTag(tag: Tag): Long = withContext(Dispatchers.Default) {
-        val now = Clock.System.now().toEpochMilliseconds()
-        tagQueries.addTag(
-            name = tag.name,
-            description = tag.description,
-            colorId = tag.colorId.toLong(),
-            iconId = tag.iconId.toLong(),
-            position = tag.position.toLong(),
-            updatedAt = now,
-            syncStatus = 1
-        )
-        tagQueries.lastInsertRowId().awaitAsOne()
+        db.transactionWithResult {
+            val now = Clock.System.now().toEpochMilliseconds()
+            tagQueries.addTag(
+                name = tag.name,
+                description = tag.description,
+                colorId = tag.colorId.toLong(),
+                iconId = tag.iconId.toLong(),
+                position = tag.position.toLong(),
+                updatedAt = now,
+                syncStatus = 1
+            )
+            tagQueries.lastInsertRowId().awaitAsOne()
+        }
     }
 
     override fun observeCategories(type: TransactionType?, parentId: Long?): Flow<List<Category>> {
@@ -479,15 +485,17 @@ class TransactionLocalDataSourceImpl(
 
     override suspend fun addPerson(person: Person): Long =
         withContext(Dispatchers.Default) {
-            val now = Clock.System.now().toEpochMilliseconds()
-            personQueries.addPerson(
-                name = person.name,
-                description = person.description,
-                position = person.position.toLong(),
-                updatedAt = now,
-                syncStatus = 1
-            )
-            personQueries.lastInsertRowId().awaitAsOne()
+            db.transactionWithResult {
+                val now = Clock.System.now().toEpochMilliseconds()
+                personQueries.addPerson(
+                    name = person.name,
+                    description = person.description,
+                    position = person.position.toLong(),
+                    updatedAt = now,
+                    syncStatus = 1
+                )
+                personQueries.lastInsertRowId().awaitAsOne()
+            }
         }
 
     override fun observePersons(): Flow<List<Person>> {
@@ -590,22 +598,43 @@ class TransactionLocalDataSourceImpl(
 
     override suspend fun insertFullTransaction(transaction: Transaction) {
         withContext(Dispatchers.Default) {
-            transactionQueries.insertFullTransaction(
-                id = transaction.id,
-                amount = transaction.amount.toLong(),
-                amountTransfer = transaction.amountTransfer.toLong(),
-                categoryId = transaction.categoryId,
-                sourceId = transaction.sourceId,
-                sourceEndId = transaction.sourceEndId,
-                relatedDebtId = transaction.relatedDebtId,
-                description = transaction.description,
-                photoPath = transaction.photoPath,
-                timeStamp = transaction.timeStamp,
-                type = transaction.type.count.toLong(),
-                updatedAt = transaction.updatedAt,
-                syncStatus = transaction.syncStatus.value.toLong(),
-                currencyCode = transaction.currencyCode
-            )
+            db.transaction {
+                if (transactionQueries.transactionExistsIncludingDeleted(transaction.id).awaitAsOne() > 0L) {
+                    transactionQueries.updateTransaction(
+                        amount = transaction.amount.toLong(),
+                        amountTransfer = transaction.amountTransfer.toLong(),
+                        categoryId = transaction.categoryId,
+                        sourceId = transaction.sourceId,
+                        sourceEndId = transaction.sourceEndId,
+                        relatedDebtId = transaction.relatedDebtId,
+                        description = transaction.description,
+                        photoPath = transaction.photoPath,
+                        timeStamp = transaction.timeStamp,
+                        type = transaction.type.count.toLong(),
+                        updatedAt = transaction.updatedAt,
+                        syncStatus = transaction.syncStatus.value.toLong(),
+                        currencyCode = transaction.currencyCode,
+                        id = transaction.id
+                    )
+                } else {
+                    transactionQueries.insertFullTransaction(
+                        id = transaction.id,
+                        amount = transaction.amount.toLong(),
+                        amountTransfer = transaction.amountTransfer.toLong(),
+                        categoryId = transaction.categoryId,
+                        sourceId = transaction.sourceId,
+                        sourceEndId = transaction.sourceEndId,
+                        relatedDebtId = transaction.relatedDebtId,
+                        description = transaction.description,
+                        photoPath = transaction.photoPath,
+                        timeStamp = transaction.timeStamp,
+                        type = transaction.type.count.toLong(),
+                        updatedAt = transaction.updatedAt,
+                        syncStatus = transaction.syncStatus.value.toLong(),
+                        currencyCode = transaction.currencyCode
+                    )
+                }
+            }
         }
     }
 
@@ -615,19 +644,38 @@ class TransactionLocalDataSourceImpl(
 
     override suspend fun insertFullCategory(category: Category) {
         withContext(Dispatchers.Default) {
-            categoryQueries.insertFullCategory(
-                id = category.id ?: 0,
-                name = category.name,
-                description = category.description,
-                type = category.type.count.toLong(),
-                colorId = category.colorId.toLong(),
-                iconId = category.iconId.toLong(),
-                position = category.position.toLong(),
-                parentId = category.parentId,
-                updatedAt = category.updatedAt,
-                syncStatus = category.syncStatus.value.toLong(),
-                isDefault = if (category.isDefault) 1L else 0L
-            )
+            val id = category.id ?: 0
+            db.transaction {
+                if (id > 0 && categoryQueries.categoryExistsIncludingDeleted(id).awaitAsOne() > 0L) {
+                    categoryQueries.updateCategory(
+                        name = category.name,
+                        description = category.description,
+                        type = category.type.count.toLong(),
+                        colorId = category.colorId.toLong(),
+                        iconId = category.iconId.toLong(),
+                        position = category.position.toLong(),
+                        parentId = category.parentId,
+                        updatedAt = category.updatedAt,
+                        syncStatus = category.syncStatus.value.toLong(),
+                        isDefault = if (category.isDefault) 1L else 0L,
+                        id = id
+                    )
+                } else {
+                    categoryQueries.insertFullCategory(
+                        id = id,
+                        name = category.name,
+                        description = category.description,
+                        type = category.type.count.toLong(),
+                        colorId = category.colorId.toLong(),
+                        iconId = category.iconId.toLong(),
+                        position = category.position.toLong(),
+                        parentId = category.parentId,
+                        updatedAt = category.updatedAt,
+                        syncStatus = category.syncStatus.value.toLong(),
+                        isDefault = if (category.isDefault) 1L else 0L
+                    )
+                }
+            }
         }
     }
 
@@ -637,29 +685,58 @@ class TransactionLocalDataSourceImpl(
 
     override suspend fun insertFullSource(source: Source) {
         withContext(Dispatchers.Default) {
-            sourceQueries.insertFullSource(
-                id = source.id ?: 0,
-                name = source.name,
-                balance = source.balance.toLong(),
-                cardNumber = source.cardNumber,
-                description = source.description,
-                type = source.type.toLong(),
-                colorId = source.colorId.toLong(),
-                iconId = source.iconId.toLong(),
-                shabaNumber = source.shabaNumber,
-                accountNumber = source.accountNumber,
-                cvv2 = source.cvv2,
-                expirationMonth = source.expirationMonth,
-                expirationYear = source.expirationYear,
-                branchCode = source.branchCode,
-                branchName = source.branchName,
-                position = source.position.toLong(),
-                updatedAt = source.updatedAt,
-                syncStatus = source.syncStatus.value.toLong(),
-                currencyCode = source.currencyCode,
-                isDefault = if (source.isDefault) 1L else 0L,
-                smsSender = source.smsSender
-            )
+            val id = source.id ?: 0
+            db.transaction {
+                if (id > 0 && sourceQueries.sourceExistsIncludingDeleted(id).awaitAsOne() > 0L) {
+                    sourceQueries.updateSource(
+                        name = source.name,
+                        balance = source.balance.toLong(),
+                        cardNumber = source.cardNumber,
+                        description = source.description,
+                        type = source.type.toLong(),
+                        colorId = source.colorId.toLong(),
+                        iconId = source.iconId.toLong(),
+                        shabaNumber = source.shabaNumber,
+                        accountNumber = source.accountNumber,
+                        cvv2 = source.cvv2,
+                        expirationMonth = source.expirationMonth,
+                        expirationYear = source.expirationYear,
+                        branchCode = source.branchCode,
+                        branchName = source.branchName,
+                        position = source.position.toLong(),
+                        updatedAt = source.updatedAt,
+                        syncStatus = source.syncStatus.value.toLong(),
+                        currencyCode = source.currencyCode,
+                        isDefault = if (source.isDefault) 1L else 0L,
+                        smsSender = source.smsSender,
+                        id = id
+                    )
+                } else {
+                    sourceQueries.insertFullSource(
+                        id = id,
+                        name = source.name,
+                        balance = source.balance.toLong(),
+                        cardNumber = source.cardNumber,
+                        description = source.description,
+                        type = source.type.toLong(),
+                        colorId = source.colorId.toLong(),
+                        iconId = source.iconId.toLong(),
+                        shabaNumber = source.shabaNumber,
+                        accountNumber = source.accountNumber,
+                        cvv2 = source.cvv2,
+                        expirationMonth = source.expirationMonth,
+                        expirationYear = source.expirationYear,
+                        branchCode = source.branchCode,
+                        branchName = source.branchName,
+                        position = source.position.toLong(),
+                        updatedAt = source.updatedAt,
+                        syncStatus = source.syncStatus.value.toLong(),
+                        currencyCode = source.currencyCode,
+                        isDefault = if (source.isDefault) 1L else 0L,
+                        smsSender = source.smsSender
+                    )
+                }
+            }
         }
     }
 
@@ -669,16 +746,32 @@ class TransactionLocalDataSourceImpl(
 
     override suspend fun insertFullTag(tag: Tag) {
         withContext(Dispatchers.Default) {
-            tagQueries.insertFullTag(
-                id = tag.id ?: 0,
-                name = tag.name,
-                description = tag.description,
-                colorId = tag.colorId.toLong(),
-                iconId = tag.iconId.toLong(),
-                position = tag.position.toLong(),
-                updatedAt = tag.updatedAt,
-                syncStatus = tag.syncStatus.value.toLong()
-            )
+            val id = tag.id ?: 0
+            db.transaction {
+                if (id > 0 && tagQueries.tagExistsIncludingDeleted(id).awaitAsOne() > 0L) {
+                    tagQueries.updateTag(
+                        name = tag.name,
+                        description = tag.description,
+                        colorId = tag.colorId.toLong(),
+                        iconId = tag.iconId.toLong(),
+                        position = tag.position.toLong(),
+                        updatedAt = tag.updatedAt,
+                        syncStatus = tag.syncStatus.value.toLong(),
+                        id = id
+                    )
+                } else {
+                    tagQueries.insertFullTag(
+                        id = id,
+                        name = tag.name,
+                        description = tag.description,
+                        colorId = tag.colorId.toLong(),
+                        iconId = tag.iconId.toLong(),
+                        position = tag.position.toLong(),
+                        updatedAt = tag.updatedAt,
+                        syncStatus = tag.syncStatus.value.toLong()
+                    )
+                }
+            }
         }
     }
 
@@ -688,14 +781,28 @@ class TransactionLocalDataSourceImpl(
 
     override suspend fun insertFullPerson(person: Person) {
         withContext(Dispatchers.Default) {
-            personQueries.insertFullPerson(
-                id = person.id ?: 0,
-                name = person.name,
-                description = person.description,
-                position = person.position.toLong(),
-                updatedAt = person.updatedAt,
-                syncStatus = person.syncStatus.value.toLong()
-            )
+            val id = person.id ?: 0
+            db.transaction {
+                if (id > 0 && personQueries.personExistsIncludingDeleted(id).awaitAsOne() > 0L) {
+                    personQueries.updatePerson(
+                        name = person.name,
+                        description = person.description,
+                        position = person.position.toLong(),
+                        updatedAt = person.updatedAt,
+                        syncStatus = person.syncStatus.value.toLong(),
+                        id = id
+                    )
+                } else {
+                    personQueries.insertFullPerson(
+                        id = id,
+                        name = person.name,
+                        description = person.description,
+                        position = person.position.toLong(),
+                        updatedAt = person.updatedAt,
+                        syncStatus = person.syncStatus.value.toLong()
+                    )
+                }
+            }
         }
     }
 
@@ -959,6 +1066,12 @@ class TransactionLocalDataSourceImpl(
         balanceDeltas: Map<Long, Long>
     ): Long = withContext(Dispatchers.Default) {
         db.transactionWithResult {
+            val existing = transactionQueries.getTransactionById(transaction.id)
+                .awaitAsOneOrNull()
+            if (existing == null || existing.syncStatus == 2L) {
+                throw IllegalStateException("Transaction update failed: record not found")
+            }
+
             val now = Clock.System.now().toEpochMilliseconds()
             transactionQueries.updateTransaction(
                 amount = transaction.amount.toLong(),
@@ -976,13 +1089,6 @@ class TransactionLocalDataSourceImpl(
                 currencyCode = transaction.currencyCode,
                 id = transaction.id
             )
-
-            val exists = transactionQueries.getTransactionById(transaction.id)
-                .awaitAsOneOrNull() != null
-
-            if (!exists) {
-                throw IllegalStateException("Transaction update failed: record not found")
-            }
 
             transactionTagQueries.deleteAllTagRefsForTransaction(transaction.id)
             transactionPersonQueries.deleteAllPersonRefsForTransaction(transaction.id)
@@ -1009,6 +1115,12 @@ class TransactionLocalDataSourceImpl(
         balanceDeltas: Map<Long, Long>
     ) = withContext(Dispatchers.Default) {
         db.transaction {
+            val existing = transactionQueries.getTransactionById(transaction.id)
+                .awaitAsOneOrNull()
+            if (existing == null || existing.syncStatus == 2L) {
+                return@transaction
+            }
+
             val now = Clock.System.now().toEpochMilliseconds()
             transactionQueries.deleteTransaction(now, transaction.id)
 

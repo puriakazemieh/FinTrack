@@ -124,6 +124,9 @@ ORDER BY i.isCompleted ASC, i.nextDueDate ASC;
 lastInsertRowId:
 SELECT last_insert_rowid();
 
+installmentExistsIncludingDeleted:
+SELECT count(*) FROM installment WHERE id = ?;
+
 insertFullInstallment:
 INSERT OR REPLACE INTO installment(id, title, totalAmount, installmentAmount, totalInstallments, paidInstallments, categoryId, sourceId, startDate, nextDueDate, frequency, description, isCompleted, reminderEnabled, postAsTransaction, updatedAt, syncStatus, currencyCode)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);

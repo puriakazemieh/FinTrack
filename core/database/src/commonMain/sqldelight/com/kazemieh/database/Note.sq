@@ -42,6 +42,9 @@ UPDATE note_table SET isLocked = ?, updatedAt = ?, syncStatus = ? WHERE id = ?;
 lastInsertRowId:
 SELECT last_insert_rowid();
 
+noteExistsIncludingDeleted:
+SELECT count(*) FROM note_table WHERE id = ?;
+
 insertFullNote:
 INSERT OR REPLACE INTO note_table(id, title, content, color, isPinned, isLocked, reminderTime, updatedAt, syncStatus)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);

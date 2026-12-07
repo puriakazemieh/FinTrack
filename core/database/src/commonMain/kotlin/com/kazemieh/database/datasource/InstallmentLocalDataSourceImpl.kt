@@ -44,7 +44,7 @@ class InstallmentLocalDataSourceImpl(
 
     override suspend fun insertInstallment(installment: Installment, tagIds: List<Long>, personIds: List<Long>): Long = withContext(Dispatchers.Default) {
         val now = Clock.System.now().toEpochMilliseconds()
-        db.transaction {
+        db.transactionWithResult {
             installmentQueries.insertInstallment(
                 title = installment.title,
                 totalAmount = installment.totalAmount,
@@ -62,17 +62,17 @@ class InstallmentLocalDataSourceImpl(
                 postAsTransaction = if (installment.postAsTransaction) 1L else 0L,
                 updatedAt = now,
                 syncStatus = 1,
-            currencyCode = installment.currencyCode
+                currencyCode = installment.currencyCode
             )
             val id = installmentQueries.lastInsertRowId().executeAsOne()
-            tagIds.forEach { tagId ->
+            tagIds.distinct().forEach { tagId ->
                 db.installmentTagQueries.insertInstallmentTag(id, tagId)
             }
-            personIds.forEach { personId ->
+            personIds.distinct().forEach { personId ->
                 db.installmentPersonQueries.insertInstallmentPerson(id, personId)
             }
+            id
         }
-        installmentQueries.lastInsertRowId().executeAsOne()
     }
 
     override suspend fun updateInstallment(installment: Installment, tagIds: List<Long>, personIds: List<Long>): Unit = withContext(Dispatchers.Default) {
@@ -119,27 +119,51 @@ class InstallmentLocalDataSourceImpl(
     }
 
     override suspend fun insertFullInstallment(installment: Installment) = withContext(Dispatchers.Default) {
-        installmentQueries.insertFullInstallment(
-            id = installment.id,
-            title = installment.title,
-            totalAmount = installment.totalAmount,
-            installmentAmount = installment.installmentAmount,
-            totalInstallments = installment.totalInstallments.toLong(),
-            paidInstallments = installment.paidInstallments.toLong(),
-            categoryId = installment.categoryId,
-            sourceId = installment.sourceId,
-            startDate = installment.startDate,
-            nextDueDate = installment.nextDueDate,
-            frequency = installment.frequency.name,
-            description = installment.description,
-            isCompleted = if (installment.isCompleted) 1L else 0L,
-            reminderEnabled = if (installment.reminderEnabled) 1L else 0L,
-            postAsTransaction = if (installment.postAsTransaction) 1L else 0L,
-            updatedAt = installment.updatedAt,
-            syncStatus = installment.syncStatus.value.toLong(),
-        currencyCode = installment.currencyCode
-        )
-        Unit
+        db.transaction {
+            if (installmentQueries.installmentExistsIncludingDeleted(installment.id).executeAsOne() > 0L) {
+                installmentQueries.updateInstallment(
+                    title = installment.title,
+                    totalAmount = installment.totalAmount,
+                    installmentAmount = installment.installmentAmount,
+                    totalInstallments = installment.totalInstallments.toLong(),
+                    paidInstallments = installment.paidInstallments.toLong(),
+                    categoryId = installment.categoryId,
+                    sourceId = installment.sourceId,
+                    startDate = installment.startDate,
+                    nextDueDate = installment.nextDueDate,
+                    frequency = installment.frequency.name,
+                    description = installment.description,
+                    isCompleted = if (installment.isCompleted) 1L else 0L,
+                    reminderEnabled = if (installment.reminderEnabled) 1L else 0L,
+                    postAsTransaction = if (installment.postAsTransaction) 1L else 0L,
+                    updatedAt = installment.updatedAt,
+                    syncStatus = installment.syncStatus.value.toLong(),
+                    currencyCode = installment.currencyCode,
+                    id = installment.id
+                )
+            } else {
+                installmentQueries.insertFullInstallment(
+                    id = installment.id,
+                    title = installment.title,
+                    totalAmount = installment.totalAmount,
+                    installmentAmount = installment.installmentAmount,
+                    totalInstallments = installment.totalInstallments.toLong(),
+                    paidInstallments = installment.paidInstallments.toLong(),
+                    categoryId = installment.categoryId,
+                    sourceId = installment.sourceId,
+                    startDate = installment.startDate,
+                    nextDueDate = installment.nextDueDate,
+                    frequency = installment.frequency.name,
+                    description = installment.description,
+                    isCompleted = if (installment.isCompleted) 1L else 0L,
+                    reminderEnabled = if (installment.reminderEnabled) 1L else 0L,
+                    postAsTransaction = if (installment.postAsTransaction) 1L else 0L,
+                    updatedAt = installment.updatedAt,
+                    syncStatus = installment.syncStatus.value.toLong(),
+                    currencyCode = installment.currencyCode
+                )
+            }
+        }
     }
 
     override suspend fun getModifiedInstallments(): List<Installment> = withContext(Dispatchers.Default) {

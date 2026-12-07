@@ -74,6 +74,9 @@ WHERE (cardNumber LIKE ('%' || :identifier) OR accountNumber LIKE ('%' || :ident
 AND syncStatus != 2
 LIMIT 1;
 
+sourceExistsIncludingDeleted:
+SELECT count(*) FROM source WHERE id = ?;
+
 insertFullSource:
 INSERT OR REPLACE INTO source(id, name, balance, cardNumber, description, type, colorId, iconId, shabaNumber, accountNumber, cvv2, expirationMonth, expirationYear, branchCode, branchName, position, updatedAt, syncStatus, currencyCode, isDefault, smsSender)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);

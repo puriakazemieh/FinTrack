@@ -73,6 +73,14 @@ UPDATE asset SET syncStatus = 0 WHERE id = ?;
 lastInsertRowId:
 SELECT last_insert_rowid();
 
+assetExistsIncludingDeleted:
+SELECT count(*) FROM asset WHERE id = ?;
+
+updateFullAsset:
+UPDATE asset
+SET name = ?, type = ?, quantity = ?, purchasePrice = ?, currentPrice = ?, currency = ?, marketCode = ?, description = ?, colorId = ?, iconId = ?, lastUpdate = ?, updatedAt = ?, syncStatus = ?
+WHERE id = ?;
+
 insertFullAsset:
 INSERT OR REPLACE INTO asset(id, name, type, quantity, purchasePrice, currentPrice, currency, marketCode, description, colorId, iconId, lastUpdate, updatedAt, syncStatus)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);

@@ -142,6 +142,7 @@ class SyncViewModel(
     }
 
     private fun backupNow() {
+        if (_state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             analytics.track(com.kazemieh.common.analytics.ProductEvent.SyncStarted)
@@ -199,6 +200,7 @@ class SyncViewModel(
     }
 
     private fun restoreBackup(time: Long) {
+        if (_state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             _effect.send(SyncEffect.ShowMessage(getString(Res.string.sync_msg_restoring)))

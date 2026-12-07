@@ -20,7 +20,23 @@ data class BackupData(
     val shoppingItems: List<ShoppingItem>,
     val backupTimestamp: Long,
     val fixedExpensePostings: List<FixedExpensePosting> = emptyList()
-)
+) {
+    fun hasAnyData(): Boolean =
+        transactions.isNotEmpty() ||
+            categories.isNotEmpty() ||
+            sources.isNotEmpty() ||
+            tags.isNotEmpty() ||
+            persons.isNotEmpty() ||
+            assets.isNotEmpty() ||
+            budgets.isNotEmpty() ||
+            checks.isNotEmpty() ||
+            debts.isNotEmpty() ||
+            fixedExpenses.isNotEmpty() ||
+            fixedExpensePostings.isNotEmpty() ||
+            installments.isNotEmpty() ||
+            notes.isNotEmpty() ||
+            shoppingItems.isNotEmpty()
+}
 
 @Serializable
 data class BackupStats(

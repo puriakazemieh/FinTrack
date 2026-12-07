@@ -102,6 +102,9 @@ UPDATE category SET syncStatus = 2, updatedAt = ? WHERE id = ?;
 physicallyDeleteCategory:
 DELETE FROM category WHERE id = ?;
 
+categoryExistsIncludingDeleted:
+SELECT count(*) FROM category WHERE id = ?;
+
 insertFullCategory:
 INSERT OR REPLACE INTO category(id, name, description, type, colorId, iconId, position, parentId, updatedAt, syncStatus, isDefault)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);

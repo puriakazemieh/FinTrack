@@ -14,12 +14,15 @@ import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.model.Person
 import com.kazemieh.common.model.PageRequest
 import com.kazemieh.common.model.Tag
+import com.kazemieh.common.model.SyncStatus
 import com.kazemieh.common.model.TransactionFilterParams
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.domain.usecase.AssetUseCases
 import com.kazemieh.domain.usecase.AddTransactionUseCase
 import com.kazemieh.common.analytics.RefreshTrigger
 import com.kazemieh.domain.repository.TransactionRepository
+import com.kazemieh.domain.util.balanceImpact
+import kotlinx.coroutines.CancellationException
 import fintrack.core.designsystem.generated.resources.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -133,6 +136,7 @@ class AssetViewModel(
 
     private val _searchQuery = MutableStateFlow("")
     private val _filter = MutableStateFlow(AssetFilter())
+    private var isSubmittingAsset = false
 
     init {
         onIntent(AssetIntent.LoadAssets)
@@ -326,64 +330,76 @@ class AssetViewModel(
     }
 
     private fun addAsset(asset: Asset, registerTransaction: Boolean, category: Category?, source: Source?, persons: Set<Person>?, tags: Set<Tag>?, isBuy: Boolean) {
+        if (isSubmittingAsset) return
+        isSubmittingAsset = true
         viewModelScope.launch {
-            val existingAssetId = asset.id
-            val isUpdate = existingAssetId != null && existingAssetId != 0L
-            val id = if (isUpdate) {
-                assetUseCases.updateAsset(asset)
-                existingAssetId ?: return@launch
-            } else {
-                assetUseCases.addAsset(asset)
-            }
-            // A newly tracked market asset should receive a quote immediately when possible,
-            // without holding the post-save confirmation hostage to an external request.
-            viewModelScope.launch { assetUseCases.syncAssetRates() }
-            if (isUpdate) {
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.AssetUpdated(asset.type.name))
-            } else {
-                analytics.track(
-                    com.kazemieh.common.analytics.ProductEvent.AssetCreated(
-                        type = asset.type.name,
-                        operation = if (isBuy) "buy" else "sell",
-                        linkedTransaction = registerTransaction
-                    )
-                )
-            }
-            
-            if (!isUpdate && registerTransaction && category != null && source != null) {
-                try {
-                    val tx = Transaction(
-                        id = 0L,
-                        amount = asset.totalPurchaseValue,
-                        categoryId = category.id ?: 0L,
-                        sourceId = source.id ?: 0L,
-                        description = assetTransactionDescription(asset.name, id, isBuy),
-                        type = if (isBuy) TransactionType.EXPENSE else TransactionType.INCOME
-                    )
-                    addTransactionUseCase(tx, persons?.mapNotNull { it.id } ?: emptyList(), tags?.mapNotNull { it.id } ?: emptyList())
-                    analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionCreated("Asset Registration"))
+            try {
+                val existingAssetId = asset.id
+                val isUpdate = existingAssetId != null && existingAssetId != 0L
+                val id = if (isUpdate) {
+                    assetUseCases.updateAsset(asset)
+                    existingAssetId ?: return@launch
+                } else {
+                    assetUseCases.addAsset(asset)
+                }
+                // A newly tracked market asset should receive a quote immediately when possible,
+                // without holding the post-save confirmation hostage to an external request.
+                viewModelScope.launch { assetUseCases.syncAssetRates() }
+                if (isUpdate) {
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.AssetUpdated(asset.type.name))
+                } else {
                     analytics.track(
-                        com.kazemieh.common.analytics.ProductEvent.AssetLinkedTransactionCreated(
-                            if (isBuy) "buy" else "sell"
-                        )
-                    )
-                } catch (e: Exception) {
-                    analytics.track(
-                        com.kazemieh.common.analytics.ProductEvent.AssetLinkedTransactionFailed(
-                            if (isBuy) "buy" else "sell"
+                        com.kazemieh.common.analytics.ProductEvent.AssetCreated(
+                            type = asset.type.name,
+                            operation = if (isBuy) "buy" else "sell",
+                            linkedTransaction = registerTransaction
                         )
                     )
                 }
-            }
-            
-            _effect.send(
-                AssetEffect.ShowMessage(
-                    UiText.StringResourceText(
-                        if (isUpdate) Res.string.msg_asset_updated else Res.string.msg_asset_added
+
+                if (!isUpdate && registerTransaction && category != null && source != null) {
+                    try {
+                        val tx = Transaction(
+                            id = 0L,
+                            amount = asset.totalPurchaseValue,
+                            categoryId = category.id ?: 0L,
+                            sourceId = source.id ?: 0L,
+                            description = assetTransactionDescription(asset.name, id, isBuy),
+                            type = if (isBuy) TransactionType.EXPENSE else TransactionType.INCOME
+                        )
+                        addTransactionUseCase(
+                            tx,
+                            tags?.mapNotNull { it.id } ?: emptyList(),
+                            persons?.mapNotNull { it.id } ?: emptyList()
+                        )
+                        analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionCreated("Asset Registration"))
+                        analytics.track(
+                            com.kazemieh.common.analytics.ProductEvent.AssetLinkedTransactionCreated(
+                                if (isBuy) "buy" else "sell"
+                            )
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        analytics.track(
+                            com.kazemieh.common.analytics.ProductEvent.AssetLinkedTransactionFailed(
+                                if (isBuy) "buy" else "sell"
+                            )
+                        )
+                    }
+                }
+
+                _effect.send(
+                    AssetEffect.ShowMessage(
+                        UiText.StringResourceText(
+                            if (isUpdate) Res.string.msg_asset_updated else Res.string.msg_asset_added
+                        )
                     )
                 )
-            )
-            _effect.send(AssetEffect.AssetAdded(asset.copy(id = id)))
+                _effect.send(AssetEffect.AssetAdded(asset.copy(id = id)))
+            } finally {
+                isSubmittingAsset = false
+            }
         }
     }
 
@@ -394,14 +410,18 @@ class AssetViewModel(
             if (deleteTransaction && asset != null) {
                 try {
                     val allTx = transactionRepository.getAllTransactions()
+                        .filter { it.syncStatus != SyncStatus.DELETED }
                     val targetTx = allTx.find { it.description.extractLinkedAssetId() == id }
                         ?: allTx.find {
                             it.description == "خرید دارایی ${asset.name}" ||
                                 it.description == "فروش دارایی ${asset.name}"
                         }
                     if (targetTx != null) {
-                        transactionRepository.deleteTransactionWithBalance(targetTx, emptyMap())
+                        val reverseImpact = targetTx.balanceImpact().mapValues { -it.value }
+                        transactionRepository.deleteTransactionWithBalance(targetTx, reverseImpact)
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     // Ignore errors
                 }

@@ -21,22 +21,24 @@ class SmsDraftLocalDataSourceImpl(
     private val smsDraftQueries = db.smsDraftQueries
 
     override suspend fun insertSmsDraft(smsDraft: SmsDraft): Long = withContext(Dispatchers.Default) {
-        smsDraftQueries.insertSmsDraft(
-            sender = smsDraft.sender,
-            body = smsDraft.body,
-            amount = smsDraft.amount.toLong(),
-            bankName = smsDraft.bankName,
-            type = smsDraft.type.count.toLong(),
-            sourceId = smsDraft.sourceId,
-            sourceIdentifier = smsDraft.sourceIdentifier,
-            timeStamp = smsDraft.timeStamp,
-            date = smsDraft.date,
-            categoryId = smsDraft.categoryId,
-            confidence = smsDraft.confidence.toLong(),
-            isUsed = if (smsDraft.isUsed) 1L else 0L,
-            ignoredAt = smsDraft.ignoredAt
-        )
-        smsDraftQueries.lastInsertRowId().awaitAsOne()
+        db.transactionWithResult {
+            smsDraftQueries.insertSmsDraft(
+                sender = smsDraft.sender,
+                body = smsDraft.body,
+                amount = smsDraft.amount.toLong(),
+                bankName = smsDraft.bankName,
+                type = smsDraft.type.count.toLong(),
+                sourceId = smsDraft.sourceId,
+                sourceIdentifier = smsDraft.sourceIdentifier,
+                timeStamp = smsDraft.timeStamp,
+                date = smsDraft.date,
+                categoryId = smsDraft.categoryId,
+                confidence = smsDraft.confidence.toLong(),
+                isUsed = if (smsDraft.isUsed) 1L else 0L,
+                ignoredAt = smsDraft.ignoredAt
+            )
+            smsDraftQueries.lastInsertRowId().awaitAsOne()
+        }
     }
 
     override suspend fun updateSmsDraft(smsDraft: SmsDraft): Unit  = withContext(Dispatchers.Default) {

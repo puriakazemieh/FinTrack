@@ -15,7 +15,7 @@ class ServerSyncManager(
     suspend fun syncWithServer(lastSyncTimestamp: Long): Pair<Int, Int> {
         // 1. Send local changes (Delta) to server
         val localChanges = backupRepository.getDeltaBackupData(lastSyncTimestamp)
-        if (localChanges.transactions.isNotEmpty() || localChanges.categories.isNotEmpty()) {
+        if (localChanges.hasAnyData()) {
             syncService.uploadBackup(userId, localChanges)
         }
 

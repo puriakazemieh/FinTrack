@@ -159,7 +159,7 @@ fun TxRowMinimal(item: TransactionWithRelations, onClick: () -> Unit, onLongClic
         }
 
         TransactionAmountAndDate(
-            amount = if (item.transaction.type == TransactionType.TRANSFER) item.transaction.amountTransfer.toLong() else item.transaction.amount.toLong(),
+            amount = item.transaction.amount.toLong(),
             timestamp = item.transaction.timeStamp,
             color = color
         )
@@ -241,7 +241,7 @@ fun TxRow(
             }
 
             TransactionAmountAndDate(
-                amount = if (isTransfer) item.transaction.amountTransfer.toLong() else item.transaction.amount.toLong(),
+                amount = item.transaction.amount.toLong(),
                 timestamp = item.transaction.timeStamp,
                 color = color
             )

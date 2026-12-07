@@ -38,6 +38,9 @@ UPDATE person SET position = ?, updatedAt = ?, syncStatus = ? WHERE id = ?;
 lastInsertRowId:
 SELECT last_insert_rowid();
 
+personExistsIncludingDeleted:
+SELECT count(*) FROM person WHERE id = ?;
+
 insertFullPerson:
 INSERT OR REPLACE INTO person(id, name, description, position, updatedAt, syncStatus)
 VALUES (?, ?, ?, ?, ?, ?);

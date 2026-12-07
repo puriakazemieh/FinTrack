@@ -124,20 +124,39 @@ class ShoppingLocalDataSourceImpl(
 
     override suspend fun insertFullShoppingItem(item: ShoppingItem) {
         withContext(Dispatchers.Default) {
-            queries.insertFullShoppingItem(
-                id = item.id,
-                name = item.name,
-                isChecked = item.isChecked,
-                priority = item.priority.toLong(),
-                estimatedPrice = item.estimatedPrice,
-                currencyCode = item.currencyCode,
-                reminderTime = item.reminderTime,
-                categoryId = item.categoryId,
-                note = item.note,
-                position = item.position.toLong(),
-                updatedAt = item.updatedAt,
-                syncStatus = item.syncStatus.value.toLong()
-            )
+            db.transaction {
+                if (queries.shoppingItemExistsIncludingDeleted(item.id).executeAsOne() > 0L) {
+                    queries.updateShoppingItem(
+                        name = item.name,
+                        isChecked = item.isChecked,
+                        priority = item.priority.toLong(),
+                        estimatedPrice = item.estimatedPrice,
+                        currencyCode = item.currencyCode,
+                        reminderTime = item.reminderTime,
+                        categoryId = item.categoryId,
+                        note = item.note,
+                        position = item.position.toLong(),
+                        updatedAt = item.updatedAt,
+                        syncStatus = item.syncStatus.value.toLong(),
+                        id = item.id
+                    )
+                } else {
+                    queries.insertFullShoppingItem(
+                        id = item.id,
+                        name = item.name,
+                        isChecked = item.isChecked,
+                        priority = item.priority.toLong(),
+                        estimatedPrice = item.estimatedPrice,
+                        currencyCode = item.currencyCode,
+                        reminderTime = item.reminderTime,
+                        categoryId = item.categoryId,
+                        note = item.note,
+                        position = item.position.toLong(),
+                        updatedAt = item.updatedAt,
+                        syncStatus = item.syncStatus.value.toLong()
+                    )
+                }
+            }
         }
     }
 
@@ -150,6 +169,6 @@ class ShoppingLocalDataSourceImpl(
     }
 
     override suspend fun physicallyDeleteShoppingItem(id: Long) {
-        queries.markShoppingItemAsSynced(id)
+        queries.physicallyDeleteShoppingItem(id)
     }
 }

@@ -103,17 +103,31 @@ class NoteLocalDataSourceImpl(
 
     override suspend fun insertFullNote(note: Note) {
         db.transaction {
-            noteQueries.insertFullNote(
-                id = note.id,
-                title = note.title,
-                content = note.content,
-                color = note.color,
-                isPinned = note.isPinned,
-                isLocked = note.isLocked,
-                reminderTime = note.reminderTime,
-                updatedAt = note.updatedAt,
-                syncStatus = note.syncStatus.value.toLong()
-            )
+            if (noteQueries.noteExistsIncludingDeleted(note.id).executeAsOne() > 0L) {
+                noteQueries.updateNote(
+                    title = note.title,
+                    content = note.content,
+                    color = note.color,
+                    isPinned = note.isPinned,
+                    isLocked = note.isLocked,
+                    reminderTime = note.reminderTime,
+                    updatedAt = note.updatedAt,
+                    syncStatus = note.syncStatus.value.toLong(),
+                    id = note.id
+                )
+            } else {
+                noteQueries.insertFullNote(
+                    id = note.id,
+                    title = note.title,
+                    content = note.content,
+                    color = note.color,
+                    isPinned = note.isPinned,
+                    isLocked = note.isLocked,
+                    reminderTime = note.reminderTime,
+                    updatedAt = note.updatedAt,
+                    syncStatus = note.syncStatus.value.toLong()
+                )
+            }
             noteTagQueries.deleteAllTagRefsForNote(note.id)
             note.tags.forEach { tag ->
                 noteTagQueries.insertNoteTagCrossRef(note.id, tag.id ?: 0)

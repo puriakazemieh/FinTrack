@@ -111,22 +111,43 @@ class DebtLocalDataSourceImpl(private val db: FinTrackDatabase) : DebtLocalDataS
 
     override suspend fun insertFullDebt(debt: Debt) {
         withContext(Dispatchers.Default) {
-            queries.insertFullDebt(
-                id = debt.id,
-                personId = debt.personId,
-                amount = debt.amount,
-                categoryId = debt.categoryId,
-                date = debt.date,
-                dueDate = debt.dueDate,
-                sourceId = debt.sourceId,
-                description = debt.description,
-                type = debt.type.value.toLong(),
-                isSettled = if (debt.isSettled) 1L else 0L,
-                reminderEnabled = if (debt.reminderEnabled) 1L else 0L,
-                updatedAt = debt.updatedAt,
-                syncStatus = debt.syncStatus.value.toLong(),
-                currencyCode = debt.currencyCode
-            )
+            db.transaction {
+                if (queries.debtExistsIncludingDeleted(debt.id).executeAsOne() > 0L) {
+                    queries.updateDebt(
+                        personId = debt.personId,
+                        amount = debt.amount,
+                        categoryId = debt.categoryId,
+                        date = debt.date,
+                        dueDate = debt.dueDate,
+                        sourceId = debt.sourceId,
+                        description = debt.description,
+                        type = debt.type.value.toLong(),
+                        isSettled = if (debt.isSettled) 1L else 0L,
+                        reminderEnabled = if (debt.reminderEnabled) 1L else 0L,
+                        updatedAt = debt.updatedAt,
+                        syncStatus = debt.syncStatus.value.toLong(),
+                        currencyCode = debt.currencyCode,
+                        id = debt.id
+                    )
+                } else {
+                    queries.insertFullDebt(
+                        id = debt.id,
+                        personId = debt.personId,
+                        amount = debt.amount,
+                        categoryId = debt.categoryId,
+                        date = debt.date,
+                        dueDate = debt.dueDate,
+                        sourceId = debt.sourceId,
+                        description = debt.description,
+                        type = debt.type.value.toLong(),
+                        isSettled = if (debt.isSettled) 1L else 0L,
+                        reminderEnabled = if (debt.reminderEnabled) 1L else 0L,
+                        updatedAt = debt.updatedAt,
+                        syncStatus = debt.syncStatus.value.toLong(),
+                        currencyCode = debt.currencyCode
+                    )
+                }
+            }
         }
     }
 

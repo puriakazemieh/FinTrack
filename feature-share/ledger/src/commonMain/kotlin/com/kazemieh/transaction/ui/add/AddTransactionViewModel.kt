@@ -250,16 +250,24 @@ class AddTransactionViewModel(
     }
 
     private fun deleteTransaction() {
-        val transaction = _state.value.oldTransaction ?: return
+        val current = _state.value
+        val transaction = current.oldTransaction ?: return
+        if (current.isLoading) return
+        _state.update { it.copy(isLoading = true, submissionError = null) }
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
-            transaction.photoPath?.let { imageStorage.deleteImage(it) }
-            transactionUseCaseGroup.deleteTransactionUseCase(transaction)
-            
-            analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionDeleted)
-            
-            _state.update { it.copy(isLoading = false) }
-            _effect.send(AddTransactionEffect.AddedTransaction)
+            try {
+                transactionUseCaseGroup.deleteTransactionUseCase(transaction)
+                transaction.photoPath?.let { imageStorage.deleteImage(it) }
+                analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionDeleted)
+                _effect.send(AddTransactionEffect.AddedTransaction)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureActionFailed("transaction_delete", "delete_failed"))
+                _state.update { it.copy(submissionError = UiText.StringResourceText(Res.string.transaction_failed)) }
+            } finally {
+                _state.update { it.copy(isLoading = false) }
+            }
         }
     }
 
@@ -381,32 +389,19 @@ class AddTransactionViewModel(
         _state.update { it.copy(isLoading = true, submissionError = null) }
 
         viewModelScope.launch {
+            val savedNewPhotoPath = current.photoBytes?.let { bytes ->
+                imageStorage.saveImage(bytes)
+            }
             try {
-                val photoPath = current.photoBytes?.let { bytes ->
-                    // Simplified: always save if present.
-                    // In a real app, you'd check if it changed.
-                    val path = imageStorage.saveImage(bytes)
-                    // Delete old photo if it exists and we are saving a new one
-                    current.oldTransaction?.photoPath?.let { oldPath ->
-                        imageStorage.deleteImage(oldPath)
-                    }
-                    path
-                } ?: run {
-                    // If photoBytes is null, and we had an old photo, it means it was removed
-                    current.oldTransaction?.photoPath?.let { oldPath ->
-                        imageStorage.deleteImage(oldPath)
-                    }
-                    null
-                }
-
                 val amountValue = current.amount.toLongOrNull() ?: 0L
-                // For a transfer, the destination amount mirrors the source amount unless the
-                // user explicitly entered a different one; otherwise it would stay 0 and the
-                // per-day net / detail math would treat the transfer as having no value.
+                // `amountTransfer` represents an optional transfer fee (`balanceImpact` debits
+                // `amount + amountTransfer` from source and credits `amount` to destination).
+                // It must default to 0 rather than mirroring `amountValue`, otherwise every
+                // plain transfer double-debits the source account.
                 val amountTransferValue = if (current.transactionType == TransactionType.TRANSFER) {
-                    current.amountTransfer?.toLongOrNull()?.takeIf { it > 0L } ?: amountValue
+                    current.amountTransfer?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
                 } else {
-                    current.amountTransfer?.toLongOrNull() ?: 0L
+                    0L
                 }
 
                 val currencyValue = Currency.valueOf(
@@ -426,7 +421,7 @@ class AddTransactionViewModel(
                     sourceEndId = current.sourceEnd?.id,
                     relatedDebtId = current.oldTransaction?.relatedDebtId,
                     description = current.description,
-                    photoPath = photoPath,
+                    photoPath = savedNewPhotoPath,
                     timeStamp = current.timeStamp,
                     type = current.transactionType,
                     date = current.date ?: ""
@@ -451,16 +446,24 @@ class AddTransactionViewModel(
                     updatedId
                 }
                 if (id > 0) {
+                    current.oldTransaction?.photoPath?.let { oldPath ->
+                        if (oldPath != savedNewPhotoPath) {
+                            imageStorage.deleteImage(oldPath)
+                        }
+                    }
                     if (current.oldTransaction == null && current.transactionType == TransactionType.EXPENSE) {
                         applyRoundUp(amountValue.toLong())
                     }
                     _effect.send(AddTransactionEffect.AddedTransaction)
                 } else {
+                    savedNewPhotoPath?.let { imageStorage.deleteImage(it) }
                     _state.update { it.copy(submissionError = UiText.StringResourceText(Res.string.transaction_failed)) }
                 }
             } catch (e: CancellationException) {
+                savedNewPhotoPath?.let { imageStorage.deleteImage(it) }
                 throw e
             } catch (e: Exception) {
+                savedNewPhotoPath?.let { imageStorage.deleteImage(it) }
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureActionFailed("transaction_submit", "write_failed"))
                 _state.update { it.copy(submissionError = UiText.StringResourceText(Res.string.transaction_failed)) }
             } finally {
