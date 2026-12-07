@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Fingerprint
@@ -24,7 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.toPersianDigits
@@ -149,7 +153,7 @@ fun PINScreen(
                                         .weight(1f)
                                         .aspectRatio(1.5f)
                                         .clip(MaterialTheme.shapes.medium)
-                                        .clickable(enabled = isEnabled) {
+                                        .clickable(enabled = isEnabled, role = Role.Button) {
                                             if (key == KeypadKey.BIOMETRIC) {
                                                 onIntent(LockIntent.AuthenticateBiometric)
                                             } else {
@@ -162,7 +166,7 @@ fun PINScreen(
                                         KeypadKey.BIOMETRIC -> if (state.mode == LockMode.UNLOCK && state.isBiometricEnabled) {
                                             Icon(
                                                 imageVector = Icons.Default.Fingerprint,
-                                                contentDescription = null,
+                                                contentDescription = stringResource(Res.string.a11y_biometric_auth),
                                                 modifier = Modifier.size(32.dp),
                                                 tint = MaterialTheme.colorScheme.primary
                                             )
@@ -170,7 +174,7 @@ fun PINScreen(
 
                                         KeypadKey.DELETE -> Icon(
                                             imageVector = Icons.AutoMirrored.Filled.Backspace,
-                                            contentDescription = null,
+                                            contentDescription = stringResource(Res.string.a11y_delete_digit),
                                             modifier = Modifier.size(28.dp),
                                             tint = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(
                                                 alpha = 0.3f
@@ -197,7 +201,10 @@ fun PINScreen(
             FintrackLabelLargeText(
                 text = stringResource(Res.string.lock_forgot_password),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clickable { onIntent(LockIntent.ForgotPasswordClicked) }
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(role = Role.Button) { onIntent(LockIntent.ForgotPasswordClicked) }
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
             )
         }
 
@@ -224,6 +231,9 @@ fun PINScreen(
                         value = state.resetAnswer,
                         onValueChange = { onIntent(LockIntent.SecurityAnswerChanged(it)) },
                         modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { onIntent(LockIntent.ResetPIN) }),
                         label = { FintrackBodyMediumText(stringResource(Res.string.onboarding_setup_security_answer)) }
                     )
                 }
@@ -245,6 +255,8 @@ fun PINScreen(
                         value = state.setupQuestion,
                         onValueChange = { onIntent(LockIntent.SetupQuestionChanged(it)) },
                         modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         label = { FintrackBodyMediumText(stringResource(Res.string.lock_security_setup_title)) },
                         placeholder = { FintrackBodyMediumText(stringResource(Res.string.lock_security_question_hint)) }
                     )
@@ -253,6 +265,9 @@ fun PINScreen(
                         value = state.setupAnswer,
                         onValueChange = { onIntent(LockIntent.SetupAnswerChanged(it)) },
                         modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { onIntent(LockIntent.SaveSecuritySetup) }),
                         label = { FintrackBodyMediumText(stringResource(Res.string.onboarding_setup_security_answer)) }
                     )
                 }

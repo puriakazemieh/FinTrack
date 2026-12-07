@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
+import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.a11y_back
+import fintrack.core.designsystem.generated.resources.a11y_close
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * 2.8 ScreenHeader — back button + title/sub + action buttons
@@ -54,7 +58,7 @@ fun ScreenHeader(
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = null,
+                    contentDescription = stringResource(Res.string.a11y_back),
                     tint = MaterialTheme.colorScheme.onBackground
                 )
             }
@@ -62,7 +66,7 @@ fun ScreenHeader(
             IconButton(onClick = onClose) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = null,
+                    contentDescription = stringResource(Res.string.a11y_close),
                     tint = MaterialTheme.colorScheme.onBackground
                 )
             }

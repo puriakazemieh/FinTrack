@@ -4,6 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -807,10 +809,19 @@ fun SettingItem(
     onClick: (() -> Unit)? = null
 ) {
     val space = LocalSpacing.current
+    val rowModifier = when {
+        on != null && onToggle != null -> Modifier.toggleable(
+            value = on,
+            role = Role.Switch,
+            onValueChange = { onToggle(!on) }
+        )
+        onClick != null -> Modifier.clickable(role = Role.Button, onClick = onClick)
+        else -> Modifier
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = onClick != null) { onClick?.invoke() }
+            .then(rowModifier)
             .padding(space.medium),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -855,7 +866,7 @@ fun SettingItem(
             }
         }
         if (on != null && onToggle != null) {
-            Switch(on = on, onToggle = onToggle)
+            Switch(on = on, onToggle = onToggle, interactive = false)
         } else if (onClick != null) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,

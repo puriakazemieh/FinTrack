@@ -27,7 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -35,6 +38,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.kazemieh.composeApp.navigation.Destinations
 import com.kazemieh.designsystem.component.glass.glassBlur
+import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.add_transaction
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -68,7 +73,7 @@ fun FintrackNavigationBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 20.dp)
-            .height(80.dp),
+            .height(84.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
 
@@ -78,7 +83,7 @@ fun FintrackNavigationBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(58.dp)
+                .height(62.dp)
                 .clip(CircleShape)
                 .background(backgroundColor)
                 .border(
@@ -96,7 +101,7 @@ fun FintrackNavigationBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(58.dp) // Matches the new slimmer pill height
+                .height(62.dp)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -120,27 +125,31 @@ fun FintrackNavigationBar(
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(CircleShape)
-                        .clickable {
-                            val currentRoute =
-                                navController.currentBackStackEntry?.destination?.route.toString()
-                            val isSearchOpen = currentRoute.contains("Search", ignoreCase = true)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            onClick = {
+                                val currentRoute =
+                                    navController.currentBackStackEntry?.destination?.route.toString()
+                                val isSearchOpen = currentRoute.contains("Search", ignoreCase = true)
 
-                            if (!isSelected) {
-                                if (isSearchOpen) {
+                                if (!isSelected) {
+                                    if (isSearchOpen) {
+                                        navController.popBackStack()
+                                    }
+                                    navController.navigate(destination.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                } else if (isSearchOpen) {
+                                    // If the same tab is clicked while Search is open, close Search
                                     navController.popBackStack()
                                 }
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            } else if (isSearchOpen) {
-                                // If the same tab is clicked while Search is open, close Search
-                                navController.popBackStack()
                             }
-                        },
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -150,16 +159,18 @@ fun FintrackNavigationBar(
                     ) {
                         Icon(
                             imageVector = destination.icon,
-                            contentDescription = stringResource(destination.label),
+                            contentDescription = null,
                             tint = color,
-                            modifier = Modifier.size(22.dp) // Slightly smaller icons
+                            modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stringResource(destination.label),
                             color = color,
                             fontSize = 10.sp,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -170,15 +181,15 @@ fun FintrackNavigationBar(
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .size(56.dp) // Slightly adjusted size
+                .size(56.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary)
-                .clickable(onClick = onFabClick),
+                .clickable(role = Role.Button, onClick = onFabClick),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
-                contentDescription = null,
+                contentDescription = stringResource(Res.string.add_transaction),
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(28.dp)
             )

@@ -62,8 +62,11 @@ import fintrack.core.designsystem.generated.resources.asset_type_fx_physical
 import fintrack.core.designsystem.generated.resources.asset_type_gold_extended
 import fintrack.core.designsystem.generated.resources.asset_type_stock
 import fintrack.core.designsystem.generated.resources.btn_clear_all
+import fintrack.core.designsystem.generated.resources.btn_no_asset_only
+import fintrack.core.designsystem.generated.resources.btn_yes_delete
 import fintrack.core.designsystem.generated.resources.category
 import fintrack.core.designsystem.generated.resources.financial_sources
+import fintrack.core.designsystem.generated.resources.label_asset_linked_transaction
 import fintrack.core.designsystem.generated.resources.label_asset_profit_loss_short
 import fintrack.core.designsystem.generated.resources.label_percentage
 import fintrack.core.designsystem.generated.resources.label_retry
@@ -72,7 +75,9 @@ import fintrack.core.designsystem.generated.resources.label_type
 import fintrack.core.designsystem.generated.resources.label_units_count
 import fintrack.core.designsystem.generated.resources.persons
 import fintrack.core.designsystem.generated.resources.tags
+import fintrack.core.designsystem.generated.resources.title_add_asset
 import fintrack.core.designsystem.generated.resources.title_assets_management
+import fintrack.core.designsystem.generated.resources.title_delete_linked_transaction
 import fintrack.core.designsystem.generated.resources.title_quick_filters
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -146,12 +151,16 @@ fun AssetsListScreen(
             }
 
             val visibleAssets = state.filteredAssets
+            val hasStocks = positions.any { it.type == AssetType.STOCK }
 
             EntityList(
                 title = stringResource(Res.string.title_assets_management),
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(AssetIntent.UpdateSearchQuery(it)) },
                 onAddClick = { onAddAsset(null) },
+                addLabel = stringResource(Res.string.title_add_asset),
+                emptyHint = stringResource(Res.string.title_assets_management),
+                modifier = if (hasStocks) Modifier.weight(1f) else Modifier.fillMaxSize(),
                 summary = totalSummary,
                 items = visibleAssets.map { asset ->
                     val displayName = asset.name.ifBlank { asset.type.getLabel() }
@@ -166,7 +175,7 @@ fun AssetsListScreen(
                         }",
                         badge = stringResource(
                             Res.string.label_percentage,
-                            String.format("%.1f", asset.profitOrLossPercentage)
+                            asset.profitOrLossPercentage.formatOneDecimal().toPersianDigits()
                         ),
                         color = if (asset.profitOrLoss >= 0) GlassGreen else GlassRed,
                         sub2 = "${asset.totalCurrentValue.toPersianPrice()} $currencySymbol"
@@ -245,11 +254,11 @@ fun AssetsListScreen(
 
     transactionToDelete?.let { asset ->
         DeleteBottomSheet(
-            title = "پاک کردن تراکنش مرتبط",
+            title = stringResource(Res.string.title_delete_linked_transaction),
             itemName = asset.name,
-            itemType = "تراکنش مربوط به دارایی",
-            confirmButtonText = "بله، پاک شود",
-            dismissButtonText = "خیر، فقط دارایی",
+            itemType = stringResource(Res.string.label_asset_linked_transaction),
+            confirmButtonText = stringResource(Res.string.btn_yes_delete),
+            dismissButtonText = stringResource(Res.string.btn_no_asset_only),
             dismissClicked = {
                 viewModel.onIntent(
                     AssetIntent.DeleteAsset(
@@ -331,7 +340,7 @@ private fun AssetFilterBottomSheet(
                         ) {
                             com.kazemieh.designsystem.component.FintrackLabelMediumText(
                                 text = type.getLabel(),
-                                color = if (active) com.kazemieh.designsystem.LocalGlassColors.current.bg0 else com.kazemieh.designsystem.LocalGlassColors.current.text
+                                color = if (active) GlassGreen else com.kazemieh.designsystem.LocalGlassColors.current.text
                             )
                         }
                     }
@@ -382,10 +391,19 @@ private fun AssetFilterBottomSheet(
     }
 }
 
-private fun Double.formatAssetQuantity(): String {
+internal fun Double.formatAssetQuantity(): String {
     val rounded =
         if (this % 1.0 == 0.0) toLong().toString() else toString().trimEnd('0').trimEnd('.')
     return rounded.toPersianDigits()
+}
+
+internal fun Double.formatOneDecimal(): String {
+    val scaled = kotlin.math.round(this * 10.0).toLong()
+    val sign = if (scaled < 0L) "-" else ""
+    val absScaled = kotlin.math.abs(scaled)
+    val whole = absScaled / 10L
+    val frac = absScaled % 10L
+    return "$sign$whole.$frac"
 }
 
 @Composable

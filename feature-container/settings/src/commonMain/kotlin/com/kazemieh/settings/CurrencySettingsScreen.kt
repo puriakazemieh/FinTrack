@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Public
@@ -33,7 +36,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -152,6 +158,18 @@ fun CurrencySettingsScreen(
                             stringResource(Res.string.currency_conversion_rate)
                         )
                     },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            if (!state.isConverting) {
+                                viewModel.onIntent(CurrencySettingsIntent.ConfirmRateDialog)
+                            }
+                        }
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -307,7 +325,13 @@ fun CurrencyListItem(
     val displayName = getCurrencyDisplayName(currency)
 
     GlassCard(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(
+                selected = isSelected,
+                role = Role.RadioButton,
+                onClick = onClick
+            ),
         padding = 0.dp
     ) {
         Row(
@@ -322,17 +346,24 @@ fun CurrencyListItem(
                 contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.secondary
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    FintrackLabelMediumText(text = currency.code, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    FintrackLabelMediumText(
+                        text = currency.code,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        maxLines = 1
+                    )
                 }
             }
             FintrackBodyMediumText(
                 text = displayName,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
             FintrackLabelMediumText(
                 text = if (currency.code == "IRT") stringResource(Res.string.label_default) else currency.symbol,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
             )
             if (isSelected) {
                 Icon(Icons.Default.CheckCircle, null, modifier = Modifier.size(20.dp), tint = primaryColor)

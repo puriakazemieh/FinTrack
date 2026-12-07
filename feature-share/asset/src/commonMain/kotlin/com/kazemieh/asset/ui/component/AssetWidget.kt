@@ -11,12 +11,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.asset.ui.AssetViewModel
-import com.kazemieh.common.model.AssetType
+import com.kazemieh.asset.ui.list.formatOneDecimal
 import com.kazemieh.common.model.Asset
+import com.kazemieh.common.model.AssetType
 import com.kazemieh.common.model.aggregateByMarket
+import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.GlassAmber
 import com.kazemieh.designsystem.GlassBlue
 import com.kazemieh.designsystem.GlassGreen
@@ -75,7 +79,7 @@ fun AssetWidget(
                     FintrackTitleSmallText(
                         text = stringResource(
                             Res.string.label_percentage,
-                            String.format("%.1f", profitOrLossPercentage)
+                            profitOrLossPercentage.formatOneDecimal().toPersianDigits()
                         ),
                         color = performanceColor
                     )
@@ -134,7 +138,9 @@ fun AssetWidget(
                             )
                             Spacer(Modifier.width(4.dp))
                             FintrackLabelSmallText(
-                                text = "${type.dashboardLabel()} ${"%.0f".format(percentage * 100)}%"
+                                text = "${type.dashboardLabel()} ${
+                                    kotlin.math.round(percentage * 100.0).toLong().toString().toPersianDigits()
+                                }%"
                             )
                         }
                     }
@@ -161,11 +167,13 @@ private fun PortfolioProfitLossChart(assets: List<Asset>, color: Color) {
     val values = assets.map { it.profitOrLoss }.take(8)
     if (values.isEmpty()) return
     val baselineColor = LocalGlassColors.current.text.copy(alpha = 0.2f)
+    val chartDescription = stringResource(Res.string.a11y_asset_portfolio_chart)
 
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp)
+            .semantics { contentDescription = chartDescription }
     ) {
         val maxAbs = values.maxOf { kotlin.math.abs(it.toDouble()) }.toFloat().takeIf { it > 0f } ?: 1f
         val baseline = size.height / 2f

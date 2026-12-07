@@ -1,11 +1,21 @@
 package com.kazemieh.settings
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.kazemieh.designsystem.TextScale
 import com.kazemieh.designsystem.TextFont
@@ -26,7 +36,7 @@ import fintrack.core.designsystem.generated.resources.text_scale_small
 import fintrack.core.designsystem.generated.resources.title_text_settings
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TextSettingsBottomSheet(
     currentScale: TextScale,
@@ -50,9 +60,12 @@ fun TextSettingsBottomSheet(
         ) {
             
             FintrackBodyMediumText(text = stringResource(Res.string.label_text_size))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TextScale.entries.forEach { scale ->
                     val isSelected = scale == currentScale
@@ -75,7 +88,9 @@ fun TextSettingsBottomSheet(
             
             FintrackBodyMediumText(text = stringResource(Res.string.label_font_app))
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TextFont.entries.forEach { font ->
@@ -88,13 +103,17 @@ fun TextSettingsBottomSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onFontChanged(font) }
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.RadioButton,
+                                onClick = { onFontChanged(font) }
+                            )
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
                             selected = isSelected,
-                            onClick = { onFontChanged(font) }
+                            onClick = null
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         FintrackBodyMediumText(text = label)

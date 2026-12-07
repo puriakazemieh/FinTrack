@@ -16,8 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -40,7 +42,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.kazemieh.asset.ui.AssetEffect
 import com.kazemieh.asset.ui.AssetIntent
@@ -72,11 +76,13 @@ import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.glass.AddFrame
+import com.kazemieh.designsystem.component.glass.Chip
 import com.kazemieh.designsystem.component.glass.Field
 import com.kazemieh.designsystem.component.glass.GlassCard
 import com.kazemieh.designsystem.component.glass.LargeAmountCard
 import com.kazemieh.designsystem.component.glass.RemovableChip
 import com.kazemieh.designsystem.component.glass.SectionContainer
+import com.kazemieh.designsystem.component.glass.Switch
 import com.kazemieh.designsystem.component.glassTextFieldColors
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
@@ -84,6 +90,7 @@ import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.person.ui.list.PersonPickerBottomSheet
 import com.kazemieh.tag.ui.list.TagPickerBottomSheet
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.action_save
 import fintrack.core.designsystem.generated.resources.asset_type_crypto
 import fintrack.core.designsystem.generated.resources.asset_type_custom
 import fintrack.core.designsystem.generated.resources.asset_type_fx
@@ -92,14 +99,19 @@ import fintrack.core.designsystem.generated.resources.asset_type_stock
 import fintrack.core.designsystem.generated.resources.btn_add_person
 import fintrack.core.designsystem.generated.resources.btn_add_tag
 import fintrack.core.designsystem.generated.resources.category
+import fintrack.core.designsystem.generated.resources.hint_asset_example_gold
 import fintrack.core.designsystem.generated.resources.hint_asset_market_code
+import fintrack.core.designsystem.generated.resources.label_asset_purchase
+import fintrack.core.designsystem.generated.resources.label_asset_sale
 import fintrack.core.designsystem.generated.resources.label_asset_type
 import fintrack.core.designsystem.generated.resources.label_quantity
 import fintrack.core.designsystem.generated.resources.label_asset_name
+import fintrack.core.designsystem.generated.resources.label_register_as_transaction
 import fintrack.core.designsystem.generated.resources.label_related_persons
 import fintrack.core.designsystem.generated.resources.label_retry
 import fintrack.core.designsystem.generated.resources.label_tag_prefix
-import fintrack.core.designsystem.generated.resources.label_units_count
+import fintrack.core.designsystem.generated.resources.label_total_value
+import fintrack.core.designsystem.generated.resources.label_unit_price
 import fintrack.core.designsystem.generated.resources.asset_unit_count
 import fintrack.core.designsystem.generated.resources.asset_unit_gram
 import fintrack.core.designsystem.generated.resources.asset_unit_share
@@ -108,7 +120,8 @@ import fintrack.core.designsystem.generated.resources.select_category
 import fintrack.core.designsystem.generated.resources.select_source
 import fintrack.core.designsystem.generated.resources.source
 import fintrack.core.designsystem.generated.resources.tags
-import fintrack.core.designsystem.generated.resources.title_assets_management
+import fintrack.core.designsystem.generated.resources.title_add_asset
+import fintrack.core.designsystem.generated.resources.title_edit_asset
 import fintrack.core.designsystem.generated.resources.title_person_management
 import fintrack.core.designsystem.generated.resources.title_select_asset_market
 import fintrack.core.designsystem.generated.resources.title_tag_management
@@ -230,15 +243,13 @@ fun AddAssetScreen(
         dragHandle = null
     ) {
         AddFrame(
-            title = if (assetId != null && assetId != 0L) stringResource(Res.string.title_assets_management) else stringResource(
-                Res.string.title_assets_management
-            ),
-            sub = "افزودن دارایی",
+            title = if (isEdit) stringResource(Res.string.title_edit_asset) else stringResource(Res.string.title_add_asset),
+            sub = type.label(),
             iconId = 1,
             colorId = 1,
             heroName = name,
             hero = { AssetSymbolBadge(marketCode = marketCode, type = type) },
-            primaryLabel = "ذخیره",
+            primaryLabel = stringResource(Res.string.action_save),
             onPrimaryClick = {
                 val asset = Asset(
                     id = if (assetId == 0L) null else assetId,
@@ -263,12 +274,7 @@ fun AddAssetScreen(
                 )
             },
             onClose = dismissForm,
-            onFilterClick = {
-                if (assetId != null) {
-                    viewModel.onIntent(AssetIntent.DeleteAsset(assetId, deleteTransaction = false))
-                    onBack()
-                }
-            }
+            onFilterClick = null
         ) {
             LazyColumn(
                 modifier = Modifier
@@ -279,34 +285,41 @@ fun AddAssetScreen(
                 item {
                     // Buy / Sell Toggle
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
                             .clip(MaterialTheme.shapes.medium)
-                            .background(if (isBuy) GlassRedSoft else GlassGreenSoft),
+                            .background(if (isBuy) GlassRedSoft else GlassGreenSoft)
+                            .selectableGroup(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            modifier = Modifier.weight(1f).fillMaxHeight()
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                                 .padding(4.dp)
                                 .clip(MaterialTheme.shapes.small)
                                 .background(if (isBuy) GlassRed else Color.Transparent)
-                                .clickable { isBuy = true },
+                                .selectable(selected = isBuy, role = Role.Tab, onClick = { isBuy = true }),
                             contentAlignment = Alignment.Center
                         ) {
                             FintrackTitleMediumText(
-                                text = "خرید",
+                                text = stringResource(Res.string.label_asset_purchase),
                                 color = if (isBuy) Color.White else MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Box(
-                            modifier = Modifier.weight(1f).fillMaxHeight()
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                                 .padding(4.dp)
                                 .clip(MaterialTheme.shapes.small)
                                 .background(if (!isBuy) GlassGreen else Color.Transparent)
-                                .clickable { isBuy = false },
+                                .selectable(selected = !isBuy, role = Role.Tab, onClick = { isBuy = false }),
                             contentAlignment = Alignment.Center
                         ) {
                             FintrackTitleMediumText(
-                                text = "فروش",
+                                text = stringResource(Res.string.label_asset_sale),
                                 color = if (!isBuy) Color.White else MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -316,6 +329,7 @@ fun AddAssetScreen(
                 item {
                     Field(
                         label = stringResource(Res.string.label_asset_type),
+                        required = true,
                         onClick = { showTypePicker = true }
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -359,22 +373,24 @@ fun AddAssetScreen(
                                 text = stringResource(Res.string.label_asset_name),
                                 color = glassColors.text3
                             )
-                        TextField(
-                            value = name,
-                            onValueChange = { name = it },
-                            placeholder = {
-                                FintrackBodyMediumText(
-                                    text = "مثال: ربع سکه",
-                                    color = glassColors.text3
-                                )
-                            },
-                            colors = glassTextFieldColors(),
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                color = glassColors.text,
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                            TextField(
+                                value = name,
+                                onValueChange = { name = it },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                placeholder = {
+                                    FintrackBodyMediumText(
+                                        text = stringResource(Res.string.hint_asset_example_gold),
+                                        color = glassColors.text3
+                                    )
+                                },
+                                colors = glassTextFieldColors(),
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                    color = glassColors.text,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }
@@ -385,16 +401,18 @@ fun AddAssetScreen(
                         onAmountChange = { quantity = it },
                         onCalcClick = { showQuantityCalc = true },
                         label = stringResource(Res.string.label_quantity),
-                        suffixLabel = quantityUnit
+                        suffixLabel = quantityUnit,
+                        autoFocus = false
                     )
                 }
 
                 item {
-                    FintrackTitleSmallText("قیمت واحد")
+                    FintrackTitleSmallText(stringResource(Res.string.label_unit_price))
                     LargeAmountCard(
                         amount = purchasePrice,
                         onAmountChange = { purchasePrice = it },
-                        onCalcClick = { showPriceCalc = true }
+                        onCalcClick = { showPriceCalc = true },
+                        autoFocus = false
                     )
                 }
 
@@ -404,7 +422,7 @@ fun AddAssetScreen(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            FintrackTitleSmallText("ارزش کل:")
+                            FintrackTitleSmallText(stringResource(Res.string.label_total_value))
                             FintrackTitleMediumText(
                                 "${totalPrice.toPersianPrice()} ${LocalCurrency.current.symbol}",
                                 color = MaterialTheme.colorScheme.primary
@@ -416,17 +434,29 @@ fun AddAssetScreen(
                 if (assetId == null || assetId == 0L) {
                     item {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .toggleable(
+                                    value = registerTransaction,
+                                    role = Role.Switch,
+                                    onValueChange = {
+                                        registerTransaction = it
+                                        viewModel.onIntent(AssetIntent.AssetTransactionPromptAnswered(it))
+                                    }
+                                )
+                                .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            FintrackTitleMediumText("ثبت به عنوان تراکنش")
+                            FintrackTitleMediumText(stringResource(Res.string.label_register_as_transaction))
                             Switch(
-                                checked = registerTransaction,
-                                onCheckedChange = {
+                                on = registerTransaction,
+                                onToggle = {
                                     registerTransaction = it
                                     viewModel.onIntent(AssetIntent.AssetTransactionPromptAnswered(it))
-                                })
+                                },
+                                interactive = false
+                            )
                         }
                     }
 
@@ -465,15 +495,14 @@ fun AddAssetScreen(
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     items(cats) { cat ->
                                         val selected = selectedCategory?.id == cat.id
-                                        Box(
-                                            modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                                                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
-                                                .clickable { selectedCategory = cat }
-                                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        Chip(
+                                            active = selected,
+                                            color = GlassGreen,
+                                            onClick = { selectedCategory = cat }
                                         ) {
                                             FintrackBodyMediumText(
                                                 text = cat.name,
-                                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = if (selected) GlassGreen else glassColors.text
                                             )
                                         }
                                     }
@@ -513,15 +542,14 @@ fun AddAssetScreen(
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     items(state.mostUsedSources) { src ->
                                         val selected = selectedSource?.id == src.id
-                                        Box(
-                                            modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                                                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
-                                                .clickable { selectedSource = src }
-                                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        Chip(
+                                            active = selected,
+                                            color = GlassGreen,
+                                            onClick = { selectedSource = src }
                                         ) {
                                             FintrackBodyMediumText(
                                                 text = src.name,
-                                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = if (selected) GlassGreen else glassColors.text
                                             )
                                         }
                                     }
@@ -566,17 +594,17 @@ fun AddAssetScreen(
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     items(state.mostUsedPersons) { p ->
                                         val selected = selectedPersons.contains(p)
-                                        Box(
-                                            modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                                                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
-                                                .clickable {
-                                                    selectedPersons =
-                                                        if (selected) selectedPersons - p else selectedPersons + p
-                                                }.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        Chip(
+                                            active = selected,
+                                            color = GlassGreen,
+                                            onClick = {
+                                                selectedPersons =
+                                                    if (selected) selectedPersons - p else selectedPersons + p
+                                            }
                                         ) {
                                             FintrackBodyMediumText(
                                                 text = p.name,
-                                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = if (selected) GlassGreen else glassColors.text
                                             )
                                         }
                                     }
@@ -613,17 +641,17 @@ fun AddAssetScreen(
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     items(state.mostUsedTags) { t ->
                                         val selected = selectedTags.contains(t)
-                                        Box(
-                                            modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                                                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
-                                                .clickable {
-                                                    selectedTags =
-                                                        if (selected) selectedTags - t else selectedTags + t
-                                                }.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        Chip(
+                                            active = selected,
+                                            color = GlassGreen,
+                                            onClick = {
+                                                selectedTags =
+                                                    if (selected) selectedTags - t else selectedTags + t
+                                            }
                                         ) {
                                             FintrackBodyMediumText(
                                                 text = t.name,
-                                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = if (selected) GlassGreen else glassColors.text
                                             )
                                         }
                                     }
@@ -760,22 +788,23 @@ fun MarketRatePickerSheet(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 AssetSymbolBadge(marketCode = rate.code, type = rate.type, size = 30.dp)
-                                Spacer(Modifier.size(10.dp))
-                                Column {
-                                    FintrackBodyMediumText(rate.name)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    FintrackBodyMediumText(rate.name, maxLines = 1)
                                     FintrackLabelMediumText(
                                         rate.code.uppercase(),
-                                        color = glassColors.text3
+                                        color = glassColors.text3,
+                                        maxLines = 1
                                     )
                                 }
                                 FintrackLabelMediumText(
                                     rate.price.toSignedPersianPrice(),
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
                                 )
                             }
                         }

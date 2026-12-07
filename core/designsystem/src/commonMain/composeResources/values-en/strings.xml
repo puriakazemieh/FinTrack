@@ -1093,7 +1093,7 @@
     <string name="export_fintrack_file">Fintrack file</string>
     <string name="export_fintrack_desc">JSON encrypted · for recovery</string>
     <string name="export_excel_title">Excel (.xlsx)</string>
-    <string name="export_excel_desc">Full table * Android only</string>
+    <string name="export_excel_desc">Full table · Android &amp; Desktop</string>
     <string name="export_pdf_title">PDF report</string>
     <string name="export_pdf_desc">Video report with chart</string>
     <string name="export_csv_title">Simple CSV</string>
@@ -1629,4 +1629,17 @@
     <string name="notif_sms_private_desc">A new bank SMS was detected.</string>
     <string name="label_previous_period">Previous period</string>
     <string name="label_next_period">Next period</string>
+    <string name="a11y_back">Back</string>
+    <string name="a11y_close">Close</string>
+    <string name="a11y_biometric_auth">Fingerprint authentication</string>
+    <string name="a11y_delete_digit">Delete digit</string>
+    <string name="a11y_asset_history_chart">Profit and loss chart for %1$s</string>
+    <string name="a11y_asset_portfolio_chart">Asset portfolio performance chart</string>
+    <string name="title_delete_linked_transaction">Delete linked transaction</string>
+    <string name="label_asset_linked_transaction">Asset transaction</string>
+    <string name="btn_yes_delete">Yes, delete</string>
+    <string name="btn_no_asset_only">No, asset only</string>
+    <string name="hint_asset_example_gold">e.g. Quarter Coin</string>
+    <string name="label_unit_price">Unit price</string>
+    <string name="label_register_as_transaction">Record as transaction</string>
 </resources>

@@ -1,6 +1,8 @@
 package com.kazemieh.notifications.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -301,6 +303,11 @@ fun NotificationSettingItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .toggleable(
+                value = on,
+                role = Role.Switch,
+                onValueChange = { onToggle(!on) }
+            )
             .padding(space.medium),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -315,7 +322,7 @@ fun NotificationSettingItem(
             text = title,
             modifier = Modifier.weight(1f)
         )
-        Switch(on = on, onToggle = onToggle)
+        Switch(on = on, onToggle = onToggle, interactive = false)
     }
 }
 

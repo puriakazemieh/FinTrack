@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
@@ -32,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -172,7 +175,7 @@ fun ThemeModeSection(
         ThemeMode.CUSTOM_TIME to Res.string.theme_mode_custom_time
     )
 
-    Column {
+    Column(modifier = Modifier.selectableGroup()) {
         modes.forEach { (mode, labelRes) ->
             ThemeModeItem(
                 label = stringResource(labelRes),
@@ -189,20 +192,28 @@ fun AccentPaletteSection(
     onAccentSelected: (AccentPalette) -> Unit
 ) {
     val space = LocalSpacing.current
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
+            .selectableGroup()
             .padding(horizontal = space.small, vertical = space.small),
-        horizontalArrangement = Arrangement.spacedBy(space.small)
+        verticalArrangement = Arrangement.spacedBy(space.small)
     ) {
-        AccentPalette.entries.forEach { palette ->
-            AccentSwatch(
-                modifier = Modifier.weight(1f),
-                palette = palette,
-                label = stringResource(accentLabelRes(palette)),
-                isSelected = palette == selectedAccent,
-                onClick = { onAccentSelected(palette) }
-            )
+        AccentPalette.entries.chunked(3).forEach { rowPalettes ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(space.small)
+            ) {
+                rowPalettes.forEach { palette ->
+                    AccentSwatch(
+                        modifier = Modifier.weight(1f),
+                        palette = palette,
+                        label = stringResource(accentLabelRes(palette)),
+                        isSelected = palette == selectedAccent,
+                        onClick = { onAccentSelected(palette) }
+                    )
+                }
+            }
         }
     }
 }
@@ -218,7 +229,11 @@ private fun AccentSwatch(
     Column(
         modifier = modifier
             .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
+            .selectable(
+                selected = isSelected,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -246,6 +261,7 @@ private fun AccentSwatch(
         }
         FintrackLabelMediumText(
             text = label,
+            maxLines = 1,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
             color = if (isSelected) palette.accent else MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -271,7 +287,11 @@ fun ThemeModeItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .selectable(
+                selected = isSelected,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
             .padding(horizontal = space.medium, vertical = space.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -283,7 +303,7 @@ fun ThemeModeItem(
         )
         RadioButton(
             selected = isSelected,
-            onClick = onClick,
+            onClick = null,
             colors = RadioButtonDefaults.colors(
                 selectedColor = MaterialTheme.colorScheme.primary
             )
@@ -329,7 +349,10 @@ fun ThemeGrid(
         AppTheme.PLAIN_LIGHT to Res.string.theme_plain_light
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        modifier = Modifier.selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
         themes.chunked(2).forEach { rowThemes ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -369,7 +392,11 @@ fun ThemeItem(
                 if (isSelected) primaryColor else Color.Transparent,
                 MaterialTheme.shapes.large
             )
-            .clickable(onClick = onClick)
+            .selectable(
+                selected = isSelected,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

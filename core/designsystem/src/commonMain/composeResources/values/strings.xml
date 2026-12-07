@@ -1121,7 +1121,7 @@
     <string name="export_fintrack_file">فایل مدیریت مالی</string>
     <string name="export_fintrack_desc">JSON رمزنگاری‌شده · برای بازیابی</string>
     <string name="export_excel_title">Excel (.xlsx)</string>
-    <string name="export_excel_desc">جدول کامل · فقط اندروید</string>
+    <string name="export_excel_desc">جدول کامل · اندروید و دسکتاپ</string>
     <string name="export_pdf_title">PDF گزارش</string>
     <string name="export_pdf_desc">گزارش تصویری با نمودار</string>
     <string name="export_csv_title">CSV ساده</string>
@@ -1669,4 +1669,17 @@
     <string name="notif_sms_private_desc">یک پیامک بانکی جدید شناسایی شد.</string>
     <string name="label_previous_period">بازه قبلی</string>
     <string name="label_next_period">بازه بعدی</string>
+    <string name="a11y_back">بازگشت</string>
+    <string name="a11y_close">بستن</string>
+    <string name="a11y_biometric_auth">احراز هویت با اثر انگشت</string>
+    <string name="a11y_delete_digit">حذف رقم</string>
+    <string name="a11y_asset_history_chart">نمودار سود و زیان %1$s</string>
+    <string name="a11y_asset_portfolio_chart">نمودار عملکرد سبد دارایی‌ها</string>
+    <string name="title_delete_linked_transaction">پاک کردن تراکنش مرتبط</string>
+    <string name="label_asset_linked_transaction">تراکنش مربوط به دارایی</string>
+    <string name="btn_yes_delete">بله، پاک شود</string>
+    <string name="btn_no_asset_only">خیر، فقط دارایی</string>
+    <string name="hint_asset_example_gold">مثال: ربع سکه</string>
+    <string name="label_unit_price">قیمت واحد</string>
+    <string name="label_register_as_transaction">ثبت به عنوان تراکنش</string>
 </resources>
