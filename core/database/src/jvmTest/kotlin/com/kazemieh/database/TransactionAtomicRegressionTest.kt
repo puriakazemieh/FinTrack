@@ -23,6 +23,39 @@ import kotlin.test.assertTrue
 class TransactionAtomicRegressionTest {
 
     @Test
+    fun `stale second editor uses persisted impact and stale delete reverses latest amount`() = fixture { _, ds ->
+        val original = Transaction(id = 0L, amount = 10000L, categoryId = 1L, sourceId = 1L,
+            type = TransactionType.EXPENSE, timeStamp = 1700000000000L)
+        val id = ds.addTransactionWithBalance(original, emptyList(), emptyList(), mapOf(1L to -10000L))
+        val snapshot = original.copy(id = id)
+        ds.updateTransactionWithBalance(snapshot.copy(amount = 20000L), emptyList(), emptyList(), mapOf(1L to -10000L))
+        ds.updateTransactionWithBalance(snapshot.copy(amount = 30000L), emptyList(), emptyList(), mapOf(1L to -20000L))
+        assertEquals(70000L, ds.getSourceById(1L)!!.balance)
+        ds.deleteTransactionWithBalance(snapshot, mapOf(1L to 10000L))
+        assertEquals(100000L, ds.getSourceById(1L)!!.balance)
+        ds.deleteTransactionWithBalance(snapshot, mapOf(1L to 10000L))
+        assertEquals(100000L, ds.getSourceById(1L)!!.balance)
+    }
+
+    @Test
+    fun `stale transfer edit and delete preserve fee and both account balances`() = fixture { _, ds ->
+        ds.insertFullSource(Source(id = 2L, name = "Destination", balance = 0L, colorId = 1, iconId = 1))
+        val original = Transaction(id = 0L, amount = 10000L, amountTransfer = 100L, categoryId = 1L,
+            sourceId = 1L, sourceEndId = 2L, type = TransactionType.TRANSFER, timeStamp = 1700000000000L)
+        val id = ds.addTransactionWithBalance(original, emptyList(), emptyList(), mapOf(1L to -10100L, 2L to 10000L))
+        val snapshot = original.copy(id = id)
+        ds.updateTransactionWithBalance(snapshot.copy(amount = 20000L, amountTransfer = 200L),
+            emptyList(), emptyList(), mapOf(1L to -10100L, 2L to 10000L))
+        ds.updateTransactionWithBalance(snapshot.copy(amount = 30000L, amountTransfer = 300L),
+            emptyList(), emptyList(), mapOf(1L to -20200L, 2L to 20000L))
+        assertEquals(69700L, ds.getSourceById(1L)!!.balance)
+        assertEquals(30000L, ds.getSourceById(2L)!!.balance)
+        ds.deleteTransactionWithBalance(snapshot, mapOf(1L to 10100L, 2L to -10000L))
+        assertEquals(100000L, ds.getSourceById(1L)!!.balance)
+        assertEquals(0L, ds.getSourceById(2L)!!.balance)
+    }
+
+    @Test
     fun `double delete reverses source balance only once`() = fixture { _, ds ->
         val tx = Transaction(
             id = 0L, amount = 25_000L, categoryId = 1L, sourceId = 1L,

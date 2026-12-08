@@ -1682,4 +1682,7 @@
     <string name="hint_asset_example_gold">مثال: ربع سکه</string>
     <string name="label_unit_price">قیمت واحد</string>
     <string name="label_register_as_transaction">ثبت به عنوان تراکنش</string>
+    <string name="backup_restore_success">بازیابی با موفقیت انجام شد</string>
+    <string name="backup_restore_failed">بازیابی ناموفق بود. دوباره تلاش کنید.</string>
+    <string name="backup_export_failed">تهیهٔ خروجی %1$s ناموفق بود. دوباره تلاش کنید.</string>
 </resources>

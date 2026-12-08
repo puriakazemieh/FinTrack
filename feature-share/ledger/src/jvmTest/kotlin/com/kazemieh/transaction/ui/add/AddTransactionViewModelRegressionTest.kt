@@ -81,6 +81,10 @@ class AddTransactionViewModelRegressionTest {
     private var addGate: CompletableDeferred<Unit>? = null
     private var shouldThrowOnDelete = false
     private var shouldThrowOnUpdate = false
+    private var shouldThrowOnPhotoSave = false
+    private var shouldThrowOnPhotoDelete = false
+    private var updateCalls = 0
+    private var lastUpdatedTransaction: Transaction? = null
     private val savedPhotos = mutableListOf<String>()
     private val deletedPhotos = mutableListOf<String>()
 
@@ -97,6 +101,10 @@ class AddTransactionViewModelRegressionTest {
         addGate = null
         shouldThrowOnDelete = false
         shouldThrowOnUpdate = false
+        shouldThrowOnPhotoSave = false
+        shouldThrowOnPhotoDelete = false
+        updateCalls = 0
+        lastUpdatedTransaction = null
         savedPhotos.clear()
         deletedPhotos.clear()
 
@@ -132,6 +140,8 @@ class AddTransactionViewModelRegressionTest {
                 balanceDeltas: Map<Long, Long>
             ): Long {
                 if (shouldThrowOnUpdate) error("Simulated DB failure on update")
+                updateCalls++
+                lastUpdatedTransaction = transaction
                 return 10L
             }
 
@@ -194,12 +204,14 @@ class AddTransactionViewModelRegressionTest {
         val imageStorage = object : ImageStorage {
             private var seq = 0
             override suspend fun saveImage(bytes: ByteArray): String {
+                if (shouldThrowOnPhotoSave) error("Photo storage unavailable")
                 val path = "img_${++seq}.jpg"
                 savedPhotos.add(path)
                 return path
             }
             override suspend fun loadImage(path: String): ByteArray = byteArrayOf(1, 2, 3)
             override suspend fun deleteImage(path: String) {
+                if (shouldThrowOnPhotoDelete) error("Photo cleanup unavailable")
                 deletedPhotos.add(path)
             }
         }
@@ -210,6 +222,55 @@ class AddTransactionViewModelRegressionTest {
     fun cleanup() {
         vm.viewModelScope.cancel()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `unchanged existing photo is retained without re-saving or deleting it`() = runTest(dispatcher) {
+        val oldTx = Transaction(id = 5L, amount = 10000L, categoryId = 1L, sourceId = 1L,
+            photoPath = "old_receipt.jpg", type = TransactionType.EXPENSE, timeStamp = 1000L)
+        vm.onIntent(AddTransactionIntent.FetchDefaultData(
+            TransactionWithRelations(oldTx, category, source, null, emptyList(), emptyList())))
+        runCurrent()
+        shouldThrowOnPhotoSave = true
+        vm.onIntent(AddTransactionIntent.Submit)
+        advanceUntilIdle()
+        assertEquals("old_receipt.jpg", lastUpdatedTransaction?.photoPath)
+        assertTrue(savedPhotos.isEmpty())
+        assertTrue(deletedPhotos.isEmpty())
+        assertFalse(vm.state.value.isLoading)
+        assertEquals(null, vm.state.value.submissionError)
+    }
+
+    @Test
+    fun `photo save failure resets loading and does not commit a transaction`() = runTest(dispatcher) {
+        vm.onIntent(AddTransactionIntent.FetchDefaultData(null))
+        runCurrent()
+        vm.onIntent(AddTransactionIntent.SetAmount("15000"))
+        vm.onIntent(AddTransactionIntent.SetPhoto(byteArrayOf(1, 2)))
+        shouldThrowOnPhotoSave = true
+        vm.onIntent(AddTransactionIntent.Submit)
+        advanceUntilIdle()
+        assertEquals(0, addCalls)
+        assertFalse(vm.state.value.isLoading)
+        assertNotNull(vm.state.value.submissionError)
+    }
+
+    @Test
+    fun `failed old photo cleanup cannot delete the replacement referenced by committed row`() = runTest(dispatcher) {
+        val oldTx = Transaction(id = 5L, amount = 10000L, categoryId = 1L, sourceId = 1L,
+            photoPath = "old_receipt.jpg", type = TransactionType.EXPENSE, timeStamp = 1000L)
+        vm.onIntent(AddTransactionIntent.FetchDefaultData(
+            TransactionWithRelations(oldTx, category, source, null, emptyList(), emptyList())))
+        runCurrent()
+        shouldThrowOnPhotoDelete = true
+        vm.onIntent(AddTransactionIntent.SetPhoto(byteArrayOf(9, 8)))
+        vm.onIntent(AddTransactionIntent.Submit)
+        advanceUntilIdle()
+        assertEquals(1, updateCalls)
+        assertEquals(savedPhotos.single(), lastUpdatedTransaction?.photoPath)
+        assertTrue(deletedPhotos.isEmpty())
+        assertFalse(vm.state.value.isLoading)
+        assertEquals(null, vm.state.value.submissionError)
     }
 
     @Test

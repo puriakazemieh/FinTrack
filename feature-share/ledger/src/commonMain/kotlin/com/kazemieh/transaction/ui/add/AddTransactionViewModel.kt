@@ -214,7 +214,7 @@ class AddTransactionViewModel(
             }
 
             is AddTransactionIntent.SetDescription -> _state.update { it.copy(description = intent.description) }
-            is AddTransactionIntent.SetPhoto -> _state.update { it.copy(photoBytes = intent.bytes) }
+            is AddTransactionIntent.SetPhoto -> _state.update { it.copy(photoBytes = intent.bytes, isPhotoChanged = true) }
             AddTransactionIntent.Submit -> {
                 if (validateAndUpdateErrors()) {
                     submitTransaction()
@@ -257,7 +257,7 @@ class AddTransactionViewModel(
         viewModelScope.launch {
             try {
                 transactionUseCaseGroup.deleteTransactionUseCase(transaction)
-                transaction.photoPath?.let { imageStorage.deleteImage(it) }
+                transaction.photoPath?.let { deletePhotoAfterWrite(it) }
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionDeleted)
                 _effect.send(AddTransactionEffect.AddedTransaction)
             } catch (e: CancellationException) {
@@ -345,7 +345,7 @@ class AddTransactionViewModel(
         transactionWithRelations.transaction.photoPath?.let { path ->
             viewModelScope.launch {
                 val bytes = imageStorage.loadImage(path)
-                _state.update { if (generation == prefillGeneration) it.copy(photoBytes = bytes) else it }
+                _state.update { if (generation == prefillGeneration && !it.isPhotoChanged) it.copy(photoBytes = bytes) else it }
             }
         }
     }
@@ -389,10 +389,14 @@ class AddTransactionViewModel(
         _state.update { it.copy(isLoading = true, submissionError = null) }
 
         viewModelScope.launch {
-            val savedNewPhotoPath = current.photoBytes?.let { bytes ->
-                imageStorage.saveImage(bytes)
-            }
+            var savedNewPhotoPath: String? = null
+            var committed = false
             try {
+                savedNewPhotoPath = if (current.isPhotoChanged || current.oldTransaction == null) {
+                    current.photoBytes?.let { imageStorage.saveImage(it) }
+                } else null
+                val committedPhotoPath = if (current.isPhotoChanged || current.oldTransaction == null)
+                    savedNewPhotoPath else current.oldTransaction.photoPath
                 val amountValue = current.amount.toLongOrNull() ?: 0L
                 // `amountTransfer` represents an optional transfer fee (`balanceImpact` debits
                 // `amount + amountTransfer` from source and credits `amount` to destination).
@@ -421,7 +425,7 @@ class AddTransactionViewModel(
                     sourceEndId = current.sourceEnd?.id,
                     relatedDebtId = current.oldTransaction?.relatedDebtId,
                     description = current.description,
-                    photoPath = savedNewPhotoPath,
+                    photoPath = committedPhotoPath,
                     timeStamp = current.timeStamp,
                     type = current.transactionType,
                     date = current.date ?: ""
@@ -433,7 +437,6 @@ class AddTransactionViewModel(
                 val id = if (current.oldTransaction == null) {
                     val newId = transactionUseCaseGroup.addTransactionUseCase(transaction, tagIds, personIds,
                         smsDraftId = current.smsDraft?.id)
-                    if (newId > 0) analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionCreated(transaction.type.name))
                     newId
                 } else {
                     val updatedId = transactionUseCaseGroup.updateTransactionUseCase(
@@ -442,13 +445,18 @@ class AddTransactionViewModel(
                         tagIds,
                         personIds
                     )
-                    if (updatedId > 0) analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionUpdated)
                     updatedId
                 }
                 if (id > 0) {
+                    committed = true
+                    if (current.oldTransaction == null) {
+                        analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionCreated(transaction.type.name))
+                    } else {
+                        analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionUpdated)
+                    }
                     current.oldTransaction?.photoPath?.let { oldPath ->
-                        if (oldPath != savedNewPhotoPath) {
-                            imageStorage.deleteImage(oldPath)
+                        if (oldPath != committedPhotoPath) {
+                            deletePhotoAfterWrite(oldPath)
                         }
                     }
                     if (current.oldTransaction == null && current.transactionType == TransactionType.EXPENSE) {
@@ -456,19 +464,34 @@ class AddTransactionViewModel(
                     }
                     _effect.send(AddTransactionEffect.AddedTransaction)
                 } else {
-                    savedNewPhotoPath?.let { imageStorage.deleteImage(it) }
+                    savedNewPhotoPath?.let { deletePhotoAfterWrite(it) }
                     _state.update { it.copy(submissionError = UiText.StringResourceText(Res.string.transaction_failed)) }
                 }
             } catch (e: CancellationException) {
-                savedNewPhotoPath?.let { imageStorage.deleteImage(it) }
+                if (!committed) savedNewPhotoPath?.let { deletePhotoAfterWrite(it) }
                 throw e
             } catch (e: Exception) {
-                savedNewPhotoPath?.let { imageStorage.deleteImage(it) }
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureActionFailed("transaction_submit", "write_failed"))
-                _state.update { it.copy(submissionError = UiText.StringResourceText(Res.string.transaction_failed)) }
+                if (committed) {
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureActionFailed("transaction_submit", "post_commit_failed"))
+                    _effect.send(AddTransactionEffect.AddedTransaction)
+                } else {
+                    savedNewPhotoPath?.let { deletePhotoAfterWrite(it) }
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureActionFailed("transaction_submit", "write_failed"))
+                    _state.update { it.copy(submissionError = UiText.StringResourceText(Res.string.transaction_failed)) }
+                }
             } finally {
                 _state.update { it.copy(isLoading = false) }
             }
+        }
+    }
+
+    private suspend fun deletePhotoAfterWrite(path: String) {
+        try {
+            imageStorage.deleteImage(path)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureActionFailed("transaction_photo_cleanup", "cleanup_failed"))
         }
     }
 
@@ -561,6 +584,7 @@ data class AddTransactionState(
     val tags: Set<Tag>? = emptySet(),
     val persons: Set<Person>? = emptySet(),
     val photoBytes: ByteArray? = null,
+    val isPhotoChanged: Boolean = false,
     val isAmountError: Boolean = false,
     val isCategoryError: Boolean = false,
     val isSourceError: Boolean = false,

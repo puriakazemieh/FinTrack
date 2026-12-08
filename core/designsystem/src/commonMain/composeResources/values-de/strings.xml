@@ -1630,4 +1630,7 @@
     <string name="hint_asset_example_gold">z. B. Viertelmünze</string>
     <string name="label_unit_price">Stückpreis</string>
     <string name="label_register_as_transaction">Als Transaktion verbuchen</string>
+    <string name="backup_restore_success">Wiederherstellung erfolgreich abgeschlossen</string>
+    <string name="backup_restore_failed">Wiederherstellung fehlgeschlagen. Bitte erneut versuchen.</string>
+    <string name="backup_export_failed">%1$s-Export fehlgeschlagen. Bitte erneut versuchen.</string>
 </resources>

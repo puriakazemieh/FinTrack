@@ -19,6 +19,7 @@ import com.kazemieh.common.model.Person
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.Transaction
+import com.kazemieh.common.model.balanceImpact
 import com.kazemieh.common.model.TransactionFilterParams
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.model.TransactionWithRelations
@@ -1071,6 +1072,11 @@ class TransactionLocalDataSourceImpl(
             if (existing == null || existing.syncStatus == 2L) {
                 throw IllegalStateException("Transaction update failed: record not found")
             }
+            val oldImpact = existing.toTransaction().balanceImpact()
+            val newImpact = transaction.balanceImpact()
+            val authoritativeDeltas = (oldImpact.keys + newImpact.keys).associateWith {
+                (newImpact[it] ?: 0L) - (oldImpact[it] ?: 0L)
+            }
 
             val now = Clock.System.now().toEpochMilliseconds()
             transactionQueries.updateTransaction(
@@ -1101,7 +1107,7 @@ class TransactionLocalDataSourceImpl(
                 transactionPersonQueries.insertTransactionPersonCrossRefs(transaction.id, personId)
             }
 
-            balanceDeltas.forEach { (sourceId, delta) ->
+            authoritativeDeltas.forEach { (sourceId, delta) ->
                 sourceQueries.adjustBalance(delta.toLong(), now, 1, sourceId)
             }
 
@@ -1120,11 +1126,12 @@ class TransactionLocalDataSourceImpl(
             if (existing == null || existing.syncStatus == 2L) {
                 return@transaction
             }
+            val authoritativeDeltas = existing.toTransaction().balanceImpact().mapValues { -it.value }
 
             val now = Clock.System.now().toEpochMilliseconds()
             transactionQueries.deleteTransaction(now, transaction.id)
 
-            balanceDeltas.forEach { (sourceId, delta) ->
+            authoritativeDeltas.forEach { (sourceId, delta) ->
                 sourceQueries.adjustBalance(delta.toLong(), now, 1, sourceId)
             }
         }

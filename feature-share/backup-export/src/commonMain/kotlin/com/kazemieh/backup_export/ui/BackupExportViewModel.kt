@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.kazemieh.designsystem.component.model.UiText
+import fintrack.core.designsystem.generated.resources.*
 import kotlin.time.Clock
 
 data class BackupExportState(
@@ -21,7 +23,7 @@ data class BackupExportState(
 )
 
 sealed interface BackupExportEffect {
-    data class ShowMessage(val message: String) : BackupExportEffect
+    data class ShowMessage(val message: UiText) : BackupExportEffect
 }
 
 sealed interface BackupExportIntent {
@@ -77,12 +79,12 @@ class BackupExportViewModel(
             try {
                 backupManager.importFromJson(content)
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupRestored)
-                _effect.send(BackupExportEffect.ShowMessage("Restore successful"))
+                _effect.send(BackupExportEffect.ShowMessage(UiText.StringResourceText(Res.string.backup_restore_success)))
                 loadStats()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _effect.send(BackupExportEffect.ShowMessage("Import failed: ${e.message}"))
+                _effect.send(BackupExportEffect.ShowMessage(UiText.StringResourceText(Res.string.backup_restore_failed)))
             } finally {
                 _state.update { it.copy(isLoading = false) }
             }
@@ -100,7 +102,7 @@ class BackupExportViewModel(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _effect.send(BackupExportEffect.ShowMessage("JSON export failed: ${e.message}"))
+                _effect.send(BackupExportEffect.ShowMessage(UiText.StringResourceText(Res.string.backup_export_failed, listOf("JSON"))))
             } finally {
                 _state.update { it.copy(isLoading = false) }
             }
@@ -118,7 +120,7 @@ class BackupExportViewModel(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _effect.send(BackupExportEffect.ShowMessage("CSV export failed: ${e.message}"))
+                _effect.send(BackupExportEffect.ShowMessage(UiText.StringResourceText(Res.string.backup_export_failed, listOf("CSV"))))
             } finally {
                 _state.update { it.copy(isLoading = false) }
             }
@@ -137,12 +139,12 @@ class BackupExportViewModel(
                     platformExporter.shareFile(path)
                     analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupExportedLocal)
                 } else {
-                    _effect.send(BackupExportEffect.ShowMessage("Excel export failed"))
+                    _effect.send(BackupExportEffect.ShowMessage(UiText.StringResourceText(Res.string.backup_export_failed, listOf("Excel"))))
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _effect.send(BackupExportEffect.ShowMessage("Excel export failed: ${e.message}"))
+                _effect.send(BackupExportEffect.ShowMessage(UiText.StringResourceText(Res.string.backup_export_failed, listOf("Excel"))))
             } finally {
                 _state.update { it.copy(isLoading = false) }
             }
@@ -161,12 +163,12 @@ class BackupExportViewModel(
                     platformExporter.shareFile(path)
                     analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupExportedLocal)
                 } else {
-                    _effect.send(BackupExportEffect.ShowMessage("PDF export failed"))
+                    _effect.send(BackupExportEffect.ShowMessage(UiText.StringResourceText(Res.string.backup_export_failed, listOf("PDF"))))
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _effect.send(BackupExportEffect.ShowMessage("PDF export failed: ${e.message}"))
+                _effect.send(BackupExportEffect.ShowMessage(UiText.StringResourceText(Res.string.backup_export_failed, listOf("PDF"))))
             } finally {
                 _state.update { it.copy(isLoading = false) }
             }

@@ -42,7 +42,7 @@ fun ExportSheet(
         viewModel.effect.collectLatest { effect ->
             when (effect) {
                 is BackupExportEffect.ShowMessage -> {
-                    SnackbarController.showMessage(UiText.DynamicString(effect.message))
+                    SnackbarController.showMessage(effect.message)
                 }
             }
         }

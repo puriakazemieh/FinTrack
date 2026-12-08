@@ -1642,4 +1642,7 @@
     <string name="hint_asset_example_gold">e.g. Quarter Coin</string>
     <string name="label_unit_price">Unit price</string>
     <string name="label_register_as_transaction">Record as transaction</string>
+    <string name="backup_restore_success">Restore completed successfully</string>
+    <string name="backup_restore_failed">Restore failed. Please try again.</string>
+    <string name="backup_export_failed">%1$s export failed. Please try again.</string>
 </resources>
