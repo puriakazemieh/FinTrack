@@ -43,14 +43,16 @@
 
 ### PP-01 — ساخت و آزمون‌های خودکارِ مرتبط با اندروید
 
-- [ ] از همان سورس نامزد `:app:assembleDirectDebug`، `:app:testDirectDebugUnitTest` و `:core:designsystem:verifyTranslationFormats` اجرا شوند. APK همان خروجی نصب شود و SHA-256 آن ثبت شود؛ APK قدیمیِ worktree دیگر قابل جایگزینی نیست.
-- [ ] آزمون‌های منطق مشترک و SQLite در `core:domain`، `core:data`، `core:database` و ماژول‌های ledger/source/category/tags/person/budget/debt/asset/fixed-expense مرتبط با بازه اجرا شوند؛ نام پروژه‌ها از `settings.gradle.kts` گرفته شود، نه حدس. آزمون JVM برای کد مشترک، اجرای اپ دسکتاپ نیست.
-- [ ] تست‌های مخصوص دسکتاپ، از جمله `DesktopUnversionedMigrationTest` و `JvmPlatformExporterTest`، از انتخاب آزمون کنار گذاشته شوند؛ `composeApp:run` یا تست exporter دسکتاپ اجرا نشود. فیلتر انتخاب و XML نتیجه ذخیره شود تا تست حذف‌شده با تست پاس‌شده اشتباه نشود.
-- [ ] به‌طور مشخص `TransactionAtomicRegressionTest` و `AddTransactionViewModelRegressionTest`، تست‌های upsert/شناسهٔ تولیدشده، rollback/idempotency، رسید هزینهٔ ثابت، تسویه بدهی، مبلغ/منبع SMS، فیلتر OTP، بودجه و NoteReminderDelivery بررسی شوند. تعداد انتظار از سورس فعلی استخراج شود؛ اعداد گزارش قدیمی کپی نشوند.
-- [ ] نصب instrumentation با runner درست: property واقعی پروژه `fintrackTestRunner` است. برای هر runner، test APK مناسب با `-PfintrackTestRunner=com.kazemieh.fintrack.RUNNER` و `:app:assembleDirectDebugAndroidTest` ساخته شود؛ پس از نصب با `pm list instrumentation` component واقعی را بگیر و با `am instrument -w -r` اجرا کن. ساخت runner بعدی را هم‌زمان با اجرای قبلی شروع نکن.
-- [ ] خروجی خام، تعداد آزمون، failure_details و کد پایان بررسی شوند؛ خروج موفق Gradle، گزارش خالی یا صرف نبود exception جای نتیجهٔ واقعی runner نیست.
+- [x] از همان سورس نامزد `:app:assembleDirectDebug`، `:app:testDirectDebugUnitTest` و `:core:designsystem:verifyTranslationFormats` اجرا شوند. APK همان خروجی نصب شود و SHA-256 آن ثبت شود؛ APK قدیمیِ worktree دیگر قابل جایگزینی نیست.
+- [x] آزمون‌های منطق مشترک و SQLite در `core:domain`، `core:data`، `core:database` و ماژول‌های ledger/source/category/tags/person/budget/debt/asset/fixed-expense مرتبط با بازه اجرا شوند؛ نام پروژه‌ها از `settings.gradle.kts` گرفته شود، نه حدس. آزمون JVM برای کد مشترک، اجرای اپ دسکتاپ نیست.
+- [x] تست‌های مخصوص دسکتاپ، از جمله `DesktopUnversionedMigrationTest` و `JvmPlatformExporterTest`، از انتخاب آزمون کنار گذاشته شوند؛ `composeApp:run` یا تست exporter دسکتاپ اجرا نشود. فیلتر انتخاب و XML نتیجه ذخیره شود تا تست حذف‌شده با تست پاس‌شده اشتباه نشود.
+- [x] به‌طور مشخص `TransactionAtomicRegressionTest` و `AddTransactionViewModelRegressionTest`، تست‌های upsert/شناسهٔ تولیدشده، rollback/idempotency، رسید هزینهٔ ثابت، تسویه بدهی، مبلغ/منبع SMS، فیلتر OTP، بودجه و NoteReminderDelivery بررسی شوند. تعداد انتظار از سورس فعلی استخراج شود؛ اعداد گزارش قدیمی کپی نشوند.
+- [x] نصب instrumentation با runner درست: property واقعی پروژه `fintrackTestRunner` است. برای هر runner، test APK مناسب با `-PfintrackTestRunner=com.kazemieh.fintrack.RUNNER` و `:app:assembleDirectDebugAndroidTest` ساخته شود؛ پس از نصب با `pm list instrumentation` component واقعی را بگیر و با `am instrument -w -r` اجرا کن. ساخت runner بعدی را هم‌زمان با اجرای قبلی شروع نکن.
+- [x] خروجی خام، تعداد آزمون، failure_details و کد پایان بررسی شوند؛ خروج موفق Gradle، گزارش خالی یا صرف نبود exception جای نتیجهٔ واقعی runner نیست.
 
 **قبولی:** صفر شکست و خطای حل‌نشده در انتخاب آزمون، نصب موفق و قابلیت اجرای APK نامزد. فایل‌های test.db تولیدشده فقط با احراز مالکیت آزمون جمع شوند.
+
+نتیجهٔ۸دسامبر۲۰۲۶: **PP-01 = PASS**؛۳۹۵تست مشترک +۱۸تست native تازه، build/نصب/بررسی APK و بازیابی داده پذیرفته شدند. [گزارش و حدود پذیرش](2026-12-08-fintrack-pp01-build-and-tests-results.md). تست‌های UI و ماتریس کامل اعلان در فازهای بعد باقی‌اند.
 
 ### PP-02 — شروع اپ، ResourceReader و آماده‌سازی داده
 
