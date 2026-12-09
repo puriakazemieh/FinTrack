@@ -79,6 +79,7 @@ class AddTransactionViewModelRegressionTest {
     private var lastBalanceDeltas: Map<Long, Long> = emptyMap()
     private var deleteGate: CompletableDeferred<Unit>? = null
     private var addGate: CompletableDeferred<Unit>? = null
+    private var photoLoadGate: CompletableDeferred<ByteArray>? = null
     private var shouldThrowOnDelete = false
     private var shouldThrowOnUpdate = false
     private var shouldThrowOnPhotoSave = false
@@ -99,6 +100,7 @@ class AddTransactionViewModelRegressionTest {
         lastBalanceDeltas = emptyMap()
         deleteGate = null
         addGate = null
+        photoLoadGate = null
         shouldThrowOnDelete = false
         shouldThrowOnUpdate = false
         shouldThrowOnPhotoSave = false
@@ -209,7 +211,7 @@ class AddTransactionViewModelRegressionTest {
                 savedPhotos.add(path)
                 return path
             }
-            override suspend fun loadImage(path: String): ByteArray = byteArrayOf(1, 2, 3)
+            override suspend fun loadImage(path: String): ByteArray = photoLoadGate?.await() ?: byteArrayOf(1, 2, 3)
             override suspend fun deleteImage(path: String) {
                 if (shouldThrowOnPhotoDelete) error("Photo cleanup unavailable")
                 deletedPhotos.add(path)
@@ -222,6 +224,26 @@ class AddTransactionViewModelRegressionTest {
     fun cleanup() {
         vm.viewModelScope.cancel()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `late old photo load cannot overwrite a newer user selection`() = runTest(dispatcher) {
+        val pending = CompletableDeferred<ByteArray>().also { photoLoadGate = it }
+        val oldTx = Transaction(id = 5L, amount = 10000L, categoryId = 1L, sourceId = 1L,
+            photoPath = "old_receipt.jpg", type = TransactionType.EXPENSE, timeStamp = 1000L)
+        vm.onIntent(AddTransactionIntent.FetchDefaultData(
+            TransactionWithRelations(oldTx, category, source, null, emptyList(), emptyList())))
+        runCurrent()
+        vm.onIntent(AddTransactionIntent.SetPhoto(byteArrayOf(9, 8)))
+        runCurrent()
+        pending.complete(byteArrayOf(1, 2, 3))
+        advanceUntilIdle()
+        assertTrue(vm.state.value.photoBytes!!.contentEquals(byteArrayOf(9, 8)))
+        vm.onIntent(AddTransactionIntent.Submit)
+        advanceUntilIdle()
+        assertEquals(savedPhotos.single(), lastUpdatedTransaction?.photoPath)
+        assertEquals(listOf("old_receipt.jpg"), deletedPhotos)
+        assertFalse(vm.state.value.isLoading)
     }
 
     @Test

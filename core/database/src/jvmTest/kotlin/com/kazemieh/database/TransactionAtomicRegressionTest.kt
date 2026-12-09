@@ -12,6 +12,17 @@ import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.Transaction
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.database.datasource.TransactionLocalDataSourceImpl
+import com.kazemieh.database.datasource.AssetLocalDataSourceImpl
+import com.kazemieh.database.datasource.DebtLocalDataSourceImpl
+import com.kazemieh.database.datasource.InstallmentLocalDataSourceImpl
+import com.kazemieh.database.datasource.SmsDraftLocalDataSourceImpl
+import com.kazemieh.common.model.Asset as AssetModel
+import com.kazemieh.common.model.AssetType
+import com.kazemieh.common.model.Debt
+import com.kazemieh.common.model.DebtType
+import com.kazemieh.common.model.Installment as InstallmentModel
+import com.kazemieh.common.model.InstallmentFrequency
+import com.kazemieh.common.model.SmsDraft
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import java.util.Properties
@@ -21,6 +32,54 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class TransactionAtomicRegressionTest {
+
+    @Test
+    fun `full parent upserts preserve transaction relationships and asset history`() = fixture { db, ds ->
+        val tx = Transaction(0, 100, categoryId = 1, sourceId = 1, type = TransactionType.EXPENSE)
+        val id = ds.addTransactionWithBalance(tx, listOf(1), listOf(1), mapOf(1L to -100L))
+        val assets = AssetLocalDataSourceImpl(db)
+        val asset = AssetModel(name = "Owned asset", type = AssetType.CUSTOM, quantity = 1.0,
+            purchasePrice = 100, colorId = 1, iconId = 1)
+        val assetId = assets.addAsset(asset)
+        db.assetQueries.addAssetHistory(assetId, 150, 1000, 1000, 1)
+        ds.insertFullSource(ds.getSourceById(1)!!.copy(name = "Renamed source"))
+        ds.insertFullCategory(Category(id = 1, name = "Renamed category", type = TransactionType.EXPENSE, colorId = 1, iconId = 1))
+        ds.insertFullTag(Tag(id = 1, name = "Renamed tag", colorId = 1, iconId = 1))
+        ds.insertFullPerson(Person(id = 1, name = "Renamed person"))
+        ds.insertFullTransaction(tx.copy(id = id, description = "Metadata only"))
+        assets.insertFullAsset(asset.copy(id = assetId, name = "Renamed asset"))
+        assertEquals(listOf(1L), db.transactionTagQueries.getTagsForTransaction(id).awaitAsList().map { it.id })
+        assertEquals(listOf(1L), db.transactionPersonQueries.getPersonsForTransaction(id).awaitAsList().map { it.id })
+        assertEquals(1, db.assetQueries.getAllAssetHistory().awaitAsList().count { it.assetId == assetId })
+        assertEquals(99900, ds.getSourceById(1)!!.balance)
+        assertEquals("Metadata only", ds.getAllTransactions().single { it.id == id }.description)
+    }
+
+    @Test
+    fun `full debt and installment upserts preserve children and sms update keeps identity`() = fixture { db, _ ->
+        val debts = DebtLocalDataSourceImpl(db)
+        val debt = Debt(personId = 1, amount = 100, categoryId = 1, sourceId = 1, type = DebtType.OWED_BY_ME)
+        val debtId = debts.insertDebt(debt, listOf(1))
+        debts.insertFullDebt(debt.copy(id = debtId, description = "Updated debt"))
+        assertEquals(listOf(1L), db.debtTagQueries.getTagIdsForDebt(debtId).awaitAsList())
+        val installments = InstallmentLocalDataSourceImpl(db)
+        val installment = InstallmentModel(0, "Owned installment", 300, 100, 3, 0, 1, 1,
+            1000, 1000, InstallmentFrequency.MONTHLY, reminderEnabled = false)
+        val installmentId = installments.insertInstallment(installment, listOf(1), listOf(1))
+        installments.insertFullInstallment(installment.copy(id = installmentId, title = "Updated installment"))
+        assertEquals(listOf(1L), db.installmentTagQueries.getTagsForInstallment(installmentId).awaitAsList().map { it.id })
+        assertEquals(listOf(1L), db.installmentPersonQueries.getPersonsForInstallment(installmentId).awaitAsList().map { it.id })
+        val drafts = SmsDraftLocalDataSourceImpl(db)
+        val draft = SmsDraft(sender = "QA", body = "Original", amount = 100, bankName = "QA",
+            type = TransactionType.EXPENSE, categoryId = 1, sourceId = 1, timeStamp = 1000, date = "")
+        val draftId = drafts.insertSmsDraft(draft)
+        drafts.updateSmsDraft(draft.copy(id = draftId, body = "Updated"))
+        val stored = drafts.getSmsDraftById(draftId)!!
+        assertEquals("Updated", stored.body)
+        assertEquals(1L, stored.sourceId)
+        assertEquals(1L, stored.categoryId)
+        assertEquals(draftId, stored.id)
+    }
 
     @Test
     fun `stale second editor uses persisted impact and stale delete reverses latest amount`() = fixture { _, ds ->

@@ -1,0 +1,148 @@
+package com.kazemieh.fintrack
+
+import android.app.Instrumentation
+import android.database.sqlite.SQLiteDatabase
+import android.os.Build
+import android.os.Bundle
+import com.kazemieh.common.model.*
+import com.kazemieh.domain.repository.TransactionRepository
+import com.kazemieh.domain.usecase.*
+import kotlinx.coroutines.runBlocking
+import org.koin.java.KoinJavaComponent.getKoin
+
+/** Opt-in API31 probe. Host must retain an owned recovery snapshot; no personal source is used. */
+class TransactionAcceptanceInstrumentation : Instrumentation() {
+    private var snapshotOwned = false
+    override fun onCreate(arguments: Bundle?) {
+        snapshotOwned = arguments?.getString("snapshotOwned") == "true"
+        super.onCreate(arguments); start()
+    }
+
+    override fun onStart() {
+        val failures = mutableListOf<String>()
+        val passed = mutableListOf<String>()
+        var database: SQLiteDatabase? = null
+        var tests = 0
+        try {
+            check(snapshotOwned && Build.HARDWARE in setOf("ranchu", "goldfish"))
+            var repository: TransactionRepository? = null
+            repeat(100) {
+                if (repository == null) repository = runCatching { getKoin().get<TransactionRepository>() }.getOrNull()
+                if (repository == null) Thread.sleep(100)
+            }
+            val repo = checkNotNull(repository)
+            val cases = getKoin().get<TransactionUseCaseGroup>()
+            val editorA = UpdateTransactionUseCase(repo)
+            val editorB = UpdateTransactionUseCase(repo)
+            val deleterA = DeleteTransactionUseCase(repo)
+            val deleterB = DeleteTransactionUseCase(repo)
+            val sql = SQLiteDatabase.openDatabase(targetContext.getDatabasePath("fintrack.db").path,
+                null, SQLiteDatabase.OPEN_READWRITE).also { database = it }
+            val marker = "PP03-${System.currentTimeMillis()}"
+            fun balance(id: Long) = runBlocking { checkNotNull(repo.getSourceById(id)).balance }
+            fun source(suffix: String, amount: Long) = runBlocking {
+                repo.addSource(Source(name = "$marker-$suffix", balance = amount, colorId = 0, iconId = 0))
+            }
+            val a = source("A", 1000)
+            val b = source("B", 0)
+            val expense = runBlocking { cases.getDefaultCategoryUseCase(TransactionType.EXPENSE) }
+            val income = runBlocking { cases.getDefaultCategoryUseCase(TransactionType.INCOME) }
+            val transfer = runBlocking { cases.getTransferCategoryUseCase() }
+            val tag = runBlocking { repo.addTag(Tag(name = marker, colorId = 0, iconId = 0)) }
+            val person = runBlocking { repo.addPerson(Person(name = marker)) }
+            fun amountRow(id: Long) = runBlocking { repo.getAllTransactions().single { it.id == id } }
+            fun scalar(query: String, id: Long): Long = sql.rawQuery(query, arrayOf(id.toString())).use {
+                check(it.moveToFirst()); it.getLong(0)
+            }
+            fun scenario(name: String, action: suspend () -> Unit) {
+                tests++
+                try { runBlocking { action() }; passed += name }
+                catch (error: Throwable) { failures += "$name: ${error.stackTraceToString()}" }
+            }
+            scenario("stale expense editors and repeated stale delete") {
+                val initial = Transaction(0, 100, categoryId = expense.id!!, sourceId = a, type = TransactionType.EXPENSE)
+                val id = cases.addTransactionUseCase(initial, emptyList(), emptyList())
+                val stale = initial.copy(id = id)
+                check(balance(a) == 900L)
+                editorA(stale, stale.copy(amount = 200), emptyList(), emptyList()); check(balance(a) == 800L)
+                editorB(stale, stale.copy(amount = 300), emptyList(), emptyList()); check(balance(a) == 700L)
+                deleterA(stale); check(balance(a) == 1000L)
+                deleterB(stale); check(balance(a) == 1000L)
+                check(runCatching { editorB(stale, stale.copy(amount = 400), emptyList(), emptyList()) }.isFailure)
+                check(balance(a) == 1000L)
+            }
+            scenario("stale transfer with fee and stale delete") {
+                val initial = Transaction(0, 100, amountTransfer = 10, categoryId = transfer.id!!,
+                    sourceId = a, sourceEndId = b, type = TransactionType.TRANSFER)
+                val id = cases.addTransactionUseCase(initial, emptyList(), emptyList())
+                val stale = initial.copy(id = id)
+                check(balance(a) == 890L && balance(b) == 100L)
+                editorB(stale, stale.copy(amount = 200, amountTransfer = 20), emptyList(), emptyList())
+                check(balance(a) == 780L && balance(b) == 200L)
+                deleterA(stale); check(balance(a) == 1000L && balance(b) == 0L)
+            }
+            scenario("transfer without fee and same-source rejection") {
+                val initial = Transaction(0, 100, categoryId = transfer.id!!,
+                    sourceId = a, sourceEndId = b, type = TransactionType.TRANSFER)
+                val id = cases.addTransactionUseCase(initial, emptyList(), emptyList())
+                check(balance(a) == 900L && balance(b) == 100L)
+                deleterB(initial.copy(id = id)); check(balance(a) == 1000L && balance(b) == 0L)
+                check(runCatching { cases.addTransactionUseCase(initial.copy(sourceEndId = a), emptyList(), emptyList()) }.isFailure)
+                check(balance(a) == 1000L && balance(b) == 0L)
+            }
+            scenario("income metadata edit keeps money and relations") {
+                val initial = Transaction(0, 100, categoryId = income.id!!, sourceId = a,
+                    description = marker, type = TransactionType.INCOME)
+                val id = cases.addTransactionUseCase(initial, listOf(tag), listOf(person))
+                val old = initial.copy(id = id)
+                editorA(old, old.copy(description = "$marker-edited"), listOf(tag), listOf(person))
+                check(balance(a) == 1100L && amountRow(id).amount == 100L)
+                check(scalar("SELECT count(*) FROM transaction_tag WHERE transactionId=?", id) == 1L)
+                check(scalar("SELECT count(*) FROM transaction_person WHERE transactionId=?", id) == 1L)
+                deleterA(old); check(balance(a) == 1000L)
+            }
+            scenario("last balance write failure rolls back add and joins then retry succeeds") {
+                val initial = Transaction(0, 100, categoryId = expense.id!!, sourceId = a,
+                    description = "$marker-rollback", type = TransactionType.EXPENSE)
+                val count = repo.getTransactionCount()
+                sql.execSQL("CREATE TRIGGER pp03_fail_balance BEFORE UPDATE OF balance ON source WHEN NEW.id=$a BEGIN SELECT RAISE(ABORT, 'PP03 final write'); END")
+                try {
+                    check(runCatching { cases.addTransactionUseCase(initial, listOf(tag), listOf(person)) }.isFailure)
+                    check(repo.getTransactionCount() == count && balance(a) == 1000L)
+                    check(repo.getAllTransactions().none { it.description == initial.description })
+                } finally { sql.execSQL("DROP TRIGGER IF EXISTS pp03_fail_balance") }
+                val id = cases.addTransactionUseCase(initial, listOf(tag), listOf(person))
+                check(balance(a) == 900L && repo.getTransactionCount() == count + 1)
+                deleterA(initial.copy(id = id)); check(balance(a) == 1000L)
+            }
+            scenario("last balance write failure rolls back edit and relations") {
+                val initial = Transaction(0, 100, categoryId = expense.id!!, sourceId = a,
+                    description = "$marker-original", type = TransactionType.EXPENSE)
+                val id = cases.addTransactionUseCase(initial, listOf(tag), listOf(person))
+                val old = initial.copy(id = id)
+                sql.execSQL("CREATE TRIGGER pp03_fail_balance BEFORE UPDATE OF balance ON source WHEN NEW.id=$a BEGIN SELECT RAISE(ABORT, 'PP03 final write'); END")
+                try {
+                    check(runCatching { editorB(old, old.copy(amount = 200, description = "must rollback"), emptyList(), emptyList()) }.isFailure)
+                    check(balance(a) == 900L && amountRow(id).amount == 100L && amountRow(id).description == initial.description)
+                    check(scalar("SELECT count(*) FROM transaction_tag WHERE transactionId=?", id) == 1L)
+                    check(scalar("SELECT count(*) FROM transaction_person WHERE transactionId=?", id) == 1L)
+                } finally { sql.execSQL("DROP TRIGGER IF EXISTS pp03_fail_balance") }
+                deleterA(old); check(balance(a) == 1000L)
+            }
+            scenario("SQLite integrity and foreign keys") {
+                sql.rawQuery("PRAGMA integrity_check", null).use { check(it.moveToFirst() && it.getString(0) == "ok") }
+                sql.rawQuery("PRAGMA foreign_key_check", null).use { check(!it.moveToFirst()) }
+            }
+        } catch (error: Throwable) { failures += error.stackTraceToString() }
+        finally {
+            database?.let { sql ->
+                try { sql.execSQL("DROP TRIGGER IF EXISTS pp03_fail_balance") } finally { sql.close() }
+            }
+        }
+        finish(if (tests == 7 && failures.isEmpty()) -1 else 0, Bundle().apply {
+            putInt("tests", tests); putInt("failures", failures.size)
+            putString("passed_scenarios", passed.joinToString("\n"))
+            putString("failure_details", failures.joinToString("\n"))
+        })
+    }
+}
