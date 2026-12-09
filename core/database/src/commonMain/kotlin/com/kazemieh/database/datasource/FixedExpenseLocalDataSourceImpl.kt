@@ -18,6 +18,7 @@ import kotlin.time.Clock
 class FixedExpenseLocalDataSourceImpl(
     private val database: FinTrackDatabase
 ) : FixedExpenseLocalDataSource {
+    // Only the domain/backup sentinel 0 means unselected; other invalid IDs must still fail FK validation.
     private val queries = database.fixedExpenseQueries
     private val tagQueries = database.fixedExpenseTagQueries
     private val personQueries = database.fixedExpensePersonQueries
@@ -28,8 +29,8 @@ class FixedExpenseLocalDataSourceImpl(
             queries.insertFixedExpense(
                 title = expense.title,
                 amount = expense.amount,
-                categoryId = expense.categoryId,
-                sourceId = expense.sourceId,
+                categoryId = expense.categoryId.takeUnless { it == 0L },
+                sourceId = expense.sourceId.takeUnless { it == 0L },
                 description = expense.description,
                 recurrence = expense.recurrence.name,
                 startDate = expense.startDate,
@@ -61,8 +62,8 @@ class FixedExpenseLocalDataSourceImpl(
                 queries.updateFixedExpense(
                     title = expense.title,
                     amount = expense.amount,
-                    categoryId = expense.categoryId,
-                    sourceId = expense.sourceId,
+                    categoryId = expense.categoryId.takeUnless { it == 0L },
+                    sourceId = expense.sourceId.takeUnless { it == 0L },
                     description = expense.description,
                     recurrence = expense.recurrence.name,
                     startDate = expense.startDate,
@@ -146,7 +147,7 @@ class FixedExpenseLocalDataSourceImpl(
                 if (queries.fixedExpenseExistsIncludingDeleted(expense.id).executeAsOne() > 0L) {
                     queries.updateFixedExpense(
                         id = expense.id, title = expense.title, amount = expense.amount,
-                        categoryId = expense.categoryId, sourceId = expense.sourceId,
+                        categoryId = expense.categoryId.takeUnless { it == 0L }, sourceId = expense.sourceId.takeUnless { it == 0L },
                         description = expense.description, recurrence = expense.recurrence.name,
                         startDate = expense.startDate, nextDueDate = expense.nextDueDate, endDate = expense.endDate,
                         isAutoPostEnabled = if (expense.isAutoPostEnabled) 1L else 0L,
@@ -161,8 +162,8 @@ class FixedExpenseLocalDataSourceImpl(
                         id = expense.id,
                         title = expense.title,
                         amount = expense.amount,
-                        categoryId = expense.categoryId,
-                        sourceId = expense.sourceId,
+                        categoryId = expense.categoryId.takeUnless { it == 0L },
+                        sourceId = expense.sourceId.takeUnless { it == 0L },
                         description = expense.description,
                         recurrence = expense.recurrence.name,
                         startDate = expense.startDate,

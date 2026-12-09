@@ -1,0 +1,58 @@
+-- The domain/backup model uses 0 for an unselected optional link. SQL stores absence as NULL.
+-- Keep child rows explicitly: dropping the old parent with FK enforcement would cascade them.
+CREATE TABLE _fixed_expense_38_tags (fixedExpenseId INTEGER NOT NULL, tagId INTEGER NOT NULL);
+INSERT INTO _fixed_expense_38_tags SELECT fixedExpenseId, tagId FROM fixed_expense_tag;
+CREATE TABLE _fixed_expense_38_persons (fixedExpenseId INTEGER NOT NULL, personId INTEGER NOT NULL);
+INSERT INTO _fixed_expense_38_persons SELECT fixedExpenseId, personId FROM fixed_expense_person;
+CREATE TABLE _fixed_expense_38_sequence AS SELECT seq FROM sqlite_sequence WHERE name = 'fixed_expense';
+
+CREATE TABLE _fixed_expense_38_new (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    title TEXT NOT NULL DEFAULT '', amount INTEGER NOT NULL,
+    categoryId INTEGER, sourceId INTEGER, description TEXT, recurrence TEXT NOT NULL,
+    startDate INTEGER NOT NULL, nextDueDate INTEGER NOT NULL, endDate INTEGER,
+    isAutoPostEnabled INTEGER NOT NULL DEFAULT 0, isActive INTEGER NOT NULL DEFAULT 1,
+    updatedAt INTEGER NOT NULL DEFAULT 0, syncStatus INTEGER NOT NULL DEFAULT 0,
+    currencyCode TEXT NOT NULL DEFAULT 'IRT', reminderEnabled INTEGER NOT NULL DEFAULT 1, reminderTime INTEGER,
+    FOREIGN KEY (categoryId) REFERENCES category(id) ON DELETE CASCADE,
+    FOREIGN KEY (sourceId) REFERENCES source(id) ON DELETE CASCADE
+);
+INSERT INTO _fixed_expense_38_new
+SELECT id, title, amount,
+    CASE WHEN categoryId = 0 AND NOT EXISTS (SELECT 1 FROM category WHERE id = 0) THEN NULL ELSE categoryId END,
+    CASE WHEN sourceId = 0 AND NOT EXISTS (SELECT 1 FROM source WHERE id = 0) THEN NULL ELSE sourceId END,
+    description, recurrence, startDate, nextDueDate, endDate, isAutoPostEnabled, isActive,
+    updatedAt, syncStatus, currencyCode, reminderEnabled, reminderTime
+FROM fixed_expense;
+
+DROP TABLE fixed_expense_tag;
+DROP TABLE fixed_expense_person;
+DROP TABLE fixed_expense;
+ALTER TABLE _fixed_expense_38_new RENAME TO fixed_expense;
+CREATE INDEX idx_fixed_expense_category ON fixed_expense(categoryId);
+CREATE INDEX idx_fixed_expense_source ON fixed_expense(sourceId);
+
+CREATE TABLE fixed_expense_tag (
+    fixedExpenseId INTEGER NOT NULL, tagId INTEGER NOT NULL,
+    PRIMARY KEY (fixedExpenseId, tagId),
+    FOREIGN KEY (fixedExpenseId) REFERENCES fixed_expense(id) ON DELETE CASCADE,
+    FOREIGN KEY (tagId) REFERENCES tag(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_fixed_expense_tag_expense ON fixed_expense_tag(fixedExpenseId);
+CREATE INDEX idx_fixed_expense_tag_tag ON fixed_expense_tag(tagId);
+CREATE TABLE fixed_expense_person (
+    fixedExpenseId INTEGER NOT NULL, personId INTEGER NOT NULL,
+    PRIMARY KEY (fixedExpenseId, personId),
+    FOREIGN KEY (fixedExpenseId) REFERENCES fixed_expense(id) ON DELETE CASCADE,
+    FOREIGN KEY (personId) REFERENCES person(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_fixed_expense_person_expense ON fixed_expense_person(fixedExpenseId);
+CREATE INDEX idx_fixed_expense_person_person ON fixed_expense_person(personId);
+INSERT INTO fixed_expense_tag SELECT fixedExpenseId, tagId FROM _fixed_expense_38_tags;
+INSERT INTO fixed_expense_person SELECT fixedExpenseId, personId FROM _fixed_expense_38_persons;
+-- Preserve even a high-water mark above the surviving maximum ID; do not reuse old identities.
+DELETE FROM sqlite_sequence WHERE name = 'fixed_expense';
+INSERT INTO sqlite_sequence(name, seq) SELECT 'fixed_expense', seq FROM _fixed_expense_38_sequence;
+DROP TABLE _fixed_expense_38_tags;
+DROP TABLE _fixed_expense_38_persons;
+DROP TABLE _fixed_expense_38_sequence;
