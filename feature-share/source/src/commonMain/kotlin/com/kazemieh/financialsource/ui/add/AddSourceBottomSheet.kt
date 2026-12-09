@@ -109,10 +109,11 @@ fun AddSourceBottomSheet(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
+    val currentCurrency = com.kazemieh.designsystem.LocalCurrency.current
 
     LaunchedEffect(selectedSource?.id) {
         if (selectedSource != null) viewModel.onIntent(AddSourceIntent.StartEdit(selectedSource))
-        else viewModel.onIntent(AddSourceIntent.StartAdd)
+        else viewModel.onIntent(AddSourceIntent.StartAdd(currentCurrency.code))
     }
 
     LaunchedEffect(Unit) {
@@ -299,8 +300,7 @@ fun AddSourceContent(
                         modifier = Modifier.fillMaxWidth(),
                         suffix = {
                             FintrackLabelSmallText(
-                                text = state.existingSource?.currencyCode?.let(::sourceCurrency)?.symbol
-                                    ?: com.kazemieh.designsystem.LocalCurrency.current.symbol,
+                                text = sourceCurrency(state.draft.currencyCode).symbol,
                                 color = glassColors.text3
                             )
                         }

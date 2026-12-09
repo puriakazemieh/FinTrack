@@ -5,6 +5,7 @@ import com.kazemieh.common.model.BudgetWithProgress
 import com.kazemieh.data_contract.datasource.BudgetLocalDataSource
 import com.kazemieh.domain.repository.BudgetRepository
 import com.kazemieh.money.Currency
+import com.kazemieh.preferences.FinTrackPreferences
 import kotlinx.coroutines.flow.Flow
 
 class BudgetRepositoryImpl(
@@ -70,5 +71,5 @@ class BudgetRepositoryImpl(
     }
 
     private fun selectedCurrencyCode(): String =
-        Currency.valueOf(preferenceRepository.getString("PREF_CURRENCY", "IRT")).code
+        Currency.valueOf(preferenceRepository.getString(FinTrackPreferences.PREF_CURRENCY, "IRT")).code
 }

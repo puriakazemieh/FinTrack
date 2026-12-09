@@ -17,6 +17,7 @@ import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.data_contract.datasource.TransactionLocalDataSource
 import com.kazemieh.domain.repository.PreferenceRepository
 import com.kazemieh.money.Currency
+import com.kazemieh.preferences.FinTrackPreferences
 import com.kazemieh.domain.repository.TransactionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -307,5 +308,5 @@ class TransactionRepositoryImpl(
     }
 
     private fun selectedCurrencyCode(): String =
-        Currency.valueOf(preferenceRepository.getString("PREF_CURRENCY", "IRT")).code
+        Currency.valueOf(preferenceRepository.getString(FinTrackPreferences.PREF_CURRENCY, "IRT")).code
 }

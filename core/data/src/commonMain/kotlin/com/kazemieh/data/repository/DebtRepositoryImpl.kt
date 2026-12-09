@@ -6,6 +6,7 @@ import com.kazemieh.data_contract.datasource.DebtLocalDataSource
 import com.kazemieh.domain.repository.DebtRepository
 import com.kazemieh.domain.repository.PreferenceRepository
 import com.kazemieh.money.Currency
+import com.kazemieh.preferences.FinTrackPreferences
 import kotlinx.coroutines.flow.Flow
 
 class DebtRepositoryImpl(
@@ -29,5 +30,5 @@ class DebtRepositoryImpl(
     override suspend fun settleDebt(id: Long) = localDataSource.settleDebt(id)
 
     private fun selectedCurrencyCode(): String =
-        Currency.valueOf(preferenceRepository.getString("PREF_CURRENCY", "IRT")).code
+        Currency.valueOf(preferenceRepository.getString(FinTrackPreferences.PREF_CURRENCY, "IRT")).code
 }

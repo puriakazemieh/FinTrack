@@ -4,6 +4,7 @@ import com.kazemieh.common.model.Transaction
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.data_contract.datasource.TransactionLocalDataSource
 import com.kazemieh.domain.repository.PreferenceRepository
+import com.kazemieh.preferences.FinTrackPreferences
 import kotlinx.coroutines.runBlocking
 import java.lang.reflect.Proxy
 import kotlin.test.*
@@ -14,7 +15,7 @@ class SmsTransactionCurrencyTest {
         var writes = 0
         val preferences = proxy<PreferenceRepository> { name, args ->
             if (name == "getString") {
-                if (args[0] == "PREF_CURRENCY") active else args[1]
+                if (args[0] == FinTrackPreferences.PREF_CURRENCY) active else args[1]
             } else error("Unexpected preference access: $name")
         }
         val local = proxy<TransactionLocalDataSource> { name, args ->

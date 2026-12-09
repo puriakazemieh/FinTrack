@@ -6,6 +6,7 @@ import com.kazemieh.data_contract.datasource.ShoppingLocalDataSource
 import com.kazemieh.domain.repository.ShoppingRepository
 import com.kazemieh.domain.repository.PreferenceRepository
 import com.kazemieh.money.Currency
+import com.kazemieh.preferences.FinTrackPreferences
 import kotlinx.coroutines.flow.Flow
 
 class ShoppingRepositoryImpl(
@@ -32,5 +33,5 @@ class ShoppingRepositoryImpl(
     override suspend fun updatePositions(items: List<ShoppingItem>) = localDataSource.updatePositions(items)
 
     private fun selectedCurrencyCode(): String =
-        Currency.valueOf(preferenceRepository.getString("PREF_CURRENCY", "IRT")).code
+        Currency.valueOf(preferenceRepository.getString(FinTrackPreferences.PREF_CURRENCY, "IRT")).code
 }

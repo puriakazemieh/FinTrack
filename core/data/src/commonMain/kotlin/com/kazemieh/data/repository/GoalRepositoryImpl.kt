@@ -6,6 +6,7 @@ import com.kazemieh.common.model.GoalTemplate
 import com.kazemieh.data_contract.datasource.GoalLocalDataSource
 import com.kazemieh.domain.repository.GoalRepository
 import com.kazemieh.money.Currency
+import com.kazemieh.preferences.FinTrackPreferences
 import kotlinx.coroutines.flow.Flow
 
 class GoalRepositoryImpl(
@@ -67,5 +68,5 @@ class GoalRepositoryImpl(
     }
 
     private fun selectedCurrencyCode(): String =
-        Currency.valueOf(preferenceRepository.getString("PREF_CURRENCY", "IRT")).code
+        Currency.valueOf(preferenceRepository.getString(FinTrackPreferences.PREF_CURRENCY, "IRT")).code
 }

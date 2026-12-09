@@ -34,7 +34,7 @@ class AddSourceViewModel(
 
     fun onIntent(intent: AddSourceIntent) {
         when (intent) {
-            AddSourceIntent.StartAdd -> startAdd()
+            is AddSourceIntent.StartAdd -> startAdd(intent.currencyCode)
             is AddSourceIntent.StartEdit -> startEdit(intent.source)
 
             is AddSourceIntent.UpdateName -> updateDraft { it.copy(name = intent.value) }
@@ -102,12 +102,12 @@ class AddSourceViewModel(
         _state.update { it.copy(draft = transform(it.draft)) }
     }
 
-    private fun startAdd() {
+    private fun startAdd(currencyCode: String) {
         editJob?.cancel()
         _state.update {
             AddSourceState(
                 mode = AddSourceMode.Add,
-                draft = SourceDraft(type = TypeSource.CREDIT),
+                draft = SourceDraft(type = TypeSource.CREDIT, currencyCode = currencyCode),
                 isPickerOpen = false
             )
         }
@@ -204,6 +204,7 @@ private val AddSourceMode.sourceIdOrNull: Long?
 
 data class SourceDraft(
     val name: String = "",
+    val currencyCode: String = "IRT",
     val description: String? = null,
     val balance: Long = 0L,
     val type: TypeSource = TypeSource.CREDIT,
@@ -223,6 +224,7 @@ data class SourceDraft(
 
 private fun Source.toDraft(): SourceDraft = SourceDraft(
     name = this.name.orEmpty(),
+    currencyCode = this.currencyCode,
     description = this.description,
     balance = this.balance,
     type = TypeSource.entries.getOrNull(this.type) ?: TypeSource.CASH,
@@ -242,6 +244,7 @@ private fun Source.toDraft(): SourceDraft = SourceDraft(
 
 private fun Source.Companion.fromDraft(draft: SourceDraft): Source = Source(
     name = draft.name,
+    currencyCode = draft.currencyCode,
     description = draft.description,
     balance = draft.balance,
     type = draft.type.ordinal,
@@ -281,6 +284,7 @@ private fun Source.applyDraft(draft: SourceDraft): Source = this.copy(
 private fun SourceDraft.toSource(id: Long?): Source = Source(
     id = id,
     name = name,
+    currencyCode = currencyCode,
     balance = balance,
     cardNumber = cardNumber,
     description = description,
@@ -301,7 +305,7 @@ private fun SourceDraft.toSource(id: Long?): Source = Source(
 /** --- Intent / Effect --- */
 
 sealed interface AddSourceIntent {
-    data object StartAdd : AddSourceIntent
+    data class StartAdd(val currencyCode: String) : AddSourceIntent
     data class StartEdit(val source: Source) : AddSourceIntent
 
     data class UpdateName(val value: String) : AddSourceIntent

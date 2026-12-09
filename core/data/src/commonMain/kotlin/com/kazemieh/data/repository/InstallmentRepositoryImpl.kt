@@ -6,6 +6,7 @@ import com.kazemieh.data_contract.datasource.InstallmentLocalDataSource
 import com.kazemieh.domain.repository.InstallmentRepository
 import com.kazemieh.domain.repository.PreferenceRepository
 import com.kazemieh.money.Currency
+import com.kazemieh.preferences.FinTrackPreferences
 import kotlinx.coroutines.flow.Flow
 
 class InstallmentRepositoryImpl(
@@ -31,5 +32,5 @@ class InstallmentRepositoryImpl(
         localDataSource.deleteInstallment(id)
 
     private fun selectedCurrencyCode(): String =
-        Currency.valueOf(preferenceRepository.getString("PREF_CURRENCY", "IRT")).code
+        Currency.valueOf(preferenceRepository.getString(FinTrackPreferences.PREF_CURRENCY, "IRT")).code
 }

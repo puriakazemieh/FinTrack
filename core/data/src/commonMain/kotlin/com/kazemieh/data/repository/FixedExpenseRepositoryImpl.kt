@@ -6,6 +6,7 @@ import com.kazemieh.data_contract.datasource.FixedExpenseLocalDataSource
 import com.kazemieh.domain.repository.FixedExpenseRepository
 import com.kazemieh.domain.repository.PreferenceRepository
 import com.kazemieh.money.Currency
+import com.kazemieh.preferences.FinTrackPreferences
 import kotlinx.coroutines.flow.Flow
 
 class FixedExpenseRepositoryImpl(
@@ -35,5 +36,5 @@ class FixedExpenseRepositoryImpl(
     override suspend fun updateNextDueDate(id: Long, nextDueDate: Long) = localDataSource.updateNextDueDate(id, nextDueDate)
 
     private fun selectedCurrencyCode(): String =
-        Currency.valueOf(preferenceRepository.getString("PREF_CURRENCY", "IRT")).code
+        Currency.valueOf(preferenceRepository.getString(FinTrackPreferences.PREF_CURRENCY, "IRT")).code
 }

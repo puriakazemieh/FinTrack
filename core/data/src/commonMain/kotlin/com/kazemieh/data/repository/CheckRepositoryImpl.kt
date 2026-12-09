@@ -6,6 +6,7 @@ import com.kazemieh.data_contract.datasource.CheckLocalDataSource
 import com.kazemieh.domain.repository.CheckRepository
 import com.kazemieh.domain.repository.PreferenceRepository
 import com.kazemieh.money.Currency
+import com.kazemieh.preferences.FinTrackPreferences
 import kotlinx.coroutines.flow.Flow
 
 class CheckRepositoryImpl(
@@ -21,5 +22,5 @@ class CheckRepositoryImpl(
     override fun observeChecksByStatus(status: CheckStatus): Flow<List<Check>> = localDataSource.observeChecksByStatus(status)
 
     private fun selectedCurrencyCode(): String =
-        Currency.valueOf(preferenceRepository.getString("PREF_CURRENCY", "IRT")).code
+        Currency.valueOf(preferenceRepository.getString(FinTrackPreferences.PREF_CURRENCY, "IRT")).code
 }
