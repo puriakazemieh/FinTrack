@@ -11,6 +11,7 @@ import com.kazemieh.domain.usecase.ObserveCategoriesUseCase
 import com.kazemieh.domain.usecase.UpdateCategoryUseCase
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.check_name_category_source
+import fintrack.core.designsystem.generated.resources.entity_save_failed
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -145,16 +146,22 @@ class AddCategoryViewModel(
                     id
                 }
                 is AddCategoryMode.Edit -> {
-                    val id = updateCategoryUseCase(category).toLong()
-                    if (id > 0) analytics.track(com.kazemieh.common.analytics.ProductEvent.CategoryUpdated)
-                    id
+                    val updatedRows = updateCategoryUseCase(category)
+                    if (updatedRows > 0) {
+                        analytics.track(com.kazemieh.common.analytics.ProductEvent.CategoryUpdated)
+                        mode.categoryId
+                    } else {
+                        0L
+                    }
                 }
             }
 
-            if (categoryId >= 0) {
+            if (categoryId > 0) {
                 val saved = category.copy(id = categoryId)
                 _effect.send(AddCategoryEffect.SavedCategory(saved))
                 _state.update { it.copy(mode = AddCategoryMode.Add, draft = CategoryDraft(), existingCategory = null) }
+            } else {
+                SnackbarController.showMessage(UiText.StringResourceText(Res.string.entity_save_failed))
             }
         }
     }

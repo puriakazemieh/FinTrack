@@ -171,15 +171,22 @@ class AddSourceViewModel(
                     id
                 }
                 is AddSourceMode.Edit -> {
-                    val id = sourceUseCases.updateSourceUseCase(mappedSource).toLong()
-                    if (id > 0) analytics.track(com.kazemieh.common.analytics.ProductEvent.SourceUpdated)
-                    id
+                    val updatedRows = sourceUseCases.updateSourceUseCase(mappedSource)
+                    if (updatedRows > 0) {
+                        analytics.track(com.kazemieh.common.analytics.ProductEvent.SourceUpdated)
+                        mode.sourceId
+                    } else {
+                        0L
+                    }
                 }
             }
 
-            if (sourceId >= 0) {
+            if (sourceId > 0) {
+                editJob?.cancel()
                 _effect.send(AddSourceEffect.SavedSource(mappedSource.copy(id = sourceId)))
                 _state.update { AddSourceState() }
+            } else {
+                SnackbarController.showMessage(UiText.StringResourceText(Res.string.entity_save_failed))
             }
         }
     }
