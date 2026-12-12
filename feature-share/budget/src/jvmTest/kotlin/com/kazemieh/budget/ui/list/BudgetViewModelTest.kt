@@ -85,6 +85,27 @@ class BudgetViewModelTest {
     }
 
     @Test
+    fun searchSurvivesScreenReopenWithoutChangingWidgetAndClearingIsRemembered() = runTest(dispatcher) {
+        val screen = createViewModel()
+        screen.onIntent(BudgetIntent.RestoreSavedRange)
+        screen.onIntent(BudgetIntent.UpdateSearchQuery("تست"))
+        runCurrent()
+
+        val widget = createViewModel()
+        val reopened = createViewModel()
+        reopened.onIntent(BudgetIntent.RestoreSavedRange)
+        runCurrent()
+        assertEquals("", widget.state.value.searchQuery)
+        assertEquals("تست", reopened.state.value.searchQuery)
+
+        reopened.onIntent(BudgetIntent.UpdateSearchQuery(""))
+        val cleared = createViewModel()
+        cleared.onIntent(BudgetIntent.RestoreSavedRange)
+        runCurrent()
+        assertEquals("", cleared.state.value.searchQuery)
+    }
+
+    @Test
     fun savedRangePersistsAcrossScreenReopenWithoutHijackingDefaultWidget() = runTest(dispatcher) {
         val thisYear = requireNotNull(DateFilterHelper.getRange(DateFilterType.THIS_YEAR))
         val thisMonth = requireNotNull(DateFilterHelper.getRange(DateFilterType.THIS_MONTH))

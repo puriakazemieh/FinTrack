@@ -113,6 +113,7 @@ class BudgetViewModel(
             is BudgetIntent.UpdateSearchQuery -> {
                 _searchQuery.value = intent.query
                 _state.update { it.copy(searchQuery = intent.query) }
+                preferenceUseCases.setStringPreference(FinTrackPreferences.PREF_BUDGET_SEARCH_QUERY, intent.query)
             }
             is BudgetIntent.DeleteBudget -> _state.update { it.copy(pendingDeleteBudget = intent.budget) }
             is BudgetIntent.ConfirmDeleteBudget -> deleteBudget(intent.deleteAllSeries)
@@ -148,6 +149,10 @@ class BudgetViewModel(
     private fun restoreSavedRange() {
         if (savedRangeRestored) return
         savedRangeRestored = true
+        // Only the list restores its search; dashboard widget instances keep their unfiltered view.
+        val query = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_BUDGET_SEARCH_QUERY, "")
+        _searchQuery.value = query
+        _state.update { it.copy(searchQuery = query) }
         val raw = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_BUDGET_SELECTED_RANGE, "")
         if (raw.isBlank()) return
         val parts = raw.split('|')

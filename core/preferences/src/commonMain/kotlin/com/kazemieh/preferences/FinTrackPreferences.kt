@@ -98,5 +98,6 @@ class FinTrackPreferences(private val settings: Settings) {
         const val PREF_ROUNDUP_UNIT = "pref_roundup_unit"
 
         const val PREF_BUDGET_SELECTED_RANGE = "pref_budget_selected_range"
+        const val PREF_BUDGET_SEARCH_QUERY = "pref_budget_search_query"
     }
 }
