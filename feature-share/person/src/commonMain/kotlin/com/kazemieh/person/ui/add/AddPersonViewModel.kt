@@ -43,7 +43,7 @@ class AddPersonViewModel(
     }
 
     private fun updateDraft(transform: (PersonDraft) -> PersonDraft) {
-        _state.update { it.copy(draft = transform(it.draft)) }
+        _state.update { it.copy(draft = transform(it.draft), saveError = null) }
     }
 
     private fun startAdd() {
@@ -103,7 +103,7 @@ class AddPersonViewModel(
                 _effect.send(AddPersonEffect.SavedPerson(saved))
                 _state.update { AddPersonState() }
             } else {
-                SnackbarController.showMessage(UiText.StringResourceText(Res.string.entity_save_failed))
+                _state.update { it.copy(saveError = UiText.StringResourceText(Res.string.entity_save_failed)) }
             }
         }
     }
@@ -113,7 +113,8 @@ class AddPersonViewModel(
 
 data class AddPersonState(
     val mode: AddPersonMode = AddPersonMode.Add,
-    val draft: PersonDraft = PersonDraft()
+    val draft: PersonDraft = PersonDraft(),
+    val saveError: UiText? = null
 )
 
 sealed interface AddPersonMode {

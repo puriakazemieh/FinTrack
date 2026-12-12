@@ -57,8 +57,11 @@ class PersonSaveIdentityTest {
         vm.onIntent(AddPersonIntent.Save)
         advanceUntilIdle()
         assertFalse(result.isCompleted)
+        assertNotNull(vm.state.value.saveError)
         assertEquals(AddPersonMode.Edit(17), vm.state.value.mode)
         assertEquals("Keep draft", vm.state.value.draft.name)
+        vm.onIntent(AddPersonIntent.UpdateName("Retry draft"))
+        assertNull(vm.state.value.saveError)
     }
 
     @Test fun insertReportsGeneratedIdentity() = runTest(dispatcher) {
@@ -78,6 +81,9 @@ class PersonSaveIdentityTest {
         vm.onIntent(AddPersonIntent.Save)
         advanceUntilIdle()
         assertFalse(result.isCompleted)
+        assertNotNull(vm.state.value.saveError)
         assertEquals("Keep draft", vm.state.value.draft.name)
+        vm.onIntent(AddPersonIntent.UpdateName("Retry draft"))
+        assertNull(vm.state.value.saveError)
     }
 }

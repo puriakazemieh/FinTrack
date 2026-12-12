@@ -61,8 +61,11 @@ class CategorySaveIdentityTest {
         vm.onIntent(AddCategoryIntent.Save)
         advanceUntilIdle()
         assertFalse(result.isCompleted)
+        assertNotNull(vm.state.value.saveError)
         assertEquals(AddCategoryMode.Edit(17), vm.state.value.mode)
         assertEquals("Keep draft", vm.state.value.draft.name)
+        vm.onIntent(AddCategoryIntent.UpdateName("Retry draft"))
+        assertNull(vm.state.value.saveError)
     }
 
     @Test fun insertReportsGeneratedIdentity() = runTest(dispatcher) {
@@ -82,6 +85,9 @@ class CategorySaveIdentityTest {
         vm.onIntent(AddCategoryIntent.Save)
         advanceUntilIdle()
         assertFalse(result.isCompleted)
+        assertNotNull(vm.state.value.saveError)
         assertEquals("Keep draft", vm.state.value.draft.name)
+        vm.onIntent(AddCategoryIntent.UpdateName("Retry draft"))
+        assertNull(vm.state.value.saveError)
     }
 }

@@ -94,7 +94,7 @@ class AddCategoryViewModel(
     }
 
     private fun updateDraft(transform: (CategoryDraft) -> CategoryDraft) {
-        _state.update { it.copy(draft = transform(it.draft)) }
+        _state.update { it.copy(draft = transform(it.draft), saveError = null) }
     }
 
     private fun startAdd(type: TransactionType) {
@@ -103,6 +103,7 @@ class AddCategoryViewModel(
                 mode = AddCategoryMode.Add,
                 draft = CategoryDraft(type = type),
                 existingCategory = null,
+                saveError = null,
                 isPickerOpen = false
             )
         }
@@ -114,6 +115,7 @@ class AddCategoryViewModel(
                 mode = AddCategoryMode.Edit(category.id ?: 0),
                 draft = category.toDraft(),
                 existingCategory = category,
+                saveError = null,
                 isPickerOpen = false
             )
         }
@@ -159,9 +161,9 @@ class AddCategoryViewModel(
             if (categoryId > 0) {
                 val saved = category.copy(id = categoryId)
                 _effect.send(AddCategoryEffect.SavedCategory(saved))
-                _state.update { it.copy(mode = AddCategoryMode.Add, draft = CategoryDraft(), existingCategory = null) }
+                _state.update { it.copy(mode = AddCategoryMode.Add, draft = CategoryDraft(), existingCategory = null, saveError = null) }
             } else {
-                SnackbarController.showMessage(UiText.StringResourceText(Res.string.entity_save_failed))
+                _state.update { it.copy(saveError = UiText.StringResourceText(Res.string.entity_save_failed)) }
             }
         }
     }
@@ -174,7 +176,8 @@ data class AddCategoryState(
     val draft: CategoryDraft = CategoryDraft(),
     val existingCategory: Category? = null,
     val isPickerOpen: Boolean = false,
-    val parentCategories: List<Category> = emptyList()
+    val parentCategories: List<Category> = emptyList(),
+    val saveError: UiText? = null
 )
 
 sealed interface AddCategoryMode {

@@ -1,5 +1,7 @@
 package com.kazemieh.category.ui.add
 
+import com.kazemieh.designsystem.component.model.asString
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -112,6 +114,7 @@ fun AddCategoryContent(
     }
 
     AddFrame(
+        feedbackText = state.saveError?.asString(),
         title = if (state.mode == AddCategoryMode.Add) stringResource(Res.string.title_new_category) else stringResource(Res.string.title_edit_category),
         sub = stringResource(Res.string.title_category_management),
         iconId = state.draft.iconId,

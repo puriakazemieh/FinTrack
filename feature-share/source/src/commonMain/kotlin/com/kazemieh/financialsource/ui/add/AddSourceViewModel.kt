@@ -99,7 +99,7 @@ class AddSourceViewModel(
     }
 
     private fun updateDraft(transform: (SourceDraft) -> SourceDraft) {
-        _state.update { it.copy(draft = transform(it.draft)) }
+        _state.update { it.copy(draft = transform(it.draft), saveError = null) }
     }
 
     private fun startAdd(currencyCode: String) {
@@ -186,7 +186,7 @@ class AddSourceViewModel(
                 _effect.send(AddSourceEffect.SavedSource(mappedSource.copy(id = sourceId)))
                 _state.update { AddSourceState() }
             } else {
-                SnackbarController.showMessage(UiText.StringResourceText(Res.string.entity_save_failed))
+                _state.update { it.copy(saveError = UiText.StringResourceText(Res.string.entity_save_failed)) }
             }
         }
     }
@@ -198,7 +198,8 @@ data class AddSourceState(
     val mode: AddSourceMode = AddSourceMode.Add,
     val draft: SourceDraft = SourceDraft(),
     val existingSource: Source? = null,
-    val isPickerOpen: Boolean = false
+    val isPickerOpen: Boolean = false,
+    val saveError: UiText? = null
 )
 
 sealed interface AddSourceMode {

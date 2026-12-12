@@ -27,6 +27,7 @@ import com.kazemieh.designsystem.GlassGreen
 import com.kazemieh.designsystem.LocalGlassColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
+import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.component.glass.AddFrame
 import com.kazemieh.designsystem.component.glass.ColorSwatches
 import com.kazemieh.designsystem.component.glass.Field
@@ -118,6 +119,7 @@ fun AddTagContent(
 
     val glassColors = LocalGlassColors.current
     AddFrame(
+        feedbackText = state.saveError?.asString(),
         title = if (state.mode == AddTagMode.Add) stringResource(Res.string.title_new_tag) else stringResource(
             Res.string.title_edit_tag
         ),

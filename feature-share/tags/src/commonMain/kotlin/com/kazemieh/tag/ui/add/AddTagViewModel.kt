@@ -52,7 +52,7 @@ class AddTagViewModel(
     }
 
     private fun updateDraft(transform: (TagDraft) -> TagDraft) {
-        _state.update { it.copy(draft = transform(it.draft)) }
+        _state.update { it.copy(draft = transform(it.draft), saveError = null) }
     }
 
     private fun startAdd() {
@@ -114,7 +114,7 @@ class AddTagViewModel(
                 _effect.send(AddTagEffect.SavedTag(saved))
                 _state.update { AddTagState() }
             } else {
-                SnackbarController.showMessage(UiText.StringResourceText(Res.string.entity_save_failed))
+                _state.update { it.copy(saveError = UiText.StringResourceText(Res.string.entity_save_failed)) }
             }
         }
     }
@@ -125,7 +125,8 @@ class AddTagViewModel(
 data class AddTagState(
     val mode: AddTagMode = AddTagMode.Add,
     val draft: TagDraft = TagDraft(),
-    val isPickerOpen: Boolean = false
+    val isPickerOpen: Boolean = false,
+    val saveError: UiText? = null
 )
 
 sealed interface AddTagMode {

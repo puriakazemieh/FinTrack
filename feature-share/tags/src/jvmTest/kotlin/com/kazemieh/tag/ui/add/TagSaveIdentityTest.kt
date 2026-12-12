@@ -57,8 +57,11 @@ class TagSaveIdentityTest {
         vm.onIntent(AddTagIntent.Save)
         advanceUntilIdle()
         assertFalse(result.isCompleted)
+        assertNotNull(vm.state.value.saveError)
         assertEquals(AddTagMode.Edit(17), vm.state.value.mode)
         assertEquals("Keep draft", vm.state.value.draft.name)
+        vm.onIntent(AddTagIntent.UpdateName("Retry draft"))
+        assertNull(vm.state.value.saveError)
     }
 
     @Test fun insertReportsGeneratedIdentity() = runTest(dispatcher) {
@@ -78,6 +81,9 @@ class TagSaveIdentityTest {
         vm.onIntent(AddTagIntent.Save)
         advanceUntilIdle()
         assertFalse(result.isCompleted)
+        assertNotNull(vm.state.value.saveError)
         assertEquals("Keep draft", vm.state.value.draft.name)
+        vm.onIntent(AddTagIntent.UpdateName("Retry draft"))
+        assertNull(vm.state.value.saveError)
     }
 }

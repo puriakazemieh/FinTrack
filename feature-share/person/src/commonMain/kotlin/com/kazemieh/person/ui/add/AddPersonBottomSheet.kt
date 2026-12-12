@@ -25,6 +25,7 @@ import com.kazemieh.common.model.Person
 import com.kazemieh.designsystem.GlassGreen
 import com.kazemieh.designsystem.LocalGlassColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.component.glass.AddFrame
 import com.kazemieh.designsystem.component.glass.Field
 import com.kazemieh.designsystem.component.model.resolveString
@@ -101,6 +102,7 @@ fun AddPersonContent(
 ) {
     val glassColors = LocalGlassColors.current
     AddFrame(
+        feedbackText = state.saveError?.asString(),
         title = if (state.mode == AddPersonMode.Add) stringResource(Res.string.title_new_person) else stringResource(
             Res.string.title_edit_person
         ),
