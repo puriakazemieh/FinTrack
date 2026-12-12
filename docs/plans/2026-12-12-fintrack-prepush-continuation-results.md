@@ -209,3 +209,11 @@ QA-N4b2=PASS: pair تازهٔ بازنشر مستقیم، لمس واقعی نا
 ### قسط: اکشن مالی با احراز هویت واقعی
 
 کارت B تازه، روی قفل امن expand و ثبت سریع لمس شد؛ PIN area ظاهر شد. Back لغو کرد؛ pay-cancel-money نشان داد مانده10000/TX0/paid0 و noFinancialEffect=true. پس از unlock عادی، pair تازه برای ادعای مستقل ساخته شد؛ قفل دوباره، ثبت سریع B و ورود PIN موفق: تنها TX100 به مبلغ2000 برای B، منبع53 از10000 به8000، paid B=1 و موعد بعدی1799771212860؛ A paid0/موعد قبلی و کارت A مستقل حفظ شد. pay-pin-required/cancel، pay-auth-fresh-pair، pay-auth-after و pay-auth-state.txt. noFinancialEffect=false در inspect-state نتیجهٔ مورد انتظار پرداخت است، نه شکست. PIN پس از فاز پاک و disabled=true شد. دوبار لمس، replay و تغییر/حذف هم‌زمان هنوز در این اجرای UI پوشش نگرفته‌اند و QA-N4b7 جامع تیک نمی‌خورد.
+
+### قسط: اجرای دسته‌ای کنترل‌های سیستم
+
+Silent از UI کانال فعال شد؛ دو وقوع تازه با Worker واقعی موفق، دو کارت و importance2/UserLockedFields4 ساختند. block کانال از UI: دو Worker موفق، activeCards=[] و صفحهٔ سیستم پس از شروع instrumentation همچنان blocked بود. کلید کلی OFF از UI: دو Worker موفق و صفر کارت؛ مقدار false پس از اجرای instrumentation حفظ شد. اینها هنوز شاهد بازگشت سرد به خانهٔ واقعی در OFF نیستند و QA-N4b5 جامع بسته نمی‌شود.
+
+DND اولیه با اهمیت3 پس از انتخاب Default و بدون فعال‌کردن Pop on screen، mIntercept=false داشت؛ موفق گزارش نشد. Pop on screen از UI روشن و اهمیت4 بازگردانده شد؛ DND واقعی دوباره ON، دو وقوع تازه، awaitWork و 2500ms انتظار برای پایدارشدن سیستم: هر دو NotificationRecord قسط mIntercept=true، importance4/bypassDnd=false. raw pp08-installment-dnd-final-workers/notifications. علت اختلاف اولین نمونه قطعی نیست؛ ضبط بنر برای این دسته انجام نشده و QA-N4b4 جامع هنوز باز است. کانال ON/Default/Pop on screen ON، کلید کلی ON و DND OFF بازگردانده شدند؛ userLockedFields تا بازیابی PP15 تغییر کرده است. در تمام کنترل‌ها منبع53=8000 و TX100 یگانه/paidB1/A0 ثابت بود؛ noFinancialEffect=false ناشی از پرداخت قبلی است و مقایسه باید با همین مبنا باشد.
+
+GitNexus index-refresh-517dd9fb.log موفق با69332node/116201edge؛ FTS در دسترس نبود و حدود candidate cap همچنان معتبرند. کامیت‌های مستند بعدی در این گراف نیستند؛ تازه‌سازی نهایی پس از تثبیت کار باقی است.
