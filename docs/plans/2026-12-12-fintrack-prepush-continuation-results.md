@@ -99,7 +99,7 @@ rescheduleهمانوقوع بعدازسوایپ کارت را برنگرداند
 
 ## PP11/PP13 آغاز دادهٔ تازه
 
-قبل ازتغییر، snapshotجدید FTQA_PP13_20261212 باOK وtarکاملbefore-pp13-data.tarذخیرهشد؛ aliasconsole وbootIDتطبیقیافتند. ابتداpmclearرویهمینAPKانجامشد؛ اینپاک‌سازی، نصبcleanباuninstallنیست وکانال‌هاباقی‌اند. صفحه‌اولآن‌بوردینگبدونsync، تمGLASS_DARK، مجوزSMSباALLOWواقعی، رفتنصفحه‌منبع/بازگشت‌مجوز، force-stop/شروع‌سردوبازدیددوباره‌مجوزثبتشدند. pp11-permissions-package.txtواقعی‌بودنREAD_SMS/RECEIVE_SMSراکنترلمی‌کند؛ API31مجوزruntimeاعلانندارد.
+قبل ازتغییر، snapshotجدید FTQA_PP13_20261212 باOK وtarکاملbefore-pp13-data.tarذخیرهشد؛ aliasconsole وbootIDتطبیقیافتند. ابتداpmclearرویهمینAPKانجامشد؛ اینپاک‌سازی، نصبcleanباuninstallنیست وکانال‌هاباقی‌اند. صفحه‌اولآن‌بوردینگبدونsync، تمGLASS_DARK، مجوزSMSباALLOWواقعی، رفتنصفحه‌منبع/بازگشت‌مجوز، force-stop/شروع‌سردوبازدیددوباره‌مجوزثبتشدند. pp11-permissions-package.txt اعطای واقعی RECEIVE_SMS را ثبت می‌کند؛ READ_SMS در manifest درخواست نشده است؛ API31مجوزruntimeاعلانندارد.
 
 منبعPP13QA.Freshبا10000ساخته ویکخرج125ازفرمواقعیثبتشد؛ مانده9875/tx1/category6. pp13-fresh-financial.csv، FKخالی، integrityok، درهرنوعcategoryیکdefault. اینشاهدنصبپاکباuninstallنیست؛ آزموننصبمستقلدرادامه‌اجرامی‌شود. بازیابیمحیطداده‌دارهنوزبازاست.
 
@@ -139,3 +139,41 @@ SDKtoolAPK: packagecom.kazemieh.fintrack/version15/6.9.0/min24/target36/چهار
 PP04 هرشش معیار تکمیل شد. PP07 چهار معیار تعیین‌شده با native5/0، Worker واقعی29/30روز، SQLite و UI مستقل/سرد تکمیل‌اند؛ این به معنی تکمیل ماتریس عمومی SMS نیست. PP10 فرم/زمان و قراردادهای domain/atomic/Worker و runnerها تیک خوردند؛ دو سطح بصری widget/list و تمام قراردادهای اعلان هنوز بازند. PP12 فقط بند hasAnyData14/roundtrip لایه‌ای، PP13 فقط نصب پاک/ارتقا و مبنای قابل‌ردیابی، PP11 فقط بند قالب فارسی/نمایش واقعی تیک خوردند.
 
 PP11-PRIVACY-BACKGROUND = FAIL بازتولیدشده: با privacy سراسری روشن، چشم موقت خانه جزئیات را نشان می‌دهد؛ خروج به ابزارها و بازگشت ماسک را برمی‌گرداند، ولی Home سیستم→launcher ماندهٔ hero/sourceها را آشکار نگه داشت. شواهد pp11-eye-reset-after-background و pp11-eye-background-red-stable. سایر تراکنش‌ها ماسک‌اند. تنظیم سراسری سپس به خاموشِ مبنا برگشت. این مورد مانع پذیرش HOME-01/PP11 تا اصلاح و بازآزمایی است.
+
+## اصلاح PP11-PRIVACY-BACKGROUND و بازآزمایی دسته‌ای
+
+چرخهٔ قبلی LifecycleStartEffect فقط onStopOrDispose را پوشش می‌داد. کنترل توقف۳ثانیه‌ای ماسک را برگرداند؛ بازتولید نخست بازگشت سریع، جزئیات hero/source را حفظ کرده بود و یک تکرار سریع دیگر بازتولید نشد (رفتار زمانی، نه شکست دائمی). اصلاح محدود: LifecycleResumeEffect/onPauseOrDispose؛ خروج از حالتRESUMED، همان intent موجود ResetTemporaryBalanceReveal را اجرا می‌کند. قرارداد مالی/ترجیح سراسری تغییر نکرد.
+
+ساخت و verifyTranslationFormats و چهارماژول تست در یک Gradle اجرا موفق55s؛38تست مشترک فرم‌ها، بدون تست دسکتاپ. نامزد جدید SHA256=2dd85e0fb102640168b373e981a90d99d9ed3cb853dfafb25e53d5d39596d69f درcandidate-privacy؛ فایل محصول تغییرکرده فقطDashboardScreen.ktاست.
+
+بازآزمایی واقعی یکجا: rapid150ms، long3000ms وtab، هرکدام ابتدا نمایش موقت +1913747 را مشاهده، سپس بازگشت را با•••••• تایید کردند. privacy-green-ui-results.json و ششPNG/XML before/after. ترجیح سراسری درطول سه‌حالت روشن ماند؛ پسازآزمون خاموشِ مبنا برگشت. خطای ثبت‌شده با این شاهد سبز شد؛ پذیرش کلPP11 یاتمامprivacyاعلان‌هاازآن نتیجه‌گیری نمی‌شود.
+
+## PP06 اجرای دسته‌ای روی repository و SQLite واقعی اندروید
+
+SmsBatchAcceptanceInstrumentation پنج سناریوی مستقل را در یک اجرا پوشش داد. نامزد محصول همان SHA2dd85e0f… و کامیت اصلاح حریم خصوصی6eb23234است؛ testAPK مستقل درnative-batchgreen/SmsBatchAcceptanceInstrumentation/result.json.
+
+- [x] سه پیام آماده و یک ناقص؛ trigger محدود به منبع مصنوعی، آخرین نوشتن ماندهٔ پیام سوم را پس از دوcommit رد کرد. posted2/failed1/incomplete1، مانده97000 و دوTX؛ پس ازبرداشتنtrigger، retry فقطسومی را ثبت کرد: posted1/unavailable2/incomplete1، مانده94000 و سهTX.
+- [x] لغو درcallbackپیشرفت پس از دومینcommit؛ اجرای تازه دوثبتاول را تکرار نکرد و فقط سومی ثبت شد. این شاهد لغو لایهٔ usecase است؛ لغو UI/شروع سرد واقعی ادعا نمی‌شود.
+- [x] حذف با snapshotشناسه‌های تایید؛ دوپیش‌نویس مصرف‌نشده حذف، پیام تازهٔ بعدازsnapshot و پیام مصرف‌شده حفظ، شمارTX/مانده ثابت.
+- [x] پیام ریالی بامنبعUSD ذخیره‌شده INCOMPLETE/CURRENCY شد؛ draftمصرف‌نشده، مانده وTXثابت.
+- [x] FKخالی وintegrityok پسازسناریوها.
+
+اجرای اول5تست/1شکست درnative-batchfastحفظ شد؛ fixtureUSD ازaddSource عملاًIRTشده بود (قرارداد ساخت ارز فعال)، پس انتظارردUSD معتبر نبود. اصلاح فقطfixture: updateSourceبهUSD وassertارز پیش ازآزمون. اجرای دوم **5تست/0شکست/code=-1**؛ build7s. محصول تغییرنکرد. triggerدرfinallyپاک می‌شود؛ تمامfixtureهادرPP15بازیابی می‌شوند. اینپنجPASSلایه‌ای، جای ماتریس UIاکشن‌های SMS و ادعای جامعSMS-05نیستند.
+
+## UI پیامک: خطای USD و مسابقهٔ حذف گروهی
+
+رویAPKاصلاححریمخصوصی، draftUSDصحیح ازلیست باز وذخیره زدهشد؛ فرمباقیماندوخطایفارسی «برای ثبت پیامک بانکی، منبع ریالی یا تومانی انتخاب کنید…» ظاهرشد؛ pp06-usd-draft-edit-form/save-rejected.
+
+سربرگواقعی44پیامجدید/10نادیده داشت. انصرافازحذفهمه تمامid/isUsed/ignoredAtها را برابرنگهداشت. تاییدتازه باsnapshot44شناسه بازشد؛ درهمانحالتSMSتلفنیواقعی170000ریال/کارت2222رسید. تاییدفقط44قبلی را حذفکرد؛ draft8589934682مصرف‌نشده با17000تومان و10نادیده باقیماندند. گزارشUI «44پیامک حذف شد» و شمار1 درستبود. تمامsourcebalance/transactions/روابط قبلوبعدبرابربایتی. pp06-delete-race-remaining.csv وdelete-finance-before/after.csv، PNG/XMLهایconfirm/new-sms-survives.
+
+متنSMSباز/بسته ازUIشد. آزمونعرض360dp باwm1080x2400/density480 وfont1.0، بهتغییرناخواستهٔ متن‌هابهانگلیسی انجامید؛ pp11-sms-header-width360-font1. عرضresetبه1344x2992شد؛ متنEnglishماند. PP11-LOCALE-RECREATE=FAIL وهنوزپذیرشعرضفارسیندارد. تم/Layoutفارسیحفظبودند. ایناجرایناخواسته، پوششزبانEnglishمحسوبنمی‌شود.
+
+## اصلاح نهایی PP11-LOCALE-RECREATE
+
+اندازه‌گیری callbackها نشان داد تغییرعرض، Application.onConfigurationChanged را اجرا می‌کند و Activity.onCreate/onConfigurationChanged لزوماً اجرا نمی‌شوند. دو تلاش محدودبهActivity سبزنشدند؛ عکس‌های failed-attempt1 و locale2 وlogهایprobe حفظشدند. تمامتغییراتآزمایشیMainActivityولاگموقت حذفشدند؛ diffآنفایلصفر است.
+
+اصلاح نهایی فقطFinTrackApplication: راه‌اندازی وonConfigurationChanged هردو زبان ذخیره‌شده را درJavaLocale وAndroidLocaleList برمی‌گردانند. اینهمانمنبعترجیحفعلیاست؛ زبان/تمجدیداضافهنشد. sourceهایCompose1.10محلی تاییدکردند Locale.current ازAndroidLocaleListخوانده می‌شود.
+
+APKنهاییاینمرحله SHA256=550b3a2564137abace7008eabd996816c8dc7739ba88de2b689153f3137600b8، candidate-locale-final. buildDirectDebug وverifyTranslationFormats موفق. UIفارسی درعرض360dp/1080x2400/density480/font1.0 وپسازreset1344x2992 حفظشد؛ pp11-locale-final-width360-fa وwidth-reset-fa. عنوانسربرگدوسطرکامل، حذفچپ وبستنراست بدونهم‌پوشانی دیدهشد.
+
+بازآزماییnativeدسته‌ایپسازحذفلاگ‌ها: TranslationFormat=4/0، NotificationIdentity=9/0، N07SingleAlertAndPrivacy=5/0، جمع18/0؛ نتیجهٔهرrunner/testAPK/rawدرnative-locale-final. ایناجرا بهFAمحدوداست. خطایLocaleاکنونسبزشد؛ PP14TalkBackهمچنانموکولاست.
