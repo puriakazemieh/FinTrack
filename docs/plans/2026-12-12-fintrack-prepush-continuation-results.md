@@ -177,3 +177,23 @@ SmsBatchAcceptanceInstrumentation پنج سناریوی مستقل را در ی�
 APKنهاییاینمرحله SHA256=550b3a2564137abace7008eabd996816c8dc7739ba88de2b689153f3137600b8، candidate-locale-final. buildDirectDebug وverifyTranslationFormats موفق. UIفارسی درعرض360dp/1080x2400/density480/font1.0 وپسازreset1344x2992 حفظشد؛ pp11-locale-final-width360-fa وwidth-reset-fa. عنوانسربرگدوسطرکامل، حذفچپ وبستنراست بدونهم‌پوشانی دیدهشد.
 
 بازآزماییnativeدسته‌ایپسازحذفلاگ‌ها: TranslationFormat=4/0، NotificationIdentity=9/0، N07SingleAlertAndPrivacy=5/0، جمع18/0؛ نتیجهٔهرrunner/testAPK/rawدرnative-locale-final. ایناجرا بهFAمحدوداست. خطایLocaleاکنونسبزشد؛ PP14TalkBackهمچنانموکولاست.
+
+## دستهٔ مسیرهای UI روی نامزد نهایی این مرحله
+
+NoteReminderInstrumentation=3/0 (دوWorkerواقعی، دو مقصد مستقل و رکورد حذف‌شده)، FixedExpenseRoute=4/0 و FixedExpenseTarget=6/0؛ جمع13سناریو/صفرشکست. raw/result/testAPKدرnative-routes-final. اجرای تکراری InstallmentPaymentReplay به‌دلیل guard فایلqa-installment-payment-owned.json متعلق‌به اجرای موفق۹دسامبر متوقف شد؛ tests1/failures1/code0، بدوناجرای پرداخت تازه. این اجراPASSنیست و باگ محصول ازآن نتیجه‌گیری نمی‌شود. شاهد موفق قبلی مالی به‌علت تغییرفقطlocale/lifecycleغیرمالی همچنان معتبرِدامنهٔبی‌تغییراست، ولی اجرای تازهٔاینrunner مسدوداست. قدم بعد: هنگام بازیابیsnapshotاولیه درPP15، پیش ازبازیابی‌نهایی، نامزد را موقت نصب وrunnerبدونfixtureقدیمی اجرا کن؛ سپسsnapshotاولیه را دوبارهبارگذاری و مقایسه کن. فایلguardقدیمی بی‌بررسی حذف نشد.
+
+## تکمیل جست‌وجو و بازگشت بودجه
+
+روی کیبوردواقعیفارسی، «تست» وارد، مکان‌نماباRightبهحرفمیانی بردهشد؛ Delete، «تت» ساخت ودرج«س» دوباره«تست»ساخت. اینشاهد واقعیوسطمتناست؛ تلاشقبلیLeftدرRTLبهوسطنرفتهبود وPASSنشدهبود. budget-persian-cursor-original، middle-correct-delete/insert. دکمهٔنرم‌افزاریSearchباایکنذره‌بین درتصویر لمسشد؛ mInputShown=false وqueryحفظشد؛ budget-software-ime-search-state.txt/PNG. queryفارسی درآبان/بازگشتماه حفظ، وبازهٔسال1405/01/01→12/29 پسازخروج/بازگشت حفظشد.
+
+خروجکاملصفحه queryراپاکمی‌کرد و با معیارPP05ناسازگاربود. آزمون چرخهٔصفحه/ویجت/پاک‌کردن، قبل6تست/1شکست و بعد6/0؛ budget-search-reopen-red/green.log. اصلاح محدودبهکلیدprefجست‌وجوی بودجه و ذخیرهٔهمگام/restoreصریحِفهرستاست؛ VMویجت آنراrestoreنمی‌کند.
+
+APKآزموده‌شده SHA256=2f6fdde0196271c91e89ce5ad3fd242431e53827c0fc9a976bb8dc7fba6b0363، candidate-budget. UI: queryتست پسازخروج/بازگشت وforce-stop/شروع‌سرد حفظ، پاک‌کردنآننیزپسازبازگشتخالی ماند. budget-query-persist-reopen-green/cold-green/clear-reopen-green. هم‌زمان باprefquery=تست، ویجتخانه هنوزبودجه100000/مصرف15403/15٪ را نشان داد؛ budget-widget-while-saved-persian-search وprefsمتناظر. دو عکسبا نامwidgetقبلی هنوزبهبخشبودجهنرسیدهبودند و شاهدقبولیویجتنیستند. درپایانqueryخالیوبازهماه‌جاریبرگشت. بنداولPP05اکنونPASSاست.
+
+آزمونهایNoteNotificationTargetTest نیز7/0باXMLتازه اجراشد؛ note-target-tests.log. باnativeNoteReminder3/0، مسیرهای دوID/مقصدحذف‌شده و قراردادپاسخدیررس پوششدارند؛ اینپذیرشجامعقفل/سوایپیادداشتنیست.
+
+## PP08 — دستهٔ قسط: تحویل و سوایپ مستقل
+
+نامزد a248dfa4 / candidate-budget / SHA256=2f6fdde0196271c91e89ce5ad3fd242431e53827c0fc9a976bb8dc7fba6b0363؛ محیط منتخب API31/فارسی/GLASS_DARK/font1.0. fixture اختصاصی marker1797092512221، منبع53 با10000، قسط12/A1000 و13/B2000، پرداخت صفر. دو Worker واقعی با موعد1797092812860، دو کارت مستقل v4 با متن/مبلغ صحیح تحویل دادند؛ pp08-installment-public-delivered-inspect.txt. اجرای قبلی با hide-lock=true متن عمومی داشت و برای متن کامل پذیرفته نشد؛ پس از خاموش‌کردن از UI، وقوع تازه زمان‌بندی و نتیجه صحیح شد. ویدئو public-delivery نگه داشته شد؛ مشاهدهٔ بنر هنوز جداگانه تایید نشده است.
+
+PASS محدود ژست: کارت B از پنل به چپ و A به راست حذف شد. برای قفل، publish-pair از متن cache تحویل واقعی و نسخهٔ رکورد یکسان، دو کارت تازه ساخت؛ این بازنشر مستقیم است و تحویل Worker تازه ادعا نمی‌شود. روی قفل امن PIN موقت، B به چپ و A به راست حذف شدند؛ Device locked باقی ماند. pp08-installment-B-panel-left/A-panel-right و B-lock-left/A-lock-right، raw panel-money/lock-money: هر دو paid=0، TX=0، مانده10000، activeCards=[]، failures0. PIN موقت پس از آزمون پاک و lock-disabled=true بازگردانده شد. این چهار ژست، جای ماتریس سریع۳۴گانه یا تمام QA-N4a نیستند. بازیابی کامل fixtureها در PP15 هنوز باقی است.
