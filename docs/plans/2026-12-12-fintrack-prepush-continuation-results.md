@@ -1,0 +1,90 @@
+# ادامهٔ اجرای پیش از پوش — ۱۲ دسامبر ۲۰۲۶
+
+ادامهٔ [نتایج۹دسامبر](2026-12-09-fintrack-pp04-onward-results.md)، بدون پوش/انتشار. این گزارش در حال تکمیل است؛ وضعیت‌های باز، قبولی نیستند.
+
+## تثبیت ادامه
+
+- HEAD همان `725b02f4` است. تغییرات باقی‌ماندهٔ شروع این نوبت، همان توسعهٔ آزمون IgnoredSmsInstrumentation، پلن و گزارش۹دسامبر بودند؛ تغییر جدید کاربر مشاهده نشد و هیچ reset/stash/checkout اجرا نشد.
+- امولاتور خاموش بود. همان `FinTrack_QA_API31` بدونwipe و بدونload snapshot قدیمی بالا آمد. API31، bootکامل، PackageManager، serial127.0.0.1:5555/port5038، aliasemulator-5554/5037 و bootIDیکسان احراز شدند. دستگاه فیزیکی متصل به5037 هدف هیچ فرمانی نبود.
+- شبکهٔ QAخاموش است؛ Firebase استفاده نشد. فارسی/GLASS_DARK و ترجیحات موجود در backup تازه کنترل شدند. قبل از آزمون مجدد، tar کامل داده در حالتforce-stop و snapshot تازهٔ `FTQA_PP_CONT_20261212` با پاسخOK ذخیره شدند. شواهد این نوبت در `.artifacts/prepush-2026-12-12/` هستند.
+- APKمحصول همان کامیت725b02f4 و hash ثبت‌شدهٔ۹دسامبر است؛ تغییرات تازه فقط آزمون/مستندات‌اند. testAPKهر runner مستقل build/install و hash آن در `pp04/native/<Runner>/result.json` ثبت می‌شود.
+
+## شکست قرمز Worker و بازآزمایی
+
+خروجی ناتمام نوبت قبل نشان داد FixedExpenseWorkerInstrumentation درline86 با `tests=0/failures=1/code=0` شکست خورده بود؛ نتیجهٔ خام و APKآزمون در `worker-red/` حفظ شدند. اجرای FixedExpenseDelivery آن نوبت rawخالی داشت و پذیرفته نشد.
+
+علت شکست، oracle آزمون بود: `getAllTransactions()` شامل tombstoneهاست، ولی `getTransactionCount()` فقط `syncStatus!=2` را می‌شمارد. پیش از Worker، شمار کل41 و شمار فعال26 بود؛ oracle نادرست انتظار44 می‌ساخت، درحالی‌که انتظار صحیح29 است. دادهٔ حفظ‌شده دقیقاً transaction42/43/44، سه receipt با سه موعد مستقل وsource27.balance=7000 را نشان داد؛ `worker-oracle-root-cause.json` شاهد این تشخیص است.
+
+اصلاح فقط به ذخیرهٔ `originalCount` از همان قرارداد شمار فعال و مقایسهٔ delta با آن محدود شد؛ مجموعهٔ oldIds برای شناسایی ردیف‌های تازه حفظ شد. رفتار محصول تغییر نکرد.
+
+بازآزمایی تازه: **۸تست، صفرشکست، code=-1، retry_attempt=1**. رقابت دوWorker، catch-upسه دوره، مشاهدهٔ دوVM، replay، شکست آخرینreceipt و rollback، retryواقعی، بستن هزینهٔ یک‌باره و خاموش‌کردنautoPost همگی طی همین runner اجرا شدند. rawجدید در `pp04/native/FixedExpenseWorkerInstrumentation/raw.txt` است.
+
+## اجرای تازهٔ هزینهٔ ثابت تا این نقطه
+
+| runner | تست/شکست | حدود نتیجه |
+|---|---|---|
+| FixedExpenseAtomicInstrumentation | 5/0 | PASSnative۹دسامبر، رویAPKمحصول همین نسخه |
+| FixedExpenseDomainInstrumentation | 5/0 | PASSnative۹دسامبر، شامل ارز ذخیره‌شده و snapshotکهنه |
+| FixedExpensePostingUiInstrumentation | 9/0 | PASSدوVM/ثبت/rollback۹دسامبر؛ نامUiبه‌تنهایی شاهد تعامل بصری دوصفحه نیست |
+| FixedExpenseWorkerInstrumentation | 8/0 | PASSبازآزمایی۱۲دسامبر پس از اصلاحoracle |
+| FixedExpenseDeliveryInstrumentation | 8/0 | PASS۱۲دسامبر؛ متن تازه و7000USDدرخروجی واقعی، وقایع نامعتبر طبقrunner |
+| FixedExpenseFormInstrumentation | 1/0 | PASSVM/repositoryاندروید۱۲دسامبر؛ حفظUSD، موعد، reminderخاموش درویرایش توضیح |
+| FixedExpenseSchedulingInstrumentation | 8/0 | PASS۱۲دسامبر؛ delayواقعی3599881→10799827ms، ایجاد/تعویض/لغو طبقrunner |
+
+تعامل انتخابگر ساعت/دقیقه و تمام شواهد بنر/سوایپ قفل، با این جدول به‌صورت خودکار پذیرفته نمی‌شوند.
+
+## تکمیل آزمون‌های نادیده و پشتیبان‌گیری
+
+- IgnoredSmsInstrumentationتوسعه‌یافته، **۵تست/صفرشکست** با testAPKhash=`4893cef2ba3ae98c69fe4b00205786d9acd33f7e89c04d357b847cfae1b0facf` روی۹دسامبر اجرا شد. Workerواقعی، fixture۲۹روزه را حفظ و رکورد مرز۳۰روز و قدیمی‌تر را حذف کرد؛ ordinary و consumed حفظ شدند. مرز دقیق با cutoffثابت در SQLite نیز قبلاً آزموده شد؛ درWorker، زمان اجرای واقعی بعد ازreferenceTimeاست.
+- آزمون `BackupData hasAnyData returns true individually for each entity list` قبلاً فقط چهارفیلد را مستقل می‌سنجید. اکنون هر۱۴مجموعه، ازجملهreceiptهزینهٔ ثابت، به‌تنهایی بررسی می‌شوند. اجرای تازهٔ SyncRegressionTest، **۲تست/صفرشکست**؛ `pp12-hasAnyData.log` و XMLماژولdataشاهدند. این۲تست مجدداً به مجموع۳۸۶تست قبلی افزوده نمی‌شوند؛ همانsuiteباپوشش کامل‌ترند.
+- این تغییر آزمون است و syncپنهان/شبکه/Firebase را فعال نمی‌کند. پذیرش خروجی جامع PDF/CSV/Excel و UIکاملimport/share همچنان مطابق اصلاح دامنهٔ پلن موکول است.
+
+## بازآزمایی مانع محیطی Route/Target
+
+پس از شروع سرد امولاتور، پنجرهٔ `System UI isn't responding / Close app / Wait` روی اپ باقی مانده بود؛ `resume-system-ui-state` و `system-ui-processes.txt` شاهدند. RouteچهارtimeoutوTargetدوtimeoutبصری داشتند. rawهای ناموفق در `ui-env-failed/` نگه‌داری شدند؛ این اجراها PASS نیستند و باگ محصول از آنها استنتاج نشد.
+
+پس از انتخابWait و کنترل دوبارهٔ خانهٔ قابل تعامل، همانRouteوTargetبدون تغییر محصول دوباره اجرا شدند: **Route=4/0 وTarget=6/0**، codeهر دو=-1. TranslationFormatInstrumentationنیز باlanguage=fa، **4/0** بود. این شواهد معادل آزمون زبان دیگر نیستند.
+
+## باگ واقعی PP04-STALE-ENTITY و اصلاح
+
+بررسی انتهای زنجیرهٔ فرم نشان داد اصلاح725b02f4برای نتیجهٔ صفرVM کافی نبود: datasourceچهارموجودیت مستقل از نتیجهٔSQLهمیشه1می‌داد. بنابراین ویرایش رکورد مفقود موفقیت کاذب و ویرایش snapshotحذف‌شده، احیای tombstoneمی‌ساخت؛ درمنبع/دسته ممکن بود انتخاب پیش‌فرض معتبر دیگر را هم پاک کند.
+
+EntityStaleEditTestباSQLiteواقعی، هشت حالت مفقود/حذف‌نرم برایsource/category/tag/personرا اجرا کرد؛ پیش ازاصلاح **8/8شکست** (`stale-entity-red.log`). اصلاح درهمانdatasourceو داخلtransactionاست: وجود و وضعیت فعال رکورد پیش از نوشتن و پیش ازclearDefaultبررسی و درصورت نبود/حذف، صفر برگردانده می‌شود. هیچschema/migrationیاقابلیت تازه اضافه نشد؛ full-upsert/importقرارداد جداگانهٔ خود را حفظ می‌کند.
+
+اجرای کامل پس ازاصلاح: **394تست، failure=error=skipped=0** در74suite؛ شمار وtimestampدر `green-unit-summary.json`. هشت حالت تازه، پیش‌فرض و ماندهٔ رکورد معتبر را حفظ و عدم احیای حذف‌شده را تأیید کردند. buildDirectDebug، taskunitاندروید (NO-SOURCE) وverifyTranslationFormatsموفق‌اند (`stale-entity-green-build.log`). اعتباربخشی UIوAPKجدید درادامه ثبت می‌شود.
+
+## اصلاح نمایش خطا و شواهد تکمیلی PP-04
+
+اصلاح datasource در کامیت8402bf5c ثبت شد. سپس آزمون واقعی فرم باز و حذف‌نرم همان رکورد نشان داد Snackbar سراسری پشت شیت دیده نمی‌شود. کامیتd2ac13c1 خطای ذخیره را داخل هر چهار فرم نمایش می‌دهد؛ draft حفظ و با ویرایش یا افزودن تازه خطا پاک می‌شود. هیچ resource تازه یا رشتهٔ سخت‌کدشده اضافه نشد. ۳۸آزمون چهارماژول و assembleDirectDebug موفق‌اند؛ inline-error-final-build.log. APK آزموده‌شده SHA256=89004235c74832adf7d04482a2a2d228d55926169e0cfafd08fe1f65fc8eea9e در candidate-inline است.
+
+چهار شاهد stale-source/category/person/tag-inline-error-green، خطای فارسی «ذخیره انجام نشد. دوباره تلاش کنید.» و draft باقی‌مانده را ثبت کردند. حذف فقط روی fixtureهای PP12QA اعمال شد؛ رکوردها احیا نشدند و پیش‌فرض معتبر حفظ شد. category-next-add-empty-latest، person-next-add-empty-latest، tag-next-add-clears-failed-draft و source-next-add-empty-latest فرم بعدی خالی را نشان می‌دهند. ویرایش موفق source6 به PUSHQA.BankB.Valid و category16 به PUSHQA.Income.Valid، فرم را بست و query را حفظ کرد.
+
+ENT-03a = PASS: دو تراکنش واقعی از UI ساخته شدند: id77 مبلغ101/source6/category17/person2/tag11 و id78 مبلغ202/source6/category17/person3/بدونtag. دو شخص هم‌نام با شناسهٔ مستقل به‌ترتیب فقط101 و202 را نمایش دادند؛ tag11 فقط101، source6 سه‌تراکنش مجموع403، category17 پنج‌تراکنش مجموع10403. nonempty-id-filter-financial-proof.csv و person2-id-filter-nonempty، person3-id-filter-nonempty، tag11-id-filter-nonempty، source6-id-filter-nonempty و category17-id-filter-nonempty شواهدند. تگ فرم اول به فرم بعدی نشت نکرد. محیط همهٔ این موارد API31/فارسی/GLASS_DARK/font1.0، دادهٔ مصنوعی و شبکه خاموش است.
+
+## جست‌وجوی واقعی فارسی بودجه
+
+بودجهٔ مصنوعی100000تومانی دسته17 از فرم واقعی ساخته شد؛ مصرف10403 و مانده89597. روی کیبورد فارسی AOSP، «تست» وارد شد و نتیجه خالی بود. حرکت مکان‌نما و حذف، متن را به «تس» تبدیل کرد؛ این شاهد به‌تنهایی حذف از وسط متن را ثابت نمی‌کند و آن معیار باز می‌ماند. Enter سخت‌افزاری ارسال شد؛ شاهد software IME Search محسوب نمی‌شود. شواهد budget-search-fixture-created و budget-persian-query-keyboard، budget-persian-middle-delete، budget-persian-ime-enter. معیار کامل PP-05 هنوز PASS نیست.
+
+## انتخابگر ساعت/دقیقه و حفظ فرم هزینهٔ ثابت
+
+DS-04a در محدودهٔ API31/فارسی/دارک/font1.0: لمس مستقیم ساعت16 و دقیقه34 مقدار15:35 را به16:34 تغییر داد؛ تایید و بازگشایی همان مقدار را حفظ کردند. اسکرول دقیقه34→36 و انصراف، مقدار تاییدشده16:34 را تغییر نداد. شواهد fixed-time-picker-open، fixed-time-direct-tap-selected، fixed-time-confirmed، fixed-time-reopened، fixed-time-scroll-before-cancel، fixed-time-cancel-keeps-confirmed. این پیش‌نویس با gesture بسته شد و ذخیره‌شده ادعا نمی‌شود.
+
+سپس رکورد مستقل PP12QA.Time با مبلغ700/category17/IRT، reminderروشن و autoPostخاموش ازUI ساخته شد؛ زمان16:36 تایید و ذخیره شد. id56 و reminderTime=1797080760000، fixed-time-saved.csv. ویرایش فقط یادداشت به PP12QA time metadata و ذخیره، سپس force-stop/launcher واقعی؛ رکورد و زمان و reminderEnabled=1 حفظ شدند، fixed-time-after-cold.csv و fixed-time-cold-reminder-visible. FKخالی و integrity=ok. مبلغ و ارز و دوره و nextDueDate ثابت ماندند. این شاهد PP10 فرم و زمان است؛ معادل تحویل بنر/سوایپ قفل یا پذیرش تمام FIX-01 نیست.
+
+اصلاح نمایش خطا d2ac13c1 و توسعهٔ آزمون‌ها d9fd5828 کامیت شدند. GitNexus با --pdg --index-only روی d2ac13c1 موفق بود؛ محدودیت FTS DLL و truncation مسیرها صریحاً در final-index-pdg.log باقی است و گراف کامل ادعا نمی‌شود. تغییر d9fd5828 فقط آزمون است و APKمحصول را تغییر نمی‌دهد.
+
+## PP08/PP10 هزینهٔ ثابت: بنر واقعی و سوایپ پنل
+
+helper موجود FixedExpenseNotificationAcceptanceInstrumentation فقط آماده‌سازی است (testsندارد؛ PASS تست محسوب نمی‌شود). با snapshotمالکیت‌تاییدشده، source43/balance10000 و expense57=Aدستی و58=Bخودکار ایجاد شد. Workerواقعی B یک transaction79/receiptساخت و balance9000شد؛ Aبدونreceipt. دوWorkerیادآور واقعی45ثانیه بعد دوکارت مستقل باtag+idوimportance4/soundسیستم/bypassDndfalseتحویل دادند. DND=0. ضبط pp08-fixed-delivery.mp4 و contact sheet pp08-fixed-banner-contact.png بنر واقعی را درفریم‌های پس ازثانیه41 نشان می‌دهند؛ تایید شنیداری تازه ادعا نمی‌شود.
+
+درپنل واقعی، Aبهچپ وBبراست سوایپ شدند. screenshots pp08-fixed-A-panel-left-dismissed و pp08-fixed-B-panel-right-dismissed و dumpsysمتناظر: Aحذف وBحفظ، سپسBحذف. money-before/after-panel.csv یکسان: source43=9000، فقطreceipt58وtransaction79؛ Aثبت‌نشده باقی ماند.
+
+rescheduleهمانوقوع بعدازسوایپ کارت را برنگرداند؛ inspectدوWorkerSUCCEEDED/attempt1وهمانمانده/receiptرا نشان داد. این «قفل‌سوایپ» نیست، چون کارت تازه نداشت. PINموقت باقفل واقعی تنظیم شد؛ baselineقفلdisabled=trueبود. سپسfixtureجدید source44/expenses59,60برایقفل ایجاد شد؛ اینبخش درحالاجراست. PIN/locksettingsبایددرPP15بازیابی‌شوند.
+
+قفل واقعی هزینهٔ ثابت تکمیل شد: fixtureتازه source44/expense59=Aو60=B، Workerواقعی باحدود15ثانیهتاخیر بهموعد دوکارت ساخت؛ تصویر pp08-fixed-lock-actual-cards رویقفلPINوlockiconاست. Aبهچپ وBبراست رویخودصفحهقفل حذف شدند؛ pp08-fixed-lock-A-left و pp08-fixed-lock-B-right. قفل باقی‌ماند. source44=9000و فقطtransaction80/receipt60 حفظ؛ Aهیچثبت/رسیدنداشت. pp08-fixed-lock-money-after.csv. سپس باPINباز شد، PINموقت پاک وdisabled=trueبه‌مبنا برگشت؛ بازیابیجامعPP15هنوزانجامنشده. جزئیاتدراینآزمونprivacyخاموشبودند؛ پذیرشprivacyروشن ادعانمی‌شود.
+
+## یادداشت ازUI و تغییر/لغو موعد خرید
+
+یادداشت13=PP12QA.Note باعنوان/متن مستقل و موعدامروز14:49 ازUIواقعی ساخته شد؛ reminderTime1797074340000 در note-ui-near-reminder.csv. Scheduler/Workerواقعی یککارت باعنوانهمانرکورد ساخت؛ ویدیو pp08-note-ui-delivery.mp4 و contact sheetدرردیفدومفریمچهارم بنررا نشان می‌دهند. پنل note13-delivered-panel و لمس واقعیبدنه، note13-body-opens-exact-editor حاویPP12QA.NoteوPP12QA body for reminder را بازکرد. اینتحویل عادی، قبولییادداشتقفل‌شده یا تمامسوایپ‌هانیست.
+
+خرید6=PP12QA.Shopping ازUI، مبلغ900IRT/unchecked با موعد22آذر09:00ساخته شد. WorkName shopping_6 یکjobENQUEUED(state0) باUUID866f5517… داشت. ویرایشواقعی موعدبه23آذر09:00، jobمنحصربه‌فردرا به0b4f5a9f… باdelayجدید تعویض کرد. انصراف ازشیتحذف رکورد/موعدرا نگهداشت؛ تاییدحذفهمانرکورد، jobجدیدراCANCELLED(state5)کرد. shopping6-scheduled-work.csv، after-edit-work.csv، after-cancel-delete.csv، after-delete-work.csv و shopping6-delete-confirm/deleted-uiشواهدند. حذفازUIبود؛ تکمیلقابلیتخرید یاقبولیجامعQA-N7ادعانمی‌شود. تغییرساعت/برداشتنموعد/خریدشدن ونمایش مقصداعلانخرید هنوزبخش‌هایجداگانه‌اند.
