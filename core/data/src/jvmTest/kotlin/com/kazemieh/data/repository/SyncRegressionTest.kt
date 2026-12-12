@@ -118,10 +118,35 @@ class SyncRegressionTest {
             emptyList(), emptyList(), emptyList(), 0L
         )
         assertFalse(base.hasAnyData())
-        assertTrue(base.copy(tags = listOf(Tag(id = 1L, name = "T", colorId = 1, iconId = 1))).hasAnyData())
-        assertTrue(base.copy(persons = listOf(Person(id = 1L, name = "P"))).hasAnyData())
-        assertTrue(base.copy(notes = listOf(Note(id = 1L, title = "N", content = "C"))).hasAnyData())
-        assertTrue(base.copy(shoppingItems = listOf(ShoppingItem(id = 1L, name = "S"))).hasAnyData())
+        val cases = listOf(
+            "transactions" to base.copy(transactions = listOf(com.kazemieh.common.model.Transaction(
+                id = 1, amount = 1, categoryId = 1, sourceId = 1, type = TransactionType.EXPENSE))),
+            "categories" to base.copy(categories = listOf(Category(name = "C", colorId = 1, iconId = 1))),
+            "sources" to base.copy(sources = listOf(Source(name = "S", colorId = 1, iconId = 1))),
+            "tags" to base.copy(tags = listOf(Tag(id = 1L, name = "T", colorId = 1, iconId = 1))),
+            "persons" to base.copy(persons = listOf(Person(id = 1L, name = "P"))),
+            "assets" to base.copy(assets = listOf(Asset(name = "A", type = AssetType.GOLD,
+                quantity = 1.0, purchasePrice = 1, colorId = 1, iconId = 1))),
+            "budgets" to base.copy(budgets = listOf(Budget(categoryId = 1, amount = 1,
+                period = BudgetPeriod.MONTHLY, startAt = 1))),
+            "checks" to base.copy(checks = listOf(Check(id = 1, amount = 1, date = 1,
+                dueDate = 2, status = CheckStatus.PENDING, personId = 1))),
+            "debts" to base.copy(debts = listOf(Debt(id = 1, personId = 1, amount = 1,
+                categoryId = 1, sourceId = 1, date = 1, type = DebtType.OWED_BY_ME))),
+            "fixedExpenses" to base.copy(fixedExpenses = listOf(FixedExpense(title = "F", amount = 1,
+                categoryId = 1, sourceId = 1, recurrence = RecurrenceType.MONTHLY,
+                startDate = 1, nextDueDate = 2))),
+            "fixedExpensePostings" to base.copy(fixedExpensePostings = listOf(
+                com.kazemieh.common.model.FixedExpensePosting("operation", 1, 1, 1, 1))),
+            "installments" to base.copy(installments = listOf(Installment(id = 1, title = "I",
+                totalAmount = 2, installmentAmount = 1, totalInstallments = 2, paidInstallments = 0,
+                categoryId = 1, sourceId = 1, startDate = 1, nextDueDate = 2,
+                frequency = InstallmentFrequency.MONTHLY))),
+            "notes" to base.copy(notes = listOf(Note(id = 1L, title = "N", content = "C"))),
+            "shoppingItems" to base.copy(shoppingItems = listOf(ShoppingItem(id = 1L, name = "S")))
+        )
+        assertEquals(14, cases.size)
+        cases.forEach { (name, data) -> assertTrue(data.hasAnyData(), "$name-only backup must not be empty") }
     }
 
     private fun withFixture(block: suspend (Fixture) -> Unit) = runBlocking {

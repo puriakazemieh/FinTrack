@@ -52,6 +52,7 @@ class FixedExpenseWorkerInstrumentation : Instrumentation() {
                 val names = listOf("QA_FIXED_WORKER_${marker}_A", "QA_FIXED_WORKER_${marker}_B", "QA_FIXED_WORKER_${marker}_RETRY")
                 val category = runBlocking { getKoin().get<GetDefaultCategoryUseCase>()(TransactionType.EXPENSE).id }!!
                 val oldIds = runBlocking { tx.getAllTransactions() }.map { it.id }.toSet()
+                val originalCount = runBlocking { tx.getTransactionCount() }
                 source = runBlocking { tx.addSource(Source(name = "QA-FIXED-WORKER-$marker", balance = 10000, colorId = 0, iconId = 0)) }
                 val due = System.currentTimeMillis() - 2 * 86400000L - 60000
                 fun insert(title: String, recurrence: RecurrenceType, auto: Boolean) = runBlocking {
@@ -83,7 +84,7 @@ class FixedExpenseWorkerInstrumentation : Instrumentation() {
                 runBlocking { fixed.updateFixedExpense(current(daily).copy(isAutoPostEnabled = true)) }
                 val a = enqueue(names[0]); val b = enqueue(names[1])
                 await("concurrent catch-up") { info(a).state == WorkInfo.State.SUCCEEDED && info(b).state == WorkInfo.State.SUCCEEDED }
-                check(runBlocking { tx.getTransactionCount() } == oldIds.size + 3L)
+                check(runBlocking { tx.getTransactionCount() } == originalCount + 3L)
                 check(runBlocking { tx.getSourceById(source) }!!.balance == 7000L)
                 check(current(daily).nextDueDate == due + 3 * 86400000L)
                 check(runBlocking { fixed.getFixedExpensePostings(daily) }.map { it.periodDueDate }.toSet() ==
@@ -97,7 +98,7 @@ class FixedExpenseWorkerInstrumentation : Instrumentation() {
                 tests++
                 val replay = enqueue(names[0])
                 await("worker replay") { info(replay).state == WorkInfo.State.SUCCEEDED }
-                check(runBlocking { tx.getTransactionCount() } == oldIds.size + 3L)
+                check(runBlocking { tx.getTransactionCount() } == originalCount + 3L)
                 tests++
                 sql("CREATE TRIGGER $trigger BEFORE INSERT ON fixed_expense_posting WHEN NEW.expenseId=$once " +
                     "BEGIN SELECT RAISE(ABORT, 'QA fixed worker last-write failure'); END")
@@ -105,7 +106,7 @@ class FixedExpenseWorkerInstrumentation : Instrumentation() {
                 val retry = enqueue(names[2])
                 await("retry after rolled-back failure") { info(retry).runAttemptCount >= 1 && info(retry).state == WorkInfo.State.ENQUEUED }
                 retryAttempt = info(retry).runAttemptCount
-                check(runBlocking { tx.getTransactionCount() } == oldIds.size + 3L)
+                check(runBlocking { tx.getTransactionCount() } == originalCount + 3L)
                 check(runBlocking { tx.getSourceById(source) }!!.balance == 7000L)
                 check(current(once).isActive && current(once).nextDueDate == due)
                 check(runBlocking { fixed.getFixedExpensePostings(once) }.isEmpty())
@@ -115,7 +116,7 @@ class FixedExpenseWorkerInstrumentation : Instrumentation() {
                 tests++
                 sql("DROP TRIGGER $trigger")
                 await("retry recovery") { info(retry).state == WorkInfo.State.SUCCEEDED }
-                check(runBlocking { tx.getTransactionCount() } == oldIds.size + 4L)
+                check(runBlocking { tx.getTransactionCount() } == originalCount + 4L)
                 check(!current(once).isActive && runBlocking { fixed.getFixedExpensePostings(once) }.size == 1)
                 check(runBlocking { tx.getSourceById(source) }!!.balance == 6000L)
                 tests++
@@ -131,7 +132,7 @@ class FixedExpenseWorkerInstrumentation : Instrumentation() {
                 runBlocking { fixed.updateFixedExpense(current(daily).copy(isAutoPostEnabled = false, nextDueDate = due)) }
                 val disabled = enqueue(names[0])
                 await("disabled automatic posting") { info(disabled).state == WorkInfo.State.SUCCEEDED }
-                check(runBlocking { tx.getTransactionCount() } == oldIds.size + 4L && current(daily).nextDueDate == due)
+                check(runBlocking { tx.getTransactionCount() } == originalCount + 4L && current(daily).nextDueDate == due)
                 tests++
                 await("both surfaces observe disabled expense without another write") {
                     surfaces.all { vm -> vm.state.value.expenses.any { it.id == daily && !it.isAutoPostEnabled } &&

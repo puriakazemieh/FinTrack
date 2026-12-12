@@ -99,7 +99,13 @@ class IgnoredSmsInstrumentation : Instrumentation() {
                 check(!drafts.getSmsDraftById(incomplete)!!.isUsed)
             }
             test("real cleanup worker is idempotent, offline eligible and preserves financial rows") {
-                val expired = create("expired", System.currentTimeMillis() - SMS_IGNORED_RETENTION_MILLIS - 10000)
+                val referenceTime = System.currentTimeMillis()
+                val expired = create("expired", referenceTime - SMS_IGNORED_RETENTION_MILLIS - 10000)
+                val boundary = create("exact-thirty-days", referenceTime - SMS_IGNORED_RETENTION_MILLIS)
+                val fresh = create("twenty-nine-days", referenceTime - 29L * 24 * 60 * 60 * 1000)
+                val ordinary = create("ordinary-preserved")
+                val consumed = create("consumed-preserved", referenceTime - SMS_IGNORED_RETENTION_MILLIS - 10000)
+                drafts.markSmsDraftAsUsed(consumed)
                 val count = transactions.getTransactionCount()
                 val balance = transactions.getSourceById(sourceId)!!.balance
                 val manager = WorkManager.getInstance(targetContext)
@@ -113,6 +119,10 @@ class IgnoredSmsInstrumentation : Instrumentation() {
                     await { manager.getWorkInfoById(request.id).get(10, TimeUnit.SECONDS)?.state == WorkInfo.State.SUCCEEDED }
                 }
                 check(drafts.getSmsDraftById(expired) == null)
+                check(drafts.getSmsDraftById(boundary) == null)
+                check(drafts.getSmsDraftById(fresh)?.ignoredAt == referenceTime - 29L * 24 * 60 * 60 * 1000)
+                check(drafts.getSmsDraftById(ordinary)?.ignoredAt == null)
+                check(drafts.getSmsDraftById(consumed)?.isUsed == true)
                 android.database.sqlite.SQLiteDatabase.openDatabase(targetContext.getDatabasePath("fintrack.db").absolutePath,
                     null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { db ->
                     db.rawQuery("SELECT count(*) FROM sms_draft WHERE id = ?", arrayOf(expired.toString())).use { cursor ->

@@ -8,6 +8,7 @@ import com.kazemieh.common.model.*
 import com.kazemieh.domain.repository.TransactionRepository
 import com.kazemieh.domain.usecase.*
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.koin.java.KoinJavaComponent.getKoin
 
 /** Opt-in API31 probe. Host must retain an owned recovery snapshot; no personal source is used. */
@@ -129,6 +130,42 @@ class TransactionAcceptanceInstrumentation : Instrumentation() {
                 } finally { sql.execSQL("DROP TRIGGER IF EXISTS pp03_fail_balance") }
                 deleterA(old); check(balance(a) == 1000L)
             }
+            scenario("missing and soft-deleted entity edits do not resurrect records or clear defaults") {
+                val oldDefaultSource = repo.observeSources().first().filter { it.isDefault }.map { it.id }
+                val oldDefaultCategories = repo.observeCategoriesFlat(null).first().filter { it.isDefault }.map { it.id }
+                val beforeCount = repo.getTransactionCount()
+                val sourceId = source("removed", 77)
+                val removedSource = checkNotNull(repo.getSourceById(sourceId))
+                check(repo.updateSource(removedSource.copy(id = Long.MAX_VALUE, isDefault = true)) == 0)
+                repo.deleteSource(removedSource, null)
+                check(repo.updateSource(removedSource.copy(name = "Must not return", isDefault = true)) == 0)
+                check(repo.observeSources().first().none { it.id == sourceId })
+
+                val categoryId = repo.addCategory(Category(name = "$marker-removed", type = TransactionType.EXPENSE,
+                    colorId = 0, iconId = 0))
+                val removedCategory = checkNotNull(repo.getCategoryById(categoryId))
+                check(repo.updateCategory(removedCategory.copy(id = Long.MAX_VALUE, isDefault = true)) == 0)
+                repo.deleteCategory(removedCategory, null)
+                check(repo.updateCategory(removedCategory.copy(name = "Must not return", isDefault = true)) == 0)
+                check(repo.observeCategoriesFlat(null).first().none { it.id == categoryId })
+
+                val tagId = repo.addTag(Tag(name = "$marker-removed", colorId = 0, iconId = 0))
+                val removedTag = checkNotNull(repo.getTagById(tagId))
+                check(repo.updateTag(removedTag.copy(id = Long.MAX_VALUE)) == 0)
+                repo.deleteTag(removedTag, null)
+                check(repo.updateTag(removedTag.copy(name = "Must not return")) == 0)
+                check(repo.getTagById(tagId) == null)
+
+                val personId = repo.addPerson(Person(name = "$marker-removed"))
+                val removedPerson = checkNotNull(repo.getPersonById(personId))
+                check(repo.updatePerson(removedPerson.copy(id = Long.MAX_VALUE)) == 0)
+                repo.deletePerson(removedPerson, null)
+                check(repo.updatePerson(removedPerson.copy(name = "Must not return")) == 0)
+                check(repo.getPersonById(personId) == null)
+                check(repo.observeSources().first().filter { it.isDefault }.map { it.id } == oldDefaultSource)
+                check(repo.observeCategoriesFlat(null).first().filter { it.isDefault }.map { it.id } == oldDefaultCategories)
+                check(repo.getTransactionCount() == beforeCount)
+            }
             scenario("SQLite integrity and foreign keys") {
                 sql.rawQuery("PRAGMA integrity_check", null).use { check(it.moveToFirst() && it.getString(0) == "ok") }
                 sql.rawQuery("PRAGMA foreign_key_check", null).use { check(!it.moveToFirst()) }
@@ -139,7 +176,7 @@ class TransactionAcceptanceInstrumentation : Instrumentation() {
                 try { sql.execSQL("DROP TRIGGER IF EXISTS pp03_fail_balance") } finally { sql.close() }
             }
         }
-        finish(if (tests == 7 && failures.isEmpty()) -1 else 0, Bundle().apply {
+        finish(if (tests == 8 && failures.isEmpty()) -1 else 0, Bundle().apply {
             putInt("tests", tests); putInt("failures", failures.size)
             putString("passed_scenarios", passed.joinToString("\n"))
             putString("failure_details", failures.joinToString("\n"))
