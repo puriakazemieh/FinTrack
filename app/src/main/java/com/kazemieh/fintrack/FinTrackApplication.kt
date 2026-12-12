@@ -2,6 +2,8 @@ package com.kazemieh.fintrack
 
 
 import android.app.Application
+import android.content.res.Configuration
+import android.os.LocaleList
 import com.kazemieh.designsystem.AppLanguage
 import com.kazemieh.domain.usecase.PreferenceUseCases
 import com.kazemieh.preferences.FinTrackPreferences
@@ -35,10 +37,7 @@ class FinTrackApplication : Application() {
         }
 
         // Workers and channel creation may run before Compose applies the saved app language.
-        val language = AppLanguage.fromLanguageTag(preferenceUseCases.getStringPreference(
-            FinTrackPreferences.PREF_LANGUAGE, AppLanguage.PERSIAN.languageTag
-        ))
-        Locale.setDefault(Locale.forLanguageTag(language.languageTag))
+        restoreSavedAppLocale()
 
         crashReporter.setCustomKey("app_version", BuildConfig.VERSION_NAME)
         crashReporter.setCustomKey("distribution", BuildConfig.FLAVOR)
@@ -49,5 +48,21 @@ class FinTrackApplication : Application() {
         SyncWorker.enqueuePeriodicWork(this)
         FixedExpenseWorker.enqueuePeriodicWork(this)
         com.kazemieh.sms_reader.IgnoredSmsCleanupWorker.enqueuePeriodicWork(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        restoreSavedAppLocale()
+    }
+
+    private fun restoreSavedAppLocale() {
+        // Display configuration updates can replace LocaleList without restarting Application.
+        // Compose resources and background workers must keep using the saved app language.
+        val language = AppLanguage.fromLanguageTag(preferenceUseCases.getStringPreference(
+            FinTrackPreferences.PREF_LANGUAGE, AppLanguage.PERSIAN.languageTag
+        ))
+        val locale = Locale.forLanguageTag(language.languageTag)
+        Locale.setDefault(locale)
+        LocaleList.setDefault(LocaleList(locale))
     }
 }
