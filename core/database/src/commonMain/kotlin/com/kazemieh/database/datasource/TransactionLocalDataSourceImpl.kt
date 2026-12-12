@@ -152,7 +152,9 @@ class TransactionLocalDataSourceImpl(
         withContext(Dispatchers.Default) {
             val now = Clock.System.now().toEpochMilliseconds()
             val id = category.id ?: throw IllegalArgumentException("Category ID cannot be null")
-            db.transaction {
+            db.transactionWithResult {
+                val current = categoryQueries.getCategoryById(id).awaitAsOneOrNull()
+                if (current == null || current.syncStatus == 2L) return@transactionWithResult 0
                 if (category.isDefault) {
                     categoryQueries.clearDefaultCategory(
                         updatedAt = now,
@@ -175,8 +177,8 @@ class TransactionLocalDataSourceImpl(
                     isDefault = if (category.isDefault) 1L else 0L,
                     id = id
                 )
+                1
             }
-            1
         }
 
     override suspend fun setDefaultSource(id: Long): Boolean = withContext(Dispatchers.Default) {
@@ -192,7 +194,9 @@ class TransactionLocalDataSourceImpl(
         val id = source.id ?: throw IllegalArgumentException("Source ID cannot be null")
         val now = Clock.System.now().toEpochMilliseconds()
 
-        db.transaction {
+        db.transactionWithResult {
+            val current = sourceQueries.getSourceById(id).awaitAsOneOrNull()
+            if (current == null || current.syncStatus == 2L) return@transactionWithResult 0
             if (source.isDefault) {
                 sourceQueries.clearDefaultSource(updatedAt = now, syncStatus = 1, id = id)
             }
@@ -219,36 +223,44 @@ class TransactionLocalDataSourceImpl(
                 smsSender = source.smsSender,
                 id = id
             )
+            1
         }
-        1
     }
 
     override suspend fun updateTag(tag: Tag): Int = withContext(Dispatchers.Default) {
-        val now = Clock.System.now().toEpochMilliseconds()
-        tagQueries.updateTag(
-            name = tag.name,
-            description = tag.description,
-            colorId = tag.colorId.toLong(),
-            iconId = tag.iconId.toLong(),
-            position = tag.position.toLong(),
-            updatedAt = now,
-            syncStatus = 1,
-            id = tag.id ?: 0
-        )
-        1
+        db.transactionWithResult {
+            val id = tag.id ?: return@transactionWithResult 0
+            if (tagQueries.getTagById(id).awaitAsOneOrNull() == null) return@transactionWithResult 0
+            val now = Clock.System.now().toEpochMilliseconds()
+            tagQueries.updateTag(
+                name = tag.name,
+                description = tag.description,
+                colorId = tag.colorId.toLong(),
+                iconId = tag.iconId.toLong(),
+                position = tag.position.toLong(),
+                updatedAt = now,
+                syncStatus = 1,
+                id = id
+            )
+            1
+        }
     }
 
     override suspend fun updatePerson(person: Person): Int = withContext(Dispatchers.Default) {
-        val now = Clock.System.now().toEpochMilliseconds()
-        personQueries.updatePerson(
-            name = person.name,
-            description = person.description,
-            position = person.position.toLong(),
-            updatedAt = now,
-            syncStatus = 1,
-            id = person.id ?: 0
-        )
-        1
+        db.transactionWithResult {
+            val id = person.id ?: return@transactionWithResult 0
+            if (personQueries.getPersonById(id).awaitAsOneOrNull() == null) return@transactionWithResult 0
+            val now = Clock.System.now().toEpochMilliseconds()
+            personQueries.updatePerson(
+                name = person.name,
+                description = person.description,
+                position = person.position.toLong(),
+                updatedAt = now,
+                syncStatus = 1,
+                id = id
+            )
+            1
+        }
     }
 
     override suspend fun deleteCategory(category: Category, moveCategory: Category?) =
