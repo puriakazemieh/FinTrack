@@ -88,3 +88,54 @@ rescheduleهمانوقوع بعدازسوایپ کارت را برنگرداند
 یادداشت13=PP12QA.Note باعنوان/متن مستقل و موعدامروز14:49 ازUIواقعی ساخته شد؛ reminderTime1797074340000 در note-ui-near-reminder.csv. Scheduler/Workerواقعی یککارت باعنوانهمانرکورد ساخت؛ ویدیو pp08-note-ui-delivery.mp4 و contact sheetدرردیفدومفریمچهارم بنررا نشان می‌دهند. پنل note13-delivered-panel و لمس واقعیبدنه، note13-body-opens-exact-editor حاویPP12QA.NoteوPP12QA body for reminder را بازکرد. اینتحویل عادی، قبولییادداشتقفل‌شده یا تمامسوایپ‌هانیست.
 
 خرید6=PP12QA.Shopping ازUI، مبلغ900IRT/unchecked با موعد22آذر09:00ساخته شد. WorkName shopping_6 یکjobENQUEUED(state0) باUUID866f5517… داشت. ویرایشواقعی موعدبه23آذر09:00، jobمنحصربه‌فردرا به0b4f5a9f… باdelayجدید تعویض کرد. انصراف ازشیتحذف رکورد/موعدرا نگهداشت؛ تاییدحذفهمانرکورد، jobجدیدراCANCELLED(state5)کرد. shopping6-scheduled-work.csv، after-edit-work.csv، after-cancel-delete.csv، after-delete-work.csv و shopping6-delete-confirm/deleted-uiشواهدند. حذفازUIبود؛ تکمیلقابلیتخرید یاقبولیجامعQA-N7ادعانمی‌شود. تغییرساعت/برداشتنموعد/خریدشدن ونمایش مقصداعلانخرید هنوزبخش‌هایجداگانه‌اند.
+
+## تسویهٔ واقعی بدهی و طلب ازUI
+
+بدهی5/PUSHQA.Person.Edit باpostروشن/source5/category17: لغو فرم تغییری نداد (before/after-cancel برابربایتی). دوinputtapسریع رویتایید فقطtx81=5000EXPENSE ساخت؛ debt5settled1 وsource5از90000به85000. لمس دوم پسازبسته‌شدن فرم بهجزئیاتشخص زیرین رفت؛ ادعای دو callbackهم‌زمان ازاینUIنداریم.
+
+طلب6/PUSHQA.Person باsource11/USDردشد؛ خطایinlineفارسی وdraftباز درreceivable-currency-mismatch-blocked، بدونتسویه/تراکنش. sourceجایگزین6/IRT انتخاب و تایید شد؛ tx82=6000INCOME/source6/category16، balance6از-403به5597، source11=50USDثابت. person4بهtx81 وperson5بهtx82کپی شدند؛ FKخالی، debt5-6-settled-financial-proof.csv.
+
+بدهی3/QA Same Name باpostخاموش تسویهشد؛ تمامsourcebalanceهاوtransactions قبل/بعدبرابربایتی (debt-off-financial-before/after.csv)، فقطتسویهتغییرکرد. تلاش نخست برایطلبفاقدمنبع، به‌علتبریده‌بودنردیف4، ردیفsynthetic2/QA BASE Receivable را انتخاب کرد وtx83=4000INCOME/source3ساخت؛ ایناجرا آزموننبودمنبع نیست. پسازاسکرولبهبالا، ردیف4/60000بدونsource درست انتخاب وpostروشن/تایید شد؛ validationدرdebt4-no-source-validation-actual، سپسلغوشد. تماماینfixtureهادرPP15بازیابیمی‌شوند. جایگزینیدسته/کپیtagوهمهٔشاخه‌هایخطاهنوزباقی‌اند؛ DEBT-01کاملPASSنیست.
+
+## PP11/PP13 آغاز دادهٔ تازه
+
+قبل ازتغییر، snapshotجدید FTQA_PP13_20261212 باOK وtarکاملbefore-pp13-data.tarذخیرهشد؛ aliasconsole وbootIDتطبیقیافتند. ابتداpmclearرویهمینAPKانجامشد؛ اینپاک‌سازی، نصبcleanباuninstallنیست وکانال‌هاباقی‌اند. صفحه‌اولآن‌بوردینگبدونsync، تمGLASS_DARK، مجوزSMSباALLOWواقعی، رفتنصفحه‌منبع/بازگشت‌مجوز، force-stop/شروع‌سردوبازدیددوباره‌مجوزثبتشدند. pp11-permissions-package.txtواقعی‌بودنREAD_SMS/RECEIVE_SMSراکنترلمی‌کند؛ API31مجوزruntimeاعلانندارد.
+
+منبعPP13QA.Freshبا10000ساخته ویکخرج125ازفرمواقعیثبتشد؛ مانده9875/tx1/category6. pp13-fresh-financial.csv، FKخالی، integrityok، درهرنوعcategoryیکdefault. اینشاهدنصبپاکباuninstallنیست؛ آزموننصبمستقلدرادامه‌اجرامی‌شود. بازیابیمحیطداده‌دارهنوزبازاست.
+
+## نصب پاک واقعی و ارتقای معتبر33→39
+
+پسازآزمونداده‌تازه، uninstallوinstallواقعیهماننامزد انجامشد؛ آنبوردینگفارسی/GLASS_DARK تاخانه وخرج222ازمنبعPP13QA.Clean با20000انجامشد؛ مانده19778، tx1=222/category6، FKخالیوintegrityok. شواهد pp13-clean-install-onboarding، pp13-clean-install-first-financial وpp13-clean-financial.csv. اینبخش نصبپاکنامزدPASSاست.
+
+سپسنامزدuninstall وAPKواقعیref69c0f531970aeb9e03081d8d2cf25b3d9a6853ad نصبواجرایاولشد. بازسازیقدیمیفقطsettings.gradle.ktsمحلیبرایresolveتغییرداشت؛ سورسمحصولهمانref. SHA256مبنا834387e8d70b64abbdfe39194dc09bc9256c76275278052572321f55c1df2171. خودنسخهقدیمی منبع30000، شخصPP13QA.Person، تگPP13QA.Tag وخرج333باهمانروابطساخت؛ مانده29667. دیتابیسuser_version33بود.
+
+install-rنامزد بدونclear/uninstall/دستکاریداده: migration33→39 اجراشد. هر33جدولقدیمی باهمهٔستون‌هایمشترک مقایسهشد؛32جدولعینابرابر، تنهاcategoryمطابق34.sqm پیش‌فرض‌هایاضافی12ردیفرا0 وupdatedAtراMAX(now)کرد. تعداد15دسته، idوmetadataوpositionوتمامروابطمالی/شخص/تگحفظشدند. FKخالیوintegrityok. pp13-upgrade-common-columns-comparison.json، old/newDB وtarها. شروع‌سرد دوم نیزdifferentTables=[] داشت.
+
+SDKtoolAPK: packagecom.kazemieh.fintrack/version15/6.9.0/min24/target36/چهارABI. امضایهردوDebug باcertSHA256c43f3931098d306d697129a53d84ad14ba3db35b55f6ce2970b8e15c559e7405 یکسان؛ signature/badgingفایل‌ها. اینپذیرشrelease/فروشگاهنیست. مبناکانالinstallmentv4دارد؛ نبودAPKواقعیpre-v4 همچنانBLOCKEDآنمعیاراست وکانالمصنوعیجایآناستفادهنشد. draft/receiptغیرخالیوتمامانتخاب‌هایsilent/blockدراینارتقاآزموده‌نشده‌اند؛ کلPP13PASSنیست.
+
+بازیابیsnapshotPP13کنترلشد: هر34جدولکاربردیبدوناختلافردیفی وهر4فایلprefsبرابربایتی؛ pp13-restoration-comparison.json. مانده‌های5=85000،6=5597،43/44=9000و83تراکنش/10بدهیبرگشتند؛ font1.0 وlockdisabled=true. اینبازیابیِزیرآزمونPP13است؛ بازیابینهاییsnapshotاولیهPP15هنوزبازاست.
+
+## بستن معیارهای کامل و ادامهٔ اجرای دسته‌ای
+
+به درخواست کاربر، معیارهای دارای شاهد کامل در پلن تیک خوردند؛ معیار ناقص تیک نخورده است. این بخش محدودیت‌های قدیمی PP04 در گزارش۹دسامبر را با شواهد جدید تکمیل می‌کند.
+
+| ردیف | نتیجهٔ فعلی و شاهد اختصاصی |
+|---|---|
+| ENT-01a، DS-05b | PASS؛ source-actions/category-actions، پیش‌فرض ابتدا، نشان16dp، ویرایش/حذف/لغو و سرد |
+| ENT-01b | PASS؛ SourceDefaultAtomicityTest و انتخاب source6، حفظ metadata/مانده و هدف حذف‌شده |
+| ENT-01c | PASS؛ جمع جدا و جست‌وجو/سرریز در source-search و SourceCurrencyBalanceTest؛ شاهد تازه pp04-source-totals-global-privacy هر دو جمع IRT/USD را ماسک می‌کند |
+| ENT-01d | PASS؛ source-created-query-kept و source-valid-edit-query-kept، next-add-empty-latest |
+| ENT-01e | PASS؛ category-query-after-create و category-valid-edit-query-kept، next-add-empty-latest |
+| ENT-01f | PASS؛ usd-edit-record-currency و DB id11/USD=50، حفظ پس از سرد |
+| ENT-01g | PASS؛ CategoryDefaultAtomicityTest و category16 درآمد، حفظ scope/سرد |
+| ENT-01h | PASS؛ نصب پاک با یک پیش‌فرض در هر نوع؛ ارتقای واقعی33→39 و تنها اختلاف مجاز category مطابق34.sqm |
+| ENT-01i | PASS؛ category16 position4، rename/cold و metadata-diff |
+| ENT-01j | PASS؛ source6 position6، person4 position4، tag11 position9 پس از rename/cold؛ SQLite |
+| ENT-01k | PASS؛ فرم‌های person/tag بعدی خالی و آزمون reset ID/position؛ بدون ارث‌بری draft |
+| ENT-01l | PASS؛ picker هم‌نام با حفظ انتخاب، ID صحیح، نتیجه صفر و خطای داخل فرم هر چهار نوع؛ stale-*-inline-error-green |
+| ENT-03a | PASS؛ فیلترهای ID غیرخالی و دو شخص هم‌نام با مبالغ مستقل101/202 و proofCSV |
+| DS-04a | PASS؛ لمس مستقیم ساعت/دقیقه، اسکرول، تایید/انصراف/بازگشایی و16:36 پس از ذخیره/سرد |
+
+PP04 هرشش معیار تکمیل شد. PP07 چهار معیار تعیین‌شده با native5/0، Worker واقعی29/30روز، SQLite و UI مستقل/سرد تکمیل‌اند؛ این به معنی تکمیل ماتریس عمومی SMS نیست. PP10 فرم/زمان و قراردادهای domain/atomic/Worker و runnerها تیک خوردند؛ دو سطح بصری widget/list و تمام قراردادهای اعلان هنوز بازند. PP12 فقط بند hasAnyData14/roundtrip لایه‌ای، PP13 فقط نصب پاک/ارتقا و مبنای قابل‌ردیابی، PP11 فقط بند قالب فارسی/نمایش واقعی تیک خوردند.
+
+PP11-PRIVACY-BACKGROUND = FAIL بازتولیدشده: با privacy سراسری روشن، چشم موقت خانه جزئیات را نشان می‌دهد؛ خروج به ابزارها و بازگشت ماسک را برمی‌گرداند، ولی Home سیستم→launcher ماندهٔ hero/sourceها را آشکار نگه داشت. شواهد pp11-eye-reset-after-background و pp11-eye-background-red-stable. سایر تراکنش‌ها ماسک‌اند. تنظیم سراسری سپس به خاموشِ مبنا برگشت. این مورد مانع پذیرش HOME-01/PP11 تا اصلاح و بازآزمایی است.
