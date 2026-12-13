@@ -306,3 +306,11 @@ BudgetNotificationAcceptanceInstrumentation فقطandroidTestاست؛ ساخت �
 ### ویرایش وسط مبلغ در UI
 
 فرم جدید تراکنش:12345واردشد. تلاشHome/RightدرRTLبهوسطنرفت و حذف نکرد؛ Leftنیزبهابتدارفت وبه‌جایوسط،اولینرقم راعوضکرد. اینتلاش‌هاPASSمیانی‌نیستند. مقدارواقعی92345شد؛ لمس مستقیم x1128/y845، IMEselection3ثبتکرد؛ Delete رقمسوم را حذف و9245ساخت، درج7 درهمانمکان92745ساخت. amount-middle-tap-delete/insert و وضعیتIMEشاهد واقعیوسط‌مبلغ‌اند. فرمبا«بستن»لغو، افزودن دوباره مبلغخالی داشت وTXcount102ثابتبود. دوBackفوریهنوزفرمرا بسته‌نشانندادند؛ رفتارBackکامل ازاین اجراپذیرفته نمی‌شود. after-cancel-new-empty شاهدپاک‌شدن‌draftبعدازبستن‌است.
+
+### تکمیل clone بودجه با شخص و تگ غیرخالی
+
+وقوع پنجم helper، budget9/source59/TX107 را باtag11/person4 ساخت. بدنهٔ اعلان فرم همان10000/خوراک/منبعPP08-BUDGET-1797161820775/شخصPUSHQA.Person.Edit/تگPUSHQA.Tag.Editرا باز کرد. بستن بهفهرستبودجه رفت. ماه بعد خالی بود؛ کپی باز و لغو شد، تمامDBبرابر. کپی‌دوباره: شش‌گزینه پیش‌فرض انتخاب‌شده بهصفررسید، فقطآخرینبودجهخوراک انتخاب و «کپی۱» تاییدشد؛ فقطbudget10برایماه‌بعد ساختهشد. تمامsource/category/amount/currency/tag11/person4/seriesId با9برابر، startAtاز1795293000000به1797885000000رفت؛ سایرپنجبودجه کپی نشدند.
+
+حذف10 بدونپیش‌انتخاب‌دامنه بود؛ دوRadiofalse. لغو تمامDBرابرابرنگهداشت. انتخابصریح فقطاین‌دوره،10راsoft-deleteکرد و9/تراکنش107 حفظشد. بازگشتماه‌جاری، ویرایش آخرینبودجه منبع59/روابطاختصاصی رااحرازهویتکرد؛ سپس همهٔدوره‌های‌همین‌بودجه فقط9/10راsoft-deleteکرد. budget5..8سری‌های‌دیگر فعال ماندند، TX103..107/8000 وتماممنابع55..59/92000وپیوندها حفظشدند. pp05-linked-*.sql وPNG/XMLها شاهداند. محافظ درخواستتکراری در selectiveCloneUnchecksCandidateCancelsCleanlyAndGuardsAgainstRepeatRequests ازBudgetViewModelTest6/0 پوشش دارد؛ دو لمس واقعی callback ازاین اجرایUIادعا نمی‌شود.
+
+BudgetAndDebtAlertQueryTest پنج‌تست/صفرشکست شاملmigration37To38BackfillsLegacySeriesAndSeriesDeleteKeepsOtherSeriesAndTransactions است (XML12دسامبر)، ششBudgetViewModelTestنیزسبزند. باUIجست‌وجو/بازه/کیبوردفارسی/ویجت قبلی واین اجرایروابط، BUD-01/BUD-02 و بندسومPP05 اکنونPASSو تیک‌دارند؛ مادرهشداربودجه/PP08 هنوزالزاماتمستقلخود را دارند.
