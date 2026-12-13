@@ -231,3 +231,24 @@ native-payment-replay-verified در ریشهٔ pp04: InstallmentPaymentReplayIns
 تصویر pp08-installment-public-contact اکنون مشاهده شد: ردیف دوم، فریم‌های۵و۶ بنر واقعی سررسید قسط A/1000 روی خانهٔ واقعی را نشان می‌دهند؛ این بخش دیگر صرف وجود ویدئو نیست. کارت B متن/مبلغ در پنل و inspect تایید شده، بنر مستقل B از این contact نتیجه‌گیری نمی‌شود.
 
 تطبیق ردیف‌ها: N-05a با هفت تست VM و سه Scheduler/Worker/Activity، N-06b1 با دوازده InstallmentAtomicPaymentTest و UI/native اکشن، QA-N3a با مسیر add/edit و مرزهای دقیق، CRASH-01b با گزارش PP02 تیک خوردند. این تیک‌ها دامنهٔ API31/فارسی/دارک/فونت پیش‌فرض را دارند؛ مادرهای اعلان، Cloud، قفل یادداشت یا نصب ارتقایی جامع از آنها نتیجه‌گیری نمی‌شوند. دو معیار آستانهٔ PP05 و هفت حالت NoteDelivery PP09 نیز اکنون با شواهد موجود تیک دارند.
+
+## ادامهٔ۱۳دسامبر۲۰۲۶ — اجرای دسته‌ای شش یادآور
+
+ابزار جدید فقط androidTest است: ReminderCohortInstrumentation، APK محصول همان a248dfa4/candidate-budget است. build ابزار13s موفق؛ testAPK SHA256=24ddaa267fec5c36a5aebee63426f23dc2a5a19927dd364b7363f74c64f6a88c. آماده‌سازی یک تست ابزار/صفرشکست است و شش تست UI محسوب نمی‌شود. شش fixture از مدل‌های اختصاصی PUSHQA/QA BASE در Repository واقعی ساخته، با NotificationScheduler و Worker واقعی زمان‌بندی شدند؛ فرم UI ایجادِاین شش clone ادعا نمی‌شود. manifest markerPP08-COHORT-1797094337014: note18، locked-note19، shopping7، check3، debt11 و receivable12. تمام شش Worker موفق؛ raw pp08-cohort-six-delivered، tag+id مستقل و متن صحیح. قفل‌شده فقط متن عمومی «یک یادداشت قفل‌شده یادآور دارد» داشت و SECRET/title/content روی کارت نبود.
+
+| زیرحالت | سوایپ پنل چپ/راست | سوایپ قفل چپ/راست | شاهد مستقل |
+|---|---|---|---|
+| یادداشت عادی18 | PASS/PASS | PASS/PASS | pp08-cohort-{panel,lock}-{left,right}-note |
+| یادداشت قفل‌شده19 | PASS/PASS | PASS/PASS | همان پیشوند با locked-note |
+| خرید7 | PASS/PASS | PASS/PASS | همان پیشوند با shopping |
+| چک3 | PASS/PASS | PASS/PASS | همان پیشوند با check |
+| بدهی11 | PASS/PASS | PASS/PASS | همان پیشوند با debt |
+| طلب12 | PASS/PASS | PASS/PASS | همان پیشوند با receivable |
+
+هر جهت/محیط وقوع تازه داشت؛ چهار مجموعه و24ژست واقعی. گروه ابتدا expand شد تا حذف گروه به‌جای کارت به حساب نیاید. پس ازهر ژست، همان کارت غایب و شمار کارت‌ها6→5→4→3→2→1→0 شد؛ SQL تمام جدول‌های fintrack.db با مبنای همان وقوع برابر، TXcount102 ثابت. JSON inspect، PNG/XML و dumpهای before/after نگه داشته شدند. در قفل، dumpsys trust مقدار deviceLocked=1 را پس از ژست ثبت کرد؛ نمایش Device locked ممکن است با بازشدن کامل shade از XML حذف شود و معیار اصلی trust است. PIN آزمایشی در پایان پاک و lock-disabled=true بازگردانده شد. بعد از حذف مجموعهٔ اول همان وقوع دوباره ظاهر نشد؛ retry واقعی مشترک در N07 مستقل است.
+
+دو خطای ابزار شفاف باقی‌اند: خواندن زودهنگام instrumentation در مجموعهٔ دوم، فرایند Worker را قطع کرد؛ RUNNING و صفرکارت به‌جای قبولی ثبت شد. با اجرای عادی Activity و انتظار بدون instrumentation، شش Worker در state2/SUCCEEDED و attempt3 تکمیل شدند. برای مجموعه‌های بعد ابتدا DB واقعی WorkManager بدون قطع فرایند خوانده شد. query اولیه اشتباهاً databases/androidx.work.workdb را به‌جای no_backup باز و فایل صفر‌بایتی تازه ساخت؛ فایل متعلق‌به همین query پاک می‌شود. خطای دوم closure تابع Node بود: تابع به baseline اولین مجموعه اشاره می‌کرد و برای note در right/lock-left خطای کاذب database changed داد؛ dump ذخیره‌شده با مبنای صحیح همان وقوع محتوای کاملاً برابر داشت (هیچ سطر اضافه/کم/متفاوت). تابع بعدی baseline را آرگومان صریح می‌گیرد؛ این خطا باگ محصول یا تغییر مالی نبود.
+
+حدود: این24ژست به‌تنهایی مادر PP08 را نمی‌بندند؛ فرم ایجاد از UI، heads-up مستقل هر نوع، تمام مسیرها/اکشن‌ها، FinTrack privacy فعال و کنترل‌های هر نوع هنوز جدا لازم‌اند. ویدئوی شش تحویل pull شد ولی هنوز فریم‌ها بازبینی نشده‌اند. داده‌ها و userLockedFields تا بازیابی کامل PP15 باقی‌اند؛ آمادگی پوش اعلام نمی‌شود.
+
+کنترل نهایی فایل صفر‌بایتی: stat روی databases/androidx.work.workdb اکنون No such file داد؛ بنابراین فرمان حذف اجرا نشد و ادعای حذف توسط عامل نداریم. DB واقعی no_backup حفظ شد. GitNexus staged دو فایل/صفرsymbol/risk low گزارش کرد؛ چون class جدید هنوز در گراف قدیمی نیست، این صفر شاهد تحلیل کامل نیست. بازبینی دستی محدودبودن تغییر به androidTest و گزارش، و build/اجرای واقعی، مبنای این کامیت است؛ index تازه پس از ثبت لازم است.
