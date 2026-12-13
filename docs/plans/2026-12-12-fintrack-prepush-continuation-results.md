@@ -320,3 +320,11 @@ BudgetAndDebtAlertQueryTest پنج‌تست/صفرشکست شاملmigration37To
 بودجه11 تازه همراه میان‌بر9001 وSMSهای8589934691/4692 فعال بود. ازUIحریمخصوصی روشنشد؛ رویقفلsecure با deviceLocked=1 و اجازهٔنمایشجزئیاتسیستم1، هرچهارکارت درهمانtag/id فقط «مدیریت مالی/یک اعلان جدید دارید» داشتند؛ هیچمبلغ/متنSMS/عنوانبودجه درکارت‌هایFinTrack نبود. group4expandشد، تصاویرprivacy-locked/lock-expanded وrawprivacy-lock-notifications/trust ذخیرهشدند. MessagingمتنSMSرا داشت ولی همانبرنامهٔدیگراست و مثبت‌کاذب نشتFinTrack محسوبنمی‌شود. PINپاک، disabled=true و گزینهٔدرون‌برنامه‌ایازUIبهfalseبرگشت.
 
 با مقصدبودجه9/دوره‌صحیح و چهارژست مستقل5..8، معیارچهارمPP05نیزPASSو تیک‌دارشد. **PP05درچهارمعیارمحدودخودPASSاست**؛ اینجمع‌بندی مساویQA-N3جامعنیست: کلیدfeature/notificationبودجه، تمامکنترل‌هایسیستمبودجه و لغوPIN/مسیرسردِهمانقرارداد هنوز درPP08نیازبهشاهددارند. تیکمادرQA-N3اضافهنشد.
+
+### بهینه‌سازی اجراشدهٔ runnerها — یک APK، انتخاب جزء صریح
+
+برای حذفبازسازی/نصبتکراری بینrunnerها، androidTest/AndroidManifest.xml اکنون25instrumentationcomponent موجود راثبت می‌کند؛ نصب هیچ‌کدام را اجرا نمی‌کند. AndroidManifest محصول تغییرنکرده و کد/هشAPKمحصولهمانa248dfa4است. build باpropertyواقعی fintrackTestRunner=NotificationIdentityInstrumentation در11sموفق؛ APKآزمونSHA256=fd185c0b3b62c09ece89ef4ba8daf25505f06eb785d4f8f4f2b027994e0310e9. نصبیک‌باره وpm list instrumentation هر25جزءهدف com.kazemieh.fintrack راتاییدکرد (multi-runner-components.txt).
+
+بدونبازسازی/نصبمجدد، am instrument باجزءصریح TranslationFormatInstrumentation/languagefa چهار و NoteDeliveryInstrumentation هفت‌تست/صفرشکست/code=-1 اجراشدند؛ جمع11تست، rawمستقل. تلاشاولNoteDelivery ازwrapper25ثانیه‌ایمیزبانtimeoutشد وPASSنیست؛ سپس اجرایCLIباخروجی‌فایل وsessionتااتماممنتظرماند و7/0ثبتشد. فرمانdumpsys activity instrumentation درAPI31معتبرنبود؛ وضعیتفعلیازdumpsys activity processes/mInstrخواندهشد. هنگامrunnerفعالUIآزمون اجرا نشد.
+
+اینروش تحتدرخواست۱۳دسامبرکاربربرایسرعتجایگزینبازسازیAPKبرایهرrunnerدرفازهایباقیمانده‌است؛ کنترلcomponentواقعی، SHAمشترک، خام مستقل، شمارآزمون وfailure_details همچنانالزامی‌اند. guardهایsnapshot/AVDوپیش‌شرط‌ها حذفنشده‌اند. buildtestقبلیِبه‌ازایهرrunner همچنانمدرکاجرایقبلی‌است؛ پذیرشRunnerهایانتخاب‌نشده ازاین25ثبت‌شدن نتیجه‌گیری نمی‌شود. این تغییر فقطابزارآزمون‌است و قابلیت ناتمام محصول را پیاده‌سازی نمی‌کند.

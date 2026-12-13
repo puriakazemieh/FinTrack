@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Host selects one explicit component per run; installation executes nothing. -->
+    <instrumentation android:name="com.kazemieh.fintrack.NotificationIdentityInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.N07SingleAlertAndPrivacyInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.NotificationUpgradeAndControlsInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.TranslationFormatInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.TransactionAcceptanceInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.IgnoredSmsInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.SmsBatchAcceptanceInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.DebtReminderFormInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.NoteDeliveryInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.NoteReminderInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.InstallmentDeliveryInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.InstallmentPaymentReplayInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.InstallmentNotificationAcceptanceInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.FixedExpenseAtomicInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.FixedExpenseDomainInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.FixedExpenseWorkerInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.FixedExpenseDeliveryInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.FixedExpensePostingUiInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.FixedExpenseFormInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.FixedExpenseSchedulingInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.FixedExpenseRouteInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.FixedExpenseTargetInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.FixedExpenseNotificationAcceptanceInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.ReminderCohortInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.BudgetNotificationAcceptanceInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+</manifest>
