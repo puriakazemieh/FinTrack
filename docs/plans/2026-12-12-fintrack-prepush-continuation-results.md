@@ -328,3 +328,15 @@ BudgetAndDebtAlertQueryTest پنج‌تست/صفرشکست شاملmigration37To
 بدونبازسازی/نصبمجدد، am instrument باجزءصریح TranslationFormatInstrumentation/languagefa چهار و NoteDeliveryInstrumentation هفت‌تست/صفرشکست/code=-1 اجراشدند؛ جمع11تست، rawمستقل. تلاشاولNoteDelivery ازwrapper25ثانیه‌ایمیزبانtimeoutشد وPASSنیست؛ سپس اجرایCLIباخروجی‌فایل وsessionتااتماممنتظرماند و7/0ثبتشد. فرمانdumpsys activity instrumentation درAPI31معتبرنبود؛ وضعیتفعلیازdumpsys activity processes/mInstrخواندهشد. هنگامrunnerفعالUIآزمون اجرا نشد.
 
 اینروش تحتدرخواست۱۳دسامبرکاربربرایسرعتجایگزینبازسازیAPKبرایهرrunnerدرفازهایباقیمانده‌است؛ کنترلcomponentواقعی، SHAمشترک، خام مستقل، شمارآزمون وfailure_details همچنانالزامی‌اند. guardهایsnapshot/AVDوپیش‌شرط‌ها حذفنشده‌اند. buildtestقبلیِبه‌ازایهرrunner همچنانمدرکاجرایقبلی‌است؛ پذیرشRunnerهایانتخاب‌نشده ازاین25ثبت‌شدن نتیجه‌گیری نمی‌شود. این تغییر فقطابزارآزمون‌است و قابلیت ناتمام محصول را پیاده‌سازی نمی‌کند.
+
+### هزینهٔ ثابت: مسیر سرد/گرم و احراز هویت بدنه
+
+ازAPKآزمونمشترک، دوWorkerواقعی fixed59/60 باreschedule15s تحویل شدند؛ inspectهر دوSUCCEEDED/attempt1، کانالimportance4/defaultsound/bypassfalse، source44=9000، رسیدA0/B1را ثبتکرد. AدرPIDخالی ازبدنه بهفرم QA-N9-1797073996216-A/1000 و Bدرهمانفرایندگرم بهفرم B/1000 رفت؛ بستن بی‌اثر و تمامجدول‌های‌دادهٔبرنامه قبل/بعد برابر بودند. fixed-A-cold-pid/body-current، B-warm-body-current وroutes-before/after.sql.
+
+وقوع تازه: لمسAپشتقفلPINخواست؛ Backلغوکرد؛ بدوناجرایinstrumentationبینلغووبازکردن، unlockعادی هیچEditText/فرم‌معلقی بازنکرد (launcher/صفحهٔبدونفرم). قفل‌دوباره وPINموفق، فرمA؛ بستن و قفل‌دوباره، فرمBپسازPIN. fixed-lock-body-pin-required/cancel، unlock-after-pin-cancel وlocked-A/B-authenticated. تمامجدول‌های‌دادهٔبرنامه برابر؛ source44=9000/یکTX/رسیدB1وA0ثابت. PINپاک وdisabled=trueشد. اینها لمسواقعی‌اند، nativeRoute4/Target6 قبلی مستقلحفظ‌اند.
+
+### تکمیل حریم خصوصی هر۹نوع
+
+دوfixed59/60 و installment12 باWorkerواقعی تازه تحویل شدند؛ سپسازUIحریمخصوصی روشن، قفلsecure، groupexpand. هرسهtag/id همان بود ولی فقط «یک اعلان جدید دارید» داشتند؛ fixed-installment-privacy-lock-notifications/trust/PNG/XML. قسط12حالاedited/1500است؛ اینمبلغ رویقفلنشت نکرد. source44=9000وsource53=8000، هرکدامیکTX و receiptفقطfixed60ثابت. PINپاک وprefازUIبهfalseبرگشت.
+
+با شش‌زیرحالت cohort، SMS/میان‌بر/بودجه، و این fixed/قسط، معیارحریمخصوصی فعالPP08 برایهر۹نوع و زیرحالت‌های یادداشتقفل‌شده/بدهی‌وطلب اکنونPASSوتیک‌داراست؛ system-details=1 همچنانثبتشده وMessagingملاک‌نشت‌کارتFinTrackنبوده‌است. سایر معیارهایPP08 ازاین‌تیک خودکارپذیرفته نمی‌شوند.
