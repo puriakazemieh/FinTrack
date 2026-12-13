@@ -340,3 +340,19 @@ BudgetAndDebtAlertQueryTest پنج‌تست/صفرشکست شاملmigration37To
 دوfixed59/60 و installment12 باWorkerواقعی تازه تحویل شدند؛ سپسازUIحریمخصوصی روشن، قفلsecure، groupexpand. هرسهtag/id همان بود ولی فقط «یک اعلان جدید دارید» داشتند؛ fixed-installment-privacy-lock-notifications/trust/PNG/XML. قسط12حالاedited/1500است؛ اینمبلغ رویقفلنشت نکرد. source44=9000وsource53=8000، هرکدامیکTX و receiptفقطfixed60ثابت. PINپاک وprefازUIبهfalseبرگشت.
 
 با شش‌زیرحالت cohort، SMS/میان‌بر/بودجه، و این fixed/قسط، معیارحریمخصوصی فعالPP08 برایهر۹نوع و زیرحالت‌های یادداشتقفل‌شده/بدهی‌وطلب اکنونPASSوتیک‌داراست؛ system-details=1 همچنانثبتشده وMessagingملاک‌نشت‌کارتFinTrackنبوده‌است. سایر معیارهایPP08 ازاین‌تیک خودکارپذیرفته نمی‌شوند.
+
+### قسط/هزینهٔ ثابت — یک چرخهٔ کنترل مشترک، شواهد مستقل
+
+دوrunnerازهمانAPKمشترک، fixed59/60 وinstallment12را با25sزمان‌بندی کردند؛ برایهرحالت سهWorkerواقعیSUCCEEDEDثبتشدند. SilentازUIدوکانال: سهکارت/importance2/bypassfalse؛ blockدوکانال: صفرکارت؛ globalOFFازUI: صفرکارت و حفظکلیدپسازHome→am kill→شروعسردواقعی. DefaultوPop on screen هر دوکانالON، globalON؛ DNDواقعی: سهکارت/importance4/mIntercept=true/bypassfalse. quietازUI14:00..08:00فعال: صفرکارت؛ سپس22:00..08:00/falseبازگردانده شد. کنترل‌مثبتپسازبازگشت مبنا سهکارت ساخت.
+
+برایهرحالت، CSVتماممانده‌ها،تمامتراکنش‌ها/پیوندها/رسیدهایfixed وpaidقسط12قبل/بعد دقیقاًبرابر بود؛ صرفاًمقایسهٔیکحسابنیست. source44=9000/یکTX/رسیدA0/B1 وsource53=8000/یکTX/paidA0ثابت. family-{silent,channel-block,global-off,dnd,quiet,positive-restored}-{finance-before/after,work,keys,notifications} وcomparisonهاشاهدند. ویدئوهای48ثانیه‌ایSilent/DNDوcontactباfps1بازبینی شدند؛ هنگامتحویل سه‌رویداد رویخانه بنردیده نشد، باوضعیتسیستمimportance2یاDNDintercepttrueمطابقبود. اینمشاهدهبرایدوکانالمشخصاست، ازخاموش‌بودنصدادراینضبط ادعایشنیداری‌جدیدنداریم.
+
+دوtimeoutمیزبان (نهfailureمحصول): مرحلهglobalOFFپسازآماده‌سازی بهحد60sخورد؛ بدونتکرارmutation، جمع‌آورینتایجپسازپایدارشدنWorkerها/صفرکارت/CSVبرابرانجامشد. تنظیمquietنیزدرحد30sپسازاعمال14:00تمامشدهبود؛ UI/prefsزندهخواندهشد وچهاراسکرولتکرارنشد. family-control.cjsمستنددرartifacts، آماده‌سازی/جمع‌آوری راجدا می‌کندتابعدازresetمیزبان مرحلهٔاعمال‌شده دوبارهانجامنشود. DND/OFF،globalON،کانال‌هاHIGHوquiet22..08/falseاکنونبرگشته‌اند؛ userLockedFieldsتاPP15تغییریافته‌است.
+
+### تطبیق نهایی شواهد فعلی زیرردیف‌های fixed و audio
+
+XMLهای12دسامبر: DB/domainfixed شاملInsert5،ReminderPersistence8،ReminderMigration1،OptionalLinks2+Migration3،AtomicPosting14،Scheduling11،Reminder1،PostingUseCase19،PostingStatus6،Delivery15؛ همهfailure/errorصفر. DataFixedExpensePostingBackupTest13/0شاملround-tripرسید/تکرار،JSONقدیمی،rollback،delta،migration36→37و مشاهدهٔدو مصرف‌کننده است؛ DataCurrency1/0 جداست. اینها زیرمجموعهٔاجرای۳۹۴قبلی‌اند وبه‌عنوانتعدادتستجدیدجمعنشده‌اند. NativeAtomic5/Domain5/Worker8/Delivery8/Scheduling8/Route4/Target6/PostingUI9 درگزارش۱۲دسامبر و لمس‌هایسرد/گرمفعلی بهقراردادهایهمانردیف وصلشدند.
+
+۱۹ردیف تکمیل‌شده با ارجاع اختصاصی درجدول تیکخوردند؛ FIX01b1/فرمکامل وFIX02c2/دوUIبصری یا مادرهایی کهفرزندباقی‌دارندازاینقبولی خودکاربسته‌نشده‌اند. FIX02aصرفاًدامنهٔاصلاح‌شدهٔPP12است؛ Androidexportجامع یاupgradeجامعداده‌دارازآننتیجه‌گیری نمی‌شود. N07aباNoteDelivery7تازه بسته شد؛ N07جامع هنوزنیازبهتطبیق نهاییretry/قفلدارد.
+
+URIصدایهر۹کانالفعلی درnine-channel-sound-check.json بررسیشد: همهimportance4،bypassfalse وcontent://settings/system/notification_sound؛ مسیرصدایمحصولتغییریدراینادامهنداشته. QA-AUDIOبر اساسدستورحفظتاییدقبلیکاربرPASSاست، نهشنیدنجدید.
