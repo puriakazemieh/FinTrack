@@ -314,3 +314,9 @@ BudgetNotificationAcceptanceInstrumentation فقطandroidTestاست؛ ساخت �
 حذف10 بدونپیش‌انتخاب‌دامنه بود؛ دوRadiofalse. لغو تمامDBرابرابرنگهداشت. انتخابصریح فقطاین‌دوره،10راsoft-deleteکرد و9/تراکنش107 حفظشد. بازگشتماه‌جاری، ویرایش آخرینبودجه منبع59/روابطاختصاصی رااحرازهویتکرد؛ سپس همهٔدوره‌های‌همین‌بودجه فقط9/10راsoft-deleteکرد. budget5..8سری‌های‌دیگر فعال ماندند، TX103..107/8000 وتماممنابع55..59/92000وپیوندها حفظشدند. pp05-linked-*.sql وPNG/XMLها شاهداند. محافظ درخواستتکراری در selectiveCloneUnchecksCandidateCancelsCleanlyAndGuardsAgainstRepeatRequests ازBudgetViewModelTest6/0 پوشش دارد؛ دو لمس واقعی callback ازاین اجرایUIادعا نمی‌شود.
 
 BudgetAndDebtAlertQueryTest پنج‌تست/صفرشکست شاملmigration37To38BackfillsLegacySeriesAndSeriesDeleteKeepsOtherSeriesAndTransactions است (XML12دسامبر)، ششBudgetViewModelTestنیزسبزند. باUIجست‌وجو/بازه/کیبوردفارسی/ویجت قبلی واین اجرایروابط، BUD-01/BUD-02 و بندسومPP05 اکنونPASSو تیک‌دارند؛ مادرهشداربودجه/PP08 هنوزالزاماتمستقلخود را دارند.
+
+### تکمیل آخرین معیار PP05 و حریم خصوصی SMS/میان‌بر/بودجه
+
+بودجه11 تازه همراه میان‌بر9001 وSMSهای8589934691/4692 فعال بود. ازUIحریمخصوصی روشنشد؛ رویقفلsecure با deviceLocked=1 و اجازهٔنمایشجزئیاتسیستم1، هرچهارکارت درهمانtag/id فقط «مدیریت مالی/یک اعلان جدید دارید» داشتند؛ هیچمبلغ/متنSMS/عنوانبودجه درکارت‌هایFinTrack نبود. group4expandشد، تصاویرprivacy-locked/lock-expanded وrawprivacy-lock-notifications/trust ذخیرهشدند. MessagingمتنSMSرا داشت ولی همانبرنامهٔدیگراست و مثبت‌کاذب نشتFinTrack محسوبنمی‌شود. PINپاک، disabled=true و گزینهٔدرون‌برنامه‌ایازUIبهfalseبرگشت.
+
+با مقصدبودجه9/دوره‌صحیح و چهارژست مستقل5..8، معیارچهارمPP05نیزPASSو تیک‌دارشد. **PP05درچهارمعیارمحدودخودPASSاست**؛ اینجمع‌بندی مساویQA-N3جامعنیست: کلیدfeature/notificationبودجه، تمامکنترل‌هایسیستمبودجه و لغوPIN/مسیرسردِهمانقرارداد هنوز درPP08نیازبهشاهددارند. تیکمادرQA-N3اضافهنشد.
