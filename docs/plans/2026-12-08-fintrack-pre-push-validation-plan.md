@@ -223,7 +223,7 @@ PP-04 در دامنهٔ شش معیار PASS شد؛ شواهد تکمیلی۱۲�
 | اجرا | ردیف هدف | وضعیت قبلی | بستهٔ آزمون | معیار اختصاصی/تطبیق با قرارداد | نتیجه و مدرک جدید |
 |---|---|---|---|---|---|
 | [x] | GN-01 | پذیرش محدود تاریخی | PP-00 | تطبیق HEAD/runner، UID و caller و خروجی سالم ابزار؛ نه تأیید محصول | PASS؛ سرور MCP تازه با HEAD همان آزمون، SmsReceiver و AndroidNotificationManager با UID مطابق سورس، PDG کنترل ۱۶۵ رابطه بدون سقف پاسخ. فراخوانی غیرمستقیم SmsReceiver از binding واقعی Koin تطبیق داده شد. شاهد .artifacts/prepush-resume/mcp-fresh.json. |
-| [ ] | GN-02 | پذیرش محدود تاریخی | PP-00 | تطبیق HEAD/runner، UID و caller و خروجی سالم ابزار؛ نه تأیید محصول | ثبت نشده |
+| [x] | GN-02 | پذیرش محدود تاریخی | PP-00 | تطبیق HEAD/runner، UID و caller و خروجی سالم ابزار؛ نه تأیید محصول | PASS؛ context اولیه UID پوشه و مسیر NUL داشت و رد شد. پس از analyze --force، سرور تازه و تطبیق HEAD، UID کلاس و Koin صحیح‌اند؛ compare قبل از اصلاح لانچر ۶۳۱ نماد و ۱۶۴ جریان بدون حذف در پاسخ. محدودیت پیمایش گراف همچنان وجود دارد. شاهد .artifacts/prepush-resume/graph-context*.txt. |
 | [x] | GN-02a | پذیرش محدود تاریخی | PP-00 | تطبیق HEAD/runner، UID و caller و خروجی سالم ابزار؛ نه تأیید محصول | PASS؛ لانچر در نبود DLL در نصب Git با GITNEXUS_OPENSSL_DIRECTORY اصلاح شد. query کلاس AddPersonViewModel بدون FTS/126 و exit=۰؛ فرمان نامعتبر و مسیر نامعتبر exit=۱. PATH فقط در فرایند فرزند تغییر می‌کند؛ .artifacts/prepush-resume/launcher-*. |
 | [ ] | GN-02b | پذیرش محدود تاریخی | PP-00 | تطبیق HEAD/runner، UID و caller و خروجی سالم ابزار؛ نه تأیید محصول | ثبت نشده |
 | [ ] | BASE-01 | پذیرش محدود تاریخی | PP-02، PP-08 | اجرای اپ و ساخت دوبارهٔ پیش‌شرط دقیق مالی/SMS/یادآور از UI؛ ثبت ID و موعد واقعی | ثبت نشده |
