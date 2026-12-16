@@ -9,6 +9,11 @@ import com.kazemieh.domain.repository.SmsDraftRepository
 import com.kazemieh.domain.repository.TransactionRepository
 import com.kazemieh.domain.usecase.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.koin.java.KoinJavaComponent.getKoin
 
@@ -110,6 +115,35 @@ class SmsBatchAcceptanceInstrumentation : Instrumentation() {
                 check(!drafts.getSmsDraftById(id)!!.isUsed && tx.getSourceById(source)!!.balance == 100000L)
                 check(tx.getTransactionCount() == count)
             }
+            test("form submission and quick registration race consumes one draft exactly once") {
+                val source = source("form-quick-race")
+                val id = draft(source, 10000)
+                val original = checkNotNull(drafts.getSmsDraftById(id))
+                val transaction = Transaction(id = 0, amount = 1000, currencyCode = "IRT",
+                    categoryId = category, sourceId = source, type = TransactionType.EXPENSE,
+                    description = original.body, timeStamp = original.timeStamp, date = original.date)
+                val add = getKoin().get<AddTransactionUseCase>()
+                val count = tx.getTransactionCount()
+                val winners = coroutineScope {
+                    val start = CompletableDeferred<Unit>()
+                    val attempts = (0 until 8).map { index -> async(Dispatchers.IO) {
+                        start.await()
+                        if (index % 2 == 0) {
+                            val result = register.registerOne(id, "IRT")
+                            check(result.status in setOf(SmsRegistrationStatus.POSTED, SmsRegistrationStatus.UNAVAILABLE))
+                            result.status == SmsRegistrationStatus.POSTED
+                        } else add(transaction, emptyList(), emptyList(), smsDraftId = id) > 0
+                    } }
+                    start.complete(Unit)
+                    attempts.awaitAll()
+                }
+                check(winners.count { it } == 1)
+                check(drafts.getSmsDraftById(id)!!.isUsed)
+                check(tx.getTransactionCount() == count + 1 && tx.getSourceById(source)!!.balance == 99000L)
+                check(register.registerOne(id, "IRT").status == SmsRegistrationStatus.UNAVAILABLE)
+                check(add(transaction, emptyList(), emptyList(), smsDraftId = id) == 0L)
+                check(tx.getTransactionCount() == count + 1 && tx.getSourceById(source)!!.balance == 99000L)
+            }
             test("Android SQLite remains consistent") {
                 sql.rawQuery("PRAGMA foreign_key_check", null).use { check(!it.moveToFirst()) }
                 sql.rawQuery("PRAGMA integrity_check", null).use { check(it.moveToFirst() && it.getString(0) == "ok") }
@@ -119,7 +153,7 @@ class SmsBatchAcceptanceInstrumentation : Instrumentation() {
             runCatching { database?.execSQL("DROP TRIGGER IF EXISTS pp06_batch_fault") }
             database?.close()
         }
-        finish(if (failures.isEmpty() && tests == 5) -1 else 0, Bundle().apply {
+        finish(if (failures.isEmpty() && tests == 6) -1 else 0, Bundle().apply {
             putInt("tests", tests)
             putInt("failures", failures.size)
             putString("passed_scenarios", passed.joinToString("\n"))
