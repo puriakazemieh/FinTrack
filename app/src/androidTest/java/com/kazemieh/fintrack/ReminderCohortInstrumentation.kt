@@ -6,6 +6,13 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import androidx.work.WorkManager
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.BackoffPolicy
+import androidx.work.WorkInfo
+import com.kazemieh.notifications.NotificationWorker
+import com.kazemieh.domain.notification.notificationTag
 import com.kazemieh.common.model.*
 import com.kazemieh.domain.notification.NotificationManager
 import com.kazemieh.domain.notification.NotificationScheduler
@@ -19,6 +26,15 @@ import kotlinx.datetime.toLocalDateTime
 import org.json.JSONArray
 import org.json.JSONObject
 import org.koin.java.KoinJavaComponent.getKoin
+
+/** Injects a retry after the production worker has persisted its delivery marker. */
+class ReminderRetryProbeWorker(context: Context, private val parameters: WorkerParameters) :
+    CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result {
+        val result = NotificationWorker(applicationContext, parameters).doWork()
+        return if (runAttemptCount == 0 && result == Result.success()) Result.retry() else result
+    }
+}
 
 /** Host-operated gesture fixtures. Real repositories, scheduler and Workers; no UI acceptance assertions. */
 class ReminderCohortInstrumentation : Instrumentation() {
@@ -120,6 +136,53 @@ class ReminderCohortInstrumentation : Instrumentation() {
                     row.put("due", due)
                 }
                 file.writeText(owned.toString())
+            } else if (mode == "retry-after-swipe") {
+                val row = (0 until rows.length()).map { rows.getJSONObject(it) }
+                    .single { it.getString("kind") == "note" }
+                val id = row.getLong("id")
+                val note = runBlocking { checkNotNull(notes.getNoteById(id)) }
+                check(note.title == "${owned.getString("marker")}-note")
+                val key = "note_$id"
+                val channel = NotificationManager.CHANNEL_NOTE
+                val notificationId = key.hashCode()
+                val tag = notificationTag(channel, notificationId, id)
+                fun visible() = system.activeNotifications.any { it.tag == tag && it.id == notificationId }
+                fun await(label: String, timeout: Long, predicate: () -> Boolean) {
+                    val deadline = android.os.SystemClock.elapsedRealtime() + timeout
+                    while (!predicate()) {
+                        check(android.os.SystemClock.elapsedRealtime() < deadline) { label }
+                        Thread.sleep(100)
+                    }
+                }
+                work.cancelUniqueWork(key).result.get(15, TimeUnit.SECONDS)
+                publisher.cancelNotification(notificationId, channel, id)
+                val due = System.currentTimeMillis() - 1000
+                runBlocking { notes.updateNote(note.copy(reminderTime = due)) }
+                val request = OneTimeWorkRequestBuilder<ReminderRetryProbeWorker>()
+                    .setInputData(NotificationWorker.createInputData(note.title, note.content, channel, notificationId, id, due))
+                    .setBackoffCriteria(BackoffPolicy.LINEAR, 40, TimeUnit.SECONDS)
+                    .build()
+                work.enqueue(request).result.get(15, TimeUnit.SECONDS)
+                try {
+                    await("First occurrence did not post", 10000) { visible() }
+                    sendStatus(1, Bundle().apply { putString("swipeTag", tag); putString("workId", request.id.toString()) })
+                    await("Host did not swipe before retry", 30000) { !visible() }
+                    await("WorkManager retry did not complete", 55000) {
+                        check(!visible()) { "Retry republished notification" }
+                        work.getWorkInfoById(request.id).get(5, TimeUnit.SECONDS)?.let {
+                            it.state == WorkInfo.State.SUCCEEDED && it.runAttemptCount == 2
+                        } == true
+                    }
+                    val nextDue = System.currentTimeMillis() + 5000
+                    runBlocking { notes.updateNote(note.copy(reminderTime = nextDue)) }
+                    scheduler.scheduleReminder(key, note.title, note.content,
+                        Instant.fromEpochMilliseconds(nextDue).toLocalDateTime(TimeZone.currentSystemDefault()), channel, id)
+                    await("Next occurrence did not deliver", 15000) { visible() }
+                    report.put("retryWorkId", request.id.toString()).put("attempts", 2)
+                        .put("nextOccurrenceDelivered", true).put("swipeTag", tag)
+                } finally {
+                    work.cancelWorkById(request.id).result.get(15, TimeUnit.SECONDS)
+                }
             } else check(mode == "inspect")
             val states = JSONArray()
             for (i in 0 until rows.length()) {
