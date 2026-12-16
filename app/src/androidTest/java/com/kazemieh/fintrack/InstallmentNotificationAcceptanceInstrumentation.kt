@@ -93,6 +93,10 @@ class InstallmentNotificationAcceptanceInstrumentation : Instrumentation() {
                 }
             }
             if (mode == "prepare" || mode == "reschedule") {
+                val previousWorkIds = models.associate { model ->
+                    model.id to work.getWorkInfosForUniqueWork("installment_${model.id}")
+                        .get(15, TimeUnit.SECONDS).map { it.id }.toSet()
+                }
                 for (model in models) {
                     work.cancelUniqueWork("installment_${model.id}").result.get(15, TimeUnit.SECONDS)
                     publisher.cancelNotification("installment_${model.id}".hashCode(), NotificationManager.CHANNEL_INSTALLMENT, model.id)
@@ -103,6 +107,14 @@ class InstallmentNotificationAcceptanceInstrumentation : Instrumentation() {
                 for (model in selected) runBlocking {
                     cases.updateInstallmentUseCase(model.copy(nextDueDate = due, reminderEnabled = true),
                         emptyList(), emptyList(), "STALE QA TITLE", "STALE QA BODY")
+                }
+                // scheduleReminder enqueues asynchronously. finish() may kill this process;
+                // an old SUCCEEDED request must not stand in for the new occurrence.
+                for (model in selected) await("new occurrence durably enqueued: ${model.id}") {
+                    work.getWorkInfosForUniqueWork("installment_${model.id}")
+                        .get(15, TimeUnit.SECONDS).any { info ->
+                            info.id !in previousWorkIds.getValue(model.id) && info.state != WorkInfo.State.CANCELLED
+                        }
                 }
                 owned.put("due", due).put("scheduled", JSONArray(selected.map { it.id }))
                 manifest.writeText(owned.toString())

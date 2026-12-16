@@ -118,6 +118,9 @@ class NotificationUpgradeAndControlsInstrumentation : Instrumentation() {
                 prefs.setStringPreference(FinTrackPreferences.PREF_NOTIF_QUIET_END, "08:00")
 
                 outsidePublisher.showInstallmentNotification(88203, "QA Awake Inst", "Positive control", fixture.id)
+                val publicationDeadline = android.os.SystemClock.elapsedRealtime() + 5000
+                while (system.activeNotifications.none { it.id == 88203 } &&
+                    android.os.SystemClock.elapsedRealtime() < publicationDeadline) Thread.sleep(25)
                 check(system.activeNotifications.any { it.id == 88203 }) {
                     "Installment fixture must deliver outside quiet hours before testing suppression"
                 }
@@ -155,6 +158,12 @@ class NotificationUpgradeAndControlsInstrumentation : Instrumentation() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
             lateinit var viewModel: NotificationSettingsViewModel
             try {
+                val activityDeadline = android.os.SystemClock.elapsedRealtime() + 10000
+                while (!activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
+                    android.os.SystemClock.elapsedRealtime() < activityDeadline) Thread.sleep(50)
+                check(activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                    "QA activity is not resumed; dismiss the emulator keyguard before this test"
+                }
                 runOnMainSync {
                     viewModel = NotificationSettingsViewModel(NoOpAnalyticsService(), prefs, permissionPort)
                     activity.setContent {
