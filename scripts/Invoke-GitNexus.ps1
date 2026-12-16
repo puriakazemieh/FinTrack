@@ -14,22 +14,30 @@ $gitDirectoryCandidates = @(
     (Split-Path -Parent $gitInstallDirectory)
 ) | Select-Object -Unique
 
-$opensslDirectory = $null
-foreach ($candidateRoot in $gitDirectoryCandidates) {
-    foreach ($relativeDirectory in @('ucrt64/bin', 'mingw64/bin', 'bin')) {
-        $candidateDirectory = Join-Path $candidateRoot $relativeDirectory
-        if ((Test-Path -LiteralPath (Join-Path $candidateDirectory 'libcrypto-3-x64.dll')) -and
-            (Test-Path -LiteralPath (Join-Path $candidateDirectory 'libssl-3-x64.dll'))) {
-            $opensslDirectory = $candidateDirectory
-            break
-        }
+$opensslDirectory = $env:GITNEXUS_OPENSSL_DIRECTORY
+if ($opensslDirectory) {
+    if (!(Test-Path -LiteralPath (Join-Path $opensslDirectory 'libcrypto-3-x64.dll') -PathType Leaf) -or
+        !(Test-Path -LiteralPath (Join-Path $opensslDirectory 'libssl-3-x64.dll') -PathType Leaf)) {
+        throw 'GITNEXUS_OPENSSL_DIRECTORY must contain libcrypto-3-x64.dll and libssl-3-x64.dll.'
     }
-    if ($null -ne $opensslDirectory) { break }
+}
+else {
+    foreach ($candidateRoot in $gitDirectoryCandidates) {
+        foreach ($relativeDirectory in @('ucrt64/bin', 'mingw64/bin', 'bin')) {
+            $candidateDirectory = Join-Path $candidateRoot $relativeDirectory
+            if ((Test-Path -LiteralPath (Join-Path $candidateDirectory 'libcrypto-3-x64.dll') -PathType Leaf) -and
+                (Test-Path -LiteralPath (Join-Path $candidateDirectory 'libssl-3-x64.dll') -PathType Leaf)) {
+                $opensslDirectory = $candidateDirectory
+                break
+            }
+        }
+        if ($opensslDirectory) { break }
+    }
 }
 
 $originalPath = $env:PATH
 try {
-    if ($null -ne $opensslDirectory) {
+    if ($opensslDirectory) {
         # Limit DLL resolution changes to this invocation and its child process.
         $env:PATH = $opensslDirectory + [IO.Path]::PathSeparator + $originalPath
     }
