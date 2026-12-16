@@ -222,7 +222,7 @@ PP-04 در دامنهٔ شش معیار PASS شد؛ شواهد تکمیلی۱۲�
 
 | اجرا | ردیف هدف | وضعیت قبلی | بستهٔ آزمون | معیار اختصاصی/تطبیق با قرارداد | نتیجه و مدرک جدید |
 |---|---|---|---|---|---|
-| [ ] | GN-01 | پذیرش محدود تاریخی | PP-00 | تطبیق HEAD/runner، UID و caller و خروجی سالم ابزار؛ نه تأیید محصول | ثبت نشده |
+| [x] | GN-01 | پذیرش محدود تاریخی | PP-00 | تطبیق HEAD/runner، UID و caller و خروجی سالم ابزار؛ نه تأیید محصول | PASS؛ سرور MCP تازه با HEAD همان آزمون، SmsReceiver و AndroidNotificationManager با UID مطابق سورس، PDG کنترل ۱۶۵ رابطه بدون سقف پاسخ. فراخوانی غیرمستقیم SmsReceiver از binding واقعی Koin تطبیق داده شد. شاهد .artifacts/prepush-resume/mcp-fresh.json. |
 | [ ] | GN-02 | پذیرش محدود تاریخی | PP-00 | تطبیق HEAD/runner، UID و caller و خروجی سالم ابزار؛ نه تأیید محصول | ثبت نشده |
 | [x] | GN-02a | پذیرش محدود تاریخی | PP-00 | تطبیق HEAD/runner، UID و caller و خروجی سالم ابزار؛ نه تأیید محصول | PASS؛ لانچر در نبود DLL در نصب Git با GITNEXUS_OPENSSL_DIRECTORY اصلاح شد. query کلاس AddPersonViewModel بدون FTS/126 و exit=۰؛ فرمان نامعتبر و مسیر نامعتبر exit=۱. PATH فقط در فرایند فرزند تغییر می‌کند؛ .artifacts/prepush-resume/launcher-*. |
 | [ ] | GN-02b | پذیرش محدود تاریخی | PP-00 | تطبیق HEAD/runner، UID و caller و خروجی سالم ابزار؛ نه تأیید محصول | ثبت نشده |
