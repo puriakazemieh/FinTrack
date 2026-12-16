@@ -94,6 +94,9 @@ class ReminderCohortInstrumentation : Instrumentation() {
                     val id = row.getLong("id")
                     val prefix = row.getString("prefix")
                     val channel = row.getString("channel")
+                    val name = "${prefix}_$id"
+                    val previousWorkIds = work.getWorkInfosForUniqueWork(name)
+                        .get(15, TimeUnit.SECONDS).map { it.id }.toSet()
                     scheduler.cancelReminder("${prefix}_$id")
                     publisher.cancelNotification("${prefix}_$id".hashCode(), channel, id)
                     runBlocking {
@@ -106,6 +109,14 @@ class ReminderCohortInstrumentation : Instrumentation() {
                     }
                     scheduler.scheduleReminder("${prefix}_$id", "STALE QA TITLE", "STALE QA BODY",
                         Instant.fromEpochMilliseconds(due).toLocalDateTime(TimeZone.currentSystemDefault()), channel, id)
+                    val deadline = android.os.SystemClock.elapsedRealtime() + 15000
+                    var enqueued = false
+                    while (!enqueued && android.os.SystemClock.elapsedRealtime() < deadline) {
+                        enqueued = work.getWorkInfosForUniqueWork(name).get(15, TimeUnit.SECONDS)
+                            .any { it.id !in previousWorkIds && it.state != androidx.work.WorkInfo.State.CANCELLED }
+                        if (!enqueued) Thread.sleep(25)
+                    }
+                    check(enqueued) { "New occurrence was not durably enqueued: $name" }
                     row.put("due", due)
                 }
                 file.writeText(owned.toString())

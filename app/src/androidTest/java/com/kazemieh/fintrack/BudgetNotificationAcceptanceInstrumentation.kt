@@ -5,6 +5,7 @@ import android.app.NotificationManager as SystemNotifications
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import com.kazemieh.common.model.*
 import com.kazemieh.domain.notification.NotificationManager
 import com.kazemieh.domain.repository.BudgetRepository
@@ -36,6 +37,14 @@ class BudgetNotificationAcceptanceInstrumentation : Instrumentation() {
             val file = File(targetContext.filesDir, "qa-budget-gesture-owned.json")
             val manifest = if (file.exists()) JSONObject(file.readText()) else JSONObject().put("records", JSONArray())
             val mode = args.getString("mode") ?: "prepare"
+            if (args.getString("clearOwnCards") == "true") {
+                val previousCards = system.activeNotifications.size
+                system.cancelAll() // Only this target app, protected by the acknowledged host snapshot.
+                val deadline = SystemClock.elapsedRealtime() + 5000
+                while (system.activeNotifications.isNotEmpty() && SystemClock.elapsedRealtime() < deadline) Thread.sleep(25)
+                check(system.activeNotifications.isEmpty())
+                result.put("clearedOwnCards", previousCards)
+            }
             if (mode == "prepare") runBlocking {
                 val marker = "PP08-BUDGET-${System.currentTimeMillis()}"
                 val template = budgets.getBudgetWithProgressById(4)!!.budget
@@ -62,10 +71,19 @@ class BudgetNotificationAcceptanceInstrumentation : Instrumentation() {
                 val progress = budgets.getBudgetWithProgressById(id)!!
                 check(progress.exactPercentage() == 80 && progress.spentAmount == 8000L)
                 check(tx.getSourceById(source)!!.balance == 92000L)
-                val card = system.activeNotifications.single { it.tag == "fintrack:${NotificationManager.CHANNEL_BUDGET}:$id" }
-                row.put("notificationId", card.id).put("tag", card.tag)
+                val tag = "fintrack:${NotificationManager.CHANNEL_BUDGET}:$id"
+                val expectCard = args.getString("expectCard") != "false"
+                val deadline = SystemClock.elapsedRealtime() + if (expectCard) 5000 else 400
+                while (SystemClock.elapsedRealtime() < deadline &&
+                    (!expectCard || system.activeNotifications.none { it.tag == tag })) Thread.sleep(25)
+                val card = system.activeNotifications.singleOrNull { it.tag == tag }
+                check((card != null) == expectCard) { "Budget card expectation=$expectCard, actual=${card != null}" }
+                row.put("tag", tag)
+                if (card != null) row.put("notificationId", card.id)
                 file.writeText(manifest.toString())
                 result.put("current", row).put("percentage", progress.exactPercentage()).put("balance", 92000)
+                    .put("expectedCard", expectCard).put("cardVisible", card != null)
+                if (card != null) result
                     .put("title", card.notification.extras.getCharSequence("android.title").toString())
                     .put("body", card.notification.extras.getCharSequence("android.text").toString())
             } else check(mode == "inspect")
