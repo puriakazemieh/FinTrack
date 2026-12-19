@@ -40,7 +40,9 @@ import fintrack.core.designsystem.generated.resources.notif_installment_desc
 import fintrack.core.designsystem.generated.resources.notif_installment_title
 import fintrack.core.designsystem.generated.resources.notif_note_private
 import fintrack.core.designsystem.generated.resources.shopping_list
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -100,12 +102,16 @@ class NotificationWorker(
             } else {
                 "${installment.title} · ${MoneyFormatter.format(installment.installmentAmount, currency)}"
             }
-            notificationManager.showInstallmentNotification(
-                notificationId,
-                getString(Res.string.notif_installment_title),
-                getString(Res.string.notif_installment_desc, descParam),
-                installment.id
-            )
+            // The publisher synchronously reads the payment snapshot on Dispatchers.Default.
+            // Concurrent workers must leave that dispatcher free to service the reads.
+            withContext(Dispatchers.IO) {
+                notificationManager.showInstallmentNotification(
+                    notificationId,
+                    getString(Res.string.notif_installment_title),
+                    getString(Res.string.notif_installment_desc, descParam),
+                    installment.id
+                )
+            }
             deliveryPrefs.edit().putBoolean(deliveryKey, true).apply()
             return Result.success()
         }
