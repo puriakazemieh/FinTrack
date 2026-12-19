@@ -50,8 +50,18 @@ class InstallmentPaymentReplayInstrumentation : Instrumentation() {
             owned.writeText(JSONObject().put("source", source).put("marker", marker).put("installment", expenseId).toString())
             val cardId = "installment_$expenseId".hashCode()
             check(system.activeNotifications.none { it.id == cardId }) { "Owned notification collision" }
+            fun awaitAction(previous: android.app.PendingIntent? = null): android.app.PendingIntent {
+                val deadline = SystemClock.elapsedRealtime() + 5000
+                do {
+                    val action = system.activeNotifications.singleOrNull { it.id == cardId }
+                        ?.notification?.actions?.firstOrNull()?.actionIntent
+                    if (action != null && action != previous) return action
+                    Thread.sleep(50)
+                } while (SystemClock.elapsedRealtime() < deadline)
+                error("No installment action published with a new PendingIntent for card $cardId")
+            }
             notifications.showInstallmentNotification(cardId, "آزمون پرداخت قسط", "آزمون مصنوعی همان دوره", expenseId)
-            val action = system.activeNotifications.single { it.id == cardId }.notification.actions.first().actionIntent
+            val action = awaitAction()
             action.send()
             val until = SystemClock.elapsedRealtime() + 15000
             while (SystemClock.elapsedRealtime() < until && runBlocking {
@@ -68,8 +78,7 @@ class InstallmentPaymentReplayInstrumentation : Instrumentation() {
             check(current.paidInstallments == 1 && balance == 9000L && posted == 1) { "Captured action paid another period: $report" }
             // Publishing another period must not rewrite the extras of a previously captured action.
             notifications.showInstallmentNotification(cardId, "آزمون دوره بعد", "آزمون مصنوعی نسخه جدید", expenseId)
-            val fresh = system.activeNotifications.single { it.id == cardId }.notification.actions.first().actionIntent
-            check(fresh != action) { "PendingIntent identity reused across periods" }
+            val fresh = awaitAction(action)
             action.send()
             Thread.sleep(2000)
             check(runBlocking { installments.getInstallmentById(expenseId) }!!.paidInstallments == 1)
