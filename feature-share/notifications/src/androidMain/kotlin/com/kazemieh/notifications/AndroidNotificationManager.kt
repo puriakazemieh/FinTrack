@@ -271,12 +271,21 @@ class AndroidNotificationManager(
     }
 
     private fun postingChannelId(channelId: String): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return channelId
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return channelId
         val manager = context.getSystemService(AndroidNotificationManagerSystem::class.java)
         val previous = manager.getNotificationChannel(channelId) ?: return channelId
-        if (previous.importance >= AndroidNotificationManagerSystem.IMPORTANCE_HIGH ||
-            previous.importance == AndroidNotificationManagerSystem.IMPORTANCE_NONE ||
-            previous.hasUserSetImportance() || previous.hasUserSetSound() || previous.sound == null
+        if (channelId == NotificationManager.CHANNEL_INSTALLMENT && !previous.hasCustomDeliverySettings()) {
+            val legacy = manager.getNotificationChannel("installment_reminders")
+            // The old app created this channel at DEFAULT. Keep any quieter or user-configured delivery.
+            if (legacy != null && (legacy.importance < AndroidNotificationManagerSystem.IMPORTANCE_DEFAULT ||
+                    legacy.hasCustomDeliverySettings())
+            ) {
+                return legacy.id
+            }
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+            previous.importance >= AndroidNotificationManagerSystem.IMPORTANCE_HIGH ||
+            previous.hasCustomDeliverySettings()
         ) {
             return channelId
         }
@@ -298,6 +307,11 @@ class AndroidNotificationManager(
         }
         return alertId
     }
+
+    private fun NotificationChannel.hasCustomDeliverySettings(): Boolean =
+        importance == AndroidNotificationManagerSystem.IMPORTANCE_NONE || sound == null ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && hasUserSetImportance()) ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && hasUserSetSound())
 
     private fun getClickPendingIntent(id: Int, uri: String, channelId: String, recordId: Long? = null): PendingIntent {
         val tag = notificationTag(channelId, id, recordId)
