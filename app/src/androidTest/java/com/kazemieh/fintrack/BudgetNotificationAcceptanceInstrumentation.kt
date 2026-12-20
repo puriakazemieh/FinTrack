@@ -11,6 +11,7 @@ import com.kazemieh.domain.notification.NotificationManager
 import com.kazemieh.domain.repository.BudgetRepository
 import com.kazemieh.domain.repository.TransactionRepository
 import com.kazemieh.domain.usecase.AddTransactionUseCase
+import com.kazemieh.domain.usecase.UpdateTransactionUseCase
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -86,6 +87,8 @@ class BudgetNotificationAcceptanceInstrumentation : Instrumentation() {
                 if (card != null) result
                     .put("title", card.notification.extras.getCharSequence("android.title").toString())
                     .put("body", card.notification.extras.getCharSequence("android.text").toString())
+            } else if (mode == "thresholds") {
+                runBlocking { verifyThresholds(budgets, tx, system, manifest, file, result) }
             } else check(mode == "inspect")
             result.put("owned", manifest)
         } catch (error: Throwable) { failures += error.stackTraceToString() }
@@ -93,5 +96,78 @@ class BudgetNotificationAcceptanceInstrumentation : Instrumentation() {
             putInt("tests", 1); putInt("failures", failures.size)
             putString("failure_details", failures.joinToString("\n")); putString("result", result.toString())
         })
+    }
+
+    private suspend fun verifyThresholds(
+        budgets: BudgetRepository,
+        transactions: TransactionRepository,
+        system: SystemNotifications,
+        manifest: JSONObject,
+        file: File,
+        result: JSONObject,
+    ) {
+        val koin = getKoin()
+        val add = koin.get<AddTransactionUseCase>()
+        val update = koin.get<UpdateTransactionUseCase>()
+        val now = System.currentTimeMillis()
+        val marker = "QA-N3-threshold-$now"
+        suspend fun source(label: String) =
+            transactions.addSource(Source(name = "$marker-$label", balance = 100000, colorId = 0, iconId = 0))
+        val matching = source("matching")
+        val other = source("other")
+        val muted = source("muted")
+        suspend fun budget(sourceId: Long, alerts: Boolean) =
+            budgets.addBudget(Budget(categoryId = 6, amount = 10000, period = BudgetPeriod.MONTHLY,
+                startAt = now - 3600000, sourceId = sourceId, isAlertEnabled = alerts, currencyCode = "IRT",
+                seriesId = Budget.generateSeriesId()))
+        val activeBudget = budget(matching, true)
+        val mutedBudget = budget(muted, false)
+        manifest.getJSONArray("records").put(JSONObject().put("marker", marker).put("source", matching)
+            .put("otherSource", other).put("mutedSource", muted).put("budget", activeBudget)
+            .put("mutedBudget", mutedBudget))
+        file.writeText(manifest.toString())
+        fun card(id: Long) = system.activeNotifications.singleOrNull {
+            it.tag == "fintrack:${NotificationManager.CHANNEL_BUDGET}:$id"
+        }
+        fun awaitCard(after: Long): Long {
+            val deadline = SystemClock.elapsedRealtime() + 6000
+            do {
+                val postTime = card(activeBudget)?.postTime
+                if (postTime != null && postTime > after) return postTime
+                Thread.sleep(50)
+            } while (SystemClock.elapsedRealtime() < deadline)
+            error("No fresh card for budget $activeBudget after $after")
+        }
+        fun expense(sourceId: Long, amount: Long) = Transaction(id = 0, amount = amount,
+            type = TransactionType.EXPENSE, categoryId = 6, sourceId = sourceId,
+            description = marker, currencyCode = "IRT")
+        suspend fun percentage(id: Long) = checkNotNull(budgets.getBudgetWithProgressById(id)).exactPercentage()
+        check(add(expense(other, 8500), emptyList(), emptyList()) > 0)
+        check(add(expense(muted, 8500), emptyList(), emptyList()) > 0)
+        check(percentage(activeBudget) == 0 && percentage(mutedBudget) == 85)
+        val initial = expense(matching, 7900)
+        var saved = initial.copy(id = add(initial, emptyList(), emptyList()))
+        check(saved.id > 0 && percentage(activeBudget) == 79)
+        Thread.sleep(450)
+        check(card(activeBudget) == null && card(mutedBudget) == null)
+        suspend fun change(amount: Long, expectedPercent: Int) {
+            val next = saved.copy(amount = amount)
+            check(update(saved, next, emptyList(), emptyList()) > 0)
+            saved = next
+            check(percentage(activeBudget) == expectedPercent)
+        }
+        change(8100, 81)
+        val first = awaitCard(0)
+        change(8400, 84)
+        Thread.sleep(450)
+        check(card(activeBudget)?.postTime == first) { "Repeated level replaced the first card" }
+        change(12300, 123)
+        val second = awaitCard(first)
+        check(card(mutedBudget) == null)
+        check(transactions.getSourceById(matching)?.balance == 87700L)
+        result.put("thresholds", JSONObject().put("budget", activeBudget).put("mutedBudget", mutedBudget)
+            .put("wrongSourceIgnored", true).put("alertsOffIgnored", true)
+            .put("percentages", JSONArray(listOf(79, 81, 84, 123))).put("firstPost", first)
+            .put("secondPost", second).put("balance", 87700))
     }
 }
