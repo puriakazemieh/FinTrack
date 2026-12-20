@@ -17,3 +17,7 @@ Git نصب‌شده به OpenSSL 4 تغییر کرده بود. PATH مخصوص G
 شواهد خام در `.artifacts/gn02b-current/` نگه‌داری می‌شوند. `status.txt` هویت runner و HEAD، `query.json` و `context.json` نام و UID، `mcp-compare.json` و `mcp-worktree.json` دو scope، `index-pdg.log` هشدار سقف‌ها، و `audit-summary.json` جمع‌بندی ماشینی را ثبت می‌کنند.
 
 **آمادگی پوش مشروط است.** ماتریس اندروید همچنان ۱۰۹ پاس دارد. بازآزمایی Desktop و کامل بودن گراف باقی‌اند. PP-12 و PP-14 بعد از پوش می‌مانند. تغییر محصول یا آزمون مجدد اندروید در این دور انجام نشد.
+
+## پذیرش GN-02b از نشست تازه
+
+یک app-server تازهٔ Codex با تنظیم معمول کاربر راه افتاد. در یک thread موقت، دو فراخوانی مستقیم `mcpServer/tool/call` برای query و context روی HEAD `322ae352` موفق شدند. جست‌وجو ۱۰ تعریف، از جمله UID معتبر کلاس، بدون هشدار FTS یا کهنگی گزارش کرد. context خطوط ۲۰ تا ۱۱۰ و ارجاع DI را دوباره تأیید کرد. آزمون هیچ turn مدل اجرا نکرد. اتصال قدیمی از قبل باز همچنان خطای ۱۲۶ داشت. شواهد نشست تازه در `.artifacts/gn02b-followup/codex-fresh-{query,context}.json` هستند. GN-02b بر اساس نشست تازه بسته شد.
