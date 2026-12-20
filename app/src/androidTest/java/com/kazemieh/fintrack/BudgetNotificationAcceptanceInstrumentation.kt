@@ -141,7 +141,10 @@ class BudgetNotificationAcceptanceInstrumentation : Instrumentation() {
         fun expense(sourceId: Long, amount: Long) = Transaction(id = 0, amount = amount,
             type = TransactionType.EXPENSE, categoryId = 6, sourceId = sourceId,
             description = marker, currencyCode = "IRT")
-        suspend fun percentage(id: Long) = checkNotNull(budgets.getBudgetWithProgressById(id)).exactPercentage()
+        suspend fun percentage(id: Long): Int {
+            val progress: BudgetWithProgress = checkNotNull(budgets.getBudgetWithProgressById(id))
+            return progress.exactPercentage()
+        }
         check(add(expense(other, 8500), emptyList(), emptyList()) > 0)
         check(add(expense(muted, 8500), emptyList(), emptyList()) > 0)
         check(percentage(activeBudget) == 0 && percentage(mutedBudget) == 85)

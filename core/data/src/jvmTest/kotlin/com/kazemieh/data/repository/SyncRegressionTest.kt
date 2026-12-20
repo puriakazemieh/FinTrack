@@ -13,6 +13,7 @@ import com.kazemieh.common.model.CheckStatus
 import com.kazemieh.common.model.Debt
 import com.kazemieh.common.model.DebtType
 import com.kazemieh.common.model.FixedExpense
+import com.kazemieh.common.model.FixedExpensePosting
 import com.kazemieh.common.model.Installment
 import com.kazemieh.common.model.InstallmentFrequency
 import com.kazemieh.common.model.Note
@@ -22,6 +23,7 @@ import com.kazemieh.common.model.ShoppingItem
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.SyncStatus
 import com.kazemieh.common.model.Tag
+import com.kazemieh.common.model.Transaction
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.database.FinTrackDatabase
 import com.kazemieh.database.datasource.AssetLocalDataSourceImpl
@@ -119,7 +121,7 @@ class SyncRegressionTest {
         )
         assertFalse(base.hasAnyData())
         val cases = listOf(
-            "transactions" to base.copy(transactions = listOf(com.kazemieh.common.model.Transaction(
+            "transactions" to base.copy(transactions = listOf(Transaction(
                 id = 1, amount = 1, categoryId = 1, sourceId = 1, type = TransactionType.EXPENSE))),
             "categories" to base.copy(categories = listOf(Category(name = "C", colorId = 1, iconId = 1))),
             "sources" to base.copy(sources = listOf(Source(name = "S", colorId = 1, iconId = 1))),
@@ -137,7 +139,7 @@ class SyncRegressionTest {
                 categoryId = 1, sourceId = 1, recurrence = RecurrenceType.MONTHLY,
                 startDate = 1, nextDueDate = 2))),
             "fixedExpensePostings" to base.copy(fixedExpensePostings = listOf(
-                com.kazemieh.common.model.FixedExpensePosting("operation", 1, 1, 1, 1))),
+                FixedExpensePosting("operation", 1, 1, 1, 1))),
             "installments" to base.copy(installments = listOf(Installment(id = 1, title = "I",
                 totalAmount = 2, installmentAmount = 1, totalInstallments = 2, paidInstallments = 0,
                 categoryId = 1, sourceId = 1, startDate = 1, nextDueDate = 2,
