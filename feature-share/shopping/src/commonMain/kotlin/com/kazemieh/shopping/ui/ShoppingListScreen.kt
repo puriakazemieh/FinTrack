@@ -59,9 +59,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,6 +125,9 @@ import fintrack.core.designsystem.generated.resources.shopping_title_label
 import fintrack.core.designsystem.generated.resources.tags
 import fintrack.core.designsystem.generated.resources.total_sum
 import fintrack.core.designsystem.generated.resources.shopping_list_empty
+import fintrack.core.designsystem.generated.resources.shopping_sort_manual
+import fintrack.core.designsystem.generated.resources.shopping_sort_price
+import fintrack.core.designsystem.generated.resources.shopping_sort_priority
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -150,6 +155,11 @@ fun ShoppingListScreen(
     val active = state.filteredItems.filter { !it.isChecked }
     val purchased = state.filteredItems.filter { it.isChecked }
     val total = state.items.filter { !it.isChecked }.sumOf { it.estimatedPrice }
+    val canReorder = state.sortOrder == ShoppingSortOrder.MANUAL &&
+        state.searchQuery.isBlank() &&
+        state.filterCategories.isEmpty() &&
+        state.filterTags.isEmpty() &&
+        active.size > 1
 
     FintrackScreen(
         title = stringResource(Res.string.shopping_list),
@@ -185,14 +195,45 @@ fun ShoppingListScreen(
                 }
             }
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    ShoppingSortOrder.MANUAL to Res.string.shopping_sort_manual,
+                    ShoppingSortOrder.PRIORITY to Res.string.shopping_sort_priority,
+                    ShoppingSortOrder.PRICE to Res.string.shopping_sort_price
+                ).forEach { (order, labelRes) ->
+                    val selected = state.sortOrder == order
+                    Chip(
+                        active = selected,
+                        onClick = { viewModel.onIntent(ShoppingIntent.OnChangeSortOrder(order)) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        FintrackLabelSmallText(
+                            text = stringResource(labelRes),
+                            color = if (selected) Color.White else glassColors.text2,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(active, key = { "a_${it.id}" }) { item ->
+                items(active.size, key = { "a_${active[it].id}" }) { index ->
+                    val item = active[index]
                     ShoppingRow(
                         item = item,
+                        canMoveUp = canReorder && index > 0,
+                        canMoveDown = canReorder && index < active.lastIndex,
+                        onMoveUp = { viewModel.onIntent(ShoppingIntent.OnMoveItem(item.id, moveUp = true)) },
+                        onMoveDown = { viewModel.onIntent(ShoppingIntent.OnMoveItem(item.id, moveUp = false)) },
                         onToggle = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) },
                         onEdit = { viewModel.onIntent(ShoppingIntent.OnEditItem(item)) },
                         onDelete = { viewModel.onIntent(ShoppingIntent.OnDeleteClick(item.id)) }
@@ -331,6 +372,10 @@ private fun CompactSummaryCard(total: Long) {
 private fun ShoppingRow(
     item: ShoppingItem,
     isPurchased: Boolean = false,
+    canMoveUp: Boolean = false,
+    canMoveDown: Boolean = false,
+    onMoveUp: () -> Unit = {},
+    onMoveDown: () -> Unit = {},
     onToggle: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
@@ -400,6 +445,16 @@ private fun ShoppingRow(
                 }
             }
 
+            if (canMoveUp || canMoveDown) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (canMoveUp) {
+                        RowActionIcon(icon = Icons.Default.KeyboardArrowUp, tint = glassColors.text2, onClick = onMoveUp)
+                    }
+                    if (canMoveDown) {
+                        RowActionIcon(icon = Icons.Default.KeyboardArrowDown, tint = glassColors.text2, onClick = onMoveDown)
+                    }
+                }
+            }
             if (!isPurchased) {
                 RowActionIcon(icon = Icons.Default.Edit, tint = glassColors.text2, onClick = onEdit)
             }
@@ -414,9 +469,9 @@ private fun CheckCircle(checked: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(26.dp)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(6.dp))
             .background(if (checked) GlassGreen else Color.Transparent)
-            .border(1.5.dp, if (checked) GlassGreen else glassColors.glassEdge, CircleShape)
+            .border(1.5.dp, if (checked) GlassGreen else glassColors.glassEdge, RoundedCornerShape(6.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -459,7 +514,11 @@ fun ShoppingItemSheet(
     onSaveAndNext: ((ShoppingItem) -> Unit)? = null
 ) {
     val glassColors = LocalGlassColors.current
-    var name by remember { mutableStateOf(item?.name ?: "") }
+    val initialName = item?.name ?: ""
+    var nameValue by remember(item?.id) {
+        mutableStateOf(TextFieldValue(text = initialName, selection = TextRange(initialName.length)))
+    }
+    val name = nameValue.text
     var price by remember {
         mutableStateOf(item?.estimatedPrice?.takeIf { it > 0 }?.toLong()?.toString() ?: "")
     }
@@ -515,7 +574,7 @@ fun ShoppingItemSheet(
             onTertiaryClick = {
                 if (name.isNotBlank()) {
                     onSaveAndNext?.invoke(buildItem())
-                    name = ""
+                    nameValue = TextFieldValue("")
                     price = ""
                     note = ""
                     priority = 0
@@ -531,10 +590,10 @@ fun ShoppingItemSheet(
                 contentPadding = PaddingValues(bottom = 100.dp)
             ) {
                 item {
-                    TitledInput(
+                    TitledTextFieldValueInput(
                         label = stringResource(Res.string.shopping_title_label),
-                        value = name,
-                        onValueChange = { name = it },
+                        value = nameValue,
+                        onValueChange = { nameValue = it },
                         placeholder = stringResource(Res.string.shopping_list),
                         singleLine = true,
                         modifier = Modifier.focusRequester(focusRequester)
@@ -849,6 +908,42 @@ private fun MostUsedTagChips(
                     FintrackLabelSmallText(text = tag.name, color = GlassGreen, fontSize = 10.sp)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TitledTextFieldValueInput(
+    label: String,
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    placeholder: String,
+    singleLine: Boolean,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    modifier: Modifier = Modifier
+) {
+    val glassColors = LocalGlassColors.current
+    GlassCard(padding = 14.dp, modifier = modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FintrackLabelSmallText(text = label, color = glassColors.text3)
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = singleLine,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = glassColors.text),
+                keyboardOptions = KeyboardOptions(imeAction = if (singleLine) ImeAction.Next else ImeAction.Default, keyboardType = keyboardType),
+                keyboardActions = KeyboardActions.Default,
+                cursorBrush = Brush.verticalGradient(listOf(GlassGreen, GlassGreen)),
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { innerTextField ->
+                    Box {
+                        if (value.text.isEmpty()) {
+                            FintrackBodyMediumText(text = placeholder, color = glassColors.text3)
+                        }
+                        innerTextField()
+                    }
+                }
+            )
         }
     }
 }

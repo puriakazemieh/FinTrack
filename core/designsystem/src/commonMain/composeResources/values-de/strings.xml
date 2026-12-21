@@ -1065,6 +1065,9 @@
     <string name="label_lock_active">Sperren</string>
     <string name="label_lock_inactive">Sperrung</string>
     <string name="shopping_list_empty">Die Einkaufsliste ist leer.</string>
+    <string name="shopping_sort_manual">Manuell</string>
+    <string name="shopping_sort_priority">Priorität</string>
+    <string name="shopping_sort_price">Preis</string>
     <string name="notes_empty">Es gibt keine Notiz.</string>
     <string name="budget_empty">Es gibt noch kein Budget.</string>
     <string name="fixed_expense_empty">Es gibt noch keine feste Gebühr.</string>

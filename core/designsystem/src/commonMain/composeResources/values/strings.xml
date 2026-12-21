@@ -1094,6 +1094,9 @@
     <string name="label_lock_active">قفل شده</string>
     <string name="label_lock_inactive">قفل کردن</string>
     <string name="shopping_list_empty">لیست خرید خالی است</string>
+    <string name="shopping_sort_manual">دستی</string>
+    <string name="shopping_sort_priority">اولویت</string>
+    <string name="shopping_sort_price">قیمت</string>
     <string name="notes_empty">یادداشتی وجود ندارد</string>
     <string name="budget_empty">هنوز بودجه‌ای ثبت نشده</string>
     <string name="fixed_expense_empty">هنوز هزینه ثابتی ثبت نشده</string>

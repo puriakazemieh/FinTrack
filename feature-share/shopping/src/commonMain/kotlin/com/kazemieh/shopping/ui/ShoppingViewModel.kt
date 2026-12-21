@@ -33,11 +33,18 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.getString
 
+enum class ShoppingSortOrder {
+    MANUAL,
+    PRIORITY,
+    PRICE
+}
+
 data class ShoppingState(
     val items: List<ShoppingItem> = emptyList(),
     val filteredItems: List<ShoppingItem> = emptyList(),
     val isLoading: Boolean = false,
     val searchQuery: String = "",
+    val sortOrder: ShoppingSortOrder = ShoppingSortOrder.MANUAL,
     val showAddSheet: Boolean = false,
     val editingItem: ShoppingItem? = null,
     val editingCategory: Category? = null,
@@ -63,6 +70,8 @@ sealed interface ShoppingIntent {
     data class OnDeleteClick(val id: Long) : ShoppingIntent
     data object OnDeleteCancel : ShoppingIntent
     data class OnReorder(val from: Int, val to: Int) : ShoppingIntent
+    data class OnMoveItem(val itemId: Long, val moveUp: Boolean) : ShoppingIntent
+    data class OnChangeSortOrder(val order: ShoppingSortOrder) : ShoppingIntent
     data object OnTogglePurchasedVisibility : ShoppingIntent
     data class OnFilterUpdate(val categories: Set<Category>, val tags: Set<Tag>) : ShoppingIntent
     data object OnFilterReset : ShoppingIntent
@@ -94,6 +103,7 @@ class ShoppingViewModel(
     val effect = _effect.receiveAsFlow()
 
     private val _searchQuery = MutableStateFlow("")
+    private val _sortOrder = MutableStateFlow(ShoppingSortOrder.MANUAL)
     private val _filterCategories = MutableStateFlow<Set<Category>>(emptySet())
     private val _filterTags = MutableStateFlow<Set<Tag>>(emptySet())
 
@@ -118,11 +128,19 @@ class ShoppingViewModel(
                 it.name.contains(query, ignoreCase = true)
             }
             items to filtered
-        }.onEach { (all, filtered) ->
+        }.combine(_sortOrder) { (all, filtered), sortOrder ->
+            val sorted = when (sortOrder) {
+                ShoppingSortOrder.MANUAL -> filtered.sortedWith(compareBy({ it.position }, { it.id }))
+                ShoppingSortOrder.PRIORITY -> filtered.sortedWith(compareByDescending<ShoppingItem> { it.priority }.thenBy { it.position }.thenBy { it.id })
+                ShoppingSortOrder.PRICE -> filtered.sortedWith(compareByDescending<ShoppingItem> { it.estimatedPrice }.thenBy { it.position }.thenBy { it.id })
+            }
+            Triple(all, sorted, sortOrder)
+        }.onEach { (all, filtered, sortOrder) ->
             _state.update {
                 it.copy(
                     items = all,
                     filteredItems = filtered,
+                    sortOrder = sortOrder,
                     isLoading = false,
                     searchQuery = _searchQuery.value,
                     filterCategories = _filterCategories.value,
@@ -149,6 +167,8 @@ class ShoppingViewModel(
             is ShoppingIntent.OnDeleteClick -> _state.update { it.copy(itemToDelete = intent.id) }
             ShoppingIntent.OnDeleteCancel -> _state.update { it.copy(itemToDelete = null) }
             is ShoppingIntent.OnReorder -> reorderItems(intent.from, intent.to)
+            is ShoppingIntent.OnMoveItem -> moveItem(intent.itemId, intent.moveUp)
+            is ShoppingIntent.OnChangeSortOrder -> _sortOrder.value = intent.order
             ShoppingIntent.OnTogglePurchasedVisibility -> _state.update { it.copy(showPurchased = !it.showPurchased) }
             is ShoppingIntent.OnFilterUpdate -> {
                 _filterCategories.value = intent.categories
@@ -236,6 +256,7 @@ class ShoppingViewModel(
 
     private fun reorderItems(from: Int, to: Int) {
         val list = _state.value.items.toMutableList()
+        if (from !in list.indices || to !in list.indices || from == to) return
         val item = list.removeAt(from)
         list.add(to, item)
 
@@ -245,6 +266,26 @@ class ShoppingViewModel(
 
         _state.update { it.copy(items = updatedList) }
 
+        viewModelScope.launch {
+            updatePositions(updatedList)
+        }
+    }
+
+    private fun moveItem(itemId: Long, moveUp: Boolean) {
+        val ordered = _state.value.items.sortedWith(compareBy({ it.position }, { it.id })).toMutableList()
+        val activeIndices = ordered.indices.filter { !ordered[it].isChecked }
+        val activePos = activeIndices.indexOfFirst { ordered[it].id == itemId }
+        if (activePos == -1) return
+        val targetActivePos = if (moveUp) activePos - 1 else activePos + 1
+        if (targetActivePos !in activeIndices.indices) return
+        val fromIndex = activeIndices[activePos]
+        val toIndex = activeIndices[targetActivePos]
+        val moved = ordered.removeAt(fromIndex)
+        ordered.add(toIndex, moved)
+        val updatedList = ordered.mapIndexed { index, shoppingItem ->
+            shoppingItem.copy(position = index)
+        }
+        _state.update { it.copy(items = updatedList) }
         viewModelScope.launch {
             updatePositions(updatedList)
         }

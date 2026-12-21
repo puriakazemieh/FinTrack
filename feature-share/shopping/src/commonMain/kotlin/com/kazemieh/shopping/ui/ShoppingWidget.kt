@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,6 +60,7 @@ fun ShoppingWidget(
     val state by viewModel.state.collectAsState()
     val uncheckedItems = state.items.filter { !it.isChecked }
     var visibleItemCount by remember { mutableStateOf(5) }
+    var expandedNoteItemId by remember { mutableStateOf<Long?>(null) }
 
     WidgetCard(
         title = stringResource(Res.string.shopping_list),
@@ -74,25 +78,54 @@ fun ShoppingWidget(
         } else {
             Column {
                 uncheckedItems.take(visibleItemCount).forEach { item ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onEdit(item) }
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CheckCircleSmall(onClick = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) })
-                        FintrackBodyMediumText(
-                            text = item.name,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1
-                        )
-                        if (item.estimatedPrice > 0) {
+                    val note = item.note?.takeIf { it.isNotBlank() }
+                    val isExpanded = expandedNoteItemId == item.id
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onEdit(item) }
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CheckCircleSmall(onClick = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) })
+                            FintrackBodyMediumText(
+                                text = item.name,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1
+                            )
+                            if (note != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .clickable {
+                                            expandedNoteItemId = if (isExpanded) null else item.id
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                        contentDescription = null,
+                                        tint = LocalGlassColors.current.text2,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            if (item.estimatedPrice > 0) {
+                                FintrackLabelSmallText(
+                                    text = item.estimatedPrice.toLong().toPersianPrice() + " " +
+                                        com.kazemieh.money.Currency.valueOf(item.currencyCode).symbol,
+                                    color = LocalGlassColors.current.text2
+                                )
+                            }
+                        }
+                        if (note != null && isExpanded) {
                             FintrackLabelSmallText(
-                                text = item.estimatedPrice.toLong().toPersianPrice() + " " +
-                                    com.kazemieh.money.Currency.valueOf(item.currencyCode).symbol,
-                                color = LocalGlassColors.current.text2
+                                text = note,
+                                color = LocalGlassColors.current.text3,
+                                modifier = Modifier.padding(start = 28.dp, bottom = 6.dp)
                             )
                         }
                     }
@@ -150,8 +183,8 @@ private fun CheckCircleSmall(onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(18.dp)
-            .clip(CircleShape)
-            .border(1.dp, glassColors.glassEdge, CircleShape)
+            .clip(RoundedCornerShape(5.dp))
+            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(5.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
