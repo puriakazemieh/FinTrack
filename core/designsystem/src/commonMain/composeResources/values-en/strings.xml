@@ -739,6 +739,16 @@
     <string name="installment_upcoming_month">Ahead</string>
     <string name="installment_paid">Completed</string>
     <string name="installment_overdue">Handicap</string>
+    <string name="installment_action_pay">Pay</string>
+    <string name="installment_view_by_due">By due date</string>
+    <string name="installment_view_by_contract">Contracts</string>
+    <string name="installment_number_of_total">Installment %1$s of %2$s</string>
+    <string name="installment_paid_of_total">%1$s of %2$s paid</string>
+    <string name="installment_schedule_title">Payment schedule</string>
+    <string name="installment_schedule_action">Schedule</string>
+    <string name="installment_status_paid">Paid</string>
+    <string name="installment_status_due">Next due</string>
+    <string name="installment_status_pending">Upcoming</string>
     <string name="add_installment">Adding installments</string>
     <string name="installment_title">Installment title</string>
     <string name="installment_amount">Installment amount</string>

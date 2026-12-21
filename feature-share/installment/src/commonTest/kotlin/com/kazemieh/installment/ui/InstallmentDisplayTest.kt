@@ -118,4 +118,33 @@ class InstallmentDisplayTest {
     fun summarizeTotals_returnsEmptyForEmptyList() {
         assertEquals(emptyList(), summarizeInstallmentTotalsByCurrency(emptyList()))
     }
+
+    @Test
+    fun buildFullSchedule_marksPaidPayableAndUpcomingRows() {
+        val item = installment(totalInstallments = 3, paidInstallments = 1, isCompleted = false)
+        val rows = buildFullInstallmentSchedule(item)
+
+        assertEquals(3, rows.size)
+        assertEquals(1, rows[0].number)
+        assertEquals(ScheduleRowStatus.PAID, rows[0].status)
+        assertEquals(2, rows[1].number)
+        assertEquals(ScheduleRowStatus.PAYABLE, rows[1].status)
+        assertEquals(3, rows[2].number)
+        assertEquals(ScheduleRowStatus.UPCOMING, rows[2].status)
+    }
+
+    @Test
+    fun buildFullSchedule_marksAllRowsPaidWhenCompleted() {
+        val item = installment(totalInstallments = 3, paidInstallments = 2, isCompleted = true)
+        val rows = buildFullInstallmentSchedule(item)
+
+        assertEquals(3, rows.size)
+        assertEquals(listOf(ScheduleRowStatus.PAID, ScheduleRowStatus.PAID, ScheduleRowStatus.PAID), rows.map { it.status })
+    }
+
+    @Test
+    fun buildFullSchedule_returnsEmptyWhenTotalIsZero() {
+        val item = installment(totalInstallments = 0, paidInstallments = 0, isCompleted = false)
+        assertEquals(emptyList(), buildFullInstallmentSchedule(item))
+    }
 }

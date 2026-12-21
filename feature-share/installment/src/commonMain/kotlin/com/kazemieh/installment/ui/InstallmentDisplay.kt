@@ -1,8 +1,14 @@
 package com.kazemieh.installment.ui
 
 import com.kazemieh.common.model.Installment
+import com.kazemieh.common.model.InstallmentFrequency
+import com.kazemieh.common.persiandatetime.domain.PersianDateTime
+import com.kazemieh.common.persiandatetime.extensions.plus
+import com.kazemieh.common.persiandatetime.extensions.toEpochMilliseconds
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.money.CurrencyProvider
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
 
 data class InstallmentDisplayInfo(
     val paidCount: Int,
@@ -62,4 +68,51 @@ internal fun Installment.toDisplayInfo(): InstallmentDisplayInfo {
         currencySymbol = symbol,
         formattedAmount = formattedAmount
     )
+}
+
+internal enum class ScheduleRowStatus {
+    PAID,
+    PAYABLE,
+    UPCOMING
+}
+
+internal data class InstallmentScheduleRow(
+    val number: Int,
+    val dueDate: Long,
+    val amount: Long,
+    val status: ScheduleRowStatus
+)
+
+internal fun buildFullInstallmentSchedule(
+    installment: Installment,
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): List<InstallmentScheduleRow> {
+    val total = installment.totalInstallments.coerceAtLeast(0)
+    if (total == 0) return emptyList()
+    val paid = if (installment.isCompleted) total else installment.paidInstallments.coerceIn(0, total)
+    var currentDate = installment.startDate
+
+    return List(total) { index ->
+        val number = index + 1
+        val status = when {
+            index < paid -> ScheduleRowStatus.PAID
+            index == paid && !installment.isCompleted -> ScheduleRowStatus.PAYABLE
+            else -> ScheduleRowStatus.UPCOMING
+        }
+        val row = InstallmentScheduleRow(
+            number = number,
+            dueDate = currentDate,
+            amount = installment.installmentAmount,
+            status = status
+        )
+        val parsed = PersianDateTime.parse(currentDate, timeZone)
+        val next = when (installment.frequency) {
+            InstallmentFrequency.DAILY -> parsed.plus(1, DateTimeUnit.DAY)
+            InstallmentFrequency.WEEKLY -> parsed.plus(7, DateTimeUnit.DAY)
+            InstallmentFrequency.MONTHLY -> parsed.plus(1, DateTimeUnit.MONTH)
+            InstallmentFrequency.YEARLY -> parsed.plus(1, DateTimeUnit.YEAR)
+        }
+        currentDate = next.toEpochMilliseconds(timeZone)
+        row
+    }
 }

@@ -767,6 +767,16 @@
     <string name="installment_upcoming_month">پیش رو</string>
     <string name="installment_paid">تکمیل شده</string>
     <string name="installment_overdue">معوقه</string>
+    <string name="installment_action_pay">پرداخت</string>
+    <string name="installment_view_by_due">بر اساس سررسید</string>
+    <string name="installment_view_by_contract">قراردادها</string>
+    <string name="installment_number_of_total">قسط %1$s از %2$s</string>
+    <string name="installment_paid_of_total">%1$s از %2$s پرداخت شده</string>
+    <string name="installment_schedule_title">جدول اقساط</string>
+    <string name="installment_schedule_action">جدول</string>
+    <string name="installment_status_paid">پرداخت شده</string>
+    <string name="installment_status_due">سررسید بعدی</string>
+    <string name="installment_status_pending">در انتظار</string>
     <string name="add_installment">افزودن قسط</string>
     <string name="installment_title">عنوان قسط</string>
     <string name="installment_amount">مبلغ قسط</string>

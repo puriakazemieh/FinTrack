@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
 import com.kazemieh.common.model.*
 import com.kazemieh.common.toPersianPrice
+import com.kazemieh.designsystem.GlassBlue
 import com.kazemieh.designsystem.GlassGreen
 import com.kazemieh.designsystem.GlassRed
 import com.kazemieh.designsystem.LocalGlassColors
@@ -45,6 +46,8 @@ import com.kazemieh.installment.ui.InstallmentIntent
 import com.kazemieh.installment.ui.InstallmentViewModel
 import com.kazemieh.installment.ui.InstallmentCurrencyTotal
 import com.kazemieh.installment.ui.ScheduledInstallment
+import com.kazemieh.installment.ui.ScheduleRowStatus
+import com.kazemieh.installment.ui.buildFullInstallmentSchedule
 import com.kazemieh.installment.ui.toDisplayInfo
 import com.kazemieh.installment.ui.add.AddInstallmentBottomSheet
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
@@ -66,6 +69,8 @@ fun InstallmentsScreen(
     val glassColors = LocalGlassColors.current
 
     var selectedTabIndex by remember { mutableStateOf(0) }
+    var showContractsView by rememberSaveable { mutableStateOf(false) }
+    var scheduleInstallment by remember { mutableStateOf<Installment?>(null) }
     var showAddInstallment by rememberSaveable(initialInstallmentId) { mutableStateOf(false) }
     var selectedInstallmentId by rememberSaveable(initialInstallmentId) { mutableStateOf<Long?>(null) }
     var initialInstallmentOpened by rememberSaveable(initialInstallmentId) { mutableStateOf(false) }
@@ -141,48 +146,100 @@ fun InstallmentsScreen(
                 }
             }
 
-            Tabs(
-                tabs = tabs,
-                active = selectedTabIndex,
-                onChange = { selectedTabIndex = it },
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                counts = listOf(
-                    state.upcomingMonth.size,
-                    state.future.size,
-                    state.overdue.size,
-                    state.completed.size
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ViewModePill(
+                    label = stringResource(Res.string.installment_view_by_due),
+                    selected = !showContractsView,
+                    onClick = { showContractsView = false },
+                    modifier = Modifier.weight(1f)
                 )
-            )
-
-            val items = when (selectedTabIndex) {
-                0 -> state.filteredUpcomingMonth
-                1 -> state.filteredFuture
-                2 -> state.filteredOverdue
-                else -> state.filteredCompleted
+                ViewModePill(
+                    label = stringResource(Res.string.installment_view_by_contract),
+                    selected = showContractsView,
+                    onClick = { showContractsView = true },
+                    modifier = Modifier.weight(1f)
+                )
             }
 
-            val groupedItems = items
-                .sortedBy { it.dueDate }
-                .groupBy { item ->
-                    val pdt = PersianDateTime.parse(item.dueDate)
-                    val monthName = PersianMonth.values().getOrNull(pdt.month)?.displayName ?: ""
-                    "$monthName ${pdt.year}".toPersianDigits()
+            if (showContractsView) {
+                val contracts = (state.filteredOverdue + state.filteredUpcomingMonth + state.filteredFuture + state.filteredCompleted)
+                    .distinctBy { it.installmentWithRelations.installment.id }
+                    .sortedBy { it.installmentWithRelations.installment.nextDueDate }
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 100.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(contracts.size) { index ->
+                        InstallmentContractCard(
+                            installment = contracts[index].installmentWithRelations.installment,
+                            onShowSchedule = { scheduleInstallment = it },
+                            onPay = { inst, paymentDesc, reminderTitle, reminderMsg ->
+                                viewModel.onIntent(
+                                    InstallmentIntent.MarkAsPaid(
+                                        installmentId = inst.id,
+                                        transactionDescription = paymentDesc,
+                                        reminderTitle = reminderTitle,
+                                        reminderMessage = reminderMsg
+                                    )
+                                )
+                            },
+                            onEdit = { selectedInstallmentId = it; showAddInstallment = true },
+                            onDelete = { installmentToDelete = it }
+                        )
+                    }
+                }
+            } else {
+                Tabs(
+                    tabs = tabs,
+                    active = selectedTabIndex,
+                    onChange = { selectedTabIndex = it },
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    counts = listOf(
+                        state.filteredUpcomingMonth.size,
+                        state.filteredFuture.size,
+                        state.filteredOverdue.size,
+                        state.filteredCompleted.size
+                    )
+                )
+
+                val items = when (selectedTabIndex) {
+                    0 -> state.filteredUpcomingMonth
+                    1 -> state.filteredFuture
+                    2 -> state.filteredOverdue
+                    else -> state.filteredCompleted
                 }
 
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 100.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                groupedItems.forEach { (monthYear, monthItems) ->
-                    stickyHeader { SectionHeader(title = monthYear) }
-                    items(monthItems.size) { index ->
-                        InstallmentItemRow(
-                            monthItems[index],
-                            viewModel,
-                            { selectedInstallmentId = it; showAddInstallment = true },
-                            { installmentToDelete = it }
-                        )
+                val groupedItems = items
+                    .sortedBy { it.dueDate }
+                    .groupBy { item ->
+                        val pdt = PersianDateTime.parse(item.dueDate)
+                        val monthName = PersianMonth.values().getOrNull(pdt.month)?.displayName ?: ""
+                        "$monthName ${pdt.year}".toPersianDigits()
+                    }
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(bottom = 100.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    groupedItems.forEach { (monthYear, monthItems) ->
+                        stickyHeader { SectionHeader(title = monthYear) }
+                        items(monthItems.size) { index ->
+                            InstallmentItemRow(
+                                monthItems[index],
+                                viewModel,
+                                onShowSchedule = { scheduleInstallment = it },
+                                onEdit = { selectedInstallmentId = it; showAddInstallment = true },
+                                onDelete = { installmentToDelete = it }
+                            )
+                        }
                     }
                 }
             }
@@ -211,6 +268,13 @@ fun InstallmentsScreen(
                     viewModel.onIntent(InstallmentIntent.Delete(installment.id))
                     installmentToDelete = null
                 }
+            )
+        }
+
+        scheduleInstallment?.let { installment ->
+            InstallmentScheduleBottomSheet(
+                installment = installment,
+                onDismiss = { scheduleInstallment = null }
             )
         }
 
@@ -244,9 +308,40 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
+private fun ViewModePill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val glassColors = LocalGlassColors.current
+    val bg = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else glassColors.glass
+    val border = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else glassColors.glassEdge
+    val textColor = if (selected) MaterialTheme.colorScheme.primary else glassColors.text2
+    Box(
+        modifier = modifier
+            .heightIn(min = 36.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        FintrackLabelMediumText(
+            text = label,
+            color = textColor,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
 private fun InstallmentItemRow(
     scheduledInstallment: ScheduledInstallment,
     viewModel: InstallmentViewModel,
+    onShowSchedule: (Installment) -> Unit,
     onEdit: (Long) -> Unit,
     onDelete: (Installment) -> Unit
 ) {
@@ -255,6 +350,11 @@ private fun InstallmentItemRow(
     val installment = item.installment
     val displayInfo = installment.toDisplayInfo()
     val percentage = displayInfo.percentage
+    val occurrenceLabel = stringResource(
+        Res.string.installment_number_of_total,
+        scheduledInstallment.installmentNumber.toString().toPersianDigits(),
+        installment.totalInstallments.toString().toPersianDigits()
+    )
     
     val paymentDesc = stringResource(Res.string.payment_for, installment.title)
     val reminderTitle = stringResource(Res.string.notif_installment_title)
@@ -265,7 +365,7 @@ private fun InstallmentItemRow(
         item = EntityItem(
             id = installment.id,
             name = installment.title,
-            sub = stringResource(
+            sub = "$occurrenceLabel  ·  " + stringResource(
                 Res.string.remaining_installments,
                 displayInfo.remainingCount
             ),
@@ -274,29 +374,52 @@ private fun InstallmentItemRow(
             sub2 = DateUtils.formatDate(scheduledInstallment.dueDate) + "  |  " +
                     displayInfo.formattedAmount,
             trailingContent = {
-                if (scheduledInstallment.isPayable && !installment.isCompleted) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .heightIn(min = 32.dp)
                             .clip(RoundedCornerShape(9.dp))
                             .background(glassColors.glass)
                             .border(1.dp, glassColors.glassEdge, RoundedCornerShape(9.dp))
-                            .clickable {
-                                viewModel.onIntent(InstallmentIntent.MarkAsPaid(
-                                    installmentId = installment.id,
-                                    transactionDescription = paymentDesc,
-                                    reminderTitle = reminderTitle,
-                                    reminderMessage = reminderMsg
-                                ))
-                            },
+                            .clickable { onShowSchedule(installment) }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            tint = GlassGreen,
-                            modifier = Modifier.size(13.dp)
+                        FintrackLabelSmallText(
+                            text = stringResource(Res.string.installment_schedule_action),
+                            color = glassColors.text2,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1
                         )
+                    }
+                    if (scheduledInstallment.isPayable && !installment.isCompleted) {
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 32.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(GlassGreen.copy(alpha = 0.14f))
+                                .border(1.dp, GlassGreen.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
+                                .clickable {
+                                    viewModel.onIntent(InstallmentIntent.MarkAsPaid(
+                                        installmentId = installment.id,
+                                        transactionDescription = paymentDesc,
+                                        reminderTitle = reminderTitle,
+                                        reminderMessage = reminderMsg
+                                    ))
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            FintrackLabelSmallText(
+                                text = stringResource(Res.string.installment_action_pay),
+                                color = GlassGreen,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -307,6 +430,162 @@ private fun InstallmentItemRow(
         onDelete = { onDelete(installment) },
         onClick = { onEdit(installment.id) }
     )
+}
+
+@Composable
+private fun InstallmentContractCard(
+    installment: Installment,
+    onShowSchedule: (Installment) -> Unit,
+    onPay: (Installment, String, String, String) -> Unit,
+    onEdit: (Long) -> Unit,
+    onDelete: (Installment) -> Unit
+) {
+    val glassColors = LocalGlassColors.current
+    val displayInfo = installment.toDisplayInfo()
+    val mainColor = if (installment.isCompleted) GlassGreen else MaterialTheme.colorScheme.primary
+    val paymentDesc = stringResource(Res.string.payment_for, installment.title)
+    val reminderTitle = stringResource(Res.string.notif_installment_title)
+    val reminderMsg = stringResource(Res.string.notif_installment_desc, installment.title)
+
+    EntityRow(
+        item = EntityItem(
+            id = installment.id,
+            name = installment.title,
+            sub = stringResource(
+                Res.string.installment_paid_of_total,
+                displayInfo.paidCount.toString().toPersianDigits(),
+                installment.totalInstallments.toString().toPersianDigits()
+            ),
+            badge = "${displayInfo.percentage}%",
+            color = mainColor,
+            sub2 = DateUtils.formatDate(installment.nextDueDate) + "  |  " + displayInfo.formattedAmount,
+            trailingContent = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 32.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(glassColors.glass)
+                            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(9.dp))
+                            .clickable { onShowSchedule(installment) }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FintrackLabelSmallText(
+                            text = stringResource(Res.string.installment_schedule_action),
+                            color = glassColors.text2,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
+                    if (!installment.isCompleted && displayInfo.remainingCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 32.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(GlassGreen.copy(alpha = 0.14f))
+                                .border(1.dp, GlassGreen.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
+                                .clickable { onPay(installment, paymentDesc, reminderTitle, reminderMsg) }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            FintrackLabelSmallText(
+                                text = stringResource(Res.string.installment_action_pay),
+                                color = GlassGreen,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        ),
+        mainColor = mainColor,
+        showActions = true,
+        onEdit = { onEdit(installment.id) },
+        onDelete = { onDelete(installment) },
+        onClick = { onShowSchedule(installment) }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InstallmentScheduleBottomSheet(
+    installment: Installment,
+    onDismiss: () -> Unit
+) {
+    val glassColors = LocalGlassColors.current
+    val displayInfo = installment.toDisplayInfo()
+    val rows = remember(installment) { buildFullInstallmentSchedule(installment) }
+
+    SheetFrame(
+        title = stringResource(Res.string.installment_schedule_title),
+        sub = installment.title,
+        onDismiss = onDismiss,
+        isFullScreen = false
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 420.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            rows.forEach { row ->
+                val (statusText, statusColor) = when (row.status) {
+                    ScheduleRowStatus.PAID -> Res.string.installment_status_paid to GlassGreen
+                    ScheduleRowStatus.PAYABLE -> Res.string.installment_status_due to GlassBlue
+                    ScheduleRowStatus.UPCOMING -> Res.string.installment_status_pending to glassColors.text3
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(statusColor.copy(alpha = 0.08f))
+                        .border(1.dp, statusColor.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        FintrackLabelMediumText(
+                            text = stringResource(
+                                Res.string.installment_number_of_total,
+                                row.number.toString().toPersianDigits(),
+                                installment.totalInstallments.toString().toPersianDigits()
+                            ),
+                            fontWeight = FontWeight.SemiBold,
+                            color = glassColors.text
+                        )
+                        FintrackLabelSmallText(
+                            text = DateUtils.formatDate(row.dueDate),
+                            color = glassColors.text2
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        FintrackLabelMediumText(
+                            text = "${row.amount.toPersianPrice()} ${displayInfo.currencySymbol}",
+                            fontWeight = FontWeight.Bold,
+                            color = glassColors.text
+                        )
+                        FintrackLabelSmallText(
+                            text = stringResource(statusText),
+                            color = statusColor,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
 }
 
 @Composable
