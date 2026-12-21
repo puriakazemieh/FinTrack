@@ -222,21 +222,21 @@ class AddInstallmentViewModel(
 
     private fun calculateLoan(calculateInstallment: Boolean = true) {
         val s = _state.value
-        val amount = s.loanAmount.toLongOrNull() ?: 0
-        val count = s.loanCount.toLongOrNull() ?: 1
-        
-        var installment = s.loanInstallmentAmount.toLongOrNull() ?: 0
-        
-        if (calculateInstallment && amount > 0 && count > 0) {
+        val amount = s.loanAmount.toLongOrNull() ?: 0L
+        val count = s.loanCount.toLongOrNull()?.takeIf { it > 0L } ?: 0L
+
+        var installment = s.loanInstallmentAmount.toLongOrNull() ?: 0L
+
+        if (calculateInstallment && amount > 0L && count > 0L) {
             installment = amount / count
         }
 
-        val totalPayment = installment * count
-        val totalInterest = if (totalPayment > amount && amount > 0) totalPayment - amount else 0
+        val totalPayment = if (installment > 0L && count > 0L) installment * count else 0L
+        val totalInterest = if (totalPayment > amount && amount > 0L) totalPayment - amount else 0L
 
         _state.update {
             it.copy(
-                loanInstallmentAmount = installment.toString(),
+                loanInstallmentAmount = if (installment > 0L) installment.toString() else "",
                 loanTotalPayment = totalPayment,
                 loanTotalInterest = totalInterest
             )
@@ -245,11 +245,16 @@ class AddInstallmentViewModel(
 
     private fun applyLoan() {
         val s = _state.value
+        val installmentAmount = s.loanInstallmentAmount.toLongOrNull() ?: 0L
+        val count = s.loanCount.toIntOrNull() ?: 0
+        if (s.loanTotalPayment <= 0L || installmentAmount <= 0L || count <= 0) return
+
         _state.update {
             it.copy(
                 totalAmount = s.loanTotalPayment.toString(),
-                installmentAmount = s.loanInstallmentAmount,
-                totalInstallments = s.loanCount
+                installmentAmount = installmentAmount.toString(),
+                totalInstallments = count.toString(),
+                showMismatchWarning = false
             )
         }
     }

@@ -105,7 +105,6 @@ fun AddInstallmentBottomSheet(
 
         AddFrame(
             title = if (state.installmentId == null) stringResource(Res.string.add_installment) else stringResource(Res.string.edit),
-            sub = stringResource(Res.string.installment_title),
             primaryLabel = stringResource(Res.string.save_),
             onPrimaryClick = {
                 val reminderTitle = state.title

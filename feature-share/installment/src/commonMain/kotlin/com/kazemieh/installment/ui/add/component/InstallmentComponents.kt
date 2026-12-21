@@ -1,6 +1,7 @@
 package com.kazemieh.installment.ui.add.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -122,15 +123,28 @@ fun LoanCalculatorCard(
                         }
                     }
 
-                    FintrackLabelMediumText(
-                        text = stringResource(Res.string.loan_apply_to_form),
-                        color = GlassGreen,
-                        fontWeight = FontWeight.Bold,
+                    val canApply = totalPayment > 0L && (installment.toLongOrNull() ?: 0L) > 0L && (count.toIntOrNull() ?: 0) > 0
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .clickable { onApply() }
-                            .padding(8.dp)
-                    )
+                            .fillMaxWidth()
+                            .heightIn(min = 40.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (canApply) GlassGreen.copy(alpha = 0.14f) else glassColors.glass)
+                            .border(
+                                1.dp,
+                                if (canApply) GlassGreen.copy(alpha = 0.45f) else glassColors.glassEdge,
+                                RoundedCornerShape(10.dp)
+                            )
+                            .clickable(enabled = canApply) { onApply() }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FintrackLabelMediumText(
+                            text = stringResource(Res.string.loan_apply_to_form),
+                            color = if (canApply) GlassGreen else glassColors.text3,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
