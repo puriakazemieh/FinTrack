@@ -26,7 +26,7 @@ import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
 import com.kazemieh.common.model.*
-import com.kazemieh.common.toSignedPersianPrice
+import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.GlassGreen
 import com.kazemieh.designsystem.GlassRed
 import com.kazemieh.designsystem.LocalGlassColors
@@ -43,7 +43,9 @@ import com.kazemieh.designsystem.component.glass.*
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.installment.ui.InstallmentIntent
 import com.kazemieh.installment.ui.InstallmentViewModel
+import com.kazemieh.installment.ui.InstallmentCurrencyTotal
 import com.kazemieh.installment.ui.ScheduledInstallment
+import com.kazemieh.installment.ui.toDisplayInfo
 import com.kazemieh.installment.ui.add.AddInstallmentBottomSheet
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
@@ -112,7 +114,7 @@ fun InstallmentsScreen(
                     modifier = Modifier.weight(1f)
                 )
 
-                CompactSummaryCard(total = state.totalAmount)
+                CompactSummaryCard(totals = state.totalsByCurrency)
 
                 IconButton(
                     onClick = { viewModel.onIntent(InstallmentIntent.OnFilterClick) },
@@ -251,8 +253,8 @@ private fun InstallmentItemRow(
     val glassColors = LocalGlassColors.current
     val item = scheduledInstallment.installmentWithRelations
     val installment = item.installment
-    val progress = (scheduledInstallment.installmentNumber.toFloat() / installment.totalInstallments).coerceIn(0f, 1f)
-    val percentage = (progress * 100).toInt()
+    val displayInfo = installment.toDisplayInfo()
+    val percentage = displayInfo.percentage
     
     val paymentDesc = stringResource(Res.string.payment_for, installment.title)
     val reminderTitle = stringResource(Res.string.notif_installment_title)
@@ -265,12 +267,12 @@ private fun InstallmentItemRow(
             name = installment.title,
             sub = stringResource(
                 Res.string.remaining_installments,
-                (installment.totalInstallments - scheduledInstallment.installmentNumber)
+                displayInfo.remainingCount
             ),
             badge = "$percentage%",
             color = mainColor,
             sub2 = DateUtils.formatDate(scheduledInstallment.dueDate) + "  |  " +
-                    installment.installmentAmount.toInt().toSignedPersianPrice() + " " + com.kazemieh.designsystem.LocalCurrency.current.symbol,
+                    displayInfo.formattedAmount,
             trailingContent = {
                 if (scheduledInstallment.isPayable && !installment.isCompleted) {
                     Box(
@@ -308,8 +310,9 @@ private fun InstallmentItemRow(
 }
 
 @Composable
-private fun CompactSummaryCard(total: Long) {
+private fun CompactSummaryCard(totals: List<InstallmentCurrencyTotal>) {
     val glassColors = LocalGlassColors.current
+    val fallbackSymbol = com.kazemieh.designsystem.LocalCurrency.current.symbol
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
@@ -324,18 +327,36 @@ private fun CompactSummaryCard(total: Long) {
                 fontSize = 8.sp,
                 color = glassColors.text3
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FintrackLabelMediumText(
-                    text = total.toSignedPersianPrice(),
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                FintrackLabelSmallText(
-                    text = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                    fontSize = 8.sp,
-                    color = glassColors.text3,
-                    modifier = Modifier.padding(start = 2.dp)
-                )
+            if (totals.isEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FintrackLabelMediumText(
+                        text = 0L.toPersianPrice(),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    FintrackLabelSmallText(
+                        text = fallbackSymbol,
+                        fontSize = 8.sp,
+                        color = glassColors.text3,
+                        modifier = Modifier.padding(start = 2.dp)
+                    )
+                }
+            } else {
+                totals.forEach { entry ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FintrackLabelMediumText(
+                            text = entry.formattedTotal,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        FintrackLabelSmallText(
+                            text = entry.currencySymbol,
+                            fontSize = 8.sp,
+                            color = glassColors.text3,
+                            modifier = Modifier.padding(start = 2.dp)
+                        )
+                    }
+                }
             }
         }
     }

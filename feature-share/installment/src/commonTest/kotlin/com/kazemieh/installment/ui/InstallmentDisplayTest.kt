@@ -1,0 +1,121 @@
+package com.kazemieh.installment.ui
+
+import com.kazemieh.common.MoneyPrivacy
+import com.kazemieh.common.model.Installment
+import com.kazemieh.common.model.InstallmentFrequency
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+
+class InstallmentDisplayTest {
+
+    @AfterTest
+    fun tearDown() {
+        MoneyPrivacy.maskAmounts = false
+    }
+
+    private fun installment(
+        totalInstallments: Int = 3,
+        paidInstallments: Int = 2,
+        installmentAmount: Long = 1_500_000L,
+        currencyCode: String = "IRT",
+        isCompleted: Boolean = false
+    ) = Installment(
+        id = 1L,
+        title = "QA Installment",
+        totalAmount = installmentAmount * totalInstallments.coerceAtLeast(1),
+        currencyCode = currencyCode,
+        installmentAmount = installmentAmount,
+        totalInstallments = totalInstallments,
+        paidInstallments = paidInstallments,
+        startDate = 1_700_000_000_000L,
+        nextDueDate = 1_702_592_000_000L,
+        frequency = InstallmentFrequency.MONTHLY,
+        categoryId = 1L,
+        sourceId = 1L,
+        isCompleted = isCompleted
+    )
+
+    @Test
+    fun twoOfThreePaid_shows66PercentAndOneRemaining() {
+        val info = installment(totalInstallments = 3, paidInstallments = 2, isCompleted = false).toDisplayInfo()
+        assertEquals(2, info.paidCount)
+        assertEquals(1, info.remainingCount)
+        assertEquals(66, info.percentage)
+    }
+
+    @Test
+    fun zeroOfThreePaid_shows0PercentAndThreeRemaining() {
+        val info = installment(totalInstallments = 3, paidInstallments = 0, isCompleted = false).toDisplayInfo()
+        assertEquals(0, info.paidCount)
+        assertEquals(3, info.remainingCount)
+        assertEquals(0, info.percentage)
+    }
+
+    @Test
+    fun completedInstallment_shows100PercentAndZeroRemaining() {
+        val info = installment(totalInstallments = 3, paidInstallments = 2, isCompleted = true).toDisplayInfo()
+        assertEquals(3, info.paidCount)
+        assertEquals(0, info.remainingCount)
+        assertEquals(100, info.percentage)
+    }
+
+    @Test
+    fun zeroTotalInstallments_guardsAgainstDivisionByZero() {
+        val info = installment(totalInstallments = 0, paidInstallments = 0, isCompleted = false).toDisplayInfo()
+        assertEquals(0, info.paidCount)
+        assertEquals(0, info.remainingCount)
+        assertEquals(0, info.percentage)
+        assertEquals(0f, info.progress)
+    }
+
+    @Test
+    fun largeLongAmount_formatsWithoutOverflowOrPlusSign() {
+        val info = installment(installmentAmount = 3_000_000_000L, currencyCode = "IRT").toDisplayInfo()
+        assertFalse(info.formattedAmount.contains("+"))
+        assertEquals("۳,۰۰۰,۰۰۰,۰۰۰ تومان", info.formattedAmount)
+    }
+
+    @Test
+    fun currencySymbol_resolvesFromInstallmentCurrencyCode() {
+        val usd = installment(installmentAmount = 250L, currencyCode = "USD").toDisplayInfo()
+        assertEquals("$", usd.currencySymbol)
+        assertEquals("۲۵۰ $", usd.formattedAmount)
+
+        val unknown = installment(installmentAmount = 100L, currencyCode = "XYZ").toDisplayInfo()
+        assertEquals("XYZ", unknown.currencySymbol)
+        assertEquals("۱۰۰ XYZ", unknown.formattedAmount)
+    }
+
+    @Test
+    fun privacyMasking_isPreservedForInstallmentAmount() {
+        MoneyPrivacy.maskAmounts = true
+        val info = installment(installmentAmount = 1_500_000L, currencyCode = "USD").toDisplayInfo()
+        assertEquals("•••••• $", info.formattedAmount)
+    }
+
+    @Test
+    fun summarizeTotals_groupsSeparatelyByCurrencyWithoutMixing() {
+        val irt1 = installment(totalInstallments = 3, installmentAmount = 1_000L, currencyCode = "IRT").copy(id = 1L)
+        val irt2 = installment(totalInstallments = 2, installmentAmount = 2_000L, currencyCode = "IRT").copy(id = 2L)
+        val usd = installment(totalInstallments = 3, installmentAmount = 3_000_000_000L, currencyCode = "usd").copy(id = 3L)
+
+        val totals = summarizeInstallmentTotalsByCurrency(listOf(irt1, irt1, irt2, usd))
+        assertEquals(2, totals.size)
+        assertEquals("IRT", totals[0].currencyCode)
+        assertEquals(7_000L, totals[0].totalAmount)
+        assertEquals("تومان", totals[0].currencySymbol)
+        assertEquals("۷,۰۰۰", totals[0].formattedTotal)
+
+        assertEquals("USD", totals[1].currencyCode)
+        assertEquals(9_000_000_000L, totals[1].totalAmount)
+        assertEquals("$", totals[1].currencySymbol)
+        assertEquals("۹,۰۰۰,۰۰۰,۰۰۰", totals[1].formattedTotal)
+    }
+
+    @Test
+    fun summarizeTotals_returnsEmptyForEmptyList() {
+        assertEquals(emptyList(), summarizeInstallmentTotalsByCurrency(emptyList()))
+    }
+}

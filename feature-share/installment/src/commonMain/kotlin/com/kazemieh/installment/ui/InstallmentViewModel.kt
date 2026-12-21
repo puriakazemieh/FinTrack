@@ -68,7 +68,7 @@ data class InstallmentState(
     val filterSources: Set<Source> = emptySet(),
     val filterTags: Set<Tag> = emptySet(),
     val filterPersons: Set<Person> = emptySet(),
-    val totalAmount: Long = 0
+    val totalsByCurrency: List<InstallmentCurrencyTotal> = emptyList()
 )
 
 /** A single payable occurrence generated from an installment plan. */
@@ -183,9 +183,10 @@ class InstallmentViewModel(
                     )
                 }
                 .collectLatest { data ->
-                    val total = (data.upcomingMonth + data.future + data.overdue + data.completed)
-                        .distinctBy { it.installmentWithRelations.installment.id }
-                        .sumOf { it.installmentWithRelations.installment.totalAmount }
+                    val totalsByCurrency = summarizeInstallmentTotalsByCurrency(
+                        (data.upcomingMonth + data.future + data.overdue + data.completed)
+                            .map { it.installmentWithRelations.installment }
+                    )
                     _state.update {
                         it.copy(
                             upcomingMonth = data.upcomingMonth,
@@ -198,7 +199,7 @@ class InstallmentViewModel(
                             filteredCompleted = data.filteredCompleted,
                             isLoading = false,
                             searchQuery = _searchQuery.value,
-                            totalAmount = total
+                            totalsByCurrency = totalsByCurrency
                         )
                     }
                 }

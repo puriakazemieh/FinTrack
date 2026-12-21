@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kazemieh.common.toSignedPersianPrice
 import com.kazemieh.designsystem.LocalGlassColors
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
@@ -24,6 +23,7 @@ import com.kazemieh.designsystem.component.glass.WidgetEmptyState
 import com.kazemieh.installment.ui.InstallmentIntent
 import com.kazemieh.installment.ui.ScheduledInstallment
 import com.kazemieh.installment.ui.InstallmentViewModel
+import com.kazemieh.installment.ui.toDisplayInfo
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.installment_widget_title
 import fintrack.core.designsystem.generated.resources.remaining_installments
@@ -73,6 +73,7 @@ fun InstallmentWidget(
 @Composable
 private fun InstallmentRowMinimal(scheduledInstallment: ScheduledInstallment) {
     val installment = scheduledInstallment.installmentWithRelations.installment
+    val displayInfo = installment.toDisplayInfo()
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -86,13 +87,13 @@ private fun InstallmentRowMinimal(scheduledInstallment: ScheduledInstallment) {
             FintrackLabelSmallText(
                 text = stringResource(
                     Res.string.remaining_installments,
-                    (installment.totalInstallments - scheduledInstallment.installmentNumber)
+                    displayInfo.remainingCount
                 )
             )
         }
 
         FintrackLabelMediumText(
-            text = installment.installmentAmount.toInt().toSignedPersianPrice()
+            text = displayInfo.formattedAmount
         )
     }
 }
