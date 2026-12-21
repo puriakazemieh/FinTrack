@@ -4,9 +4,13 @@ import com.kazemieh.common.ImageStorage
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.khronos.webgl.Int8Array
 import org.khronos.webgl.Uint8Array
+import web.events.EventHandler
 import web.idb.IDBDatabase
 import web.idb.IDBTransactionMode
-import web.window.window
+import web.idb.IDBValidKey
+import web.idb.indexedDB
+import web.idb.readonly
+import web.idb.readwrite
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.js.Date
@@ -14,20 +18,20 @@ import kotlin.js.Date
 actual class ImageStorageImpl : ImageStorage {
     private val dbName = "fintrack_db"
     private val storeName = "images"
-    private val version = 1
+    private val version = 1.0
 
     private suspend fun getDatabase(): IDBDatabase = suspendCancellableCoroutine { continuation ->
-        val request = window.indexedDB.open(dbName, version)
-        request.onupgradeneeded = {
-            val db = request.result as IDBDatabase
+        val request = indexedDB.open(dbName, version)
+        request.onupgradeneeded = EventHandler {
+            val db = request.result
             if (!db.objectStoreNames.contains(storeName)) {
                 db.createObjectStore(storeName)
             }
         }
-        request.onsuccess = {
-            continuation.resume(request.result as IDBDatabase)
+        request.onsuccess = EventHandler {
+            continuation.resume(request.result)
         }
-        request.onerror = {
+        request.onerror = EventHandler {
             continuation.resumeWithException(Exception("Failed to open IndexedDB"))
         }
     }
@@ -38,9 +42,9 @@ actual class ImageStorageImpl : ImageStorage {
         return suspendCancellableCoroutine { continuation ->
             val transaction = db.transaction(storeName, IDBTransactionMode.readwrite)
             val store = transaction.objectStore(storeName)
-            val request = store.put(bytes.toUint8Array().asDynamic(), id)
-            request.onsuccess = { continuation.resume(id) }
-            request.onerror = { continuation.resumeWithException(Exception("Failed to save image")) }
+            val request = store.put(bytes.toUint8Array().asDynamic(), IDBValidKey(id))
+            request.onsuccess = EventHandler { continuation.resume(id) }
+            request.onerror = EventHandler { continuation.resumeWithException(Exception("Failed to save image")) }
         }
     }
 
@@ -49,8 +53,8 @@ actual class ImageStorageImpl : ImageStorage {
         return suspendCancellableCoroutine { continuation ->
             val transaction = db.transaction(storeName, IDBTransactionMode.readonly)
             val store = transaction.objectStore(storeName)
-            val request = store.get(path)
-            request.onsuccess = {
+            val request = store.get(IDBValidKey(path))
+            request.onsuccess = EventHandler {
                 val result = request.result
                 if (result != null && result is Uint8Array) {
                     continuation.resume(result.toByteArray())
@@ -58,7 +62,7 @@ actual class ImageStorageImpl : ImageStorage {
                     continuation.resume(null)
                 }
             }
-            request.onerror = {
+            request.onerror = EventHandler {
                 continuation.resume(null)
             }
         }
@@ -69,9 +73,9 @@ actual class ImageStorageImpl : ImageStorage {
         suspendCancellableCoroutine { continuation ->
             val transaction = db.transaction(storeName, IDBTransactionMode.readwrite)
             val store = transaction.objectStore(storeName)
-            val request = store.delete(path)
-            request.onsuccess = { continuation.resume(Unit) }
-            request.onerror = { continuation.resume(Unit) }
+            val request = store.delete(IDBValidKey(path))
+            request.onsuccess = EventHandler { continuation.resume(Unit) }
+            request.onerror = EventHandler { continuation.resume(Unit) }
         }
     }
 
