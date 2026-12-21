@@ -741,6 +741,8 @@
     <string name="installment_overdue">Handicap</string>
     <string name="installment_action_pay">Pay</string>
     <string name="installment_view_by_due">By due date</string>
+    <string name="installment_total_repayment">Total repayment: %1$s</string>
+    <string name="installment_first_due_date">First due date: %1$s</string>
     <string name="installment_view_by_contract">Contracts</string>
     <string name="installment_number_of_total">Installment %1$s of %2$s</string>
     <string name="installment_paid_of_total">%1$s of %2$s paid</string>
@@ -1058,6 +1060,10 @@
     <string name="notif_note_private">Reminder for a locked note.</string>
     <string name="note_locked_gate_message">This note is locked. Unlock it to view or edit.</string>
     <string name="note_unlock_action">Unlock</string>
+    <string name="note_unsaved_title">Unsaved changes</string>
+    <string name="note_unsaved_message">Your note changes have not been saved. Discard them?</string>
+    <string name="note_discard_action">Discard</string>
+    <string name="note_keep_editing">Keep editing</string>
     <string name="reminder">Reminder</string>
     <string name="label_pin">Pin</string>
     <string name="label_pin_active">Pinned</string>
@@ -1067,6 +1073,10 @@
     <string name="label_lock_inactive">Lockdown</string>
     <string name="shopping_list_empty">The shopping list is empty.</string>
     <string name="shopping_sort_manual">Manual</string>
+    <string name="shopping_sort_date">Date</string>
+    <string name="shopping_sort_name">Name</string>
+    <string name="shopping_move_up">Move up</string>
+    <string name="shopping_move_down">Move down</string>
     <string name="shopping_sort_priority">Priority</string>
     <string name="shopping_sort_price">Price</string>
     <string name="notes_empty">There is no note.</string>

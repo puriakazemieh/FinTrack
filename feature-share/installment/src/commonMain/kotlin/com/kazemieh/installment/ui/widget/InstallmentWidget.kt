@@ -93,7 +93,7 @@ private fun InstallmentRowMinimal(scheduledInstallment: ScheduledInstallment) {
         }
 
         FintrackLabelMediumText(
-            text = displayInfo.formattedAmount
+            text = displayInfo.formattedAmount()
         )
     }
 }

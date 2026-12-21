@@ -16,15 +16,20 @@ data class InstallmentDisplayInfo(
     val progress: Float,
     val percentage: Int,
     val currencySymbol: String,
-    val formattedAmount: String
-)
+    val installmentAmount: Long
+) {
+    /** Formats at the display site so live changes to [com.kazemieh.common.MoneyPrivacy.maskAmounts] apply immediately. */
+    fun formattedAmount(): String = "${installmentAmount.toPersianPrice()} $currencySymbol"
+}
 
 data class InstallmentCurrencyTotal(
     val currencyCode: String,
     val currencySymbol: String,
-    val totalAmount: Long,
-    val formattedTotal: String
-)
+    val totalAmount: Long
+) {
+    /** Formats at the display site so live changes to [com.kazemieh.common.MoneyPrivacy.maskAmounts] apply immediately. */
+    fun formattedTotal(): String = totalAmount.toPersianPrice()
+}
 
 internal fun resolveInstallmentCurrencySymbol(currencyCode: String): String =
     CurrencyProvider.allCurrencies
@@ -45,8 +50,7 @@ internal fun summarizeInstallmentTotalsByCurrency(
             InstallmentCurrencyTotal(
                 currencyCode = code,
                 currencySymbol = symbol,
-                totalAmount = sum,
-                formattedTotal = sum.toPersianPrice()
+                totalAmount = sum
             )
         }
 }
@@ -58,7 +62,6 @@ internal fun Installment.toDisplayInfo(): InstallmentDisplayInfo {
     val progress = if (total > 0) (paid.toFloat() / total).coerceIn(0f, 1f) else 0f
     val percentage = (progress * 100).toInt()
     val symbol = resolveInstallmentCurrencySymbol(currencyCode)
-    val formattedAmount = "${installmentAmount.toPersianPrice()} $symbol"
 
     return InstallmentDisplayInfo(
         paidCount = paid,
@@ -66,7 +69,7 @@ internal fun Installment.toDisplayInfo(): InstallmentDisplayInfo {
         progress = progress,
         percentage = percentage,
         currencySymbol = symbol,
-        formattedAmount = formattedAmount
+        installmentAmount = installmentAmount
     )
 }
 
@@ -90,7 +93,19 @@ internal fun buildFullInstallmentSchedule(
     val total = installment.totalInstallments.coerceAtLeast(0)
     if (total == 0) return emptyList()
     val paid = if (installment.isCompleted) total else installment.paidInstallments.coerceIn(0, total)
-    var currentDate = installment.startDate
+    var historicalDate = installment.startDate
+    var upcomingDate = installment.nextDueDate
+
+    fun advance(date: Long): Long {
+        val parsed = PersianDateTime.parse(date, timeZone)
+        val next = when (installment.frequency) {
+            InstallmentFrequency.DAILY -> parsed.plus(1, DateTimeUnit.DAY)
+            InstallmentFrequency.WEEKLY -> parsed.plus(7, DateTimeUnit.DAY)
+            InstallmentFrequency.MONTHLY -> parsed.plus(1, DateTimeUnit.MONTH)
+            InstallmentFrequency.YEARLY -> parsed.plus(1, DateTimeUnit.YEAR)
+        }
+        return next.toEpochMilliseconds(timeZone)
+    }
 
     return List(total) { index ->
         val number = index + 1
@@ -99,20 +114,20 @@ internal fun buildFullInstallmentSchedule(
             index == paid && !installment.isCompleted -> ScheduleRowStatus.PAYABLE
             else -> ScheduleRowStatus.UPCOMING
         }
-        val row = InstallmentScheduleRow(
+        val rowDate = if (index < paid) {
+            val d = historicalDate
+            historicalDate = advance(historicalDate)
+            d
+        } else {
+            val d = upcomingDate
+            upcomingDate = advance(upcomingDate)
+            d
+        }
+        InstallmentScheduleRow(
             number = number,
-            dueDate = currentDate,
+            dueDate = rowDate,
             amount = installment.installmentAmount,
             status = status
         )
-        val parsed = PersianDateTime.parse(currentDate, timeZone)
-        val next = when (installment.frequency) {
-            InstallmentFrequency.DAILY -> parsed.plus(1, DateTimeUnit.DAY)
-            InstallmentFrequency.WEEKLY -> parsed.plus(7, DateTimeUnit.DAY)
-            InstallmentFrequency.MONTHLY -> parsed.plus(1, DateTimeUnit.MONTH)
-            InstallmentFrequency.YEARLY -> parsed.plus(1, DateTimeUnit.YEAR)
-        }
-        currentDate = next.toEpochMilliseconds(timeZone)
-        row
     }
 }

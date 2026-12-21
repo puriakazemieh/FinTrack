@@ -43,7 +43,7 @@ fun CategoryDetailScreen(
     onCheckClick: (Long) -> Unit = {},
     onFixedExpenseClick: (Long) -> Unit = {},
     onShoppingClick: (Long) -> Unit = {},
-    onBudgetClick: () -> Unit = {},
+    onBudgetClick: (Long) -> Unit = {},
     viewModel: CategoryDetailViewModel = koinViewModel { parametersOf(categoryId) }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -169,7 +169,7 @@ fun CategoryDetailScreen(
                             color = GlassGreen
                         )
                     },
-                    onItemClick = { onBudgetClick() }
+                    onItemClick = { item -> if (item.id > 0L) onBudgetClick(item.id) }
                 )
             }
         }

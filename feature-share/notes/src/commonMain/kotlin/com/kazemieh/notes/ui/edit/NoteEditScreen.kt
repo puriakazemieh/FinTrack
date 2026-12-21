@@ -10,8 +10,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
@@ -88,7 +90,17 @@ fun NoteEditContent(
     val showDatePicker = remember { mutableStateOf(false) }
     val showTimePicker = remember { mutableStateOf(false) }
     var showColorPicker by remember { mutableStateOf(false) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
     var pendingReminderDate by remember { mutableStateOf<Long?>(null) }
+
+    val canSave = !state.isUnavailable && !state.isUnlockRequired && (noteId == 0L || state.id == noteId)
+    val requestClose: () -> Unit = {
+        if (viewModel.hasUnsavedChanges()) {
+            showDiscardDialog = true
+        } else {
+            onBack()
+        }
+    }
 
     val pickerColors = FinTrackPickerColors.rainbow()
     val swatchColors = pickerColors.map { it.color }
@@ -98,14 +110,27 @@ fun NoteEditContent(
     AddFrame(
         title = if (noteId == 0L) stringResource(Res.string.add_note) else stringResource(Res.string.edit_note),
         primaryLabel = stringResource(Res.string.save_),
-        primaryEnabled = !state.isUnavailable && !state.isUnlockRequired && (noteId == 0L || state.id == noteId),
+        primaryEnabled = canSave,
         isLoading = state.isLoading,
         feedbackText = state.loadError?.asString(),
         onPrimaryClick = { viewModel.onIntent(NoteEditIntent.OnSave) },
-        onClose = onBack,
+        onClose = requestClose,
         showHero = false,
+        showBottomBar = false,
         preventSwipeDismiss = false,
-        horizontalPadding = 12.dp
+        horizontalPadding = 12.dp,
+        trailingContent = {
+            TextButton(
+                onClick = { viewModel.onIntent(NoteEditIntent.OnSave) },
+                enabled = canSave && !state.isLoading
+            ) {
+                FintrackLabelMediumText(
+                    text = stringResource(Res.string.save_),
+                    color = if (canSave && !state.isLoading) MaterialTheme.colorScheme.primary else LocalGlassColors.current.text3,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
     ) {
         if (state.isUnavailable) return@AddFrame
         if (state.isUnlockRequired) {
@@ -231,6 +256,27 @@ fun NoteEditContent(
             
             Spacer(Modifier.height(120.dp))
         }
+    }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { FintrackBodyMediumText(text = stringResource(Res.string.note_unsaved_title), fontWeight = FontWeight.Bold) },
+            text = { FintrackBodyMediumText(text = stringResource(Res.string.note_unsaved_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDiscardDialog = false
+                    onBack()
+                }) {
+                    FintrackLabelMediumText(text = stringResource(Res.string.note_discard_action), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    FintrackLabelMediumText(text = stringResource(Res.string.note_keep_editing))
+                }
+            }
+        )
     }
 
     if (showTagSheet) {

@@ -267,9 +267,9 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
                 onInstallmentClick = { navController.navigate(Screen.InstallmentEdit(it)) },
                 onCheckClick = { navController.navigate(Screen.CheckEdit(it)) },
                 onFixedExpenseClick = { navController.navigate(Screen.FixedExpenseEdit(it)) },
-                onBudgetClick = { navController.navigate(Screen.Budget) }
+                onBudgetClick = { navController.navigate(Screen.BudgetDetail(it)) }
             )
-            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null }, onOpenTransactions = { selectedTx = null; navigateToTransactions(null) })
+            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null })
         }
 
         composable<Screen.CategoryDetail> { backStackEntry ->
@@ -284,9 +284,9 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
                 onCheckClick = { navController.navigate(Screen.CheckEdit(it)) },
                 onFixedExpenseClick = { navController.navigate(Screen.FixedExpenseEdit(it)) },
                 onShoppingClick = { navController.navigate(Screen.ShoppingEdit(it)) },
-                onBudgetClick = { navController.navigate(Screen.Budget) }
+                onBudgetClick = { navController.navigate(Screen.BudgetDetail(it)) }
             )
-            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null }, onOpenTransactions = { selectedTx = null; navigateToTransactions(null) })
+            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null })
         }
 
         composable<Screen.SourceDetail> { backStackEntry ->
@@ -300,9 +300,9 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
                 onInstallmentClick = { navController.navigate(Screen.InstallmentEdit(it)) },
                 onCheckClick = { navController.navigate(Screen.CheckEdit(it)) },
                 onFixedExpenseClick = { navController.navigate(Screen.FixedExpenseEdit(it)) },
-                onBudgetClick = { navController.navigate(Screen.Budget) }
+                onBudgetClick = { navController.navigate(Screen.BudgetDetail(it)) }
             )
-            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null }, onOpenTransactions = { selectedTx = null; navigateToTransactions(null) })
+            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null })
         }
 
         composable<Screen.Budget>(
@@ -392,9 +392,9 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
                 onInstallmentClick = { navController.navigate(Screen.InstallmentEdit(it)) },
                 onCheckClick = { navController.navigate(Screen.CheckEdit(it)) },
                 onFixedExpenseClick = { navController.navigate(Screen.FixedExpenseEdit(it)) },
-                onBudgetClick = { navController.navigate(Screen.Budget) }
+                onBudgetClick = { navController.navigate(Screen.BudgetDetail(it)) }
             )
-            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null }, onOpenTransactions = { selectedTx = null; navigateToTransactions(null) })
+            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null })
         }
 
         composable<Screen.Debt>(
@@ -592,16 +592,41 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
 @Composable
 private fun EntityTransactionDetailSheet(
     transaction: TransactionWithRelations?,
-    onDismiss: () -> Unit,
-    onOpenTransactions: () -> Unit
+    onDismiss: () -> Unit
 ) {
-    val tx = transaction ?: return
-    com.kazemieh.transaction.ui.detail.TransactionDetailBottomSheet(
-        transactionWithRelations = tx,
-        onEdit = { onOpenTransactions() },
-        onDelete = { onOpenTransactions() },
-        onDismiss = onDismiss
-    )
+    var editingTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
+    var deletingTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
+
+    transaction?.let { tx ->
+        com.kazemieh.transaction.ui.detail.TransactionDetailBottomSheet(
+            transactionWithRelations = tx,
+            onEdit = {
+                onDismiss()
+                editingTx = tx
+            },
+            onDelete = {
+                onDismiss()
+                deletingTx = tx
+            },
+            onDismiss = onDismiss
+        )
+    }
+
+    editingTx?.let { tx ->
+        com.kazemieh.transaction.ui.add.AddTransactionBottomSheet(
+            transactionWithRelations = tx,
+            onDismiss = { editingTx = null },
+            transactionAdded = { editingTx = null }
+        )
+    }
+
+    deletingTx?.let { tx ->
+        com.kazemieh.transaction.ui.delete.DeleteTransactionBottomSheet(
+            transactionWithRelations = tx,
+            onDismiss = { deletingTx = null },
+            transactionDeleted = { deletingTx = null }
+        )
+    }
 }
 
 

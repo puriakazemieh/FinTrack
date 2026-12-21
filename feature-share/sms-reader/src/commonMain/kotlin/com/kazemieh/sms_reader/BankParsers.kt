@@ -10,8 +10,14 @@ abstract class BaseBankParser : BankParser {
     protected fun extractAmount(body: String, regex: Regex): Long {
         val match = regex.find(body) ?: return 0L
         val amountGroup = match.groups[1] ?: return 0L
+        val groupOffset = match.value.lastIndexOf(amountGroup.value)
+        val afterAmountIndex = if (groupOffset >= 0) {
+            match.range.first + groupOffset + amountGroup.value.length
+        } else {
+            match.range.last + 1
+        }
         val unit = Regex("""^\s*(ریال|تومان|تومن)""")
-            .find(body.substring(amountGroup.range.last + 1))?.groupValues?.get(1)
+            .find(body.substring(afterAmountIndex))?.groupValues?.get(1)
         return SmsAmountParser.amountInRials(amountGroup.value, unit) ?: 0L
     }
 

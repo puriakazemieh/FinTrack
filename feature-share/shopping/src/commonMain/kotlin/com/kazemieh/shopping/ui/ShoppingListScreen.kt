@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -126,8 +129,12 @@ import fintrack.core.designsystem.generated.resources.tags
 import fintrack.core.designsystem.generated.resources.total_sum
 import fintrack.core.designsystem.generated.resources.shopping_list_empty
 import fintrack.core.designsystem.generated.resources.shopping_sort_manual
+import fintrack.core.designsystem.generated.resources.shopping_sort_date
+import fintrack.core.designsystem.generated.resources.shopping_sort_name
 import fintrack.core.designsystem.generated.resources.shopping_sort_price
 import fintrack.core.designsystem.generated.resources.shopping_sort_priority
+import fintrack.core.designsystem.generated.resources.shopping_move_up
+import fintrack.core.designsystem.generated.resources.shopping_move_down
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -155,11 +162,7 @@ fun ShoppingListScreen(
     val active = state.filteredItems.filter { !it.isChecked }
     val purchased = state.filteredItems.filter { it.isChecked }
     val total = state.items.filter { !it.isChecked }.sumOf { it.estimatedPrice }
-    val canReorder = state.sortOrder == ShoppingSortOrder.MANUAL &&
-        state.searchQuery.isBlank() &&
-        state.filterCategories.isEmpty() &&
-        state.filterTags.isEmpty() &&
-        active.size > 1
+    val canReorder = state.sortOrder == ShoppingSortOrder.MANUAL && active.size > 1
 
     FintrackScreen(
         title = stringResource(Res.string.shopping_list),
@@ -198,19 +201,21 @@ fun ShoppingListScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 14.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(
                     ShoppingSortOrder.MANUAL to Res.string.shopping_sort_manual,
+                    ShoppingSortOrder.DATE to Res.string.shopping_sort_date,
+                    ShoppingSortOrder.NAME to Res.string.shopping_sort_name,
                     ShoppingSortOrder.PRIORITY to Res.string.shopping_sort_priority,
                     ShoppingSortOrder.PRICE to Res.string.shopping_sort_price
                 ).forEach { (order, labelRes) ->
                     val selected = state.sortOrder == order
                     Chip(
                         active = selected,
-                        onClick = { viewModel.onIntent(ShoppingIntent.OnChangeSortOrder(order)) },
-                        modifier = Modifier.weight(1f)
+                        onClick = { viewModel.onIntent(ShoppingIntent.OnChangeSortOrder(order)) }
                     ) {
                         FintrackLabelSmallText(
                             text = stringResource(labelRes),
@@ -446,12 +451,24 @@ private fun ShoppingRow(
             }
 
             if (canMoveUp || canMoveDown) {
+                val moveUpLabel = stringResource(Res.string.shopping_move_up)
+                val moveDownLabel = stringResource(Res.string.shopping_move_down)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (canMoveUp) {
-                        RowActionIcon(icon = Icons.Default.KeyboardArrowUp, tint = glassColors.text2, onClick = onMoveUp)
+                        RowActionIcon(
+                            icon = Icons.Default.KeyboardArrowUp,
+                            tint = glassColors.text2,
+                            contentDescription = moveUpLabel,
+                            onClick = onMoveUp
+                        )
                     }
                     if (canMoveDown) {
-                        RowActionIcon(icon = Icons.Default.KeyboardArrowDown, tint = glassColors.text2, onClick = onMoveDown)
+                        RowActionIcon(
+                            icon = Icons.Default.KeyboardArrowDown,
+                            tint = glassColors.text2,
+                            contentDescription = moveDownLabel,
+                            onClick = onMoveDown
+                        )
                     }
                 }
             }
@@ -487,7 +504,12 @@ private fun CheckCircle(checked: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RowActionIcon(icon: ImageVector, tint: Color, onClick: () -> Unit) {
+private fun RowActionIcon(
+    icon: ImageVector,
+    tint: Color,
+    contentDescription: String? = null,
+    onClick: () -> Unit
+) {
     val glassColors = LocalGlassColors.current
     Box(
         modifier = Modifier
@@ -498,7 +520,7 @@ private fun RowActionIcon(icon: ImageVector, tint: Color, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
+        Icon(imageVector = icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(15.dp))
     }
 }
 

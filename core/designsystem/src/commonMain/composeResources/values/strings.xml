@@ -769,6 +769,8 @@
     <string name="installment_overdue">معوقه</string>
     <string name="installment_action_pay">پرداخت</string>
     <string name="installment_view_by_due">بر اساس سررسید</string>
+    <string name="installment_total_repayment">کل بازپرداخت: %1$s</string>
+    <string name="installment_first_due_date">اولین سررسید: %1$s</string>
     <string name="installment_view_by_contract">قراردادها</string>
     <string name="installment_number_of_total">قسط %1$s از %2$s</string>
     <string name="installment_paid_of_total">%1$s از %2$s پرداخت شده</string>
@@ -1086,6 +1088,10 @@
     <string name="notif_note_private">یک یادداشت قفل‌شده یادآور دارد.</string>
     <string name="note_locked_gate_message">این یادداشت قفل شده است. برای مشاهده یا ویرایش، قفل را باز کنید.</string>
     <string name="note_unlock_action">باز کردن قفل</string>
+    <string name="note_unsaved_title">تغییرات ذخیره‌نشده</string>
+    <string name="note_unsaved_message">تغییرات یادداشت ذخیره نشده‌اند. بدون ذخیره خارج می‌شوید؟</string>
+    <string name="note_discard_action">خروج بدون ذخیره</string>
+    <string name="note_keep_editing">ادامه ویرایش</string>
     <string name="reminder">یادآور</string>
     <string name="label_pin">پین</string>
     <string name="label_pin_active">پین شده</string>
@@ -1095,6 +1101,10 @@
     <string name="label_lock_inactive">قفل کردن</string>
     <string name="shopping_list_empty">لیست خرید خالی است</string>
     <string name="shopping_sort_manual">دستی</string>
+    <string name="shopping_sort_date">تاریخ</string>
+    <string name="shopping_sort_name">نام</string>
+    <string name="shopping_move_up">انتقال به بالا</string>
+    <string name="shopping_move_down">انتقال به پایین</string>
     <string name="shopping_sort_priority">اولویت</string>
     <string name="shopping_sort_price">قیمت</string>
     <string name="notes_empty">یادداشتی وجود ندارد</string>

@@ -85,6 +85,31 @@ class NoteEditViewModel(
     private var loadGeneration = 0L
     private var loadJob: Job? = null
     private var pendingLockedNote: Note? = null
+    private var initialSnapshot: NoteEditSnapshot = NoteEditSnapshot()
+
+    private data class NoteEditSnapshot(
+        val title: String = "",
+        val content: String = "",
+        val color: Long = 0L,
+        val isPinned: Boolean = false,
+        val isLocked: Boolean = false,
+        val reminderTime: Long? = null,
+        val tagIds: Set<Long?> = emptySet()
+    )
+
+    fun hasUnsavedChanges(): Boolean {
+        val current = _state.value
+        if (current.isLoading || current.isUnavailable || current.isUnlockRequired) return false
+        return NoteEditSnapshot(
+            title = current.title,
+            content = current.content,
+            color = current.color,
+            isPinned = current.isPinned,
+            isLocked = current.isLocked,
+            reminderTime = current.reminderTime,
+            tagIds = current.selectedTags.map { it.id }.toSet()
+        ) != initialSnapshot
+    }
     private val _effect = Channel<Pair<Long, NoteEditEffect>>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow().mapNotNull { (generation, effect) ->
         effect.takeIf { generation == loadGeneration }
@@ -120,6 +145,7 @@ class NoteEditViewModel(
         loadJob?.cancel()
         pendingLockedNote = null
         if (id == 0L) {
+            initialSnapshot = NoteEditSnapshot()
             // A reused dashboard editor must not retain a previous notification's record.
             if (_state.value.id != 0L) _state.update { NoteEditState(allTags = it.allTags) }
             return
@@ -145,6 +171,15 @@ class NoteEditViewModel(
                             )
                         }
                     } else {
+                        initialSnapshot = NoteEditSnapshot(
+                            title = note.title,
+                            content = note.content,
+                            color = note.color,
+                            isPinned = note.isPinned,
+                            isLocked = false,
+                            reminderTime = note.reminderTime,
+                            tagIds = note.tags.map { it.id }.toSet()
+                        )
                         _state.update {
                             it.copy(
                                 id = note.id,
@@ -176,6 +211,15 @@ class NoteEditViewModel(
     private fun unlockNote() {
         val note = pendingLockedNote ?: return
         pendingLockedNote = null
+        initialSnapshot = NoteEditSnapshot(
+            title = note.title,
+            content = note.content,
+            color = note.color,
+            isPinned = note.isPinned,
+            isLocked = note.isLocked,
+            reminderTime = note.reminderTime,
+            tagIds = note.tags.map { it.id }.toSet()
+        )
         _state.update {
             it.copy(
                 id = note.id,
@@ -196,6 +240,7 @@ class NoteEditViewModel(
         val current = _state.value.isPinned
         _state.update { it.copy(isPinned = !current) }
         if (_state.value.id != 0L) {
+            initialSnapshot = initialSnapshot.copy(isPinned = !current)
             viewModelScope.launch {
                 togglePinUseCase(_state.value.id, !current)
             }
@@ -206,6 +251,7 @@ class NoteEditViewModel(
         val current = _state.value.isLocked
         _state.update { it.copy(isLocked = !current) }
         if (_state.value.id != 0L) {
+            initialSnapshot = initialSnapshot.copy(isLocked = !current)
             viewModelScope.launch {
                 toggleLockUseCase(_state.value.id, !current)
             }

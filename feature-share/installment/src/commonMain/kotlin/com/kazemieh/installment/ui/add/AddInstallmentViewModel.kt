@@ -206,16 +206,26 @@ class AddInstallmentViewModel(
         }
     }
 
+    private fun safeMultiply(a: Long, b: Long): Long? {
+        if (a <= 0L || b <= 0L) return null
+        return if (a > Long.MAX_VALUE / b) null else a * b
+    }
+
     private fun setTotalInstallments(total: String) {
         val installmentAmount = _state.value.installmentAmount.toLongOrNull() ?: 0
         val count = total.toLongOrNull() ?: 0
-        val totalAmount = if (count > 0) installmentAmount * count else 0
-        
+        val totalAmount = safeMultiply(installmentAmount, count)
+        val overflow = installmentAmount > 0L && count > 0L && totalAmount == null
+
         _state.update {
             it.copy(
                 totalInstallments = total,
-                totalAmount = if (totalAmount > 0) totalAmount.toString() else it.totalAmount,
-                showMismatchWarning = false
+                totalAmount = when {
+                    totalAmount != null -> totalAmount.toString()
+                    overflow -> ""
+                    else -> it.totalAmount
+                },
+                showMismatchWarning = overflow
             )
         }
     }
@@ -231,14 +241,16 @@ class AddInstallmentViewModel(
             installment = amount / count
         }
 
-        val totalPayment = if (installment > 0L && count > 0L) installment * count else 0L
+        val totalPayment = safeMultiply(installment, count) ?: 0L
         val totalInterest = if (totalPayment > amount && amount > 0L) totalPayment - amount else 0L
+        val hasRemainder = calculateInstallment && amount > 0L && count > 0L && amount % count != 0L
 
         _state.update {
             it.copy(
                 loanInstallmentAmount = if (installment > 0L) installment.toString() else "",
                 loanTotalPayment = totalPayment,
-                loanTotalInterest = totalInterest
+                loanTotalInterest = totalInterest,
+                showMismatchWarning = hasRemainder || (installment > 0L && count > 0L && totalPayment == 0L)
             )
         }
     }
@@ -247,11 +259,12 @@ class AddInstallmentViewModel(
         val s = _state.value
         val installmentAmount = s.loanInstallmentAmount.toLongOrNull() ?: 0L
         val count = s.loanCount.toIntOrNull() ?: 0
-        if (s.loanTotalPayment <= 0L || installmentAmount <= 0L || count <= 0) return
+        val totalPayment = safeMultiply(installmentAmount, count.toLong()) ?: return
+        if (totalPayment <= 0L || s.loanTotalPayment != totalPayment || installmentAmount <= 0L || count <= 0) return
 
         _state.update {
             it.copy(
-                totalAmount = s.loanTotalPayment.toString(),
+                totalAmount = totalPayment.toString(),
                 installmentAmount = installmentAmount.toString(),
                 totalInstallments = count.toString(),
                 showMismatchWarning = false
@@ -308,7 +321,21 @@ class AddInstallmentViewModel(
 
     private fun submit(intent: AddInstallmentIntent.Submit) {
         val s = _state.value
-        if (s.title.isBlank() || s.installmentAmount.isBlank() || s.category == null || s.source == null) {
+        val parsedInstallmentAmount = s.installmentAmount.toLongOrNull()
+        val parsedTotalInstallments = s.totalInstallments.toIntOrNull()
+        val parsedPaidInstallments = s.paidInstallments.toIntOrNull() ?: 0
+        val parsedTotalAmount = s.totalAmount.toLongOrNull()
+        val expectedTotal = if (parsedInstallmentAmount != null && parsedTotalInstallments != null) {
+            safeMultiply(parsedInstallmentAmount, parsedTotalInstallments.toLong())
+        } else null
+        if (s.title.isBlank() ||
+            parsedInstallmentAmount == null || parsedInstallmentAmount <= 0L ||
+            parsedTotalInstallments == null || parsedTotalInstallments <= 0 ||
+            parsedPaidInstallments < 0 || parsedPaidInstallments > parsedTotalInstallments ||
+            expectedTotal == null ||
+            (parsedTotalAmount != null && parsedTotalAmount <= 0L) ||
+            s.category == null || s.source == null
+        ) {
             viewModelScope.launch { _effects.send(AddInstallmentEffect.Error(getString(Res.string.fill_all_field))) }
             return
         }

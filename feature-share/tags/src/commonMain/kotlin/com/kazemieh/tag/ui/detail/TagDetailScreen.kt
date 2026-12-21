@@ -43,7 +43,7 @@ fun TagDetailScreen(
     onInstallmentClick: (Long) -> Unit = {},
     onCheckClick: (Long) -> Unit = {},
     onFixedExpenseClick: (Long) -> Unit = {},
-    onBudgetClick: () -> Unit = {},
+    onBudgetClick: (Long) -> Unit = {},
     viewModel: TagDetailViewModel = koinViewModel { parametersOf(tagId) }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -200,7 +200,7 @@ fun TagDetailScreen(
                             color = GlassGreen
                         )
                     },
-                    onItemClick = { onBudgetClick() }
+                    onItemClick = { item -> if (item.id > 0L) onBudgetClick(item.id) }
                 )
             }
         }

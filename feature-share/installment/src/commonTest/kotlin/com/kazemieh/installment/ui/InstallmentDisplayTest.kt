@@ -73,26 +73,43 @@ class InstallmentDisplayTest {
     @Test
     fun largeLongAmount_formatsWithoutOverflowOrPlusSign() {
         val info = installment(installmentAmount = 3_000_000_000L, currencyCode = "IRT").toDisplayInfo()
-        assertFalse(info.formattedAmount.contains("+"))
-        assertEquals("۳,۰۰۰,۰۰۰,۰۰۰ تومان", info.formattedAmount)
+        assertFalse(info.formattedAmount().contains("+"))
+        assertEquals("۳,۰۰۰,۰۰۰,۰۰۰ تومان", info.formattedAmount())
     }
 
     @Test
     fun currencySymbol_resolvesFromInstallmentCurrencyCode() {
         val usd = installment(installmentAmount = 250L, currencyCode = "USD").toDisplayInfo()
         assertEquals("$", usd.currencySymbol)
-        assertEquals("۲۵۰ $", usd.formattedAmount)
+        assertEquals("۲۵۰ $", usd.formattedAmount())
 
         val unknown = installment(installmentAmount = 100L, currencyCode = "XYZ").toDisplayInfo()
         assertEquals("XYZ", unknown.currencySymbol)
-        assertEquals("۱۰۰ XYZ", unknown.formattedAmount)
+        assertEquals("۱۰۰ XYZ", unknown.formattedAmount())
     }
 
     @Test
-    fun privacyMasking_isPreservedForInstallmentAmount() {
-        MoneyPrivacy.maskAmounts = true
+    fun privacyMasking_appliesLiveAtDisplayTimeWithoutRecreatingState() {
         val info = installment(installmentAmount = 1_500_000L, currencyCode = "USD").toDisplayInfo()
-        assertEquals("•••••• $", info.formattedAmount)
+        val totals = summarizeInstallmentTotalsByCurrency(
+            listOf(
+                installment(totalInstallments = 2, installmentAmount = 1_000L, currencyCode = "IRT").copy(id = 1L),
+                installment(totalInstallments = 1, installmentAmount = 500L, currencyCode = "USD").copy(id = 2L)
+            )
+        )
+        assertEquals("۱,۵۰۰,۰۰۰ $", info.formattedAmount())
+        assertEquals("۲,۰۰۰", totals[0].formattedTotal())
+        assertEquals("۵۰۰", totals[1].formattedTotal())
+
+        MoneyPrivacy.maskAmounts = true
+        assertEquals("•••••• $", info.formattedAmount())
+        assertEquals("••••••", totals[0].formattedTotal())
+        assertEquals("••••••", totals[1].formattedTotal())
+
+        MoneyPrivacy.maskAmounts = false
+        assertEquals("۱,۵۰۰,۰۰۰ $", info.formattedAmount())
+        assertEquals("۲,۰۰۰", totals[0].formattedTotal())
+        assertEquals("۵۰۰", totals[1].formattedTotal())
     }
 
     @Test
@@ -106,12 +123,12 @@ class InstallmentDisplayTest {
         assertEquals("IRT", totals[0].currencyCode)
         assertEquals(7_000L, totals[0].totalAmount)
         assertEquals("تومان", totals[0].currencySymbol)
-        assertEquals("۷,۰۰۰", totals[0].formattedTotal)
+        assertEquals("۷,۰۰۰", totals[0].formattedTotal())
 
         assertEquals("USD", totals[1].currencyCode)
         assertEquals(9_000_000_000L, totals[1].totalAmount)
         assertEquals("$", totals[1].currencySymbol)
-        assertEquals("۹,۰۰۰,۰۰۰,۰۰۰", totals[1].formattedTotal)
+        assertEquals("۹,۰۰۰,۰۰۰,۰۰۰", totals[1].formattedTotal())
     }
 
     @Test
@@ -140,6 +157,19 @@ class InstallmentDisplayTest {
 
         assertEquals(3, rows.size)
         assertEquals(listOf(ScheduleRowStatus.PAID, ScheduleRowStatus.PAID, ScheduleRowStatus.PAID), rows.map { it.status })
+    }
+
+    @Test
+    fun buildFullSchedule_usesStoredNextDueDateForLegacyContracts() {
+        val legacyNextDue = 1_750_000_000_000L
+        val item = installment(totalInstallments = 3, paidInstallments = 1, isCompleted = false)
+            .copy(startDate = 1_700_000_000_000L, nextDueDate = legacyNextDue)
+        val rows = buildFullInstallmentSchedule(item)
+
+        assertEquals(1_700_000_000_000L, rows[0].dueDate)
+        assertEquals(legacyNextDue, rows[1].dueDate)
+        assertEquals(ScheduleRowStatus.PAYABLE, rows[1].status)
+        assertEquals(ScheduleRowStatus.UPCOMING, rows[2].status)
     }
 
     @Test

@@ -35,6 +35,8 @@ import org.jetbrains.compose.resources.getString
 
 enum class ShoppingSortOrder {
     MANUAL,
+    DATE,
+    NAME,
     PRIORITY,
     PRICE
 }
@@ -131,6 +133,8 @@ class ShoppingViewModel(
         }.combine(_sortOrder) { (all, filtered), sortOrder ->
             val sorted = when (sortOrder) {
                 ShoppingSortOrder.MANUAL -> filtered.sortedWith(compareBy({ it.position }, { it.id }))
+                ShoppingSortOrder.DATE -> filtered.sortedWith(compareByDescending<ShoppingItem> { it.updatedAt }.thenBy { it.id })
+                ShoppingSortOrder.NAME -> filtered.sortedWith(compareBy<ShoppingItem> { it.name.lowercase() }.thenBy { it.id })
                 ShoppingSortOrder.PRIORITY -> filtered.sortedWith(compareByDescending<ShoppingItem> { it.priority }.thenBy { it.position }.thenBy { it.id })
                 ShoppingSortOrder.PRICE -> filtered.sortedWith(compareByDescending<ShoppingItem> { it.estimatedPrice }.thenBy { it.position }.thenBy { it.id })
             }
@@ -272,16 +276,20 @@ class ShoppingViewModel(
     }
 
     private fun moveItem(itemId: Long, moveUp: Boolean) {
+        if (_sortOrder.value != ShoppingSortOrder.MANUAL) return
         val ordered = _state.value.items.sortedWith(compareBy({ it.position }, { it.id })).toMutableList()
-        val activeIndices = ordered.indices.filter { !ordered[it].isChecked }
-        val activePos = activeIndices.indexOfFirst { ordered[it].id == itemId }
-        if (activePos == -1) return
-        val targetActivePos = if (moveUp) activePos - 1 else activePos + 1
-        if (targetActivePos !in activeIndices.indices) return
-        val fromIndex = activeIndices[activePos]
-        val toIndex = activeIndices[targetActivePos]
-        val moved = ordered.removeAt(fromIndex)
-        ordered.add(toIndex, moved)
+        val visibleActiveIds = _state.value.filteredItems.filter { !it.isChecked }.map { it.id }
+        val visiblePos = visibleActiveIds.indexOf(itemId)
+        if (visiblePos == -1) return
+        val targetVisiblePos = if (moveUp) visiblePos - 1 else visiblePos + 1
+        if (targetVisiblePos !in visibleActiveIds.indices) return
+        val targetItemId = visibleActiveIds[targetVisiblePos]
+        val fromIndex = ordered.indexOfFirst { it.id == itemId }
+        val toIndex = ordered.indexOfFirst { it.id == targetItemId }
+        if (fromIndex == -1 || toIndex == -1 || fromIndex == toIndex) return
+        val temp = ordered[fromIndex]
+        ordered[fromIndex] = ordered[toIndex]
+        ordered[toIndex] = temp
         val updatedList = ordered.mapIndexed { index, shoppingItem ->
             shoppingItem.copy(position = index)
         }

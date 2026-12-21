@@ -372,7 +372,7 @@ private fun InstallmentItemRow(
             badge = "$percentage%",
             color = mainColor,
             sub2 = DateUtils.formatDate(scheduledInstallment.dueDate) + "  |  " +
-                    displayInfo.formattedAmount,
+                    displayInfo.formattedAmount(),
             trailingContent = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -455,10 +455,19 @@ private fun InstallmentContractCard(
                 Res.string.installment_paid_of_total,
                 displayInfo.paidCount.toString().toPersianDigits(),
                 installment.totalInstallments.toString().toPersianDigits()
+            ) + "  ·  " + stringResource(
+                Res.string.remaining_installments,
+                displayInfo.remainingCount
             ),
             badge = "${displayInfo.percentage}%",
             color = mainColor,
-            sub2 = DateUtils.formatDate(installment.nextDueDate) + "  |  " + displayInfo.formattedAmount,
+            sub2 = stringResource(
+                Res.string.installment_total_repayment,
+                "${installment.totalAmount.toPersianPrice()} ${displayInfo.currencySymbol}"
+            ) + "\n" + stringResource(
+                Res.string.installment_first_due_date,
+                DateUtils.formatDate(installment.startDate)
+            ) + "  ·  " + DateUtils.formatDate(installment.nextDueDate) + "  |  " + displayInfo.formattedAmount(),
             trailingContent = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -624,7 +633,7 @@ private fun CompactSummaryCard(totals: List<InstallmentCurrencyTotal>) {
                 totals.forEach { entry ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         FintrackLabelMediumText(
-                            text = entry.formattedTotal,
+                            text = entry.formattedTotal(),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )

@@ -53,7 +53,7 @@ fun PersonDetailScreen(
     onInstallmentClick: (Long) -> Unit = {},
     onCheckClick: (Long) -> Unit = {},
     onFixedExpenseClick: (Long) -> Unit = {},
-    onBudgetClick: () -> Unit = {},
+    onBudgetClick: (Long) -> Unit = {},
     viewModel: PersonDetailViewModel = koinViewModel { parametersOf(personId) }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -280,7 +280,7 @@ fun PersonDetailScreen(
                         )
                     },
                     onEditClick = {},
-                    onItemClick = { onBudgetClick() },
+                    onItemClick = { item -> if (item.id > 0L) onBudgetClick(item.id) },
                     onDeleteClick = {},
                     showActions = false,
                     showAddFab = false

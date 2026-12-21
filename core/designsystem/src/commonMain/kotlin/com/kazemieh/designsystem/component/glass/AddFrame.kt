@@ -80,6 +80,7 @@ fun AddFrame(
     feedbackText: String? = null,
     isLoading: Boolean = false,
     primaryEnabled: Boolean = true,
+    showBottomBar: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // A form's residual drag must not dismiss its enclosing sheet before the form
@@ -225,7 +226,7 @@ fun AddFrame(
                 FintrackInlineFeedback(text = it, isError = true,
                     modifier = Modifier.padding(horizontal = horizontalPadding))
             }
-            Row(
+            if (showBottomBar) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(24.dp),

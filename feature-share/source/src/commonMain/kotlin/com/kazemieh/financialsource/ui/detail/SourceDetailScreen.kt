@@ -38,7 +38,7 @@ fun SourceDetailScreen(
     onInstallmentClick: (Long) -> Unit = {},
     onCheckClick: (Long) -> Unit = {},
     onFixedExpenseClick: (Long) -> Unit = {},
-    onBudgetClick: () -> Unit = {},
+    onBudgetClick: (Long) -> Unit = {},
     viewModel: SourceDetailViewModel = koinViewModel { parametersOf(sourceId) }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -150,7 +150,7 @@ fun SourceDetailScreen(
                             color = GlassGreen
                         )
                     },
-                    onItemClick = { onBudgetClick() }
+                    onItemClick = { item -> if (item.id > 0L) onBudgetClick(item.id) }
                 )
             }
         }
