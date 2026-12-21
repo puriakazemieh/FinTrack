@@ -1074,6 +1074,8 @@
     <string name="note_not_found">یادداشت یافت نشد</string>
     <string name="note_load_failed">بازکردن یادداشت انجام نشد. دوباره تلاش کنید.</string>
     <string name="notif_note_private">یک یادداشت قفل‌شده یادآور دارد.</string>
+    <string name="note_locked_gate_message">این یادداشت قفل شده است. برای مشاهده یا ویرایش، قفل را باز کنید.</string>
+    <string name="note_unlock_action">باز کردن قفل</string>
     <string name="reminder">یادآور</string>
     <string name="label_pin">پین</string>
     <string name="label_pin_active">پین شده</string>

@@ -17,6 +17,7 @@ import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.note_not_found
 import fintrack.core.designsystem.generated.resources.note_load_failed
 import fintrack.core.designsystem.generated.resources.notes
+import fintrack.core.designsystem.generated.resources.notif_note_private
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +41,7 @@ data class NoteEditState(
     val color: Long = 0L, // 0 means default theme color
     val isPinned: Boolean = false,
     val isLocked: Boolean = false,
+    val isUnlockRequired: Boolean = false,
     val reminderTime: Long? = null,
     val selectedTags: List<Tag> = emptyList(),
     val allTags: List<Tag> = emptyList(),
@@ -57,6 +59,7 @@ sealed interface NoteEditIntent {
     data class OnReminderChanged(val time: Long?) : NoteEditIntent
     data object OnTogglePin : NoteEditIntent
     data object OnToggleLock : NoteEditIntent
+    data object UnlockNote : NoteEditIntent
     data object OnSave : NoteEditIntent
 }
 
@@ -81,6 +84,7 @@ class NoteEditViewModel(
 
     private var loadGeneration = 0L
     private var loadJob: Job? = null
+    private var pendingLockedNote: Note? = null
     private val _effect = Channel<Pair<Long, NoteEditEffect>>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow().mapNotNull { (generation, effect) ->
         effect.takeIf { generation == loadGeneration }
@@ -96,6 +100,7 @@ class NoteEditViewModel(
 
     fun onIntent(intent: NoteEditIntent) {
         if (intent !is NoteEditIntent.LoadNote && (_state.value.isLoading || _state.value.isUnavailable)) return
+        if (intent !is NoteEditIntent.LoadNote && intent !is NoteEditIntent.UnlockNote && _state.value.isUnlockRequired) return
         when (intent) {
             is NoteEditIntent.LoadNote -> loadNote(intent.id)
             is NoteEditIntent.OnTitleChanged -> _state.update { it.copy(title = intent.title) }
@@ -105,6 +110,7 @@ class NoteEditViewModel(
             is NoteEditIntent.OnReminderChanged -> _state.update { it.copy(reminderTime = intent.time) }
             NoteEditIntent.OnTogglePin -> togglePin()
             NoteEditIntent.OnToggleLock -> toggleLock()
+            NoteEditIntent.UnlockNote -> unlockNote()
             NoteEditIntent.OnSave -> saveNote()
         }
     }
@@ -112,6 +118,7 @@ class NoteEditViewModel(
     private fun loadNote(id: Long) {
         val generation = ++loadGeneration
         loadJob?.cancel()
+        pendingLockedNote = null
         if (id == 0L) {
             // A reused dashboard editor must not retain a previous notification's record.
             if (_state.value.id != 0L) _state.update { NoteEditState(allTags = it.allTags) }
@@ -123,18 +130,35 @@ class NoteEditViewModel(
                 val note = if (id > 0) getNoteById(id) else null
                 if (generation != loadGeneration) return@launch
                 if (note != null) {
-                    _state.update {
-                        it.copy(
-                            id = note.id,
-                            title = note.title,
-                            content = note.content,
-                            color = note.color,
-                            isPinned = note.isPinned,
-                            isLocked = note.isLocked,
-                            reminderTime = note.reminderTime,
-                            selectedTags = note.tags,
-                            isLoading = false
-                        )
+                    if (note.isLocked) {
+                        pendingLockedNote = note
+                        _state.update {
+                            it.copy(
+                                id = note.id,
+                                title = "",
+                                content = "",
+                                isLocked = true,
+                                isUnlockRequired = true,
+                                reminderTime = null,
+                                selectedTags = emptyList(),
+                                isLoading = false
+                            )
+                        }
+                    } else {
+                        _state.update {
+                            it.copy(
+                                id = note.id,
+                                title = note.title,
+                                content = note.content,
+                                color = note.color,
+                                isPinned = note.isPinned,
+                                isLocked = false,
+                                isUnlockRequired = false,
+                                reminderTime = note.reminderTime,
+                                selectedTags = note.tags,
+                                isLoading = false
+                            )
+                        }
                     }
                 } else {
                     _state.update { it.copy(isLoading = false, isUnavailable = true,
@@ -146,6 +170,25 @@ class NoteEditViewModel(
                 if (generation == loadGeneration) _state.update { it.copy(isLoading = false,
                     isUnavailable = true, loadError = UiText.StringResourceText(Res.string.note_load_failed)) }
             }
+        }
+    }
+
+    private fun unlockNote() {
+        val note = pendingLockedNote ?: return
+        pendingLockedNote = null
+        _state.update {
+            it.copy(
+                id = note.id,
+                title = note.title,
+                content = note.content,
+                color = note.color,
+                isPinned = note.isPinned,
+                isLocked = note.isLocked,
+                isUnlockRequired = false,
+                reminderTime = note.reminderTime,
+                selectedTags = note.tags,
+                isLoading = false
+            )
         }
     }
 
@@ -192,7 +235,12 @@ class NoteEditViewModel(
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.NoteUpdated)
                 note.id 
             }
-            syncReminder(noteId, current.reminderTime, current.title.ifBlank { current.content })
+            val reminderMessage = if (current.isLocked) {
+                getString(Res.string.notif_note_private)
+            } else {
+                current.title.ifBlank { current.content }
+            }
+            syncReminder(noteId, current.reminderTime, reminderMessage)
             if (generation == loadGeneration) _effect.send(generation to NoteEditEffect.SaveSuccess)
         }
     }

@@ -1045,6 +1045,8 @@
     <string name="note_not_found">Keine Notizen gefunden.</string>
     <string name="note_load_failed">Die Notiz konnte nicht geöffnet werden. Bitte erneut versuchen.</string>
     <string name="notif_note_private">Erinnerung für eine gesperrte Notiz.</string>
+    <string name="note_locked_gate_message">Diese Notiz ist gesperrt. Entsperre sie, um sie anzuzeigen oder zu bearbeiten.</string>
+    <string name="note_unlock_action">Entsperren</string>
     <string name="reminder">Erinnerung</string>
     <string name="label_pin">PIN</string>
     <string name="label_pin_active">Angeheftete</string>

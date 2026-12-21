@@ -97,7 +97,7 @@ fun NoteEditContent(
     AddFrame(
         title = if (noteId == 0L) stringResource(Res.string.add_note) else stringResource(Res.string.edit_note),
         primaryLabel = stringResource(Res.string.save_),
-        primaryEnabled = !state.isUnavailable && (noteId == 0L || state.id == noteId),
+        primaryEnabled = !state.isUnavailable && !state.isUnlockRequired && (noteId == 0L || state.id == noteId),
         isLoading = state.isLoading,
         feedbackText = state.loadError?.asString(),
         onPrimaryClick = { viewModel.onIntent(NoteEditIntent.OnSave) },
@@ -107,6 +107,31 @@ fun NoteEditContent(
         horizontalPadding = 12.dp
     ) {
         if (state.isUnavailable) return@AddFrame
+        if (state.isUnlockRequired) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 48.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = LocalGlassColors.current.text2,
+                    modifier = Modifier.size(48.dp)
+                )
+                FintrackBodyMediumText(
+                    text = stringResource(Res.string.note_locked_gate_message),
+                    color = LocalGlassColors.current.text2
+                )
+                FintrackButton(
+                    text = stringResource(Res.string.note_unlock_action),
+                    onClick = { viewModel.onIntent(NoteEditIntent.UnlockNote) }
+                )
+            }
+            return@AddFrame
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
