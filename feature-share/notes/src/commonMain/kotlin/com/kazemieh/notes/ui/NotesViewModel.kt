@@ -19,15 +19,23 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
+enum class NoteSortOrder {
+    PINNED_RECENT,
+    TITLE,
+    COLOR
+}
+
 data class NotesState(
     val notes: List<Note> = emptyList(),
     val filteredNotes: List<Note> = emptyList(),
+    val sortOrder: NoteSortOrder = NoteSortOrder.PINNED_RECENT,
     val isLoading: Boolean = false,
     val searchQuery: String = ""
 )
 
 sealed interface NotesIntent {
     data class OnSearchQueryChanged(val query: String) : NotesIntent
+    data class OnChangeSortOrder(val sortOrder: NoteSortOrder) : NotesIntent
     data class OnTogglePin(val note: Note) : NotesIntent
     data class OnToggleLock(val note: Note) : NotesIntent
     data class OnDeleteNote(val id: Long) : NotesIntent
@@ -54,6 +62,7 @@ class NotesViewModel(
     val effect = _effect.receiveAsFlow()
 
     private val _searchQuery = MutableStateFlow("")
+    private val _sortOrder = MutableStateFlow(NoteSortOrder.PINNED_RECENT)
 
     init {
         analytics.track(com.kazemieh.common.analytics.ProductEvent.NoteListViewed)
@@ -66,11 +75,28 @@ class NotesViewModel(
                 }
                 notes to filtered
             }
-            .onEach { (all, filtered) ->
+            .combine(_sortOrder) { (all, filtered), sortOrder ->
+                val sorted = when (sortOrder) {
+                    NoteSortOrder.PINNED_RECENT -> filtered.sortedWith(
+                        compareByDescending<Note> { it.isPinned }.thenByDescending { it.updatedAt }.thenByDescending { it.id }
+                    )
+                    NoteSortOrder.TITLE -> filtered.sortedWith(
+                        compareByDescending<Note> { it.isPinned }
+                            .thenBy { it.title.ifBlank { it.content }.lowercase() }
+                            .thenByDescending { it.id }
+                    )
+                    NoteSortOrder.COLOR -> filtered.sortedWith(
+                        compareByDescending<Note> { it.isPinned }.thenBy { it.color }.thenByDescending { it.updatedAt }
+                    )
+                }
+                Triple(all, sorted, sortOrder)
+            }
+            .onEach { (all, filtered, sortOrder) ->
                 _state.update {
                     it.copy(
                         notes = all,
                         filteredNotes = filtered,
+                        sortOrder = sortOrder,
                         isLoading = false,
                         searchQuery = _searchQuery.value
                     )
@@ -83,6 +109,9 @@ class NotesViewModel(
         when (intent) {
             is NotesIntent.OnSearchQueryChanged -> {
                 _searchQuery.value = intent.query
+            }
+            is NotesIntent.OnChangeSortOrder -> {
+                _sortOrder.value = intent.sortOrder
             }
             is NotesIntent.OnTogglePin -> {
                 viewModelScope.launch {

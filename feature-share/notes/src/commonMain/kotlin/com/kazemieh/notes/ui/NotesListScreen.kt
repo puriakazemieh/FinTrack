@@ -48,6 +48,7 @@ import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
+import com.kazemieh.designsystem.component.glass.Chip
 import com.kazemieh.designsystem.component.glass.Fab
 import com.kazemieh.designsystem.component.glass.FintrackScreen
 import com.kazemieh.designsystem.component.glass.SearchBar
@@ -58,6 +59,9 @@ import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.hint_search_in
 import fintrack.core.designsystem.generated.resources.add_note
 import fintrack.core.designsystem.generated.resources.notes
+import fintrack.core.designsystem.generated.resources.note_sort_color
+import fintrack.core.designsystem.generated.resources.note_sort_recent
+import fintrack.core.designsystem.generated.resources.note_sort_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -84,6 +88,31 @@ fun NotesListScreen(
                     placeholder = stringResource(Res.string.hint_search_in, stringResource(Res.string.notes)),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val glassColors = LocalGlassColors.current
+                    listOf(
+                        NoteSortOrder.PINNED_RECENT to Res.string.note_sort_recent,
+                        NoteSortOrder.TITLE to Res.string.note_sort_title,
+                        NoteSortOrder.COLOR to Res.string.note_sort_color
+                    ).forEach { (order, labelRes) ->
+                        val selected = state.sortOrder == order
+                        Chip(
+                            active = selected,
+                            onClick = { viewModel.onIntent(NotesIntent.OnChangeSortOrder(order)) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            FintrackLabelSmallText(
+                                text = stringResource(labelRes),
+                                color = if (selected) Color.White else glassColors.text2,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        }
+                    }
+                }
 
                 LazyColumn(
                     contentPadding = PaddingValues(bottom = 90.dp),

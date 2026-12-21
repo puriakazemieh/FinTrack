@@ -87,6 +87,7 @@ fun NoteEditContent(
     var showTagSheet by remember { mutableStateOf(false) }
     val showDatePicker = remember { mutableStateOf(false) }
     val showTimePicker = remember { mutableStateOf(false) }
+    var showColorPicker by remember { mutableStateOf(false) }
     var pendingReminderDate by remember { mutableStateOf<Long?>(null) }
 
     val pickerColors = FinTrackPickerColors.rainbow()
@@ -136,9 +137,49 @@ fun NoteEditContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Quick-action header keeping pin, lock, and color immediately reachable beside Save.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ToggleButton(
+                    icon = Icons.Default.PushPin,
+                    active = state.isPinned,
+                    onClick = { viewModel.onIntent(NoteEditIntent.OnTogglePin) },
+                    text = if (state.isPinned) stringResource(Res.string.label_pin_active) else stringResource(Res.string.label_pin_inactive),
+                    modifier = Modifier.weight(1f)
+                )
+                ToggleButton(
+                    icon = if (state.isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                    active = state.isLocked,
+                    onClick = { viewModel.onIntent(NoteEditIntent.OnToggleLock) },
+                    text = if (state.isLocked) stringResource(Res.string.label_lock_active) else stringResource(Res.string.label_lock_inactive),
+                    modifier = Modifier.weight(1f)
+                )
+                ToggleButton(
+                    icon = Icons.Default.Palette,
+                    active = showColorPicker,
+                    onClick = { showColorPicker = !showColorPicker },
+                    text = stringResource(Res.string.note_sort_color),
+                    modifier = Modifier.weight(0.8f)
+                )
+            }
+
+            if (showColorPicker) {
+                ColorSwatches(
+                    colors = swatchColors,
+                    pickedIndex = swatchColors.indexOfFirst { it.value.toLong() == state.color },
+                    onColorPick = {
+                        viewModel.onIntent(NoteEditIntent.OnColorChanged(swatchColors[it].value.toLong()))
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
             TitledField(
                 label = stringResource(Res.string.label_title),
                 value = state.title,
@@ -152,41 +193,6 @@ fun NoteEditContent(
                 placeholder = stringResource(Res.string.note_content_hint),
                 modifier = Modifier.fillMaxWidth()
             )
-
-            // Color selection with Label on top
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FintrackLabelMediumText(text = stringResource(Res.string.note_color_label))
-                ColorSwatches(
-                    colors = swatchColors,
-                    pickedIndex = swatchColors.indexOfFirst { it.value.toLong() == state.color },
-                    onColorPick = { viewModel.onIntent(NoteEditIntent.OnColorChanged(swatchColors[it].value.toLong())) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            // Pin and Lock in a single linear block with labels on top
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FintrackLabelMediumText(text = stringResource(Res.string.label_pin))
-                    ToggleButton(
-                        icon = Icons.Default.PushPin,
-                        active = state.isPinned,
-                        onClick = { viewModel.onIntent(NoteEditIntent.OnTogglePin) },
-                        text = if (state.isPinned) stringResource(Res.string.label_pin_active) else stringResource(Res.string.label_pin_inactive),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FintrackLabelMediumText(text = stringResource(Res.string.label_lock))
-                    ToggleButton(
-                        icon = if (state.isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
-                        active = state.isLocked,
-                        onClick = { viewModel.onIntent(NoteEditIntent.OnToggleLock) },
-                        text = if (state.isLocked) stringResource(Res.string.label_lock_active) else stringResource(Res.string.label_lock_inactive),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
 
             SectionContainer(
                 title = stringResource(Res.string.tags),

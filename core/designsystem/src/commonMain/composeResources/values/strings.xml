@@ -1098,6 +1098,9 @@
     <string name="shopping_sort_priority">اولویت</string>
     <string name="shopping_sort_price">قیمت</string>
     <string name="notes_empty">یادداشتی وجود ندارد</string>
+    <string name="note_sort_recent">جدیدترین</string>
+    <string name="note_sort_title">عنوان</string>
+    <string name="note_sort_color">رنگ</string>
     <string name="budget_empty">هنوز بودجه‌ای ثبت نشده</string>
     <string name="fixed_expense_empty">هنوز هزینه ثابتی ثبت نشده</string>
     <string name="label_next_due">سررسید %1$s</string>

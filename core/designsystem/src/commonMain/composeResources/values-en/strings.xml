@@ -1070,6 +1070,9 @@
     <string name="shopping_sort_priority">Priority</string>
     <string name="shopping_sort_price">Price</string>
     <string name="notes_empty">There is no note.</string>
+    <string name="note_sort_recent">Recent</string>
+    <string name="note_sort_title">Title</string>
+    <string name="note_sort_color">Color</string>
     <string name="budget_empty">There's no budget yet.</string>
     <string name="fixed_expense_empty">There's no fixed fee yet.</string>
     <string name="label_next_due">Due %1$s</string>
