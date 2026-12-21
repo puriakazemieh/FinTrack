@@ -177,4 +177,95 @@ class InstallmentDisplayTest {
         val item = installment(totalInstallments = 0, paidInstallments = 0, isCompleted = false)
         assertEquals(emptyList(), buildFullInstallmentSchedule(item))
     }
+
+    @Test
+    fun loanCalculation_exactDivisionMatchesTotal() {
+        val result = com.kazemieh.installment.ui.add.calculateLoanOutcome(
+            amount = 120_000L,
+            count = 4L,
+            customInstallmentAmount = 0L,
+            calculateInstallment = true
+        )
+        assertEquals(30_000L, result.installmentAmount)
+        assertEquals(120_000L, result.totalPayment)
+        assertEquals(0L, result.totalInterest)
+        assertFalse(result.hasRemainder)
+        assertFalse(result.isOverflow)
+    }
+
+    @Test
+    fun loanCalculation_divisionWithRemainderFlagsMismatch() {
+        val result = com.kazemieh.installment.ui.add.calculateLoanOutcome(
+            amount = 100_000L,
+            count = 3L,
+            customInstallmentAmount = 0L,
+            calculateInstallment = true
+        )
+        assertEquals(33_333L, result.installmentAmount)
+        assertEquals(99_999L, result.totalPayment)
+        assertEquals(true, result.hasRemainder)
+        assertFalse(result.isOverflow)
+    }
+
+    @Test
+    fun loanCalculation_largeInputOverflowIsRejectedSafely() {
+        val huge = (Long.MAX_VALUE / 2L) + 10L
+        val result = com.kazemieh.installment.ui.add.calculateLoanOutcome(
+            amount = 0L,
+            count = 3L,
+            customInstallmentAmount = huge,
+            calculateInstallment = false
+        )
+        assertEquals(0L, result.totalPayment)
+        assertEquals(true, result.isOverflow)
+        assertEquals(null, com.kazemieh.installment.ui.add.safeMultiplyPositive(huge, 3L))
+    }
+
+    @Test
+    fun installmentValidation_rejectsZeroNegativeInvalidAndOverflow() {
+        // Valid
+        assertEquals(
+            true,
+            com.kazemieh.installment.ui.add.isValidInstallmentSubmission(
+                title = "Loan", installmentAmountText = "30000", totalInstallmentsText = "4",
+                paidInstallmentsText = "0", totalAmountText = "120000", hasCategory = true, hasSource = true
+            )
+        )
+        // Zero installment amount
+        assertFalse(
+            com.kazemieh.installment.ui.add.isValidInstallmentSubmission(
+                title = "Loan", installmentAmountText = "0", totalInstallmentsText = "4",
+                paidInstallmentsText = "0", totalAmountText = "0", hasCategory = true, hasSource = true
+            )
+        )
+        // Zero count
+        assertFalse(
+            com.kazemieh.installment.ui.add.isValidInstallmentSubmission(
+                title = "Loan", installmentAmountText = "30000", totalInstallmentsText = "0",
+                paidInstallmentsText = "0", totalAmountText = "30000", hasCategory = true, hasSource = true
+            )
+        )
+        // Invalid text
+        assertFalse(
+            com.kazemieh.installment.ui.add.isValidInstallmentSubmission(
+                title = "Loan", installmentAmountText = "abc", totalInstallmentsText = "4",
+                paidInstallmentsText = "0", totalAmountText = "120000", hasCategory = true, hasSource = true
+            )
+        )
+        // Paid > total
+        assertFalse(
+            com.kazemieh.installment.ui.add.isValidInstallmentSubmission(
+                title = "Loan", installmentAmountText = "30000", totalInstallmentsText = "4",
+                paidInstallmentsText = "5", totalAmountText = "120000", hasCategory = true, hasSource = true
+            )
+        )
+        // Multiplication overflow
+        assertFalse(
+            com.kazemieh.installment.ui.add.isValidInstallmentSubmission(
+                title = "Loan", installmentAmountText = ((Long.MAX_VALUE / 2L) + 10L).toString(),
+                totalInstallmentsText = "3", paidInstallmentsText = "0", totalAmountText = "",
+                hasCategory = true, hasSource = true
+            )
+        )
+    }
 }

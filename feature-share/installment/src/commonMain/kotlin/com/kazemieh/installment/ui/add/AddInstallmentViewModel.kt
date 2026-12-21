@@ -89,6 +89,69 @@ data class AddInstallmentState(
     val mostUsedPersons: List<Person> = emptyList()
 )
 
+internal data class LoanCalculationResult(
+    val installmentAmount: Long,
+    val totalPayment: Long,
+    val totalInterest: Long,
+    val hasRemainder: Boolean,
+    val isOverflow: Boolean
+)
+
+internal fun safeMultiplyPositive(a: Long, b: Long): Long? {
+    if (a <= 0L || b <= 0L) return null
+    return if (a > Long.MAX_VALUE / b) null else a * b
+}
+
+internal fun calculateLoanOutcome(
+    amount: Long,
+    count: Long,
+    customInstallmentAmount: Long,
+    calculateInstallment: Boolean
+): LoanCalculationResult {
+    val safeCount = count.takeIf { it > 0L } ?: 0L
+    var installment = customInstallmentAmount.takeIf { it > 0L } ?: 0L
+    if (calculateInstallment && amount > 0L && safeCount > 0L) {
+        installment = amount / safeCount
+    }
+    val totalPaymentOrNull = safeMultiplyPositive(installment, safeCount)
+    val isOverflow = installment > 0L && safeCount > 0L && totalPaymentOrNull == null
+    val totalPayment = totalPaymentOrNull ?: 0L
+    val totalInterest = if (totalPayment > amount && amount > 0L) totalPayment - amount else 0L
+    val hasRemainder = calculateInstallment && amount > 0L && safeCount > 0L && amount % safeCount != 0L
+    return LoanCalculationResult(
+        installmentAmount = installment,
+        totalPayment = totalPayment,
+        totalInterest = totalInterest,
+        hasRemainder = hasRemainder,
+        isOverflow = isOverflow
+    )
+}
+
+internal fun isValidInstallmentSubmission(
+    title: String,
+    installmentAmountText: String,
+    totalInstallmentsText: String,
+    paidInstallmentsText: String,
+    totalAmountText: String,
+    hasCategory: Boolean,
+    hasSource: Boolean
+): Boolean {
+    val parsedInstallmentAmount = installmentAmountText.toLongOrNull() ?: return false
+    val parsedTotalInstallments = totalInstallmentsText.toIntOrNull() ?: return false
+    val parsedPaidInstallments = paidInstallmentsText.toIntOrNull() ?: 0
+    val parsedTotalAmount = totalAmountText.toLongOrNull()
+    val expectedTotal = safeMultiplyPositive(parsedInstallmentAmount, parsedTotalInstallments.toLong())
+        ?: return false
+    return title.isNotBlank() &&
+        parsedInstallmentAmount > 0L &&
+        parsedTotalInstallments > 0 &&
+        parsedPaidInstallments in 0..parsedTotalInstallments &&
+        expectedTotal > 0L &&
+        (parsedTotalAmount == null || parsedTotalAmount > 0L) &&
+        hasCategory &&
+        hasSource
+}
+
 class AddInstallmentViewModel(
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
     private val installmentUseCases: InstallmentUseCaseGroup,
@@ -206,10 +269,7 @@ class AddInstallmentViewModel(
         }
     }
 
-    private fun safeMultiply(a: Long, b: Long): Long? {
-        if (a <= 0L || b <= 0L) return null
-        return if (a > Long.MAX_VALUE / b) null else a * b
-    }
+    private fun safeMultiply(a: Long, b: Long): Long? = safeMultiplyPositive(a, b)
 
     private fun setTotalInstallments(total: String) {
         val installmentAmount = _state.value.installmentAmount.toLongOrNull() ?: 0
@@ -232,25 +292,19 @@ class AddInstallmentViewModel(
 
     private fun calculateLoan(calculateInstallment: Boolean = true) {
         val s = _state.value
-        val amount = s.loanAmount.toLongOrNull() ?: 0L
-        val count = s.loanCount.toLongOrNull()?.takeIf { it > 0L } ?: 0L
-
-        var installment = s.loanInstallmentAmount.toLongOrNull() ?: 0L
-
-        if (calculateInstallment && amount > 0L && count > 0L) {
-            installment = amount / count
-        }
-
-        val totalPayment = safeMultiply(installment, count) ?: 0L
-        val totalInterest = if (totalPayment > amount && amount > 0L) totalPayment - amount else 0L
-        val hasRemainder = calculateInstallment && amount > 0L && count > 0L && amount % count != 0L
+        val result = calculateLoanOutcome(
+            amount = s.loanAmount.toLongOrNull() ?: 0L,
+            count = s.loanCount.toLongOrNull() ?: 0L,
+            customInstallmentAmount = s.loanInstallmentAmount.toLongOrNull() ?: 0L,
+            calculateInstallment = calculateInstallment
+        )
 
         _state.update {
             it.copy(
-                loanInstallmentAmount = if (installment > 0L) installment.toString() else "",
-                loanTotalPayment = totalPayment,
-                loanTotalInterest = totalInterest,
-                showMismatchWarning = hasRemainder || (installment > 0L && count > 0L && totalPayment == 0L)
+                loanInstallmentAmount = if (result.installmentAmount > 0L) result.installmentAmount.toString() else "",
+                loanTotalPayment = result.totalPayment,
+                loanTotalInterest = result.totalInterest,
+                showMismatchWarning = result.hasRemainder || result.isOverflow
             )
         }
     }
@@ -321,20 +375,15 @@ class AddInstallmentViewModel(
 
     private fun submit(intent: AddInstallmentIntent.Submit) {
         val s = _state.value
-        val parsedInstallmentAmount = s.installmentAmount.toLongOrNull()
-        val parsedTotalInstallments = s.totalInstallments.toIntOrNull()
-        val parsedPaidInstallments = s.paidInstallments.toIntOrNull() ?: 0
-        val parsedTotalAmount = s.totalAmount.toLongOrNull()
-        val expectedTotal = if (parsedInstallmentAmount != null && parsedTotalInstallments != null) {
-            safeMultiply(parsedInstallmentAmount, parsedTotalInstallments.toLong())
-        } else null
-        if (s.title.isBlank() ||
-            parsedInstallmentAmount == null || parsedInstallmentAmount <= 0L ||
-            parsedTotalInstallments == null || parsedTotalInstallments <= 0 ||
-            parsedPaidInstallments < 0 || parsedPaidInstallments > parsedTotalInstallments ||
-            expectedTotal == null ||
-            (parsedTotalAmount != null && parsedTotalAmount <= 0L) ||
-            s.category == null || s.source == null
+        if (!isValidInstallmentSubmission(
+                title = s.title,
+                installmentAmountText = s.installmentAmount,
+                totalInstallmentsText = s.totalInstallments,
+                paidInstallmentsText = s.paidInstallments,
+                totalAmountText = s.totalAmount,
+                hasCategory = s.category != null,
+                hasSource = s.source != null
+            )
         ) {
             viewModelScope.launch { _effects.send(AddInstallmentEffect.Error(getString(Res.string.fill_all_field))) }
             return
@@ -350,8 +399,8 @@ class AddInstallmentViewModel(
                     installmentAmount = s.installmentAmount.toLongOrNull() ?: 0,
                     totalInstallments = s.totalInstallments.toIntOrNull() ?: 1,
                     paidInstallments = s.paidInstallments.toIntOrNull() ?: 0,
-                    categoryId = s.category.id!!,
-                    sourceId = s.source.id!!,
+                    categoryId = requireNotNull(s.category?.id),
+                    sourceId = requireNotNull(s.source?.id),
                     startDate = s.startDate,
                     nextDueDate = if (s.installmentId != null) s.nextDueDate else s.startDate,
                     isCompleted = s.isCompleted,
