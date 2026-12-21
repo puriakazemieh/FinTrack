@@ -1076,6 +1076,7 @@
     <string name="shopping_sort_name">Name</string>
     <string name="shopping_move_up">Nach oben</string>
     <string name="shopping_move_down">Nach unten</string>
+    <string name="shopping_drag_handle">Zum Sortieren ziehen</string>
     <string name="shopping_sort_priority">Priorität</string>
     <string name="shopping_sort_price">Preis</string>
     <string name="notes_empty">Es gibt keine Notiz.</string>

@@ -19,6 +19,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.draw.shadow
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -135,6 +141,7 @@ import fintrack.core.designsystem.generated.resources.shopping_sort_price
 import fintrack.core.designsystem.generated.resources.shopping_sort_priority
 import fintrack.core.designsystem.generated.resources.shopping_move_up
 import fintrack.core.designsystem.generated.resources.shopping_move_down
+import fintrack.core.designsystem.generated.resources.shopping_drag_handle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -226,23 +233,43 @@ fun ShoppingListScreen(
                 }
             }
 
+            val lazyListState = rememberLazyListState()
+            val reorderState = rememberReorderableLazyListState(lazyListState) { from, to ->
+                if (!canReorder) return@rememberReorderableLazyListState
+                val fromKey = from.key as? String ?: return@rememberReorderableLazyListState
+                val toKey = to.key as? String ?: return@rememberReorderableLazyListState
+                if (!fromKey.startsWith("a_") || !toKey.startsWith("a_")) return@rememberReorderableLazyListState
+                val fromId = fromKey.removePrefix("a_").toLongOrNull() ?: return@rememberReorderableLazyListState
+                val toId = toKey.removePrefix("a_").toLongOrNull() ?: return@rememberReorderableLazyListState
+                viewModel.onIntent(ShoppingIntent.OnMoveItemById(fromId, toId))
+            }
+            val dragHandleLabel = stringResource(Res.string.shopping_drag_handle)
+
             LazyColumn(
+                state = lazyListState,
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(active.size, key = { "a_${active[it].id}" }) { index ->
-                    val item = active[index]
-                    ShoppingRow(
-                        item = item,
-                        canMoveUp = canReorder && index > 0,
-                        canMoveDown = canReorder && index < active.lastIndex,
-                        onMoveUp = { viewModel.onIntent(ShoppingIntent.OnMoveItem(item.id, moveUp = true)) },
-                        onMoveDown = { viewModel.onIntent(ShoppingIntent.OnMoveItem(item.id, moveUp = false)) },
-                        onToggle = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) },
-                        onEdit = { viewModel.onIntent(ShoppingIntent.OnEditItem(item)) },
-                        onDelete = { viewModel.onIntent(ShoppingIntent.OnDeleteClick(item.id)) }
-                    )
+                items(active, key = { "a_${it.id}" }) { item ->
+                    val index = active.indexOf(item)
+                    ReorderableItem(reorderState, key = "a_${item.id}") { isDragging ->
+                        val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp)
+                        ShoppingRow(
+                            item = item,
+                            canDrag = canReorder,
+                            dragHandleModifier = if (canReorder) Modifier.draggableHandle() else Modifier,
+                            dragHandleContentDescription = dragHandleLabel,
+                            canMoveUp = canReorder && index > 0,
+                            canMoveDown = canReorder && index < active.lastIndex,
+                            onMoveUp = { viewModel.onIntent(ShoppingIntent.OnMoveItem(item.id, moveUp = true)) },
+                            onMoveDown = { viewModel.onIntent(ShoppingIntent.OnMoveItem(item.id, moveUp = false)) },
+                            onToggle = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) },
+                            onEdit = { viewModel.onIntent(ShoppingIntent.OnEditItem(item)) },
+                            onDelete = { viewModel.onIntent(ShoppingIntent.OnDeleteClick(item.id)) },
+                            modifier = Modifier.shadow(elevation, RoundedCornerShape(16.dp))
+                        )
+                    }
                 }
 
                 if (purchased.isNotEmpty()) {
@@ -377,13 +404,17 @@ private fun CompactSummaryCard(total: Long) {
 private fun ShoppingRow(
     item: ShoppingItem,
     isPurchased: Boolean = false,
+    canDrag: Boolean = false,
+    dragHandleModifier: Modifier = Modifier,
+    dragHandleContentDescription: String? = null,
     canMoveUp: Boolean = false,
     canMoveDown: Boolean = false,
     onMoveUp: () -> Unit = {},
     onMoveDown: () -> Unit = {},
     onToggle: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val glassColors = LocalGlassColors.current
     val nameColor = if (item.isChecked) glassColors.text3 else glassColors.text
@@ -392,7 +423,7 @@ private fun ShoppingRow(
 
     GlassCard(
         padding = 10.dp,
-        modifier = Modifier.alpha(contentAlpha)
+        modifier = modifier.alpha(contentAlpha)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -450,6 +481,23 @@ private fun ShoppingRow(
                 }
             }
 
+            if (canDrag) {
+                Box(
+                    modifier = dragHandleModifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(glassColors.glass)
+                        .border(1.dp, glassColors.glassEdge, RoundedCornerShape(9.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DragHandle,
+                        contentDescription = dragHandleContentDescription,
+                        tint = glassColors.text2,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
             if (canMoveUp || canMoveDown) {
                 val moveUpLabel = stringResource(Res.string.shopping_move_up)
                 val moveDownLabel = stringResource(Res.string.shopping_move_down)

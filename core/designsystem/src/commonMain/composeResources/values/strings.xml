@@ -1105,6 +1105,7 @@
     <string name="shopping_sort_name">نام</string>
     <string name="shopping_move_up">انتقال به بالا</string>
     <string name="shopping_move_down">انتقال به پایین</string>
+    <string name="shopping_drag_handle">کشیدن برای جابه‌جایی</string>
     <string name="shopping_sort_priority">اولویت</string>
     <string name="shopping_sort_price">قیمت</string>
     <string name="notes_empty">یادداشتی وجود ندارد</string>

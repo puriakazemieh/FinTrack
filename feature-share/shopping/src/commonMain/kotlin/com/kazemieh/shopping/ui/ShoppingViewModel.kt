@@ -72,6 +72,7 @@ sealed interface ShoppingIntent {
     data class OnDeleteClick(val id: Long) : ShoppingIntent
     data object OnDeleteCancel : ShoppingIntent
     data class OnReorder(val from: Int, val to: Int) : ShoppingIntent
+    data class OnMoveItemById(val fromItemId: Long, val toItemId: Long) : ShoppingIntent
     data class OnMoveItem(val itemId: Long, val moveUp: Boolean) : ShoppingIntent
     data class OnChangeSortOrder(val order: ShoppingSortOrder) : ShoppingIntent
     data object OnTogglePurchasedVisibility : ShoppingIntent
@@ -171,6 +172,7 @@ class ShoppingViewModel(
             is ShoppingIntent.OnDeleteClick -> _state.update { it.copy(itemToDelete = intent.id) }
             ShoppingIntent.OnDeleteCancel -> _state.update { it.copy(itemToDelete = null) }
             is ShoppingIntent.OnReorder -> reorderItems(intent.from, intent.to)
+            is ShoppingIntent.OnMoveItemById -> moveItemById(intent.fromItemId, intent.toItemId)
             is ShoppingIntent.OnMoveItem -> moveItem(intent.itemId, intent.moveUp)
             is ShoppingIntent.OnChangeSortOrder -> _sortOrder.value = intent.order
             ShoppingIntent.OnTogglePurchasedVisibility -> _state.update { it.copy(showPurchased = !it.showPurchased) }
@@ -275,18 +277,14 @@ class ShoppingViewModel(
         }
     }
 
-    private fun moveItem(itemId: Long, moveUp: Boolean) {
+    private fun moveItemById(fromItemId: Long, toItemId: Long) {
         if (_sortOrder.value != ShoppingSortOrder.MANUAL) return
+        if (fromItemId == toItemId) return
         val ordered = _state.value.items.sortedWith(compareBy({ it.position }, { it.id })).toMutableList()
-        val visibleActiveIds = _state.value.filteredItems.filter { !it.isChecked }.map { it.id }
-        val visiblePos = visibleActiveIds.indexOf(itemId)
-        if (visiblePos == -1) return
-        val targetVisiblePos = if (moveUp) visiblePos - 1 else visiblePos + 1
-        if (targetVisiblePos !in visibleActiveIds.indices) return
-        val targetItemId = visibleActiveIds[targetVisiblePos]
-        val fromIndex = ordered.indexOfFirst { it.id == itemId }
-        val toIndex = ordered.indexOfFirst { it.id == targetItemId }
+        val fromIndex = ordered.indexOfFirst { it.id == fromItemId }
+        val toIndex = ordered.indexOfFirst { it.id == toItemId }
         if (fromIndex == -1 || toIndex == -1 || fromIndex == toIndex) return
+        if (ordered[fromIndex].isChecked || ordered[toIndex].isChecked) return
         val temp = ordered[fromIndex]
         ordered[fromIndex] = ordered[toIndex]
         ordered[toIndex] = temp
@@ -297,5 +295,15 @@ class ShoppingViewModel(
         viewModelScope.launch {
             updatePositions(updatedList)
         }
+    }
+
+    private fun moveItem(itemId: Long, moveUp: Boolean) {
+        if (_sortOrder.value != ShoppingSortOrder.MANUAL) return
+        val visibleActiveIds = _state.value.filteredItems.filter { !it.isChecked }.map { it.id }
+        val visiblePos = visibleActiveIds.indexOf(itemId)
+        if (visiblePos == -1) return
+        val targetVisiblePos = if (moveUp) visiblePos - 1 else visiblePos + 1
+        if (targetVisiblePos !in visibleActiveIds.indices) return
+        moveItemById(itemId, visibleActiveIds[targetVisiblePos])
     }
 }
