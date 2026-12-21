@@ -34,6 +34,7 @@ import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackButton
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
+import com.kazemieh.designsystem.component.PlatformBackHandler
 import com.kazemieh.designsystem.component.glass.*
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
@@ -101,6 +102,11 @@ fun NoteEditContent(
             onBack()
         }
     }
+
+    PlatformBackHandler(
+        enabled = !showDiscardDialog && !showTagSheet && !showDatePicker.value && !showTimePicker.value,
+        onBack = requestClose
+    )
 
     val pickerColors = FinTrackPickerColors.rainbow()
     val swatchColors = pickerColors.map { it.color }
