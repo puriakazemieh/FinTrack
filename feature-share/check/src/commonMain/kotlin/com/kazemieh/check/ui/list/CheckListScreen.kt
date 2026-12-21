@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -301,18 +301,19 @@ private fun CheckStatusAction(status: CheckStatus, onClick: () -> Unit) {
     }
     Box(
         modifier = Modifier
-            .size(32.dp)
+            .heightIn(min = 32.dp)
             .clip(RoundedCornerShape(9.dp))
             .background(color.copy(alpha = 0.12f))
             .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = Icons.Default.MoreVert,
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(16.dp)
+        FintrackLabelSmallText(
+            text = stringResource(Res.string.label_check_change_status),
+            color = color,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
         )
     }
 }

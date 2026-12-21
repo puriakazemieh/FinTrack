@@ -1263,6 +1263,7 @@
     <string name="notif_installment_desc">زمان پرداخت قسط %1$s فرا رسیده است.</string>
     <string name="settle_debt_desc">تسویه بدهی %1$s</string>
     <string name="label_check_status_title">وضعیت چک</string>
+    <string name="label_check_change_status">تغییر وضعیت</string>
     <string name="msg_notif_check_received">دریافت چک از %1$s</string>
     <string name="msg_notif_check_paid">پرداخت چک به %1$s</string>
     <string name="msg_notif_fixed_expense_due">سررسید هزینه ثابت: %1$s</string>

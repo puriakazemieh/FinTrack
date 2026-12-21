@@ -1234,6 +1234,7 @@
     <string name="notif_installment_desc">Rate %1$s ist fällig.</string>
     <string name="settle_debt_desc">Schuld begleichen: %1$s</string>
     <string name="label_check_status_title">Status prüfen</string>
+    <string name="label_check_change_status">Status ändern</string>
     <string name="msg_notif_check_received">Scheck von %1$s erhalten</string>
     <string name="msg_notif_check_paid">Scheck an %1$s bezahlen</string>
     <string name="msg_notif_fixed_expense_due">Fixkosten fällig: %1$s</string>

@@ -1235,6 +1235,7 @@
     <string name="notif_installment_desc">Installment %1$s is due.</string>
     <string name="settle_debt_desc">Settle debt: %1$s</string>
     <string name="label_check_status_title">Check status</string>
+    <string name="label_check_change_status">Change status</string>
     <string name="msg_notif_check_received">Receive a check from %1$s</string>
     <string name="msg_notif_check_paid">Pay the check to %1$s</string>
     <string name="msg_notif_fixed_expense_due">Fixed expense due: %1$s</string>
