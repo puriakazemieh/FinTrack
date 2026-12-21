@@ -218,7 +218,6 @@ fun AddInstallmentBottomSheet(
                 item {
                     SectionContainer(
                         title = stringResource(Res.string.tags),
-                        sub = stringResource(Res.string.title_tag_management),
                         onAddClick = { showTagPicker = true },
                         addLabel = stringResource(Res.string.btn_add_tag)
                     ) {
@@ -241,7 +240,6 @@ fun AddInstallmentBottomSheet(
                 item {
                     SectionContainer(
                         title = stringResource(Res.string.label_related_persons),
-                        sub = stringResource(Res.string.title_person_management),
                         onAddClick = { showPersonPicker = true },
                         addLabel = stringResource(Res.string.btn_add_person)
                     ) {
@@ -249,12 +247,7 @@ fun AddInstallmentBottomSheet(
                             RemovableChip(
                                 label = person.name,
                                 color = GlassGreen,
-                                onRemove = { viewModel.onIntent(AddInstallmentIntent.SetPersons(state.persons - person)) },
-                                icon = {
-                                    Box(modifier = Modifier.size(18.dp).clip(CircleShape).background(GlassGreen), contentAlignment = Alignment.Center) {
-                                        FintrackLabelSmallText(text = person.name.take(1), fontWeight = FontWeight.Bold, color = GlassGreenDark)
-                                    }
-                                }
+                                onRemove = { viewModel.onIntent(AddInstallmentIntent.SetPersons(state.persons - person)) }
                             )
                         }
                     }
@@ -332,16 +325,35 @@ fun AddInstallmentBottomSheet(
         }
 
         if (showCategoryPicker) {
-            CategoryPickerBottomSheet(transactionType = TransactionType.EXPENSE, onCategoryClick = { viewModel.onIntent(AddInstallmentIntent.SetCategory(it)); showCategoryPicker = false }, onDismiss = { showCategoryPicker = false })
+            CategoryPickerBottomSheet(
+                transactionType = TransactionType.EXPENSE,
+                onCategoryClick = { viewModel.onIntent(AddInstallmentIntent.SetCategory(it)); showCategoryPicker = false },
+                onDismiss = { showCategoryPicker = false },
+                showEditButton = false
+            )
         }
         if (showSourcePicker) {
-            SourcePickerBottomSheet(onSourceClick = { viewModel.onIntent(AddInstallmentIntent.SetSource(it)); showSourcePicker = false }, onDismiss = { showSourcePicker = false })
+            SourcePickerBottomSheet(
+                onSourceClick = { viewModel.onIntent(AddInstallmentIntent.SetSource(it)); showSourcePicker = false },
+                onDismiss = { showSourcePicker = false },
+                showEditButton = false
+            )
         }
         if (showTagPicker) {
-            TagPickerBottomSheet(selectedTags = state.tags, onSubmitClick = { viewModel.onIntent(AddInstallmentIntent.SetTags(it ?: emptySet())); showTagPicker = false }, onDismiss = { showTagPicker = false })
+            TagPickerBottomSheet(
+                selectedTags = state.tags,
+                onSubmitClick = { viewModel.onIntent(AddInstallmentIntent.SetTags(it ?: emptySet())); showTagPicker = false },
+                onDismiss = { showTagPicker = false },
+                showEditButton = false
+            )
         }
         if (showPersonPicker) {
-            PersonPickerBottomSheet(selectedPersons = state.persons, onSubmitClick = { viewModel.onIntent(AddInstallmentIntent.SetPersons(it ?: emptySet())); showPersonPicker = false }, onDismiss = { showPersonPicker = false })
+            PersonPickerBottomSheet(
+                selectedPersons = state.persons,
+                onSubmitClick = { viewModel.onIntent(AddInstallmentIntent.SetPersons(it ?: emptySet())); showPersonPicker = false },
+                onDismiss = { showPersonPicker = false },
+                showEditButton = false
+            )
         }
         if (showDatePicker) {
             val openSheet = remember { mutableStateOf(true) }

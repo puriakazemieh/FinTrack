@@ -67,7 +67,8 @@ fun CategoryPickerBottomSheet(
     transactionType: TransactionType,
     onCategoryClick: (Category) -> Unit,
     onDismiss: () -> Unit,
-    onNavigateToTransactions: ((Category) -> Unit)? = null
+    onNavigateToTransactions: ((Category) -> Unit)? = null,
+    showEditButton: Boolean = true
 ) {
     LaunchedEffect(transactionType) {
         viewModel.onIntent(
@@ -122,19 +123,21 @@ fun CategoryPickerBottomSheet(
                         onDismiss()
                     },
                     trailingContent = {
-                        Row {
-                            IconButton(onClick = { viewModel.onIntent(CategoryIntent.OnToggleReorder) }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Sort,
-                                    contentDescription = null,
-                                    tint = if (state.isReorderShow) GlassGreen else LocalGlassColors.current.text2
-                                )
-                            }
-                            TextButton(onClick = { isEditMode = !isEditMode }) {
-                                FintrackLabelMediumText(
-                                    text = if (isEditMode) stringResource(Res.string.cancell_)
-                                    else stringResource(Res.string.edit)
-                                )
+                        if (showEditButton) {
+                            Row {
+                                IconButton(onClick = { viewModel.onIntent(CategoryIntent.OnToggleReorder) }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Sort,
+                                        contentDescription = null,
+                                        tint = if (state.isReorderShow) GlassGreen else LocalGlassColors.current.text2
+                                    )
+                                }
+                                TextButton(onClick = { isEditMode = !isEditMode }) {
+                                    FintrackLabelMediumText(
+                                        text = if (isEditMode) stringResource(Res.string.cancell_)
+                                        else stringResource(Res.string.edit)
+                                    )
+                                }
                             }
                         }
                     }

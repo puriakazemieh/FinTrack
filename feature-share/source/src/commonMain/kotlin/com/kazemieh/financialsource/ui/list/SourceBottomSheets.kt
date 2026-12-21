@@ -241,6 +241,7 @@ fun SourcePickerBottomSheet(
     onDismiss: () -> Unit,
     onSourceClick: (Source) -> Unit = {},
     onNavigateToTransactions: ((Source) -> Unit)? = null,
+    showEditButton: Boolean = true
 ) = SourceBottomSheetCore(
     keyViewmodel = "SourcePickerBottomSheet",
     isDeleteShow = false,
@@ -249,7 +250,7 @@ fun SourcePickerBottomSheet(
     onSourceClick = onSourceClick,
     onDismiss = onDismiss,
     onNavigateToTransactions = onNavigateToTransactions,
-    showEditButton = true
+    showEditButton = showEditButton
 )
 
 
