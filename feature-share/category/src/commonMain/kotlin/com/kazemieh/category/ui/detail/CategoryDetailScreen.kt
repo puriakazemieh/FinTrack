@@ -1,7 +1,11 @@
 package com.kazemieh.category.ui.detail
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
@@ -13,12 +17,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.CheckStatus
+import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.common.toSignedPersianPrice
 import com.kazemieh.designsystem.GlassGreen
 import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.component.TxRow
 import com.kazemieh.designsystem.component.glass.EntityItem
 import com.kazemieh.designsystem.component.glass.EntityList
 import com.kazemieh.designsystem.component.glass.FintrackScreen
@@ -31,6 +37,13 @@ import org.koin.core.parameter.parametersOf
 fun CategoryDetailScreen(
     categoryId: Long,
     onBack: () -> Unit,
+    onTransactionClick: (TransactionWithRelations) -> Unit = {},
+    onDebtClick: (Long) -> Unit = {},
+    onInstallmentClick: (Long) -> Unit = {},
+    onCheckClick: (Long) -> Unit = {},
+    onFixedExpenseClick: (Long) -> Unit = {},
+    onShoppingClick: (Long) -> Unit = {},
+    onBudgetClick: () -> Unit = {},
     viewModel: CategoryDetailViewModel = koinViewModel { parametersOf(categoryId) }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -66,18 +79,15 @@ fun CategoryDetailScreen(
             }
 
             when (selectedTabIndex) {
-                0 -> DetailEntityList(
-                    stringResource(Res.string.recent_transactions),
-                    state.transactions.map { transaction ->
-                        EntityItem(
-                            id = transaction.transaction.id,
-                            name = transaction.transaction.description ?: stringResource(Res.string.transaction),
-                            sub = transaction.transaction.amount.toSignedPersianPrice(),
-                            iconId = transaction.category?.iconId ?: 1,
-                            colorId = transaction.category?.colorId ?: 1
-                        )
+                0 -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(state.transactions, key = { it.transaction.id }) { transaction ->
+                        TxRow(item = transaction, onClick = onTransactionClick)
                     }
-                )
+                }
                 1 -> DetailEntityList(
                     stringResource(Res.string.navigation_debts),
                     state.debts.map { debt ->
@@ -88,7 +98,8 @@ fun CategoryDetailScreen(
                             badge = debt.debt.amount.toPersianPrice(),
                             color = if (debt.debt.isSettled) LocalGlassColors.current.text3 else GlassGreen
                         )
-                    }
+                    },
+                    onItemClick = { onDebtClick(it.id) }
                 )
                 2 -> DetailEntityList(
                     stringResource(Res.string.navigation_installment),
@@ -100,7 +111,8 @@ fun CategoryDetailScreen(
                             badge = installment.installment.installmentAmount.toPersianPrice(),
                             color = if (installment.installment.isCompleted) LocalGlassColors.current.text3 else GlassGreen
                         )
-                    }
+                    },
+                    onItemClick = { onInstallmentClick(it.id) }
                 )
                 3 -> DetailEntityList(
                     stringResource(Res.string.title_check_management),
@@ -118,7 +130,8 @@ fun CategoryDetailScreen(
                             badge = check.amount.toPersianPrice(),
                             color = if (check.status == CheckStatus.REJECTED) MaterialTheme.colorScheme.error else GlassGreen
                         )
-                    }
+                    },
+                    onItemClick = { onCheckClick(it.id) }
                 )
                 4 -> DetailEntityList(
                     stringResource(Res.string.title_fixed_expense_management),
@@ -130,7 +143,8 @@ fun CategoryDetailScreen(
                             badge = expense.amount.toPersianPrice(),
                             color = if (expense.isActive) GlassGreen else LocalGlassColors.current.text3
                         )
-                    }
+                    },
+                    onItemClick = { onFixedExpenseClick(it.id) }
                 )
                 5 -> DetailEntityList(
                     stringResource(Res.string.shopping_list),
@@ -142,7 +156,8 @@ fun CategoryDetailScreen(
                             badge = item.estimatedPrice.toLong().toPersianPrice(),
                             color = if (item.isChecked) LocalGlassColors.current.text3 else GlassGreen
                         )
-                    }
+                    },
+                    onItemClick = { onShoppingClick(it.id) }
                 )
                 else -> DetailEntityList(
                     stringResource(Res.string.label_budgets),
@@ -153,7 +168,8 @@ fun CategoryDetailScreen(
                             badge = budget.budget.amount.toPersianPrice(),
                             color = GlassGreen
                         )
-                    }
+                    },
+                    onItemClick = { onBudgetClick() }
                 )
             }
         }
@@ -161,13 +177,18 @@ fun CategoryDetailScreen(
 }
 
 @Composable
-private fun DetailEntityList(title: String, items: List<EntityItem>) {
+private fun DetailEntityList(
+    title: String,
+    items: List<EntityItem>,
+    onItemClick: (EntityItem) -> Unit = {}
+) {
     EntityList(
         title = title,
         query = "",
         onQueryChange = {},
         onAddClick = {},
         items = items,
+        onItemClick = onItemClick,
         onEditClick = {},
         onDeleteClick = {},
         showActions = false,

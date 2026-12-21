@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -22,12 +24,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.CheckStatus
 import com.kazemieh.common.model.DebtType
+import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.common.toSignedPersianPrice
 import com.kazemieh.designsystem.GlassGreen
 import com.kazemieh.designsystem.LocalGlassColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
+import com.kazemieh.designsystem.component.TxRow
 import com.kazemieh.designsystem.component.glass.EntityItem
 import com.kazemieh.designsystem.component.glass.EntityList
 import com.kazemieh.designsystem.component.glass.EntitySummary
@@ -46,6 +49,11 @@ fun PersonDetailScreen(
     onBack: () -> Unit,
     addDebtSheet: @Composable (personId: Long, debtId: Long?, onDismiss: () -> Unit) -> Unit,
     addTransactionSheet: @Composable (onDismiss: () -> Unit) -> Unit,
+    onTransactionClick: (TransactionWithRelations) -> Unit = {},
+    onInstallmentClick: (Long) -> Unit = {},
+    onCheckClick: (Long) -> Unit = {},
+    onFixedExpenseClick: (Long) -> Unit = {},
+    onBudgetClick: () -> Unit = {},
     viewModel: PersonDetailViewModel = koinViewModel { parametersOf(personId) }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -170,26 +178,15 @@ fun PersonDetailScreen(
                     showActions = true
                 )
             } else if (selectedTabIndex == 1) {
-                EntityList(
-                    title = stringResource(Res.string.recent_transactions),
-                    query = state.searchQuery,
-                    onQueryChange = { viewModel.onIntent(PersonDetailIntent.UpdateSearchQuery(it)) },
-                    onAddClick = { showAddTransaction = true },
-                    items = state.transactions.map {
-                        EntityItem(
-                            id = it.transaction.id,
-                            name = it.category?.name ?: "",
-                            sub = it.transaction.description,
-                            badge = it.transaction.amount.toSignedPersianPrice(),
-                            color = if (it.transaction.amount >= 0) GlassGreen else MaterialTheme.colorScheme.error,
-                            iconId = it.category?.iconId,
-                            colorId = it.category?.colorId
-                        )
-                    },
-                    onEditClick = {},
-                    onDeleteClick = {},
-                    showActions = false
-                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(state.transactions, key = { it.transaction.id }) { transaction ->
+                        TxRow(item = transaction, onClick = onTransactionClick)
+                    }
+                }
             } else if (selectedTabIndex == 2) {
                 EntityList(
                     title = stringResource(Res.string.navigation_installment),
@@ -210,6 +207,7 @@ fun PersonDetailScreen(
                         )
                     },
                     onEditClick = {},
+                    onItemClick = { onInstallmentClick(it.id) },
                     onDeleteClick = {},
                     showActions = false,
                     showAddFab = false
@@ -241,6 +239,7 @@ fun PersonDetailScreen(
                         )
                     },
                     onEditClick = {},
+                    onItemClick = { onCheckClick(it.id) },
                     onDeleteClick = {},
                     showActions = false,
                     showAddFab = false
@@ -261,6 +260,7 @@ fun PersonDetailScreen(
                         )
                     },
                     onEditClick = {},
+                    onItemClick = { onFixedExpenseClick(it.id) },
                     onDeleteClick = {},
                     showActions = false,
                     showAddFab = false
@@ -280,6 +280,7 @@ fun PersonDetailScreen(
                         )
                     },
                     onEditClick = {},
+                    onItemClick = { onBudgetClick() },
                     onDeleteClick = {},
                     showActions = false,
                     showAddFab = false

@@ -1,6 +1,11 @@
 package com.kazemieh.composeApp.navigation.navigationBar
 
 import com.kazemieh.notes.ui.NotesListScreen
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -18,6 +23,7 @@ import com.kazemieh.common.model.Person
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.TransactionType
+import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.composeApp.navigation.Screen
 import com.kazemieh.dashboard.DashboardScreen
 import com.kazemieh.debt.ui.list.DebtsScreen
@@ -248,29 +254,55 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
 
         composable<Screen.TagDetail> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.TagDetail>()
+            var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             com.kazemieh.tag.ui.detail.TagDetailScreen(
                 tagId = args.tagId,
                 onBack = { navController.popBackStack() },
                 onNavigateToNoteEdit = { noteId ->
                     navController.navigate(Screen.NoteEdit(noteId))
-                }
+                },
+                onTransactionClick = { selectedTx = it },
+                onShoppingClick = { navController.navigate(Screen.ShoppingEdit(it)) },
+                onDebtClick = { navController.navigate(Screen.DebtEdit(it)) },
+                onInstallmentClick = { navController.navigate(Screen.InstallmentEdit(it)) },
+                onCheckClick = { navController.navigate(Screen.CheckEdit(it)) },
+                onFixedExpenseClick = { navController.navigate(Screen.FixedExpenseEdit(it)) },
+                onBudgetClick = { navController.navigate(Screen.Budget) }
             )
+            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null }, onOpenTransactions = { selectedTx = null; navigateToTransactions(null) })
         }
 
         composable<Screen.CategoryDetail> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.CategoryDetail>()
+            var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             com.kazemieh.category.ui.detail.CategoryDetailScreen(
                 categoryId = args.categoryId,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onTransactionClick = { selectedTx = it },
+                onDebtClick = { navController.navigate(Screen.DebtEdit(it)) },
+                onInstallmentClick = { navController.navigate(Screen.InstallmentEdit(it)) },
+                onCheckClick = { navController.navigate(Screen.CheckEdit(it)) },
+                onFixedExpenseClick = { navController.navigate(Screen.FixedExpenseEdit(it)) },
+                onShoppingClick = { navController.navigate(Screen.ShoppingEdit(it)) },
+                onBudgetClick = { navController.navigate(Screen.Budget) }
             )
+            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null }, onOpenTransactions = { selectedTx = null; navigateToTransactions(null) })
         }
 
         composable<Screen.SourceDetail> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.SourceDetail>()
+            var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             com.kazemieh.financialsource.ui.detail.SourceDetailScreen(
                 sourceId = args.sourceId,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onTransactionClick = { selectedTx = it },
+                onDebtClick = { navController.navigate(Screen.DebtEdit(it)) },
+                onInstallmentClick = { navController.navigate(Screen.InstallmentEdit(it)) },
+                onCheckClick = { navController.navigate(Screen.CheckEdit(it)) },
+                onFixedExpenseClick = { navController.navigate(Screen.FixedExpenseEdit(it)) },
+                onBudgetClick = { navController.navigate(Screen.Budget) }
             )
+            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null }, onOpenTransactions = { selectedTx = null; navigateToTransactions(null) })
         }
 
         composable<Screen.Budget>(
@@ -339,6 +371,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
 
         composable<Screen.PersonDetail> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.PersonDetail>()
+            var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             PersonDetailScreen(
                 personId = args.personId,
                 onBack = { navController.popBackStack() },
@@ -354,8 +387,14 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
                         onDismiss = onDismiss,
                         transactionAdded = onDismiss
                     )
-                }
+                },
+                onTransactionClick = { selectedTx = it },
+                onInstallmentClick = { navController.navigate(Screen.InstallmentEdit(it)) },
+                onCheckClick = { navController.navigate(Screen.CheckEdit(it)) },
+                onFixedExpenseClick = { navController.navigate(Screen.FixedExpenseEdit(it)) },
+                onBudgetClick = { navController.navigate(Screen.Budget) }
             )
+            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null }, onOpenTransactions = { selectedTx = null; navigateToTransactions(null) })
         }
 
         composable<Screen.Debt>(
@@ -548,6 +587,21 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
         }
 
     }
+}
+
+@Composable
+private fun EntityTransactionDetailSheet(
+    transaction: TransactionWithRelations?,
+    onDismiss: () -> Unit,
+    onOpenTransactions: () -> Unit
+) {
+    val tx = transaction ?: return
+    com.kazemieh.transaction.ui.detail.TransactionDetailBottomSheet(
+        transactionWithRelations = tx,
+        onEdit = { onOpenTransactions() },
+        onDelete = { onOpenTransactions() },
+        onDismiss = onDismiss
+    )
 }
 
 

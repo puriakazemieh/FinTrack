@@ -1,10 +1,15 @@
 package com.kazemieh.tag.ui.detail
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.CheckStatus
+import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.common.toSignedPersianPrice
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
@@ -18,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import com.kazemieh.designsystem.GlassGreen
 import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.component.TxRow
 import com.kazemieh.designsystem.component.glass.FintrackScreen
 import com.kazemieh.designsystem.component.glass.EntityList
 import com.kazemieh.designsystem.component.glass.EntityItem
@@ -31,6 +37,13 @@ fun TagDetailScreen(
     tagId: Long,
     onBack: () -> Unit,
     onNavigateToNoteEdit: (Long) -> Unit,
+    onTransactionClick: (TransactionWithRelations) -> Unit = {},
+    onShoppingClick: (Long) -> Unit = {},
+    onDebtClick: (Long) -> Unit = {},
+    onInstallmentClick: (Long) -> Unit = {},
+    onCheckClick: (Long) -> Unit = {},
+    onFixedExpenseClick: (Long) -> Unit = {},
+    onBudgetClick: () -> Unit = {},
     viewModel: TagDetailViewModel = koinViewModel { parametersOf(tagId) }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -67,24 +80,15 @@ fun TagDetailScreen(
             }
             
             if (selectedTabIndex == 0) {
-                EntityList(
-                    title = stringResource(Res.string.recent_transactions),
-                    query = "",
-                    onQueryChange = {},
-                    items = state.transactions.map { twr ->
-                        EntityItem(
-                            id = twr.transaction.id,
-                            name = twr.transaction.description ?: stringResource(Res.string.transaction),
-                            sub = twr.transaction.amount.toSignedPersianPrice(),
-                            iconId = twr.category?.iconId ?: 1,
-                            colorId = twr.category?.colorId ?: 1
-                        )
-                    },
-                    onItemClick = { }, onEditClick = { }, onDeleteClick = { },
-                    onAddClick = { },
-                    showActions = false,
-                    showAddFab = false
-                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(state.transactions, key = { it.transaction.id }) { twr ->
+                        TxRow(item = twr, onClick = onTransactionClick)
+                    }
+                }
             } else if (selectedTabIndex == 1) {
                 EntityList(
                     title = stringResource(Res.string.notes),
@@ -118,7 +122,7 @@ fun TagDetailScreen(
                             colorId = 1
                         )
                     },
-                    onItemClick = {}, onEditClick = {}, onDeleteClick = {},
+                    onItemClick = { onShoppingClick(it.id) }, onEditClick = {}, onDeleteClick = {},
                     onAddClick = {},
                     showActions = false,
                     showAddFab = false
@@ -134,7 +138,8 @@ fun TagDetailScreen(
                             badge = debt.debt.amount.toPersianPrice(),
                             color = if (debt.debt.isSettled) LocalGlassColors.current.text3 else GlassGreen
                         )
-                    }
+                    },
+                    onItemClick = { onDebtClick(it.id) }
                 )
             } else if (selectedTabIndex == 4) {
                 TagDetailEntityList(
@@ -147,7 +152,8 @@ fun TagDetailScreen(
                             badge = installment.installment.installmentAmount.toPersianPrice(),
                             color = if (installment.installment.isCompleted) LocalGlassColors.current.text3 else GlassGreen
                         )
-                    }
+                    },
+                    onItemClick = { onInstallmentClick(it.id) }
                 )
             } else if (selectedTabIndex == 5) {
                 TagDetailEntityList(
@@ -166,7 +172,8 @@ fun TagDetailScreen(
                             badge = check.amount.toPersianPrice(),
                             color = if (check.status == CheckStatus.REJECTED) MaterialTheme.colorScheme.error else GlassGreen
                         )
-                    }
+                    },
+                    onItemClick = { onCheckClick(it.id) }
                 )
             } else if (selectedTabIndex == 6) {
                 TagDetailEntityList(
@@ -179,7 +186,8 @@ fun TagDetailScreen(
                             badge = expense.amount.toPersianPrice(),
                             color = if (expense.isActive) GlassGreen else LocalGlassColors.current.text3
                         )
-                    }
+                    },
+                    onItemClick = { onFixedExpenseClick(it.id) }
                 )
             } else {
                 TagDetailEntityList(
@@ -191,7 +199,8 @@ fun TagDetailScreen(
                             badge = budget.budget.amount.toPersianPrice(),
                             color = GlassGreen
                         )
-                    }
+                    },
+                    onItemClick = { onBudgetClick() }
                 )
             }
         }
@@ -199,13 +208,14 @@ fun TagDetailScreen(
 }
 
 @Composable
-private fun TagDetailEntityList(title: String, items: List<EntityItem>) {
+private fun TagDetailEntityList(title: String, items: List<EntityItem>, onItemClick: (EntityItem) -> Unit = {}) {
     EntityList(
         title = title,
         query = "",
         onQueryChange = {},
         onAddClick = {},
         items = items,
+        onItemClick = onItemClick,
         onEditClick = {},
         onDeleteClick = {},
         showActions = false,
