@@ -69,6 +69,7 @@ import fintrack.core.designsystem.generated.resources.bank_pasargad
 import fintrack.core.designsystem.generated.resources.bank_saderat
 import fintrack.core.designsystem.generated.resources.bank_saman
 import fintrack.core.designsystem.generated.resources.btn_save_source
+import fintrack.core.designsystem.generated.resources.delete
 import fintrack.core.designsystem.generated.resources.hint_source_name_placeholder
 import fintrack.core.designsystem.generated.resources.initial_balance_label
 import fintrack.core.designsystem.generated.resources.label_account_number
@@ -110,6 +111,7 @@ fun AddSourceBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
     val currentCurrency = com.kazemieh.designsystem.LocalCurrency.current
+    var showDeleteSheet by remember(selectedSource?.id) { mutableStateOf(false) }
 
     LaunchedEffect(selectedSource?.id) {
         if (selectedSource != null) viewModel.onIntent(AddSourceIntent.StartEdit(selectedSource))
@@ -141,7 +143,21 @@ fun AddSourceBottomSheet(
         AddSourceContent(
             state = state,
             onIntent = viewModel::onIntent,
-            onNavigateToTransactions = onNavigateToTransactions
+            onNavigateToTransactions = onNavigateToTransactions,
+            onDeleteClick = if (selectedSource != null && !selectedSource.isDefault) {
+                { showDeleteSheet = true }
+            } else null
+        )
+    }
+
+    if (showDeleteSheet && selectedSource != null) {
+        com.kazemieh.financialsource.ui.delete.DeleteSourceBottomSheet(
+            source = selectedSource,
+            onDismiss = { showDeleteSheet = false },
+            deleted = {
+                showDeleteSheet = false
+                onDismiss()
+            }
         )
     }
 }
@@ -150,7 +166,8 @@ fun AddSourceBottomSheet(
 fun AddSourceContent(
     state: AddSourceState,
     onIntent: (AddSourceIntent) -> Unit,
-    onNavigateToTransactions: ((Source) -> Unit)? = null
+    onNavigateToTransactions: ((Source) -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null
 ) {
     val showSmsSenderPicker = remember { androidx.compose.runtime.mutableStateOf(false) }
     var balanceInput by remember(state.mode) {
@@ -183,6 +200,8 @@ fun AddSourceContent(
         sub = stringResource(Res.string.title_source_management),
         primaryLabel = stringResource(Res.string.btn_save_source),
         onPrimaryClick = { onIntent(AddSourceIntent.Save) },
+        secondaryLabel = if (onDeleteClick != null) stringResource(Res.string.delete) else null,
+        onSecondaryClick = onDeleteClick,
         onClose = { onIntent(AddSourceIntent.OnDismiss) },
         onFilterClick = if (state.mode is AddSourceMode.Edit && onNavigateToTransactions != null) {
             {
@@ -271,32 +290,38 @@ fun AddSourceContent(
 
             item {
                 Field(label = stringResource(Res.string.initial_balance_label)) {
-                    TextField(
-                        value = balanceInput,
-                        onValueChange = { input ->
-                            parseSourceBalance(input.text)?.let { amount ->
-                                balanceInput = input
-                                onIntent(AddSourceIntent.UpdateBalance(amount))
-                            }
-                        },
-                        visualTransformation = SourceBalanceTransformation(),
-                        placeholder = {
-                            FintrackBodyMediumText(
-                                text = stringResource(Res.string.label_zero),
-                                color = glassColors.text3
-                            )
-                        },
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = GlassGreen
-                        ),
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = GlassGreen,
-                            fontWeight = FontWeight.Bold
-                        ),
+                        val balanceColor = when {
+                            state.draft.balance < 0L -> MaterialTheme.colorScheme.error
+                            state.draft.balance == 0L -> glassColors.text2
+                            else -> GlassGreen
+                        }
+                        TextField(
+                            value = balanceInput,
+                            onValueChange = { input ->
+                                parseSourceBalance(input.text)?.let { amount ->
+                                    balanceInput = input
+                                    onIntent(AddSourceIntent.UpdateBalance(amount))
+                                }
+                            },
+                            visualTransformation = SourceBalanceTransformation(),
+                            placeholder = {
+                                FintrackBodyMediumText(
+                                    text = stringResource(Res.string.label_zero),
+                                    color = glassColors.text3
+                                )
+                            },
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                cursorColor = balanceColor
+                            ),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                color = balanceColor,
+                                fontWeight = FontWeight.Bold,
+                                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr
+                            ),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         suffix = {
@@ -495,53 +520,33 @@ fun AddSourceContent(
                 }
             }
 
-            if (state.draft.type != TypeSource.CREDIT) {
-                item {
-                    GlassCard(padding = 14.dp) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FintrackLabelMediumText(
-                                text = stringResource(Res.string.label_color),
-                                color = glassColors.text3
-                            )
-                            ColorSwatches(
-                                colors = colors,
-                                pickedIndex = selectedColorIndex,
-                                onColorPick = {
-                                    onIntent(
-                                        AddSourceIntent.SetColorIcon(
-                                            rainbowColors[it].id,
-                                            state.draft.iconId
-                                        )
-                                    )
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
             item {
-                GlassCard(padding = 14.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FintrackLabelMediumText(
-                            text = stringResource(Res.string.label_icon),
-                            color = glassColors.text3
+                val isCredit = state.draft.type == TypeSource.CREDIT
+                val iconList = if (isCredit) FinTrackSourceIcons.icons else FinTrackIcons.icons
+                com.kazemieh.designsystem.component.glass.CollapsibleColorIconPickers(
+                    colors = colors,
+                    selectedColorIndex = selectedColorIndex,
+                    onColorPick = {
+                        onIntent(
+                            AddSourceIntent.SetColorIcon(
+                                rainbowColors[it].id,
+                                state.draft.iconId
+                            )
                         )
-                        IconGrid(
-                            icons = if (state.draft.type == TypeSource.CREDIT) FinTrackSourceIcons.icons else FinTrackIcons.icons,
-                            pickedIndex = selectedIconIndex,
-                            color = rainbowColors[selectedColorIndex].color,
-                            onIconPick = {
-                                onIntent(
-                                    AddSourceIntent.SetColorIcon(
-                                        state.draft.colorId,
-                                        if (state.draft.type == TypeSource.CREDIT) FinTrackSourceIcons.icons[it].id else FinTrackIcons.icons[it].id
-                                    )
-                                )
-                            }
+                    },
+                    icons = iconList,
+                    selectedIconIndex = selectedIconIndex,
+                    onIconPick = {
+                        onIntent(
+                            AddSourceIntent.SetColorIcon(
+                                state.draft.colorId,
+                                iconList[it].id
+                            )
                         )
-                    }
-                }
+                    },
+                    showColorPicker = !isCredit,
+                    showIconPicker = true
+                )
             }
         }
     }

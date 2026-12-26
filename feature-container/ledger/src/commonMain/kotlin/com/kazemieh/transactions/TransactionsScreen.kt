@@ -22,6 +22,19 @@ import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.glass.FintrackScreen
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.component.FintrackLabelSmallText
+import com.kazemieh.designsystem.component.glass.CollapsiblePeriodNavigator
+import com.kazemieh.designsystem.component.glass.PeriodToggleChip
 import com.kazemieh.financialsource.ui.list.SourceSelectionBottomSheet
 import com.kazemieh.person.ui.list.PersonSelectionBottomSheet
 import com.kazemieh.tag.ui.list.TagSelectionBottomSheet
@@ -182,6 +195,7 @@ fun TransactionsScreen(
         }
     }
 
+    var showPeriodOptions by rememberSaveable { mutableStateOf(false) }
     FintrackScreen {
         Column(
             modifier = Modifier
@@ -195,7 +209,30 @@ fun TransactionsScreen(
                 onFilterClick = { viewModel.onIntent(TransactionsIntent.OnToggleFilterSheet) }
             )
 
-            PeriodNavigator(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                PeriodToggleChip(
+                    label = state.textDate.asString(),
+                    expanded = showPeriodOptions,
+                    onToggle = { showPeriodOptions = !showPeriodOptions }
+                )
+                val rangeText = state.textPeriodRange.asString()
+                if (rangeText.isNotEmpty()) {
+                    FintrackLabelSmallText(
+                        text = rangeText,
+                        color = LocalGlassColors.current.text3,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            CollapsiblePeriodNavigator(
+                visible = showPeriodOptions,
                 currentPeriod = state.dateFilterType,
                 periodLabel = state.textDate.asString(),
                 periodSubLabel = state.textPeriodRange.asString().ifEmpty {

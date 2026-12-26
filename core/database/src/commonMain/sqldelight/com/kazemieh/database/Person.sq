@@ -48,17 +48,23 @@ VALUES (?, ?, ?, ?, ?, ?);
 getMostUsedPersons:
 SELECT person.* FROM person
 LEFT JOIN transaction_person tp ON person.id = tp.personId
-LEFT JOIN debt d ON person.id = d.personId
+LEFT JOIN transactions tx ON tp.transactionId = tx.id AND tx.syncStatus != 2
+LEFT JOIN debt d ON person.id = d.personId AND d.syncStatus != 2
 LEFT JOIN installment_person ip ON person.id = ip.personId
+LEFT JOIN installment i ON ip.installmentId = i.id AND i.syncStatus != 2
+WHERE person.syncStatus != 2
 GROUP BY person.id
-HAVING (COUNT(tp.transactionId) + COUNT(d.id) + COUNT(ip.installmentId)) > 0
-ORDER BY (COUNT(tp.transactionId) + COUNT(d.id) + COUNT(ip.installmentId)) DESC
+HAVING (COUNT(DISTINCT tx.id) + COUNT(DISTINCT d.id) + COUNT(DISTINCT i.id)) > 0
+ORDER BY (COUNT(DISTINCT tx.id) + COUNT(DISTINCT d.id) + COUNT(DISTINCT i.id)) DESC
 LIMIT :limit;
 
 searchPersons:
 SELECT * FROM person
-WHERE name LIKE ('%' || :query || '%')
-OR description LIKE ('%' || :query || '%')
+WHERE syncStatus != 2
+AND (
+    name LIKE ('%' || :query || '%')
+    OR description LIKE ('%' || :query || '%')
+)
 ORDER BY position ASC;
 
 getModifiedPersons:

@@ -9,6 +9,7 @@ import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.domain.usecase.DeleteSourceUseCase
 import com.kazemieh.domain.usecase.ObserveSourceUseCase
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.error_source_move_invalid
 import fintrack.core.designsystem.generated.resources.source_choose
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,17 +51,24 @@ class DeleteSourceViewModel(
             }
 
             DeleteSourceIntent.ShowAllSourceList -> _state.update {
-                it.copy(
-                    isSourceListShow = !_state.value.isSourceListShow,
-                    moveSource = if (!_state.value.isSourceListShow) _state.value.moveSource else null
-                )
+                it.copy(isSourceListShow = true)
+            }
+
+            DeleteSourceIntent.DismissSourceList -> _state.update {
+                it.copy(isSourceListShow = false)
             }
 
             is DeleteSourceIntent.SetMoveSource -> _state.update {
-                it.copy(
-                    moveSource = intent.source,
-                    isSourceListShow = false
-                )
+                val isSameSource = it.source?.id != null && intent.source?.id == it.source.id
+                if (isSameSource) {
+                    it.copy(isSourceListShow = false, isSourceError = true)
+                } else {
+                    it.copy(
+                        moveSource = intent.source,
+                        isSourceListShow = false,
+                        isSourceError = false
+                    )
+                }
             }
         }
     }
@@ -78,16 +86,24 @@ class DeleteSourceViewModel(
 
     private fun deleteSource() {
         viewModelScope.launch {
-            val isError = !_state.value.isDeleteAllData && _state.value.moveSource == null
+            val current = _state.value
+            val moveTarget = if (current.isDeleteAllData) null else current.moveSource
+            val isError = !current.isDeleteAllData && (moveTarget == null || moveTarget.id == current.source?.id)
             if (isError) {
                 _state.update { it.copy(isSourceError = true) }
                 SnackbarController.showMessage(UiText.StringResourceText(Res.string.source_choose))
                 return@launch
             }
-            _state.value.source?.let { deleteSource ->
-                deleteSourceUseCase(deleteSource, _state.value.moveSource)
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.SourceDeleted)
-                _effect.send(DeleteSourceEffect.DeletedTransaction)
+            current.source?.let { deleteSource ->
+                runCatching {
+                    deleteSourceUseCase(deleteSource, moveTarget)
+                }.onSuccess {
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.SourceDeleted)
+                    _effect.send(DeleteSourceEffect.DeletedTransaction)
+                }.onFailure {
+                    _state.update { it.copy(isSourceError = true) }
+                    SnackbarController.showMessage(UiText.StringResourceText(Res.string.error_source_move_invalid))
+                }
             }
         }
     }
@@ -98,6 +114,7 @@ sealed interface DeleteSourceIntent {
     data object Submit : DeleteSourceIntent
     data object DeleteAllTransaction : DeleteSourceIntent
     data object ShowAllSourceList : DeleteSourceIntent
+    data object DismissSourceList : DeleteSourceIntent
     data object Dismiss : DeleteSourceIntent
     data object MoveAllTransaction : DeleteSourceIntent
     data class SetData(val source: Source? = null) : DeleteSourceIntent

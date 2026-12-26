@@ -9,6 +9,7 @@ import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.domain.usecase.DeleteCategoryUseCase
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.category_choose
+import fintrack.core.designsystem.generated.resources.error_category_move_invalid
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,33 +49,48 @@ class DeleteCategoryViewModel(
             }
 
             DeleteCategoryIntent.ShowAllCategoryList -> _state.update {
-                it.copy(
-                    isCategoryListShow = !_state.value.isCategoryListShow,
-                    moveCategory = if (!_state.value.isCategoryListShow) _state.value.moveCategory else null
-                )
+                it.copy(isCategoryListShow = true)
+            }
+
+            DeleteCategoryIntent.DismissCategoryList -> _state.update {
+                it.copy(isCategoryListShow = false)
             }
 
             is DeleteCategoryIntent.SetMoveCategory -> _state.update {
-                it.copy(
-                    moveCategory = intent.category,
-                    isCategoryListShow = false
-                )
+                val isSameCategory = it.category?.id != null && intent.category?.id == it.category.id
+                if (isSameCategory) {
+                    it.copy(isCategoryListShow = false, isCategoryError = true)
+                } else {
+                    it.copy(
+                        moveCategory = intent.category,
+                        isCategoryListShow = false,
+                        isCategoryError = false
+                    )
+                }
             }
         }
     }
 
     private fun deleteCategory() {
         viewModelScope.launch {
-            val isError = !_state.value.isDeleteAllData && _state.value.moveCategory == null
+            val current = _state.value
+            val moveTarget = if (current.isDeleteAllData) null else current.moveCategory
+            val isError = !current.isDeleteAllData && (moveTarget == null || moveTarget.id == current.category?.id)
             if (isError) {
                 _state.update { it.copy(isCategoryError = true) }
                 SnackbarController.showMessage(UiText.StringResourceText(Res.string.category_choose))
                 return@launch
             }
-            _state.value.category?.let { deleteCategory ->
-                deleteCategoryUseCase(deleteCategory, _state.value.moveCategory)
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.CategoryDeleted)
-                _effect.send(DeleteCategoryEffect.DeletedTransaction)
+            current.category?.let { deleteCategory ->
+                runCatching {
+                    deleteCategoryUseCase(deleteCategory, moveTarget)
+                }.onSuccess {
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.CategoryDeleted)
+                    _effect.send(DeleteCategoryEffect.DeletedTransaction)
+                }.onFailure {
+                    _state.update { it.copy(isCategoryError = true) }
+                    SnackbarController.showMessage(UiText.StringResourceText(Res.string.error_category_move_invalid))
+                }
             }
         }
     }
@@ -85,6 +101,7 @@ sealed interface DeleteCategoryIntent {
     data object Submit : DeleteCategoryIntent
     data object DeleteAllTransaction : DeleteCategoryIntent
     data object ShowAllCategoryList : DeleteCategoryIntent
+    data object DismissCategoryList : DeleteCategoryIntent
     data object Dismiss : DeleteCategoryIntent
     data object MoveAllTransaction : DeleteCategoryIntent
     data class SetData(val category: Category? = null) : DeleteCategoryIntent

@@ -29,37 +29,84 @@ fun FixedExpensePostingAction(
     feedback: UiText?,
     failed: Boolean,
     onRegister: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Column(Modifier.widthIn(max = 190.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FintrackLabelSmallText(text = when {
-                    statusFailed -> stringResource(Res.string.fixed_expense_posting_status_failed)
-                    status == null -> stringResource(Res.string.fixed_expense_posting_loading)
-                    else -> stringResource(Res.string.fixed_expense_posting_period, DateUtils.formatDate(status.periodDueDate))
-                })
-                if (status != null) {
-                    FintrackLabelSmallText(text = if (status.hasPrimaryPosting)
-                        stringResource(Res.string.fixed_expense_posting_count, status.postingCount.toString().toPersianDigits())
-                        else stringResource(Res.string.fixed_expense_not_posted))
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp)) {
+        if (compact) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    FintrackLabelSmallText(
+                        text = when {
+                            statusFailed -> stringResource(Res.string.fixed_expense_posting_status_failed)
+                            status == null -> stringResource(Res.string.fixed_expense_posting_loading)
+                            else -> stringResource(Res.string.fixed_expense_posting_period, DateUtils.formatDate(status.periodDueDate))
+                        }
+                    )
+                    if (status != null) {
+                        FintrackLabelSmallText(
+                            text = if (status.hasPrimaryPosting)
+                                stringResource(Res.string.fixed_expense_posting_count, status.postingCount.toString().toPersianDigits())
+                            else stringResource(Res.string.fixed_expense_not_posted)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                OutlinedButton(
+                    onClick = onRegister,
+                    enabled = enabled && status?.canRegister == true && !statusFailed && !busy,
+                    modifier = Modifier.heightIn(min = 32.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    if (busy) {
+                        CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    FintrackLabelSmallText(
+                        text = stringResource(
+                            when {
+                                busy -> Res.string.fixed_expense_posting_busy
+                                status?.hasPrimaryPosting == true -> Res.string.fixed_expense_repeat_action
+                                else -> Res.string.action_register_transaction
+                            }
+                        )
+                    )
                 }
             }
-            OutlinedButton(
-                onClick = onRegister,
-                enabled = enabled && status?.canRegister == true && !statusFailed && !busy,
-                modifier = Modifier.heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                if (busy) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.widthIn(max = 190.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FintrackLabelSmallText(text = when {
+                        statusFailed -> stringResource(Res.string.fixed_expense_posting_status_failed)
+                        status == null -> stringResource(Res.string.fixed_expense_posting_loading)
+                        else -> stringResource(Res.string.fixed_expense_posting_period, DateUtils.formatDate(status.periodDueDate))
+                    })
+                    if (status != null) {
+                        FintrackLabelSmallText(text = if (status.hasPrimaryPosting)
+                            stringResource(Res.string.fixed_expense_posting_count, status.postingCount.toString().toPersianDigits())
+                            else stringResource(Res.string.fixed_expense_not_posted))
+                    }
                 }
-                FintrackLabelMediumText(text = stringResource(when {
-                    busy -> Res.string.fixed_expense_posting_busy
-                    status?.hasPrimaryPosting == true -> Res.string.fixed_expense_repeat_action
-                    else -> Res.string.action_register_transaction
-                }))
+                OutlinedButton(
+                    onClick = onRegister,
+                    enabled = enabled && status?.canRegister == true && !statusFailed && !busy,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    if (busy) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    FintrackLabelMediumText(text = stringResource(when {
+                        busy -> Res.string.fixed_expense_posting_busy
+                        status?.hasPrimaryPosting == true -> Res.string.fixed_expense_repeat_action
+                        else -> Res.string.action_register_transaction
+                    }))
+                }
             }
         }
         feedback?.let { FintrackInlineFeedback(text = it.asString(), isError = failed) }

@@ -71,3 +71,15 @@ UPDATE check_table SET syncStatus = 0 WHERE id = ?;
 
 batchConvertAmounts:
 UPDATE check_table SET amount = CAST(CAST(amount AS REAL) * :rate AS INTEGER), currencyCode = :newCode, updatedAt = :now, syncStatus = 1 WHERE currencyCode = :oldCode AND syncStatus != 2;
+
+moveChecksSource:
+UPDATE check_table SET sourceId = :toSourceId, updatedAt = :updatedAt, syncStatus = 1 WHERE sourceId = :fromSourceId AND syncStatus != 2;
+
+nullifyChecksSource:
+UPDATE check_table SET sourceId = NULL, updatedAt = :updatedAt, syncStatus = 1 WHERE sourceId = :fromSourceId AND syncStatus != 2;
+
+moveChecksCategory:
+UPDATE check_table SET categoryId = :toCategoryId, updatedAt = :updatedAt, syncStatus = 1 WHERE categoryId = :fromCategoryId AND syncStatus != 2;
+
+nullifyChecksCategory:
+UPDATE check_table SET categoryId = NULL, updatedAt = :updatedAt, syncStatus = 1 WHERE categoryId = :fromCategoryId AND syncStatus != 2;

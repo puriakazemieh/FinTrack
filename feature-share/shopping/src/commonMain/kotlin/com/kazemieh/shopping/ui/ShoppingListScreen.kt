@@ -41,7 +41,10 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -110,6 +113,8 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.delete
+import fintrack.core.designsystem.generated.resources.entity_actions
 import fintrack.core.designsystem.generated.resources.add_and_next
 import fintrack.core.designsystem.generated.resources.all
 import fintrack.core.designsystem.generated.resources.btn_clear_all
@@ -484,46 +489,64 @@ private fun ShoppingRow(
             if (canDrag) {
                 Box(
                     modifier = dragHandleModifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(9.dp))
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
                         .background(glassColors.glass)
-                        .border(1.dp, glassColors.glassEdge, RoundedCornerShape(9.dp)),
+                        .border(1.dp, glassColors.glassEdge, RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.DragHandle,
                         contentDescription = dragHandleContentDescription,
                         tint = glassColors.text2,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
-            if (canMoveUp || canMoveDown) {
-                val moveUpLabel = stringResource(Res.string.shopping_move_up)
-                val moveDownLabel = stringResource(Res.string.shopping_move_down)
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            var menuExpanded by remember(item.id) { mutableStateOf(false) }
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = stringResource(Res.string.entity_actions, item.name),
+                        tint = glassColors.text2
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false }
+                ) {
                     if (canMoveUp) {
-                        RowActionIcon(
-                            icon = Icons.Default.KeyboardArrowUp,
-                            tint = glassColors.text2,
-                            contentDescription = moveUpLabel,
-                            onClick = onMoveUp
+                        DropdownMenuItem(
+                            text = { FintrackBodyMediumText(stringResource(Res.string.shopping_move_up)) },
+                            leadingIcon = { Icon(Icons.Default.KeyboardArrowUp, null) },
+                            onClick = { menuExpanded = false; onMoveUp() }
                         )
                     }
                     if (canMoveDown) {
-                        RowActionIcon(
-                            icon = Icons.Default.KeyboardArrowDown,
-                            tint = glassColors.text2,
-                            contentDescription = moveDownLabel,
-                            onClick = onMoveDown
+                        DropdownMenuItem(
+                            text = { FintrackBodyMediumText(stringResource(Res.string.shopping_move_down)) },
+                            leadingIcon = { Icon(Icons.Default.KeyboardArrowDown, null) },
+                            onClick = { menuExpanded = false; onMoveDown() }
                         )
                     }
+                    if (!isPurchased) {
+                        DropdownMenuItem(
+                            text = { FintrackBodyMediumText(stringResource(Res.string.edit)) },
+                            leadingIcon = { Icon(Icons.Default.Edit, null) },
+                            onClick = { menuExpanded = false; onEdit() }
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { FintrackBodyMediumText(stringResource(Res.string.delete), color = GlassRed) },
+                        leadingIcon = { Icon(Icons.Default.Delete, null, tint = GlassRed) },
+                        onClick = { menuExpanded = false; onDelete() }
+                    )
                 }
             }
-            if (!isPurchased) {
-                RowActionIcon(icon = Icons.Default.Edit, tint = glassColors.text2, onClick = onEdit)
-            }
-            RowActionIcon(icon = Icons.Default.Delete, tint = GlassRed, onClick = onDelete)
         }
     }
 }
@@ -533,10 +556,10 @@ private fun CheckCircle(checked: Boolean, onClick: () -> Unit) {
     val glassColors = LocalGlassColors.current
     Box(
         modifier = Modifier
-            .size(26.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .size(20.dp)
+            .clip(RoundedCornerShape(5.dp))
             .background(if (checked) GlassGreen else Color.Transparent)
-            .border(1.5.dp, if (checked) GlassGreen else glassColors.glassEdge, RoundedCornerShape(6.dp))
+            .border(1.5.dp, if (checked) GlassGreen else glassColors.glassEdge, RoundedCornerShape(5.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -545,7 +568,7 @@ private fun CheckCircle(checked: Boolean, onClick: () -> Unit) {
                 imageVector = Icons.Default.Check,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(13.dp)
             )
         }
     }

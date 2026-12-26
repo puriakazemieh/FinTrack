@@ -1,6 +1,7 @@
 package com.kazemieh.domain.usecase
 
 import com.kazemieh.common.model.Budget
+import com.kazemieh.common.model.BudgetPeriod
 import com.kazemieh.common.model.BudgetWithProgress
 import com.kazemieh.domain.repository.BudgetRepository
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +25,15 @@ class DeleteBudgetUseCase(private val repository: BudgetRepository) {
 
 class GetBudgetByCategoryIdUseCase(private val repository: BudgetRepository) {
     suspend operator fun invoke(categoryId: Long) = repository.getBudgetByCategoryId(categoryId)
+}
+
+class HasDuplicateBudgetUseCase(private val repository: BudgetRepository) {
+    suspend operator fun invoke(
+        categoryId: Long,
+        period: BudgetPeriod,
+        startAt: Long,
+        excludeId: Long? = null
+    ): Boolean = repository.hasDuplicateBudget(categoryId, period, startAt, excludeId)
 }
 
 class GetBudgetSpentAmountUseCase(private val repository: BudgetRepository) {

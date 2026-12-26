@@ -21,8 +21,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeleteSourceBottomSheet(
-    viewModel: DeleteSourceViewModel = koinViewModel(),
     source: Source,
+    viewModel: DeleteSourceViewModel = koinViewModel(key = "DeleteSource_${source.id ?: source.name}"),
     onDismiss: () -> Unit,
     deleted: () -> Unit
 ) {
@@ -70,7 +70,10 @@ fun DeleteSourceBottomSheet(
     if (state.isSourceListShow) {
         SourcePickerBottomSheet(
             onSourceClick = { viewModel.onIntent(DeleteSourceIntent.SetMoveSource(it)) },
-            onDismiss = { viewModel.onIntent(DeleteSourceIntent.ShowAllSourceList) }
+            onDismiss = { viewModel.onIntent(DeleteSourceIntent.DismissSourceList) },
+            showEditButton = false,
+            excludedSourceIds = setOfNotNull(source.id),
+            requiredCurrencyCode = source.currencyCode
         )
     }
 }

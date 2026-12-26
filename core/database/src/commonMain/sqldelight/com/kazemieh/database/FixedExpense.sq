@@ -110,3 +110,15 @@ UPDATE fixed_expense SET syncStatus = 0 WHERE id = ?;
 
 batchConvertAmounts:
 UPDATE fixed_expense SET amount = CAST(CAST(amount AS REAL) * :rate AS INTEGER), currencyCode = :newCode, updatedAt = :now, syncStatus = 1 WHERE currencyCode = :oldCode AND syncStatus != 2;
+
+moveFixedExpensesSource:
+UPDATE fixed_expense SET sourceId = :toSourceId, updatedAt = :updatedAt, syncStatus = 1 WHERE sourceId = :fromSourceId AND syncStatus != 2;
+
+nullifyFixedExpensesSource:
+UPDATE fixed_expense SET sourceId = NULL, updatedAt = :updatedAt, syncStatus = 1 WHERE sourceId = :fromSourceId AND syncStatus != 2;
+
+moveFixedExpensesCategory:
+UPDATE fixed_expense SET categoryId = :toCategoryId, updatedAt = :updatedAt, syncStatus = 1 WHERE categoryId = :fromCategoryId AND syncStatus != 2;
+
+nullifyFixedExpensesCategory:
+UPDATE fixed_expense SET categoryId = NULL, updatedAt = :updatedAt, syncStatus = 1 WHERE categoryId = :fromCategoryId AND syncStatus != 2;

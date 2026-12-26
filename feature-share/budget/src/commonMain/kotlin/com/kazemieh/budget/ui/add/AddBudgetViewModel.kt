@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.model.Budget
 import com.kazemieh.common.model.BudgetPeriod
 import com.kazemieh.common.model.Category
+import com.kazemieh.common.model.DuplicateBudgetException
 import com.kazemieh.common.model.Person
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.Tag
@@ -13,7 +14,9 @@ import com.kazemieh.common.persiandatetime.extensions.toEpochMilliseconds
 import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
 import com.kazemieh.common.persiandatetime.extensions.minus
 import com.kazemieh.common.persiandatetime.extensions.dayOfWeekIndex
+import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.domain.usecase.AddBudgetUseCase
+import com.kazemieh.domain.usecase.HasDuplicateBudgetUseCase
 import com.kazemieh.domain.usecase.ObserveCategoriesUseCase
 import com.kazemieh.domain.usecase.ObserveMostUsedCategoriesUseCase
 import com.kazemieh.domain.usecase.ObserveMostUsedPersonsUseCase
@@ -23,6 +26,9 @@ import com.kazemieh.domain.usecase.ObservePersonsUseCase
 import com.kazemieh.domain.usecase.ObserveSourcesUseCase
 import com.kazemieh.domain.usecase.ObserveTagsUseCase
 import com.kazemieh.domain.usecase.UpdateBudgetUseCase
+import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.error_budget_duplicate_category
+import fintrack.core.designsystem.generated.resources.error_budget_select_category
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,6 +64,7 @@ data class AddBudgetState(
     val seriesId: String = "",
     val currencyCode: String? = null,
     val isLoading: Boolean = false,
+    val errorMessage: UiText? = null,
     val topSheet: AddBudgetSheet? = null
 )
 
@@ -91,13 +98,14 @@ sealed interface AddBudgetIntent {
 
 sealed interface AddBudgetEffect {
     data object BudgetSaved : AddBudgetEffect
-    data class ShowError(val message: String) : AddBudgetEffect
+    data class ShowError(val message: UiText) : AddBudgetEffect
 }
 
 class AddBudgetViewModel(
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
     private val addBudgetUseCase: AddBudgetUseCase,
     private val updateBudgetUseCase: UpdateBudgetUseCase,
+    private val hasDuplicateBudgetUseCase: HasDuplicateBudgetUseCase,
     private val observeCategoriesUseCase: ObserveCategoriesUseCase,
     private val observeTagsUseCase: ObserveTagsUseCase,
     private val observeSourcesUseCase: ObserveSourcesUseCase,
@@ -147,12 +155,16 @@ class AddBudgetViewModel(
 
     fun onIntent(intent: AddBudgetIntent) {
         when (intent) {
-            is AddBudgetIntent.SelectCategory -> _state.update { it.copy(selectedCategory = intent.category) }
-            is AddBudgetIntent.UpdateAmount -> _state.update { it.copy(amount = intent.amount) }
+            is AddBudgetIntent.SelectCategory -> _state.update {
+                it.copy(selectedCategory = intent.category, errorMessage = null)
+            }
+            is AddBudgetIntent.UpdateAmount -> _state.update {
+                it.copy(amount = intent.amount, errorMessage = null)
+            }
             is AddBudgetIntent.UpdatePeriod -> {
                 val base = _state.value.baseAt.takeIf { it != 0L } ?: _state.value.startAt
                 val adjustedStartAt = adjustStartAt(base, intent.period)
-                _state.update { it.copy(period = intent.period, startAt = adjustedStartAt) }
+                _state.update { it.copy(period = intent.period, startAt = adjustedStartAt, errorMessage = null) }
             }
             is AddBudgetIntent.UpdateAlert -> _state.update { it.copy(isAlertEnabled = intent.isEnabled) }
             AddBudgetIntent.SaveBudget -> saveBudget()
@@ -176,7 +188,8 @@ class AddBudgetViewModel(
                             baseAt = intent.budget.startAt,
                             isAlertEnabled = intent.budget.isAlertEnabled,
                             seriesId = intent.budget.resolvedSeriesId(),
-                            currencyCode = intent.budget.currencyCode
+                            currencyCode = intent.budget.currencyCode,
+                            errorMessage = null
                         )
                     }
                     applyPendingExtras()
@@ -295,44 +308,75 @@ class AddBudgetViewModel(
 
     private fun saveBudget() {
         val currentState = _state.value
+        if (currentState.isLoading) return
         val amountLong = currentState.amount.toLongOrNull() ?: 0L
-        val categoryId = currentState.selectedCategory?.id ?: return
+        val categoryId = currentState.selectedCategory?.id
+        if (categoryId == null) {
+            val err = UiText.StringResourceText(Res.string.error_budget_select_category)
+            _state.update { it.copy(errorMessage = err) }
+            viewModelScope.launch { _effect.send(AddBudgetEffect.ShowError(err)) }
+            return
+        }
+
+        _state.update { it.copy(isLoading = true, errorMessage = null) }
 
         viewModelScope.launch {
-            val resolvedSeriesId = if (currentState.id == null) {
-                currentState.seriesId.takeIf { it.isNotBlank() } ?: Budget.generateSeriesId()
-            } else {
-                currentState.seriesId.takeIf { it.isNotBlank() }
-            }
-            val tagIds = currentState.selectedTags.mapNotNull { it.id }.distinct().sorted()
-            val personIds = currentState.selectedPersons.mapNotNull { it.id }.distinct().sorted()
-            val baseBudget = Budget(
-                id = currentState.id,
-                categoryId = categoryId,
-                amount = amountLong,
-                period = currentState.period,
-                startAt = currentState.startAt,
-                tagIds = tagIds,
-                sourceId = currentState.selectedSource?.id,
-                personIds = personIds,
-                isAlertEnabled = currentState.isAlertEnabled,
-                currencyCode = currentState.currencyCode ?: "IRT",
-                seriesId = resolvedSeriesId ?: ""
-            )
-            val budget = if (baseBudget.seriesId.isBlank()) {
-                baseBudget.copy(seriesId = baseBudget.resolvedSeriesId())
-            } else {
-                baseBudget
-            }
+            try {
+                val hasDuplicate = hasDuplicateBudgetUseCase(
+                    categoryId = categoryId,
+                    period = currentState.period,
+                    startAt = currentState.startAt,
+                    excludeId = currentState.id
+                )
+                if (hasDuplicate) {
+                    val err = UiText.StringResourceText(Res.string.error_budget_duplicate_category)
+                    _state.update { it.copy(isLoading = false, errorMessage = err) }
+                    _effect.send(AddBudgetEffect.ShowError(err))
+                    return@launch
+                }
 
-            if (budget.id == null) {
-                addBudgetUseCase(budget)
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.BudgetCreated(currentState.period.name))
-            } else {
-                updateBudgetUseCase(budget)
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.BudgetUpdated)
+                val resolvedSeriesId = if (currentState.id == null) {
+                    currentState.seriesId.takeIf { it.isNotBlank() } ?: Budget.generateSeriesId()
+                } else {
+                    currentState.seriesId.takeIf { it.isNotBlank() }
+                }
+                val tagIds = currentState.selectedTags.mapNotNull { it.id }.distinct().sorted()
+                val personIds = currentState.selectedPersons.mapNotNull { it.id }.distinct().sorted()
+                val baseBudget = Budget(
+                    id = currentState.id,
+                    categoryId = categoryId,
+                    amount = amountLong,
+                    period = currentState.period,
+                    startAt = currentState.startAt,
+                    tagIds = tagIds,
+                    sourceId = currentState.selectedSource?.id,
+                    personIds = personIds,
+                    isAlertEnabled = currentState.isAlertEnabled,
+                    currencyCode = currentState.currencyCode ?: "IRT",
+                    seriesId = resolvedSeriesId ?: ""
+                )
+                val budget = if (baseBudget.seriesId.isBlank()) {
+                    baseBudget.copy(seriesId = baseBudget.resolvedSeriesId())
+                } else {
+                    baseBudget
+                }
+
+                if (budget.id == null) {
+                    addBudgetUseCase(budget)
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.BudgetCreated(currentState.period.name))
+                } else {
+                    updateBudgetUseCase(budget)
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.BudgetUpdated)
+                }
+                _state.update { it.copy(isLoading = false, errorMessage = null) }
+                _effect.send(AddBudgetEffect.BudgetSaved)
+            } catch (_: DuplicateBudgetException) {
+                val err = UiText.StringResourceText(Res.string.error_budget_duplicate_category)
+                _state.update { it.copy(isLoading = false, errorMessage = err) }
+                _effect.send(AddBudgetEffect.ShowError(err))
+            } catch (_: Throwable) {
+                _state.update { it.copy(isLoading = false) }
             }
-            _effect.send(AddBudgetEffect.BudgetSaved)
         }
     }
 }

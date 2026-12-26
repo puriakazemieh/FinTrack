@@ -40,6 +40,7 @@ import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.glass.WidgetCard
 import com.kazemieh.designsystem.component.glass.WidgetEmptyState
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.more_details
 import fintrack.core.designsystem.generated.resources.currency_toman
 import fintrack.core.designsystem.generated.resources.shopping_list
 import fintrack.core.designsystem.generated.resources.shopping_list_empty
@@ -143,7 +144,7 @@ fun ShoppingWidget(
                             modifier = Modifier.height(32.dp)
                         ) {
                             FintrackLabelSmallText(
-                                text = stringResource(Res.string.view_all),
+                                text = stringResource(Res.string.more_details),
                                 color = MaterialTheme.colorScheme.primary,
                                 fontSize = 10.sp
                             )

@@ -69,6 +69,7 @@ fun FixedExpenseListScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAddExpense by rememberSaveable(initialExpenseId) { mutableStateOf(initialExpenseId != null) }
     var selectedExpenseId by rememberSaveable(initialExpenseId) { mutableStateOf(initialExpenseId) }
+    var showPeriodOptions by rememberSaveable { mutableStateOf(false) }
     val glassColors = LocalGlassColors.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -83,17 +84,32 @@ fun FixedExpenseListScreen(
     }
 
     val displayLabel = dateRangeLabelText(state.dateRange?.label)
+    val range = state.dateRange
+    val periodSubLabel = if (range != null && range.start > 0L && range.end > 0L) {
+        val startText = DateUtils.formatDate(range.start)
+        val endText = DateUtils.formatDate(range.end)
+        if (startText == endText) startText
+        else stringResource(Res.string.label_date_range_span, startText, endText)
+    } else ""
 
     FintrackScreen(
         title = stringResource(Res.string.title_fixed_expense_management),
-        sub = displayLabel,
-        onBack = onBack
+        sub = periodSubLabel.ifEmpty { displayLabel },
+        onBack = onBack,
+        trailingContent = {
+            PeriodToggleChip(
+                label = displayLabel,
+                expanded = showPeriodOptions,
+                onToggle = { showPeriodOptions = !showPeriodOptions }
+            )
+        }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            PeriodNavigator(
+            CollapsiblePeriodNavigator(
+                visible = showPeriodOptions,
                 currentPeriod = state.dateRange?.filterType ?: DateFilterType.THIS_MONTH,
                 periodLabel = displayLabel,
-                periodSubLabel = "",
+                periodSubLabel = periodSubLabel,
                 onPeriodSelected = { viewModel.onIntent(FixedExpenseListIntent.ChangeFilterType(it)) },
                 onPrevClick = { viewModel.onIntent(FixedExpenseListIntent.ShiftRange(Direction.PREVIOUS)) },
                 onNextClick = { viewModel.onIntent(FixedExpenseListIntent.ShiftRange(Direction.NEXT)) },

@@ -22,6 +22,7 @@ import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.person.ui.list.PersonPickerBottomSheet
@@ -60,8 +61,9 @@ fun AddBudgetBottomSheet(
 
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
-            if (effect is AddBudgetEffect.BudgetSaved) {
-                onDismiss()
+            when (effect) {
+                AddBudgetEffect.BudgetSaved -> onDismiss()
+                is AddBudgetEffect.ShowError -> SnackbarController.showMessage(effect.message)
             }
         }
     }
@@ -78,6 +80,8 @@ fun AddBudgetBottomSheet(
             primaryLabel = stringResource(Res.string.save_category),
             onPrimaryClick = { viewModel.onIntent(AddBudgetIntent.SaveBudget) },
             onClose = onDismiss,
+            feedbackText = state.errorMessage?.asString(),
+            isLoading = state.isLoading,
             showHero = false
         ) {
             LazyColumn(
@@ -95,36 +99,48 @@ fun AddBudgetBottomSheet(
                 }
 
                 item {
-                    Field(
+                    val pickerColors = FinTrackPickerColors.rainbow()
+                    EntityPickerField(
                         label = stringResource(Res.string.category),
+                        valueText = state.selectedCategory?.name ?: stringResource(Res.string.category_choose),
                         required = true,
-                        onClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.CategoryPicker)) }
-                    ) {
-                        PickerValue(
-                            label = state.selectedCategory?.name ?: stringResource(Res.string.category_choose),
-                            icon = FinTrackIcons.findIcon(state.selectedCategory?.iconId).resource
-                        )
-                    }
-                    MostUsedCategoryChips(
-                        items = state.mostUsedCategories,
-                        onItemClick = { viewModel.onIntent(AddBudgetIntent.SelectCategory(it)) }
+                        selectedIconRes = state.selectedCategory?.let { FinTrackIcons.findIcon(it.iconId).resource },
+                        selectedIconTint = state.selectedCategory?.let { cat ->
+                            pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen
+                        } ?: LocalGlassColors.current.text,
+                        frequentItems = state.mostUsedCategories.take(3).map { cat ->
+                            FrequentChipItem(
+                                value = cat,
+                                label = cat.name,
+                                color = pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen,
+                                isSelected = cat.id == state.selectedCategory?.id
+                            )
+                        },
+                        onClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.CategoryPicker)) },
+                        onFrequentItemClick = { viewModel.onIntent(AddBudgetIntent.SelectCategory(it)) }
                     )
                 }
 
                 item {
-                    Field(
+                    val pickerColors = FinTrackPickerColors.rainbow()
+                    EntityPickerField(
                         label = stringResource(Res.string.source),
+                        valueText = state.selectedSource?.name ?: stringResource(Res.string.all_source),
                         required = false,
-                        onClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.SourcePicker)) }
-                    ) {
-                        PickerValue(
-                            label = state.selectedSource?.name ?: stringResource(Res.string.all_source),
-                            icon = FinTrackIcons.findIcon(state.selectedSource?.iconId).resource
-                        )
-                    }
-                    MostUsedSourceChips(
-                        items = state.mostUsedSources,
-                        onItemClick = { viewModel.onIntent(AddBudgetIntent.SelectSource(it)) }
+                        selectedIconRes = state.selectedSource?.let { FinTrackIcons.findIcon(it.iconId).resource },
+                        selectedIconTint = state.selectedSource?.let { src ->
+                            pickerColors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue
+                        } ?: LocalGlassColors.current.text,
+                        frequentItems = state.mostUsedSources.take(3).map { src ->
+                            FrequentChipItem(
+                                value = src,
+                                label = src.name,
+                                color = pickerColors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue,
+                                isSelected = src.id == state.selectedSource?.id
+                            )
+                        },
+                        onClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.SourcePicker)) },
+                        onFrequentItemClick = { viewModel.onIntent(AddBudgetIntent.SelectSource(it)) }
                     )
                 }
 
@@ -318,7 +334,8 @@ private fun MostUsedTagChips(
             ) {
                 FintrackLabelSmallText(
                     text = stringResource(Res.string.label_tag_prefix, tag.name),
-                    color = if (active) Color.White else color,
+                    color = color,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 10.sp
                 )
             }
@@ -344,7 +361,8 @@ private fun MostUsedPersonChips(
             ) {
                 FintrackLabelSmallText(
                     text = person.name,
-                    color = if (active) Color.White else GlassGreen,
+                    color = GlassGreen,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 10.sp
                 )
             }

@@ -83,3 +83,27 @@ SELECT last_insert_rowid();
 
 batchConvertAmounts:
 UPDATE budget SET amount = CAST(CAST(amount AS REAL) * :rate AS INTEGER), currencyCode = :newCode, updatedAt = :now, syncStatus = 1 WHERE currencyCode = :oldCode AND syncStatus != 2;
+
+findDuplicateBudget:
+SELECT * FROM budget
+WHERE categoryId = :categoryId
+  AND period = :period
+  AND startAt = :startAt
+  AND syncStatus != 2
+  AND (:excludeId IS NULL OR id != :excludeId)
+LIMIT 1;
+
+moveBudgetsSource:
+UPDATE budget SET sourceId = :toSourceId, updatedAt = :updatedAt, syncStatus = 1 WHERE sourceId = :fromSourceId AND syncStatus != 2;
+
+nullifyBudgetsSource:
+UPDATE budget SET sourceId = NULL, updatedAt = :updatedAt, syncStatus = 1 WHERE sourceId = :fromSourceId AND syncStatus != 2;
+
+getActiveBudgetsByCategoryId:
+SELECT * FROM budget WHERE categoryId = :categoryId AND syncStatus != 2;
+
+moveBudgetCategory:
+UPDATE budget SET categoryId = :toCategoryId, updatedAt = :updatedAt, syncStatus = 1 WHERE id = :id AND syncStatus != 2;
+
+deleteBudgetsByCategoryId:
+UPDATE budget SET syncStatus = 2, updatedAt = :updatedAt WHERE categoryId = :categoryId AND syncStatus != 2;

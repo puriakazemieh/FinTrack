@@ -148,3 +148,9 @@ SET paidInstallments = paidInstallments + 1,
     updatedAt = :updatedAt,
     syncStatus = 1
 WHERE id = :id AND syncStatus != 2;
+
+moveInstallmentsSource:
+UPDATE installment SET sourceId = :toSourceId, updatedAt = :updatedAt, syncStatus = 1 WHERE sourceId = :fromSourceId AND syncStatus != 2;
+
+moveInstallmentsCategory:
+UPDATE installment SET categoryId = :toCategoryId, updatedAt = :updatedAt, syncStatus = 1 WHERE categoryId = :fromCategoryId AND syncStatus != 2;

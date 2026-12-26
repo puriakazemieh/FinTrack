@@ -39,7 +39,9 @@ import com.kazemieh.common.persiandatetime.domain.PersianDateTime
 import com.kazemieh.common.persiandatetime.domain.PersianMonth
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.util.DateUtils
+import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
+import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.glass.*
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.installment.ui.InstallmentIntent
@@ -226,7 +228,7 @@ fun InstallmentsScreen(
 
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = 100.dp),
+                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 100.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     groupedItems.forEach { (monthYear, monthItems) ->
@@ -446,78 +448,170 @@ private fun InstallmentContractCard(
     val paymentDesc = stringResource(Res.string.payment_for, installment.title)
     val reminderTitle = stringResource(Res.string.notif_installment_title)
     val reminderMsg = stringResource(Res.string.notif_installment_desc, installment.title)
+    val remainingAmount = (installment.totalAmount - (installment.paidInstallments.toLong() * installment.installmentAmount)).coerceAtLeast(0L)
+    val progressFraction = (displayInfo.percentage / 100f).coerceIn(0f, 1f)
+    var menuExpanded by remember(installment.id) { mutableStateOf(false) }
 
-    EntityRow(
-        item = EntityItem(
-            id = installment.id,
-            name = installment.title,
-            sub = stringResource(
-                Res.string.installment_paid_of_total,
-                displayInfo.paidCount.toString().toPersianDigits(),
-                installment.totalInstallments.toString().toPersianDigits()
-            ) + "  ·  " + stringResource(
-                Res.string.remaining_installments,
-                displayInfo.remainingCount
-            ),
-            badge = "${displayInfo.percentage}%",
-            color = mainColor,
-            sub2 = stringResource(
-                Res.string.installment_total_repayment,
-                "${installment.totalAmount.toPersianPrice()} ${displayInfo.currencySymbol}"
-            ) + "\n" + stringResource(
-                Res.string.installment_first_due_date,
-                DateUtils.formatDate(installment.startDate)
-            ) + "  ·  " + DateUtils.formatDate(installment.nextDueDate) + "  |  " + displayInfo.formattedAmount(),
-            trailingContent = {
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onShowSchedule(installment) },
+        padding = 14.dp
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    FintrackTitleSmallText(
+                        text = installment.title,
+                        fontWeight = FontWeight.Bold,
+                        color = glassColors.text,
+                        maxLines = 1
+                    )
                     Box(
                         modifier = Modifier
-                            .heightIn(min = 32.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(glassColors.glass)
-                            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(9.dp))
-                            .clickable { onShowSchedule(installment) }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(mainColor.copy(alpha = 0.14f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         FintrackLabelSmallText(
-                            text = stringResource(Res.string.installment_schedule_action),
-                            color = glassColors.text2,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1
+                            text = "${displayInfo.percentage}%",
+                            color = mainColor,
+                            fontWeight = FontWeight.Bold
                         )
                     }
-                    if (!installment.isCompleted && displayInfo.remainingCount > 0) {
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 32.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(GlassGreen.copy(alpha = 0.14f))
-                                .border(1.dp, GlassGreen.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
-                                .clickable { onPay(installment, paymentDesc, reminderTitle, reminderMsg) }
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            FintrackLabelSmallText(
-                                text = stringResource(Res.string.installment_action_pay),
-                                color = GlassGreen,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
-                            )
-                        }
+                }
+                Box {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(Res.string.entity_actions, installment.title),
+                            tint = glassColors.text2
+                        )
+                    }
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { FintrackBodyMediumText(stringResource(Res.string.edit)) },
+                            onClick = { menuExpanded = false; onEdit(installment.id) }
+                        )
+                        DropdownMenuItem(
+                            text = { FintrackBodyMediumText(stringResource(Res.string.delete), color = GlassRed) },
+                            onClick = { menuExpanded = false; onDelete(installment) }
+                        )
                     }
                 }
             }
-        ),
-        mainColor = mainColor,
-        showActions = true,
-        onEdit = { onEdit(installment.id) },
-        onDelete = { onDelete(installment) },
-        onClick = { onShowSchedule(installment) }
-    )
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FacilityInfoRow(
+                    label = stringResource(Res.string.installment_total_repayment, "").trim().trimEnd(':'),
+                    value = "${installment.totalAmount.toPersianPrice()} ${displayInfo.currencySymbol}"
+                )
+                FacilityInfoRow(
+                    label = stringResource(Res.string.total_installments),
+                    value = installment.totalInstallments.toString().toPersianDigits()
+                )
+                FacilityInfoRow(
+                    label = stringResource(Res.string.installment_amount),
+                    value = displayInfo.formattedAmount()
+                )
+                FacilityInfoRow(
+                    label = stringResource(Res.string.installment_first_due_date, "").trim().trimEnd(':'),
+                    value = DateUtils.formatDate(installment.startDate)
+                )
+                FacilityInfoRow(
+                    label = stringResource(
+                        Res.string.installment_paid_of_total,
+                        displayInfo.paidCount.toString().toPersianDigits(),
+                        installment.totalInstallments.toString().toPersianDigits()
+                    ),
+                    value = "${remainingAmount.toPersianPrice()} ${displayInfo.currencySymbol}",
+                    valueColor = if (remainingAmount > 0L) mainColor else GlassGreen
+                )
+            }
+
+            LinearProgressIndicator(
+                progress = { progressFraction },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(99.dp)),
+                color = mainColor,
+                trackColor = glassColors.glassEdge.copy(alpha = 0.45f)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(glassColors.glass)
+                        .border(1.dp, glassColors.glassEdge, RoundedCornerShape(10.dp))
+                        .clickable { onShowSchedule(installment) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    FintrackLabelMediumText(
+                        text = stringResource(Res.string.installment_schedule_action),
+                        color = glassColors.text,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+                if (!installment.isCompleted && displayInfo.remainingCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(GlassGreen.copy(alpha = 0.16f))
+                            .border(1.dp, GlassGreen.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                            .clickable { onPay(installment, paymentDesc, reminderTitle, reminderMsg) }
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FintrackLabelMediumText(
+                            text = stringResource(Res.string.installment_action_pay),
+                            color = GlassGreen,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FacilityInfoRow(
+    label: String,
+    value: String,
+    valueColor: Color = LocalGlassColors.current.text
+) {
+    val glassColors = LocalGlassColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FintrackLabelSmallText(text = label, color = glassColors.text3)
+        FintrackLabelSmallText(text = value, color = valueColor, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

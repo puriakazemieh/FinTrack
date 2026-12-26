@@ -150,7 +150,7 @@ fun DebtsScreen(
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 100.dp),
+                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(
@@ -348,6 +348,7 @@ private fun DebtSettlementBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -445,7 +446,8 @@ private fun DebtSettlementBottomSheet(
                 onSourceSelected(source)
                 showSourcePicker = false
             },
-            onDismiss = { showSourcePicker = false }
+            onDismiss = { showSourcePicker = false },
+            showEditButton = false
         )
     }
 
@@ -461,7 +463,8 @@ private fun DebtSettlementBottomSheet(
                 onCategorySelected(category)
                 showCategoryPicker = false
             },
-            onDismiss = { showCategoryPicker = false }
+            onDismiss = { showCategoryPicker = false },
+            showEditButton = false
         )
     }
 }

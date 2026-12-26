@@ -74,9 +74,11 @@ fun SourcesScreen(
                         id = source.id ?: 0L,
                         name = source.name,
                         sub = if (source.type == 1) source.cardNumber else source.description,
-                        badge = stringResource(Res.string.label_amount_with_unit,
-                            source.balance.toSignedPersianPrice(),
-                            sourceCurrency(source.currencyCode).symbol),
+                        badge = stringResource(
+                            Res.string.label_amount_with_unit,
+                            kotlin.math.abs(source.balance).toSignedPersianPrice(),
+                            sourceCurrency(source.currencyCode).symbol
+                        ),
                         color = when {
                             source.balance < 0 -> MaterialTheme.colorScheme.error
                             source.balance == 0L -> LocalGlassColors.current.text2
@@ -84,7 +86,8 @@ fun SourcesScreen(
                         },
                         iconId = source.iconId,
                         colorId = source.colorId,
-                        isDefault = source.isDefault
+                        isDefault = source.isDefault,
+                        showBadgeBackground = false
                     )
                 },
                 onAddClick = { viewModel.onIntent(SourceIntent.OnAddSourceClick) },

@@ -30,7 +30,9 @@ import com.kazemieh.designsystem.GlassGreen
 import com.kazemieh.designsystem.LocalGlassColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
+import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.TxRow
+import com.kazemieh.designsystem.component.glass.ScrollableGlassTabs
 import com.kazemieh.designsystem.component.glass.EntityItem
 import com.kazemieh.designsystem.component.glass.EntityList
 import com.kazemieh.designsystem.component.glass.EntitySummary
@@ -76,27 +78,10 @@ fun PersonDetailScreen(
     FintrackScreen(
         title = state.person?.name ?: stringResource(Res.string.person_name),
         sub = state.person?.description ?: "",
-        onClose = onBack
+        onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            ScrollableTabRow(
-                selectedTabIndex = selectedTabIndex,
-                containerColor = Color.Transparent,
-                divider = {}
-            ) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTabIndex == index,
-                        onClick = { selectedTabIndex = index },
-                        text = {
-                            FintrackLabelMediumText(
-                                text = title,
-                                color = if (selectedTabIndex == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    )
-                }
-            }
+            ScrollableGlassTabs(tabs = tabs, active = selectedTabIndex, onChange = { selectedTabIndex = it })
 
             if (selectedTabIndex == 0) {
                 EntityList(
@@ -180,12 +165,10 @@ fun PersonDetailScreen(
             } else if (selectedTabIndex == 1) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 100.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(state.transactions, key = { it.transaction.id }) { transaction ->
-                        TxRow(item = transaction, onClick = onTransactionClick)
-                    }
+                    if (state.transactions.isEmpty()) { item { EmptyList(stringResource(Res.string.msg_empty_list)) } } else { items(state.transactions, key = { it.transaction.id }) { transaction -> TxRow(item = transaction, onClick = onTransactionClick) } }
                 }
             } else if (selectedTabIndex == 2) {
                 EntityList(

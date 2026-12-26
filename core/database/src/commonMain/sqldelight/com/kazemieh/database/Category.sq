@@ -111,19 +111,23 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 getMostUsedCategories:
 SELECT c.* FROM category c
-LEFT JOIN transactions t ON c.id = t.categoryId
-LEFT JOIN debt d ON c.id = d.categoryId
-LEFT JOIN installment i ON c.id = i.categoryId
-WHERE (:type IS NULL OR c.type = :type)
+LEFT JOIN transactions t ON c.id = t.categoryId AND t.syncStatus != 2
+LEFT JOIN debt d ON c.id = d.categoryId AND d.syncStatus != 2
+LEFT JOIN installment i ON c.id = i.categoryId AND i.syncStatus != 2
+WHERE c.syncStatus != 2
+AND (:type IS NULL OR c.type = :type)
 GROUP BY c.id
-HAVING (COUNT(t.id) + COUNT(d.id) + COUNT(i.id)) > 0
-ORDER BY (COUNT(t.id) + COUNT(d.id) + COUNT(i.id)) DESC
+HAVING (COUNT(DISTINCT t.id) + COUNT(DISTINCT d.id) + COUNT(DISTINCT i.id)) > 0
+ORDER BY (COUNT(DISTINCT t.id) + COUNT(DISTINCT d.id) + COUNT(DISTINCT i.id)) DESC
 LIMIT :limit;
 
 searchCategories:
 SELECT * FROM category
-WHERE name LIKE ('%' || :query || '%')
-OR description LIKE ('%' || :query || '%')
+WHERE syncStatus != 2
+AND (
+    name LIKE ('%' || :query || '%')
+    OR description LIKE ('%' || :query || '%')
+)
 ORDER BY position ASC;
 
 getModifiedCategories:

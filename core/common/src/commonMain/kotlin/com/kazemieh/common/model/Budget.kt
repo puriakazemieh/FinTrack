@@ -41,6 +41,10 @@ enum class BudgetPeriod {
     DAILY, WEEKLY, MONTHLY, YEARLY
 }
 
+class DuplicateBudgetException(
+    message: String = "Duplicate budget for category and period"
+) : IllegalStateException(message)
+
 data class BudgetWithProgress(
     val budget: Budget,
     val category: Category?,

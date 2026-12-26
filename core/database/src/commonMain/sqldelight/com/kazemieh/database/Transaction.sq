@@ -40,16 +40,22 @@ physicallyDeleteTransaction:
 DELETE FROM transactions WHERE id = ?;
 
 moveTransactionsCategory:
-UPDATE transactions SET categoryId = ?, updatedAt = ?, syncStatus = ? WHERE categoryId = ?;
+UPDATE transactions SET categoryId = ?, updatedAt = ?, syncStatus = ? WHERE categoryId = ? AND syncStatus != 2;
 
 moveTransactionsSource:
-UPDATE transactions SET sourceId = ?, updatedAt = ?, syncStatus = ? WHERE sourceId = ?;
+UPDATE transactions SET sourceId = ?, updatedAt = ?, syncStatus = ? WHERE sourceId = ? AND syncStatus != 2;
 
 moveTransactionsSourceEnd:
-UPDATE transactions SET sourceEndId = ?, updatedAt = ?, syncStatus = ? WHERE sourceEndId = ?;
+UPDATE transactions SET sourceEndId = ?, updatedAt = ?, syncStatus = ? WHERE sourceEndId = ? AND syncStatus != 2;
 
 nullifySourceEnd:
-UPDATE transactions SET sourceEndId = NULL, updatedAt = ?, syncStatus = ? WHERE sourceEndId = ?;
+UPDATE transactions SET sourceEndId = NULL, updatedAt = ?, syncStatus = ? WHERE sourceEndId = ? AND syncStatus != 2;
+
+getActiveTransactionsBySourceId:
+SELECT * FROM transactions WHERE syncStatus != 2 AND (sourceId = :sourceId OR sourceEndId = :sourceId);
+
+getActiveTransactionsByCategoryId:
+SELECT * FROM transactions WHERE syncStatus != 2 AND categoryId = :categoryId;
 
 getModifiedTransactions:
 SELECT * FROM transactions WHERE syncStatus = 1;

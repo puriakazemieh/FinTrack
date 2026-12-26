@@ -120,7 +120,8 @@ fun FixedExpenseWidget(
                                 statusFailed = state.postingStatusFailed,
                                 feedback = state.postingMessages[expense.id],
                                 failed = expense.id in state.postingFailures,
-                                onRegister = { viewModel.onIntent(FixedExpenseListIntent.RegisterAsTransaction(expense)) }
+                                onRegister = { viewModel.onIntent(FixedExpenseListIntent.RegisterAsTransaction(expense)) },
+                                compact = true
                             )
                         }
                     }
@@ -132,7 +133,7 @@ fun FixedExpenseWidget(
                             modifier = Modifier.height(32.dp).align(Alignment.Start)
                         ) {
                             FintrackLabelSmallText(
-                                text = stringResource(Res.string.view_all),
+                                text = stringResource(Res.string.more_details),
                                 color = MaterialTheme.colorScheme.primary,
                                 fontSize = 10.sp
                             )

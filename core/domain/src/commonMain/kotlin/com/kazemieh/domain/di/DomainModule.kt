@@ -63,6 +63,7 @@ val domainModule = module {
     factory { AddBudgetUseCase(get()) }
     factory { UpdateBudgetUseCase(get()) }
     factory { DeleteBudgetUseCase(get()) }
+    factory { HasDuplicateBudgetUseCase(get()) }
 
     factory { ObserveGoalsUseCase(get()) }
     factory { AddGoalUseCase(get()) }

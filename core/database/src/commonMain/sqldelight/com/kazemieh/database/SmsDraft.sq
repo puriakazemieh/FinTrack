@@ -59,3 +59,15 @@ SELECT * FROM sms_draft WHERE isUsed = 0 AND ignoredAt > :cutoff ORDER BY ignore
 
 deleteExpiredIgnoredSmsDrafts:
 DELETE FROM sms_draft WHERE isUsed = 0 AND ignoredAt <= :cutoff;
+
+moveSmsDraftsSource:
+UPDATE sms_draft SET sourceId = :toSourceId WHERE sourceId = :fromSourceId AND isUsed = 0;
+
+nullifySmsDraftsSource:
+UPDATE sms_draft SET sourceId = NULL WHERE sourceId = :fromSourceId AND isUsed = 0;
+
+moveSmsDraftsCategory:
+UPDATE sms_draft SET categoryId = :toCategoryId WHERE categoryId = :fromCategoryId AND isUsed = 0;
+
+nullifySmsDraftsCategory:
+UPDATE sms_draft SET categoryId = NULL WHERE categoryId = :fromCategoryId AND isUsed = 0;

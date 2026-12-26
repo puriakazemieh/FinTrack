@@ -75,7 +75,9 @@ private fun SourceBottomSheetCore(
     onSourceClick: (Source) -> Unit,
     onDismiss: () -> Unit,
     onNavigateToTransactions: ((Source) -> Unit)? = null,
-    showEditButton: Boolean = true
+    showEditButton: Boolean = true,
+    excludedSourceIds: Set<Long> = emptySet(),
+    requiredCurrencyCode: String? = null
 ) {
     val viewModel: SourceViewModel = koinViewModel(key = keyViewmodel)
 
@@ -120,15 +122,15 @@ private fun SourceBottomSheetCore(
                         onDismiss()
                     },
                     trailingContent = {
-                        Row {
-                            IconButton(onClick = { viewModel.onIntent(SourceIntent.OnToggleReorder) }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Sort,
-                                    contentDescription = null,
-                                    tint = if (state.isReorderShow) GlassGreen else LocalGlassColors.current.text2
-                                )
-                            }
-                            if (showEditButton) {
+                        if (showEditButton) {
+                            Row {
+                                IconButton(onClick = { viewModel.onIntent(SourceIntent.OnToggleReorder) }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Sort,
+                                        contentDescription = null,
+                                        tint = if (state.isReorderShow) GlassGreen else LocalGlassColors.current.text2
+                                    )
+                                }
                                 TextButton(onClick = { isEditMode = !isEditMode }) {
                                     FintrackLabelMediumText(
                                         text = if (isEditMode) stringResource(Res.string.cancell_) else stringResource(
@@ -155,19 +157,23 @@ private fun SourceBottomSheetCore(
                         }.toMap()
                         viewModel.onIntent(SourceIntent.UpdatePositions(positions))
                     },
-                    items = state.filteredSources.map { source ->
-                        EntityItem(
-                            id = source.id ?: 0L,
-                            name = source.name,
-                            sub = if (source.type == 1) source.cardNumber else source.description,
-                            sub2 = if (source.isDefault) stringResource(Res.string.label_default) else null,
-                            badge = source.formattedBalance + " " +
-                                com.kazemieh.money.Currency.valueOf(source.currencyCode).symbol,
-                            iconId = source.iconId,
-                            colorId = source.colorId,
-                            isDefault = source.isDefault
-                        )
-                    },
+                    items = state.filteredSources
+                        .filter { source ->
+                            (source.id == null || source.id !in excludedSourceIds) &&
+                                (requiredCurrencyCode == null || source.currencyCode == requiredCurrencyCode)
+                        }
+                        .map { source ->
+                            EntityItem(
+                                id = source.id ?: 0L,
+                                name = source.name,
+                                sub = if (source.type == 1) source.cardNumber else source.description,
+                                badge = source.formattedBalance + " " +
+                                    com.kazemieh.money.Currency.valueOf(source.currencyCode).symbol,
+                                iconId = source.iconId,
+                                colorId = source.colorId,
+                                isDefault = !clickable && source.isDefault
+                            )
+                        },
                     onItemClick = { item ->
                         if (clickable) {
                             state.sources.find { it.id == item.id }?.let {
@@ -191,7 +197,12 @@ private fun SourceBottomSheetCore(
                         state.sources.find { it.id == item.id }?.let {
                             viewModel.onIntent(SourceIntent.OnDeleteClick(it))
                         }
-                    }
+                    },
+                    onSetDefaultClick = if (!clickable) { item ->
+                        state.sources.find { it.id == item.id }?.let {
+                            viewModel.onIntent(SourceIntent.SetDefaultSource(it))
+                        }
+                    } else null
                 )
             }
         }
@@ -241,7 +252,9 @@ fun SourcePickerBottomSheet(
     onDismiss: () -> Unit,
     onSourceClick: (Source) -> Unit = {},
     onNavigateToTransactions: ((Source) -> Unit)? = null,
-    showEditButton: Boolean = true
+    showEditButton: Boolean = true,
+    excludedSourceIds: Set<Long> = emptySet(),
+    requiredCurrencyCode: String? = null
 ) = SourceBottomSheetCore(
     keyViewmodel = "SourcePickerBottomSheet",
     isDeleteShow = false,
@@ -250,7 +263,9 @@ fun SourcePickerBottomSheet(
     onSourceClick = onSourceClick,
     onDismiss = onDismiss,
     onNavigateToTransactions = onNavigateToTransactions,
-    showEditButton = showEditButton
+    showEditButton = showEditButton,
+    excludedSourceIds = excludedSourceIds,
+    requiredCurrencyCode = requiredCurrencyCode
 )
 
 

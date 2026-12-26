@@ -50,17 +50,24 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 getMostUsedTags:
 SELECT tag.* FROM tag
 LEFT JOIN transaction_tag tt ON tag.id = tt.tagId
+LEFT JOIN transactions tx ON tt.transactionId = tx.id AND tx.syncStatus != 2
 LEFT JOIN debt_tag dt ON tag.id = dt.tagId
+LEFT JOIN debt d ON dt.debtId = d.id AND d.syncStatus != 2
 LEFT JOIN installment_tag it ON tag.id = it.tagId
+LEFT JOIN installment i ON it.installmentId = i.id AND i.syncStatus != 2
+WHERE tag.syncStatus != 2
 GROUP BY tag.id
-HAVING (COUNT(tt.transactionId) + COUNT(dt.debtId) + COUNT(it.installmentId)) > 0
-ORDER BY (COUNT(tt.transactionId) + COUNT(dt.debtId) + COUNT(it.installmentId)) DESC
+HAVING (COUNT(DISTINCT tx.id) + COUNT(DISTINCT d.id) + COUNT(DISTINCT i.id)) > 0
+ORDER BY (COUNT(DISTINCT tx.id) + COUNT(DISTINCT d.id) + COUNT(DISTINCT i.id)) DESC
 LIMIT :limit;
 
 searchTags:
 SELECT * FROM tag
-WHERE name LIKE ('%' || :query || '%')
-OR description LIKE ('%' || :query || '%')
+WHERE syncStatus != 2
+AND (
+    name LIKE ('%' || :query || '%')
+    OR description LIKE ('%' || :query || '%')
+)
 ORDER BY position ASC;
 
 getModifiedTags:

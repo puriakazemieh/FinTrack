@@ -122,21 +122,9 @@ fun NoteEditContent(
         onPrimaryClick = { viewModel.onIntent(NoteEditIntent.OnSave) },
         onClose = requestClose,
         showHero = false,
-        showBottomBar = false,
+        showBottomBar = true,
         preventSwipeDismiss = false,
-        horizontalPadding = 12.dp,
-        trailingContent = {
-            TextButton(
-                onClick = { viewModel.onIntent(NoteEditIntent.OnSave) },
-                enabled = canSave && !state.isLoading
-            ) {
-                FintrackLabelMediumText(
-                    text = stringResource(Res.string.save_),
-                    color = if (canSave && !state.isLoading) MaterialTheme.colorScheme.primary else LocalGlassColors.current.text3,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
+        horizontalPadding = 12.dp
     ) {
         if (state.isUnavailable) return@AddFrame
         if (state.isUnlockRequired) {
@@ -260,7 +248,7 @@ fun NoteEditContent(
                 }
             }
             
-            Spacer(Modifier.height(120.dp))
+            Spacer(Modifier.height(16.dp))
         }
     }
 

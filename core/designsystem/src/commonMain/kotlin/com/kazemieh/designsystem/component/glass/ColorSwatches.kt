@@ -18,9 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.kazemieh.designsystem.GlassColor
-import com.kazemieh.designsystem.GlassEdge
-import com.kazemieh.designsystem.GlassText
+import com.kazemieh.designsystem.LocalGlassColors
 import com.kazemieh.designsystem.picker.bestOnColor
 
 @Composable
@@ -30,13 +28,14 @@ fun ColorSwatches(
     onColorPick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val glassColors = LocalGlassColors.current
     LazyHorizontalGrid(
         rows = GridCells.Fixed(4),
         modifier = modifier
             .fillMaxWidth()
             .height(180.dp)
-            .background(GlassColor, RoundedCornerShape(12.dp))
-            .border(1.dp, GlassEdge, RoundedCornerShape(12.dp))
+            .background(glassColors.glass, RoundedCornerShape(12.dp))
+            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(12.dp))
             .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -50,7 +49,7 @@ fun ColorSwatches(
                     .clip(CircleShape)
                     .background(color)
                     .then(
-                        if (isSelected) Modifier.border(2.dp, GlassText, CircleShape)
+                        if (isSelected) Modifier.border(2.dp, glassColors.text, CircleShape)
                         else Modifier
                     )
                     .clickable { onColorPick(index) },

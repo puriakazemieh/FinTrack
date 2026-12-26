@@ -382,21 +382,35 @@ fun EntityRow(
                         maxLines = 1
                     )
                     if (item.isDefault) {
-                        Icon(Icons.Default.StarBorder,
-                            contentDescription = stringResource(Res.string.label_default),
-                            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            FintrackLabelSmallText(
+                                text = stringResource(Res.string.label_default),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
                 item.badge?.let {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(color.copy(alpha = 0.12f))
+                            .then(
+                                if (item.showBadgeBackground) Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(color.copy(alpha = 0.12f))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                                else Modifier
+                            )
                             .then(
                                 if (onExpand != null) Modifier.clickable(onClick = onExpand)
                                 else Modifier
                             )
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         FintrackTitleSmallText(
                             text = it,
@@ -500,6 +514,7 @@ data class EntityItem(
     val isExpandable: Boolean = false,
     val isExpanded: Boolean = false,
     val isDefault: Boolean = false,
+    val showBadgeBackground: Boolean = true,
     val trailingContent: (@Composable () -> Unit)? = null
 )
 

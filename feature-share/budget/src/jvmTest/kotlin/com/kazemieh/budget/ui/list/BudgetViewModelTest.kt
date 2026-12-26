@@ -424,6 +424,54 @@ class BudgetViewModelTest {
         assertEquals(listOf(203L), vm.state.value.monthlyBudgets.mapNotNull { it.budget.id })
     }
 
+    @Test
+    fun cloneFromPreviousDeduplicatesSameCategoryLegacyBudgetsAndSkipsExistingTargetCategory() = runTest(dispatcher) {
+        val aban = requireNotNull(DateFilterHelper.getRange(DateFilterType.THIS_MONTH))
+        val mehr = DateFilterHelper.shiftDateRange(aban.start, aban.end, aban.filterType, Direction.PREVIOUS)
+        val commuteCat = Category(id = 7L, name = "رفت و آمد", colorId = 2, iconId = 2, type = TransactionType.EXPENSE)
+        val eduCat = Category(id = 8L, name = "آموزش", colorId = 3, iconId = 3, type = TransactionType.EXPENSE)
+
+        // Previous month has two legacy duplicate budgets for the same category (commute) plus one for edu
+        budgetRepository.setBudgets(
+            listOf(
+                BudgetWithProgress(
+                    budget = Budget(id = 301L, categoryId = 7L, amount = 65_546L, period = BudgetPeriod.MONTHLY, startAt = mehr.start, seriesId = "ser_commute_1"),
+                    category = commuteCat, spentAmount = 0L, progress = 0f
+                ),
+                BudgetWithProgress(
+                    budget = Budget(id = 302L, categoryId = 7L, amount = 94_346L, period = BudgetPeriod.MONTHLY, startAt = mehr.start, seriesId = "ser_commute_2"),
+                    category = commuteCat, spentAmount = 0L, progress = 0f
+                ),
+                BudgetWithProgress(
+                    budget = Budget(id = 303L, categoryId = 8L, amount = 6_565_673L, period = BudgetPeriod.MONTHLY, startAt = mehr.start, seriesId = "ser_edu_1"),
+                    category = eduCat, spentAmount = 0L, progress = 0f
+                ),
+                // Current month already has an education budget under a different seriesId
+                BudgetWithProgress(
+                    budget = Budget(id = 304L, categoryId = 8L, amount = 7_000_000L, period = BudgetPeriod.MONTHLY, startAt = aban.start, seriesId = "ser_edu_manual"),
+                    category = eduCat, spentAmount = 0L, progress = 0f
+                )
+            )
+        )
+
+        val vm = createViewModel()
+        runCurrent()
+
+        vm.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.MONTHLY))
+        runCurrent()
+
+        // Only ONE commute candidate should be offered (edu skipped because target already has categoryId=8; duplicate 302 deduplicated)
+        val candidates = vm.state.value.cloneCandidates
+        assertEquals(1, candidates?.size)
+        assertEquals(7L, candidates?.single()?.budget?.categoryId)
+
+        vm.onIntent(BudgetIntent.ConfirmCloneBudgets)
+        runCurrent()
+
+        val monthlyCategoryIds = vm.state.value.monthlyBudgets.map { it.budget.categoryId }
+        assertEquals(listOf(8L, 7L), monthlyCategoryIds)
+    }
+
     private class InMemoryBudgetRepository : BudgetRepository {
         private val items = MutableStateFlow<List<BudgetWithProgress>>(emptyList())
 

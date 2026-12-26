@@ -68,7 +68,8 @@ fun CategoryPickerBottomSheet(
     onCategoryClick: (Category) -> Unit,
     onDismiss: () -> Unit,
     onNavigateToTransactions: ((Category) -> Unit)? = null,
-    showEditButton: Boolean = true
+    showEditButton: Boolean = true,
+    excludedCategoryIds: Set<Long> = emptySet()
 ) {
     LaunchedEffect(transactionType) {
         viewModel.onIntent(
@@ -143,24 +144,24 @@ fun CategoryPickerBottomSheet(
                     }
                 )
 
-                val defaultLabel = stringResource(Res.string.label_default)
                 val entityItems =
-                    remember(state.categories, state.expandedCategoryIds, state.allCategories) {
-                        state.categories.map {
-                            val hasChildren =
-                                state.allCategories.any { child -> child.parentId == it.id }
-                            val isExpanded = state.expandedCategoryIds.contains(it.id)
-                            EntityItem(
-                                id = it.id ?: 0,
-                                name = it.name,
-                                sub2 = if (it.isDefault) defaultLabel else null,
-                                iconId = it.iconId,
-                                colorId = it.colorId,
-                                parentId = it.parentId,
-                                badge = if (hasChildren && it.parentId == null) (if (isExpanded) "−" else "+") else null,
-                                isDefault = it.isDefault
-                            )
-                        }
+                    remember(state.categories, state.expandedCategoryIds, state.allCategories, excludedCategoryIds) {
+                        state.categories
+                            .filter { it.id == null || (it.id !in excludedCategoryIds && it.parentId !in excludedCategoryIds) }
+                            .map {
+                                val hasChildren =
+                                    state.allCategories.any { child -> child.parentId == it.id && child.id !in excludedCategoryIds }
+                                val isExpanded = state.expandedCategoryIds.contains(it.id)
+                                EntityItem(
+                                    id = it.id ?: 0,
+                                    name = it.name,
+                                    iconId = it.iconId,
+                                    colorId = it.colorId,
+                                    parentId = it.parentId,
+                                    badge = if (hasChildren && it.parentId == null) (if (isExpanded) "−" else "+") else null,
+                                    isDefault = false
+                                )
+                            }
                     }
 
                 EntityList(
@@ -179,6 +180,11 @@ fun CategoryPickerBottomSheet(
                         }
                     },
                     onEditClick = { viewModel.onIntent(CategoryIntent.OnEditClick(state.categories.find { c -> c.id == it.id })) },
+                    onSetDefaultClick = { item ->
+                        state.categories.find { c -> c.id == item.id }?.let { category ->
+                            viewModel.onIntent(CategoryIntent.SetDefaultCategory(category))
+                        }
+                    },
                     onDeleteClick = { viewModel.onIntent(CategoryIntent.OnDeleteClick(state.categories.find { c -> c.id == it.id })) },
                     onExpandClick = { item ->
                         viewModel.onIntent(CategoryIntent.ToggleExpand(item.id))
@@ -291,7 +297,6 @@ fun CategoryManageBottomSheet(
                     }
                 )
 
-                val defaultLabel = stringResource(Res.string.label_default)
                 val entityItems =
                     remember(state.categories, state.expandedCategoryIds, state.allCategories) {
                         state.categories.map {
@@ -304,7 +309,8 @@ fun CategoryManageBottomSheet(
                                 iconId = it.iconId,
                                 colorId = it.colorId,
                                 parentId = it.parentId,
-                                badge = if (hasChildren && it.parentId == null) (if (isExpanded) "−" else "+") else null
+                                badge = if (hasChildren && it.parentId == null) (if (isExpanded) "−" else "+") else null,
+                                isDefault = it.isDefault
                             )
                         }
                     }
@@ -333,6 +339,11 @@ fun CategoryManageBottomSheet(
                         }
                     },
                     onEditClick = { viewModel.onIntent(CategoryIntent.OnEditClick(state.categories.find { c -> c.id == it.id })) },
+                    onSetDefaultClick = { item ->
+                        state.categories.find { c -> c.id == item.id }?.let { category ->
+                            viewModel.onIntent(CategoryIntent.SetDefaultCategory(category))
+                        }
+                    },
                     onDeleteClick = { viewModel.onIntent(CategoryIntent.OnDeleteClick(state.categories.find { c -> c.id == it.id })) },
                     onExpandClick = { item ->
                         viewModel.onIntent(CategoryIntent.ToggleExpand(item.id))

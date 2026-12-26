@@ -101,55 +101,30 @@ fun BudgetScreen(
         ""
     }
 
-    val periodButtonColor = MaterialTheme.colorScheme.primary
-    val periodButtonContentDescription = stringResource(Res.string.label_budget_period) + ": " + displayLabel
-
     FintrackScreen(
         title = stringResource(Res.string.title_my_budgets),
         sub = periodSubLabel.ifEmpty { null },
         onBack = onBack,
         trailingContent = {
-            Chip(
-                active = true,
-                color = periodButtonColor,
-                onClick = { showPeriodOptions = !showPeriodOptions },
-                modifier = Modifier
-                    .padding(end = 10.dp)
-                    .semantics { contentDescription = periodButtonContentDescription }
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    FintrackLabelMediumText(
-                        text = displayLabel,
-                        fontWeight = FontWeight.Bold,
-                        color = periodButtonColor,
-                        maxLines = 1
-                    )
-                    Icon(
-                        imageVector = if (showPeriodOptions) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = periodButtonColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
+            PeriodToggleChip(
+                label = displayLabel,
+                expanded = showPeriodOptions,
+                onToggle = { showPeriodOptions = !showPeriodOptions }
+            )
         }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            AnimatedVisibility(visible = showPeriodOptions) {
-                PeriodNavigator(
-                    currentPeriod = state.dateRange?.filterType ?: DateFilterType.THIS_MONTH,
-                    periodLabel = displayLabel,
-                    periodSubLabel = periodSubLabel,
-                    onPeriodSelected = { viewModel.onIntent(BudgetIntent.ChangeFilterType(it)) },
-                    onPrevClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.PREVIOUS)) },
-                    onNextClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.NEXT)) },
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    excludeCustomRange = true
-                )
-            }
+            CollapsiblePeriodNavigator(
+                visible = showPeriodOptions,
+                currentPeriod = state.dateRange?.filterType ?: DateFilterType.THIS_MONTH,
+                periodLabel = displayLabel,
+                periodSubLabel = periodSubLabel,
+                onPeriodSelected = { viewModel.onIntent(BudgetIntent.ChangeFilterType(it)) },
+                onPrevClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.PREVIOUS)) },
+                onNextClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.NEXT)) },
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                excludeCustomRange = true
+            )
 
             SummaryHeader(
                 totalBudget = totalBudget,

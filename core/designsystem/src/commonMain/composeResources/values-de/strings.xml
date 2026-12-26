@@ -1663,4 +1663,8 @@
     <string name="backup_restore_success">Wiederherstellung erfolgreich abgeschlossen</string>
     <string name="backup_restore_failed">Wiederherstellung fehlgeschlagen. Bitte erneut versuchen.</string>
     <string name="backup_export_failed">%1$s-Export fehlgeschlagen. Bitte erneut versuchen.</string>
+    <string name="error_budget_duplicate_category">Für diese Kategorie existiert in diesem Zeitraum bereits ein Budget.</string>
+    <string name="error_budget_select_category">Bitte wählen Sie eine Kategorie aus.</string>
+    <string name="error_source_move_invalid">Transaktionen können nicht auf die ausgewählte Quelle übertragen werden.</string>
+    <string name="error_category_move_invalid">Transaktionen können nicht in die ausgewählte Kategorie übertragen werden.</string>
 </resources>

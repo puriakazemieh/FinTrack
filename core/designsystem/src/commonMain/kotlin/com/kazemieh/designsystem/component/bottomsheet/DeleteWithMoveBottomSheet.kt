@@ -1,14 +1,22 @@
 package com.kazemieh.designsystem.component.bottomsheet
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetState
@@ -21,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.kazemieh.designsystem.LocalGlassColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.FintrackOutlinedTextField
+import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.glass.GlassCard
 import com.kazemieh.designsystem.component.glass.GlassTone
 import fintrack.core.designsystem.generated.resources.Res
@@ -122,26 +130,58 @@ fun DeleteWithMoveBottomSheetContent(
                 visible = !isDeleteAll,
                 modifier = Modifier.padding(top = space.medium)
             ) {
-                FintrackOutlinedTextField(
-                    value = targetValue.orEmpty(),
+                val hasValue = !targetValue.isNullOrBlank()
+                GlassCard(
                     onClick = onPickTarget,
-                    readOnly = true,
-                    enabled = false,
-                    label = {
-                        Row {
-                            FintrackBodyMediumText(
-                                text = if (targetValue.isNullOrBlank()) targetPlaceholderText else stringResource(
-                                    Res.string.move
+                    enabled = !isLoading,
+                    padding = 14.dp,
+                    tone = GlassTone.Strong,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .then(
+                            if (isTargetError) Modifier.border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.error,
+                                shape = RoundedCornerShape(16.dp)
+                            ) else Modifier
+                        )
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                FintrackLabelSmallText(
+                                    text = if (hasValue) stringResource(Res.string.move) else targetPlaceholderText,
+                                    color = if (isTargetError) MaterialTheme.colorScheme.error else glassColors.text3
                                 )
-                            )
-                            FintrackBodyMediumText(
-                                text = stringResource(Res.string.required_star),
-                                color = MaterialTheme.colorScheme.error
-                            )
+                                FintrackLabelSmallText(
+                                    text = stringResource(Res.string.required_star),
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                            if (hasValue) {
+                                FintrackBodyMediumText(
+                                    text = targetValue.orEmpty(),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = glassColors.text
+                                )
+                            }
                         }
-                    },
-                    isError = isTargetError
-                )
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = glassColors.text2,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
             }
         }
 

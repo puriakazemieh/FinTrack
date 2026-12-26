@@ -24,8 +24,8 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeleteCategoryBottomSheet(
-    viewModel: DeleteCategoryViewModel = koinViewModel(),
     category: Category,
+    viewModel: DeleteCategoryViewModel = koinViewModel(key = "DeleteCategory_${category.id ?: category.name}"),
     onDismiss: () -> Unit,
     deleted: () -> Unit
 ) {
@@ -74,7 +74,9 @@ fun DeleteCategoryBottomSheet(
         CategoryPickerBottomSheet(
             transactionType = category.type,
             onCategoryClick = { viewModel.onIntent(DeleteCategoryIntent.SetMoveCategory(it)) },
-            onDismiss = { viewModel.onIntent(DeleteCategoryIntent.ShowAllCategoryList) }
+            onDismiss = { viewModel.onIntent(DeleteCategoryIntent.DismissCategoryList) },
+            showEditButton = false,
+            excludedCategoryIds = setOfNotNull(category.id)
         )
     }
 }

@@ -1,6 +1,7 @@
 package com.kazemieh.data.repository
 
 import com.kazemieh.common.model.Budget
+import com.kazemieh.common.model.BudgetPeriod
 import com.kazemieh.common.model.BudgetWithProgress
 import com.kazemieh.data_contract.datasource.BudgetLocalDataSource
 import com.kazemieh.domain.repository.BudgetRepository
@@ -43,6 +44,15 @@ class BudgetRepositoryImpl(
 
     override suspend fun getBudgetByCategoryId(categoryId: Long): Budget? {
         return localDataSource.getBudgetByCategoryId(categoryId)
+    }
+
+    override suspend fun hasDuplicateBudget(
+        categoryId: Long,
+        period: BudgetPeriod,
+        startAt: Long,
+        excludeId: Long?
+    ): Boolean {
+        return localDataSource.hasDuplicateBudget(categoryId, period, startAt, excludeId)
     }
 
     override suspend fun addBudget(budget: Budget): Long {

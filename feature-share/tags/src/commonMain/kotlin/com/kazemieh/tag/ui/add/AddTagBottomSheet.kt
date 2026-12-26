@@ -15,8 +15,10 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +39,7 @@ import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.btn_save_tag
+import fintrack.core.designsystem.generated.resources.delete
 import fintrack.core.designsystem.generated.resources.description_label
 import fintrack.core.designsystem.generated.resources.hint_optional_note
 import fintrack.core.designsystem.generated.resources.hint_search_in
@@ -63,6 +66,7 @@ fun AddTagBottomSheet(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
+    var showDeleteSheet by remember(selectedTag?.id) { mutableStateOf(false) }
 
     LaunchedEffect(selectedTag?.id) {
         if (selectedTag != null) {
@@ -97,7 +101,21 @@ fun AddTagBottomSheet(
         AddTagContent(
             state = state,
             onIntent = viewModel::onIntent,
-            onNavigateToTransactions = onNavigateToTransactions
+            onNavigateToTransactions = onNavigateToTransactions,
+            onDeleteClick = if (selectedTag != null) {
+                { showDeleteSheet = true }
+            } else null
+        )
+    }
+
+    if (showDeleteSheet && selectedTag != null) {
+        com.kazemieh.tag.ui.delete.DeleteTagBottomSheet(
+            tag = selectedTag,
+            onDismiss = { showDeleteSheet = false },
+            deleted = {
+                showDeleteSheet = false
+                onDismiss()
+            }
         )
     }
 }
@@ -106,7 +124,8 @@ fun AddTagBottomSheet(
 fun AddTagContent(
     state: AddTagState,
     onIntent: (AddTagIntent) -> Unit,
-    onNavigateToTransactions: ((Tag) -> Unit)? = null
+    onNavigateToTransactions: ((Tag) -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null
 ) {
     val rainbowColors = FinTrackPickerColors.rainbow()
     val colors = rainbowColors.map { it.color }
@@ -126,6 +145,8 @@ fun AddTagContent(
         sub = stringResource(Res.string.title_tag_management),
         primaryLabel = stringResource(Res.string.btn_save_tag),
         onPrimaryClick = { onIntent(AddTagIntent.Save) },
+        secondaryLabel = if (onDeleteClick != null) stringResource(Res.string.delete) else null,
+        onSecondaryClick = onDeleteClick,
         onClose = { onIntent(AddTagIntent.OnDismiss) },
         onFilterClick = if (state.mode is AddTagMode.Edit && onNavigateToTransactions != null) {
             {
@@ -207,50 +228,28 @@ fun AddTagContent(
             }
 
             item {
-                GlassCard(padding = 14.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FintrackLabelMediumText(
-                            text = stringResource(Res.string.label_color),
-                            color = glassColors.text3
+                com.kazemieh.designsystem.component.glass.CollapsibleColorIconPickers(
+                    colors = colors,
+                    selectedColorIndex = selectedColorIndex,
+                    onColorPick = {
+                        onIntent(
+                            AddTagIntent.SetColorIcon(
+                                rainbowColors[it].id,
+                                state.draft.iconId
+                            )
                         )
-                        ColorSwatches(
-                            colors = colors,
-                            pickedIndex = selectedColorIndex,
-                            onColorPick = {
-                                onIntent(
-                                    AddTagIntent.SetColorIcon(
-                                        rainbowColors[it].id,
-                                        state.draft.iconId
-                                    )
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-
-            item {
-                GlassCard(padding = 14.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FintrackLabelMediumText(
-                            text = stringResource(Res.string.label_icon),
-                            color = glassColors.text3
-                        )
-                        IconGrid(
-                            icons = FinTrackIcons.icons,
-                            pickedIndex = selectedIconIndex,
-                            color = rainbowColors[selectedColorIndex].color,
-                            onIconPick = {
-                                onIntent(
-                                    AddTagIntent.SetColorIcon(
-                                        state.draft.colorId,
-                                        FinTrackIcons.icons[it].id
-                                    )
-                                )
-                            }
+                    },
+                    icons = FinTrackIcons.icons,
+                    selectedIconIndex = selectedIconIndex,
+                    onIconPick = {
+                        onIntent(
+                            AddTagIntent.SetColorIcon(
+                                state.draft.colorId,
+                                FinTrackIcons.icons[it].id
+                            )
                         )
                     }
-                }
+                )
             }
         }
     }

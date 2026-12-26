@@ -8,7 +8,8 @@ enum class BankIdentity(vararg val aliases: String) {
     Melli("melli", "ملی"), Tejarat("tejarat", "تجارت"), Sepah("sepah", "سپه"),
     Resalat("resalat", "رسالت"), Parsian("parsian", "پارسیان"),
     Ayandeh("ayandeh", "آینده"), Keshavarzi("keshavarzi", "کشاورزی"),
-    Shahr("shahr", "شهر"), Maskan("maskan", "مسکن"), Refah("refah", "رفاه");
+    Shahr("shahr", "شهر"), Maskan("maskan", "مسکن"), Refah("refah", "رفاه"),
+    Khavarmianeh("khavarmianeh", "خاورمیانه", "خاور میانه", "kh m bank", "middle east");
 
     fun matchesSourceName(name: String): Boolean {
         val text = " ${normalizeBankName(name)} "

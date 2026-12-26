@@ -15,7 +15,10 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +34,7 @@ import com.kazemieh.designsystem.component.glass.Field
 import com.kazemieh.designsystem.component.model.resolveString
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.btn_save_person
+import fintrack.core.designsystem.generated.resources.delete
 import fintrack.core.designsystem.generated.resources.description_label
 import fintrack.core.designsystem.generated.resources.hint_enter_person_name
 import fintrack.core.designsystem.generated.resources.hint_optional_note
@@ -54,6 +58,7 @@ fun AddPersonBottomSheet(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
+    var showDeleteSheet by remember(selectedPerson?.id) { mutableStateOf(false) }
 
     LaunchedEffect(selectedPerson?.id) {
         if (selectedPerson != null) {
@@ -89,7 +94,21 @@ fun AddPersonBottomSheet(
         AddPersonContent(
             state = state,
             onIntent = viewModel::onIntent,
-            onNavigateToTransactions = onNavigateToTransactions
+            onNavigateToTransactions = onNavigateToTransactions,
+            onDeleteClick = if (selectedPerson != null) {
+                { showDeleteSheet = true }
+            } else null
+        )
+    }
+
+    if (showDeleteSheet && selectedPerson != null) {
+        com.kazemieh.person.ui.delete.DeletePersonBottomSheet(
+            person = selectedPerson,
+            onDismiss = { showDeleteSheet = false },
+            deleted = {
+                showDeleteSheet = false
+                onDismiss()
+            }
         )
     }
 }
@@ -98,7 +117,8 @@ fun AddPersonBottomSheet(
 fun AddPersonContent(
     state: AddPersonState,
     onIntent: (AddPersonIntent) -> Unit,
-    onNavigateToTransactions: ((Person) -> Unit)? = null
+    onNavigateToTransactions: ((Person) -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null
 ) {
     val glassColors = LocalGlassColors.current
     AddFrame(
@@ -112,6 +132,8 @@ fun AddPersonContent(
         colorId = 1,
         primaryLabel = stringResource(Res.string.btn_save_person),
         onPrimaryClick = { onIntent(AddPersonIntent.Save) },
+        secondaryLabel = if (onDeleteClick != null) stringResource(Res.string.delete) else null,
+        onSecondaryClick = onDeleteClick,
         onClose = { onIntent(AddPersonIntent.OnDismiss) },
         onFilterClick = if (state.mode is AddPersonMode.Edit && onNavigateToTransactions != null) {
             {

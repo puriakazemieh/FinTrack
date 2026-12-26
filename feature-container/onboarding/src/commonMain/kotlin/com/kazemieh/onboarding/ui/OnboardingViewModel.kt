@@ -82,6 +82,10 @@ class OnboardingViewModel(
             is OnboardingIntent.SelectTheme -> {
                 _state.update { it.copy(selectedTheme = intent.theme) }
                 preferenceUseCases.setStringPreference(
+                    FinTrackPreferences.PREF_THEME_MODE,
+                    com.kazemieh.designsystem.ThemeMode.MANUAL.name
+                )
+                preferenceUseCases.setStringPreference(
                     FinTrackPreferences.PREF_THEME,
                     intent.theme
                 )

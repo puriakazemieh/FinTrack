@@ -124,7 +124,7 @@ fun AddInstallmentBottomSheet(
                         label = stringResource(Res.string.installment_title) + " " + stringResource(Res.string.required_star),
                         value = state.title,
                         onValueChange = { viewModel.onIntent(AddInstallmentIntent.SetTitle(it)) },
-                        placeholder = stringResource(Res.string.installment_title),
+                        placeholder = "",
                         singleLine = true
                     )
                 }
@@ -154,7 +154,7 @@ fun AddInstallmentBottomSheet(
                 }
 
                 item {
-                    Field(label = stringResource(Res.string.total_installments)) {
+                    Field(label = stringResource(Res.string.total_installments), required = true) {
                         Column {
                             BasicTextField(
                                 value = state.totalInstallments,

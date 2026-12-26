@@ -86,7 +86,9 @@ import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.glass.AddFrame
 import com.kazemieh.designsystem.component.glass.Chip
+import com.kazemieh.designsystem.component.glass.EntityPickerField
 import com.kazemieh.designsystem.component.glass.Field
+import com.kazemieh.designsystem.component.glass.FrequentChipItem
 import com.kazemieh.designsystem.component.glass.GlassCard
 import com.kazemieh.designsystem.component.glass.LargeAmountCard
 import com.kazemieh.designsystem.component.glass.SectionContainer
@@ -478,27 +480,30 @@ fun ColumnScope.AddTransactionContent(
 
         if (state.transactionType == TransactionType.TRANSFER) {
             item {
-                Field(
+                EntityPickerField(
                     label = stringResource(Res.string.source_from),
+                    valueText = state.source?.name ?: stringResource(Res.string.select_source),
                     required = true,
                     error = state.isSourceError,
-                    onClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.SourcePicker)) }
-                ) {
-                    PickerValue(
-                        label = state.source?.name ?: stringResource(Res.string.select_source),
-                        icon = FinTrackIcons.findIcon(state.source?.iconId).resource
-                    )
-                }
-                                if (state.mostUsedSources.isNotEmpty()) {
-                    MostUsedSourceChips(
-                        items = state.mostUsedSources,
-                        onItemClick = {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                            onIntent(AddTransactionIntent.SetSource(it))
-                        }
-                    )
-                }
+                    selectedIconRes = state.source?.let { FinTrackIcons.findIcon(it.iconId).resource },
+                    selectedIconTint = state.source?.let { src ->
+                        colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue
+                    } ?: LocalGlassColors.current.text,
+                    frequentItems = state.mostUsedSources.take(3).map { src ->
+                        FrequentChipItem(
+                            value = src,
+                            label = src.name,
+                            color = colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue,
+                            isSelected = src.id == state.source?.id
+                        )
+                    },
+                    onClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.SourcePicker)) },
+                    onFrequentItemClick = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        onIntent(AddTransactionIntent.SetSource(it))
+                    }
+                )
 
                 if (state.relatedSmsDrafts.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
@@ -522,77 +527,83 @@ fun ColumnScope.AddTransactionContent(
                 }
             }
             item {
-                Field(
+                EntityPickerField(
                     label = stringResource(Res.string.source_to),
+                    valueText = state.sourceEnd?.name ?: stringResource(Res.string.select_source),
                     required = true,
                     error = state.isSourceEndError,
-                    onClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.SourceEndPicker)) }
-                ) {
-                    PickerValue(
-                        label = state.sourceEnd?.name ?: stringResource(Res.string.select_source),
-                        icon = FinTrackIcons.findIcon(state.sourceEnd?.iconId).resource
-                    )
-                }
-                if (state.mostUsedSources.isNotEmpty()) {
-                    MostUsedSourceChips(
-                        items = state.mostUsedSources,
-                        onItemClick = {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                            onIntent(AddTransactionIntent.SetSourceEnd(it))
-                        }
-                    )
-                }
+                    selectedIconRes = state.sourceEnd?.let { FinTrackIcons.findIcon(it.iconId).resource },
+                    selectedIconTint = state.sourceEnd?.let { src ->
+                        colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue
+                    } ?: LocalGlassColors.current.text,
+                    frequentItems = state.mostUsedSources.take(3).map { src ->
+                        FrequentChipItem(
+                            value = src,
+                            label = src.name,
+                            color = colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue,
+                            isSelected = src.id == state.sourceEnd?.id
+                        )
+                    },
+                    onClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.SourceEndPicker)) },
+                    onFrequentItemClick = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        onIntent(AddTransactionIntent.SetSourceEnd(it))
+                    }
+                )
             }
         } else {
             item {
-                Field(
+                EntityPickerField(
                     label = stringResource(Res.string.category),
+                    valueText = state.category?.name ?: stringResource(Res.string.select_category),
                     required = true,
                     error = state.isCategoryError,
-                    onClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.CategoryPicker)) }
-                ) {
-                    PickerValue(
-                        label = state.category?.name ?: stringResource(Res.string.select_category),
-                        icon = if (state.transactionType == TransactionType.TRANSFER) Res.drawable.ic_cat_transfer else FinTrackIcons.findIcon(
-                            state.category?.iconId
-                        ).resource
-                    )
-                }
-                if (state.mostUsedCategories.isNotEmpty()) {
-                    MostUsedCategoryChips(
-                        items = state.mostUsedCategories,
-                        colors = colors,
-                        onItemClick = {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                            onIntent(AddTransactionIntent.SetCategory(it))
-                        }
-                    )
-                }
+                    selectedIconRes = state.category?.let { FinTrackIcons.findIcon(it.iconId).resource },
+                    selectedIconTint = state.category?.let { cat ->
+                        colors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen
+                    } ?: LocalGlassColors.current.text,
+                    frequentItems = state.mostUsedCategories.take(3).map { cat ->
+                        FrequentChipItem(
+                            value = cat,
+                            label = cat.name,
+                            color = colors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen,
+                            isSelected = cat.id == state.category?.id
+                        )
+                    },
+                    onClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.CategoryPicker)) },
+                    onFrequentItemClick = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        onIntent(AddTransactionIntent.SetCategory(it))
+                    }
+                )
             }
             item {
-                Field(
+                EntityPickerField(
                     label = stringResource(Res.string.source),
+                    valueText = state.source?.name ?: stringResource(Res.string.select_source),
                     required = true,
                     error = state.isSourceError,
-                    onClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.SourcePicker)) }
-                ) {
-                    PickerValue(
-                        label = state.source?.name ?: stringResource(Res.string.select_source),
-                        icon = FinTrackIcons.findIcon(state.source?.iconId).resource
-                    )
-                }
-                                if (state.mostUsedSources.isNotEmpty()) {
-                    MostUsedSourceChips(
-                        items = state.mostUsedSources,
-                        onItemClick = {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                            onIntent(AddTransactionIntent.SetSource(it))
-                        }
-                    )
-                }
+                    selectedIconRes = state.source?.let { FinTrackIcons.findIcon(it.iconId).resource },
+                    selectedIconTint = state.source?.let { src ->
+                        colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue
+                    } ?: LocalGlassColors.current.text,
+                    frequentItems = state.mostUsedSources.take(3).map { src ->
+                        FrequentChipItem(
+                            value = src,
+                            label = src.name,
+                            color = colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue,
+                            isSelected = src.id == state.source?.id
+                        )
+                    },
+                    onClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.SourcePicker)) },
+                    onFrequentItemClick = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        onIntent(AddTransactionIntent.SetSource(it))
+                    }
+                )
 
                 if (state.relatedSmsDrafts.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
@@ -933,7 +944,8 @@ private fun MostUsedTagChips(
                 ) {
                     FintrackLabelSmallText(
                         text = stringResource(Res.string.label_tag_prefix, tag.name),
-                        color = if (active) Color.White else color,
+                        color = color,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 10.sp
                     )
                 }
@@ -973,7 +985,8 @@ private fun MostUsedPersonChips(
                 ) {
                     FintrackLabelSmallText(
                         text = person.name,
-                        color = if (active) Color.White else GlassGreen,
+                        color = GlassGreen,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 10.sp
                     )
                 }

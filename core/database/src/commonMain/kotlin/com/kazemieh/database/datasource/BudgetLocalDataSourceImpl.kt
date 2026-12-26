@@ -2,6 +2,7 @@ package com.kazemieh.database.datasource
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.kazemieh.common.budgetMatchesTransaction
@@ -10,6 +11,7 @@ import com.kazemieh.common.model.Budget
 import com.kazemieh.common.model.BudgetPeriod
 import com.kazemieh.common.model.BudgetWithProgress
 import com.kazemieh.common.model.Category
+import com.kazemieh.common.model.DuplicateBudgetException
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.model.SyncStatus
 import com.kazemieh.data_contract.datasource.BudgetLocalDataSource
@@ -122,10 +124,38 @@ class BudgetLocalDataSourceImpl(
         }
     }
 
+    private suspend fun hasDuplicateInDb(
+        categoryId: Long,
+        period: BudgetPeriod,
+        startAt: Long,
+        excludeId: Long?
+    ): Boolean {
+        val timeZone = TimeZone.currentSystemDefault()
+        val targetPeriodStart = budgetPeriodRange(startAt, period, timeZone).first
+        return queries.getActiveBudgetsByCategoryId(categoryId).awaitAsList().any { row ->
+            row.id != excludeId &&
+                row.period == period.name &&
+                budgetPeriodRange(row.startAt, period, timeZone).first == targetPeriodStart
+        }
+    }
+
+    override suspend fun hasDuplicateBudget(
+        categoryId: Long,
+        period: BudgetPeriod,
+        startAt: Long,
+        excludeId: Long?
+    ): Boolean = withContext(Dispatchers.Default) {
+        hasDuplicateInDb(categoryId, period, startAt, excludeId)
+    }
+
     override suspend fun addBudget(budget: Budget): Long = withContext(Dispatchers.Default) {
         val now = Clock.System.now().toEpochMilliseconds()
         val seriesId = budget.resolvedSeriesId()
         db.transactionWithResult {
+            if (hasDuplicateInDb(budget.categoryId, budget.period, budget.startAt, excludeId = null)) {
+                throw DuplicateBudgetException()
+            }
+
             queries.insertBudget(
                 categoryId = budget.categoryId,
                 amount = budget.amount,
@@ -140,29 +170,36 @@ class BudgetLocalDataSourceImpl(
                 seriesId = seriesId,
                 syncStatus = 1
             )
-            queries.lastInsertRowId().executeAsOne()
+            queries.lastInsertRowId().awaitAsOne()
         }
     }
 
     override suspend fun updateBudget(budget: Budget): Int = withContext(Dispatchers.Default) {
         val now = Clock.System.now().toEpochMilliseconds()
         val seriesId = budget.resolvedSeriesId()
-        queries.updateBudget(
-            id = budget.id!!,
-            categoryId = budget.categoryId,
-            amount = budget.amount,
-            period = budget.period.name,
-            startAt = budget.startAt,
-            tagIds = budget.tagIds?.joinToString(","),
-            sourceId = budget.sourceId,
-            personIds = budget.personIds?.joinToString(","),
-            isAlertEnabled = if (budget.isAlertEnabled) 1L else 0L,
-            updatedAt = now,
-            currencyCode = budget.currencyCode,
-            seriesId = seriesId,
-            syncStatus = 1
-        )
-        1
+        val id = requireNotNull(budget.id)
+        db.transactionWithResult {
+            if (hasDuplicateInDb(budget.categoryId, budget.period, budget.startAt, excludeId = id)) {
+                throw DuplicateBudgetException()
+            }
+
+            queries.updateBudget(
+                id = id,
+                categoryId = budget.categoryId,
+                amount = budget.amount,
+                period = budget.period.name,
+                startAt = budget.startAt,
+                tagIds = budget.tagIds?.joinToString(","),
+                sourceId = budget.sourceId,
+                personIds = budget.personIds?.joinToString(","),
+                isAlertEnabled = if (budget.isAlertEnabled) 1L else 0L,
+                updatedAt = now,
+                currencyCode = budget.currencyCode,
+                seriesId = seriesId,
+                syncStatus = 1
+            )
+            1
+        }
     }
 
     override suspend fun deleteBudget(id: Long) {

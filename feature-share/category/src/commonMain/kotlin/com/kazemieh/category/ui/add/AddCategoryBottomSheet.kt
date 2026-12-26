@@ -78,11 +78,26 @@ fun AddCategoryBottomSheet(
         containerColor = MaterialTheme.colorScheme.background,
         dragHandle = null
     ) {
+        var showDeleteSheet by remember(selectedCategory?.id) { mutableStateOf(false) }
         AddCategoryContent(
             state = state,
             onIntent = viewModel::onIntent,
-            onNavigateToTransactions = onNavigateToTransactions
+            onNavigateToTransactions = onNavigateToTransactions,
+            onDeleteClick = if (selectedCategory != null && !selectedCategory.isDefault) {
+                { showDeleteSheet = true }
+            } else null
         )
+
+        if (showDeleteSheet && selectedCategory != null) {
+            com.kazemieh.category.ui.delete.DeleteCategoryBottomSheet(
+                category = selectedCategory,
+                onDismiss = { showDeleteSheet = false },
+                deleted = {
+                    showDeleteSheet = false
+                    onDismiss()
+                }
+            )
+        }
     }
 }
 
@@ -90,7 +105,8 @@ fun AddCategoryBottomSheet(
 fun AddCategoryContent(
     state: AddCategoryState,
     onIntent: (AddCategoryIntent) -> Unit,
-    onNavigateToTransactions: ((Category) -> Unit)? = null
+    onNavigateToTransactions: ((Category) -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null
 ) {
     val glassColors = LocalGlassColors.current
     val space = LocalSpacing.current
@@ -122,6 +138,8 @@ fun AddCategoryContent(
         heroName = state.draft.name,
         primaryLabel = stringResource(Res.string.btn_save_category),
         onPrimaryClick = { onIntent(AddCategoryIntent.Save) },
+        secondaryLabel = if (onDeleteClick != null) stringResource(Res.string.delete) else null,
+        onSecondaryClick = onDeleteClick,
         onClose = { onIntent(AddCategoryIntent.OnDismiss) },
         onFilterClick = if (state.mode is AddCategoryMode.Edit && onNavigateToTransactions != null) {
             {
@@ -176,30 +194,14 @@ fun AddCategoryContent(
             }
 
             item {
-                GlassCard(padding = 14.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FintrackLabelMediumText(text = stringResource(Res.string.label_color), color = glassColors.text3)
-                        ColorSwatches(
-                            colors = colors,
-                            pickedIndex = selectedColorIndex,
-                            onColorPick = { onIntent(AddCategoryIntent.SetColorIcon(rainbowColors[it].id, state.draft.iconId)) }
-                        )
-                    }
-                }
-            }
-
-            item {
-                GlassCard(padding = 14.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FintrackLabelMediumText(text = stringResource(Res.string.label_icon), color = glassColors.text3)
-                        IconGrid(
-                            icons = FinTrackIcons.icons,
-                            pickedIndex = selectedIconIndex,
-                            color = rainbowColors[selectedColorIndex].color,
-                            onIconPick = { onIntent(AddCategoryIntent.SetColorIcon(state.draft.colorId, FinTrackIcons.icons[it].id)) }
-                        )
-                    }
-                }
+                com.kazemieh.designsystem.component.glass.CollapsibleColorIconPickers(
+                    colors = colors,
+                    selectedColorIndex = selectedColorIndex,
+                    onColorPick = { onIntent(AddCategoryIntent.SetColorIcon(rainbowColors[it].id, state.draft.iconId)) },
+                    icons = FinTrackIcons.icons,
+                    selectedIconIndex = selectedIconIndex,
+                    onIconPick = { onIntent(AddCategoryIntent.SetColorIcon(state.draft.colorId, FinTrackIcons.icons[it].id)) }
+                )
             }
         }
     }

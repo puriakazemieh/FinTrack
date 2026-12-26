@@ -268,20 +268,70 @@ class TransactionLocalDataSourceImpl(
             require(!category.isDefault) { "Default categories cannot be deleted" }
             db.transaction {
                 val fromId = requireNotNull(category.id)
+                val fromRow = categoryQueries.getCategoryById(fromId).awaitAsOneOrNull()
+                if (fromRow == null || fromRow.syncStatus == 2L) return@transaction
+                require(fromRow.isDefault != 1L) { "Default categories cannot be deleted" }
+
                 val toId = moveCategory?.id
                 val now = Clock.System.now().toEpochMilliseconds()
 
                 if (toId != null) {
+                    require(toId != fromId) { "Cannot move transactions to the same category" }
+                    val toRow = categoryQueries.getCategoryById(toId).awaitAsOneOrNull()
+                    require(toRow != null && toRow.syncStatus != 2L) { "Target category not found" }
+
                     transactionQueries.moveTransactionsCategory(
                         categoryId = toId,
                         updatedAt = now,
                         syncStatus = 1,
                         categoryId_ = fromId
                     )
+                    db.fixedExpenseQueries.moveFixedExpensesCategory(toId, now, fromId)
+                    db.installmentQueries.moveInstallmentsCategory(toId, now, fromId)
+                    db.debtQueries.moveDebtsCategory(toId, now, fromId)
+                    db.checkQueries.moveChecksCategory(toId, now, fromId)
+                    db.smsDraftQueries.moveSmsDraftsCategory(toId, fromId)
+
+                    val budgetsToMove = db.budgetQueries
+                        .getActiveBudgetsByCategoryId(fromId)
+                        .awaitAsList()
+                    budgetsToMove.forEach { budgetRow ->
+                        val collision = db.budgetQueries.findDuplicateBudget(
+                            categoryId = toId,
+                            period = budgetRow.period,
+                            startAt = budgetRow.startAt,
+                            excludeId = budgetRow.id
+                        ).awaitAsOneOrNull()
+                        if (collision != null) {
+                            db.budgetQueries.deleteBudget(now, budgetRow.id)
+                        } else {
+                            db.budgetQueries.moveBudgetCategory(toId, now, budgetRow.id)
+                        }
+                    }
+                } else {
+                    val affectedTransactions = transactionQueries
+                        .getActiveTransactionsByCategoryId(fromId)
+                        .awaitAsList()
+                    val deltas = mutableMapOf<Long, Long>()
+                    affectedTransactions.forEach { row ->
+                        transactionQueries.deleteTransaction(now, row.id)
+                        row.toTransaction().balanceImpact().forEach { (sid, delta) ->
+                            deltas[sid] = (deltas[sid] ?: 0L) - delta
+                        }
+                    }
+                    deltas.forEach { (sid, delta) ->
+                        if (delta != 0L) {
+                            sourceQueries.adjustBalance(delta, now, 1, sid)
+                        }
+                    }
+                    db.fixedExpenseQueries.nullifyFixedExpensesCategory(now, fromId)
+                    db.debtQueries.nullifyDebtsCategory(now, fromId)
+                    db.checkQueries.nullifyChecksCategory(now, fromId)
+                    db.budgetQueries.deleteBudgetsByCategoryId(now, fromId)
+                    db.smsDraftQueries.nullifySmsDraftsCategory(fromId)
                 }
 
                 categoryQueries.insertTransferCategoryIfMissing(now)
-
                 categoryQueries.deleteCategory(now, fromId)
             }
         }
@@ -326,19 +376,69 @@ class TransactionLocalDataSourceImpl(
             require(!deleteSource.isDefault) { "Default sources cannot be deleted" }
             db.transaction {
                 val fromId = requireNotNull(deleteSource.id)
+                val fromRow = sourceQueries.getSourceById(fromId).awaitAsOneOrNull()
+                if (fromRow == null || fromRow.syncStatus == 2L) return@transaction
+                require(fromRow.isDefault != 1L) { "Default sources cannot be deleted" }
+
                 val toId = moveSource?.id
                 val now = Clock.System.now().toEpochMilliseconds()
 
                 if (toId != null) {
-                    transactionQueries.moveTransactionsSource(sourceId = toId, updatedAt = now, syncStatus = 1, sourceId_ = fromId)
+                    require(toId != fromId) { "Cannot move transactions to the same source" }
+                    val toRow = sourceQueries.getSourceById(toId).awaitAsOneOrNull()
+                    require(toRow != null && toRow.syncStatus != 2L) { "Target source not found" }
+                    require(fromRow.currencyCode == toRow.currencyCode) {
+                        "Cannot move transactions across different currencies"
+                    }
+
+                    transactionQueries.moveTransactionsSource(
+                        sourceId = toId,
+                        updatedAt = now,
+                        syncStatus = 1,
+                        sourceId_ = fromId
+                    )
                     transactionQueries.moveTransactionsSourceEnd(
                         sourceEndId = toId,
                         updatedAt = now,
                         syncStatus = 1,
                         sourceEndId_ = fromId
                     )
+                    if (fromRow.balance != 0L) {
+                        sourceQueries.adjustBalance(fromRow.balance, now, 1, toId)
+                    }
+
+                    db.fixedExpenseQueries.moveFixedExpensesSource(toId, now, fromId)
+                    db.installmentQueries.moveInstallmentsSource(toId, now, fromId)
+                    db.debtQueries.moveDebtsSource(toId, now, fromId)
+                    db.checkQueries.moveChecksSource(toId, now, fromId)
+                    db.budgetQueries.moveBudgetsSource(toId, now, fromId)
+                    db.smsDraftQueries.moveSmsDraftsSource(toId, fromId)
                 } else {
+                    val affectedTransactions = transactionQueries
+                        .getActiveTransactionsBySourceId(fromId)
+                        .awaitAsList()
+                    val survivingDeltas = mutableMapOf<Long, Long>()
+                    affectedTransactions.forEach { row ->
+                        if (row.sourceId == fromId) {
+                            transactionQueries.deleteTransaction(now, row.id)
+                            row.toTransaction().balanceImpact().forEach { (sid, delta) ->
+                                if (sid != fromId) {
+                                    survivingDeltas[sid] = (survivingDeltas[sid] ?: 0L) - delta
+                                }
+                            }
+                        }
+                    }
+                    survivingDeltas.forEach { (sid, delta) ->
+                        if (delta != 0L) {
+                            sourceQueries.adjustBalance(delta, now, 1, sid)
+                        }
+                    }
                     transactionQueries.nullifySourceEnd(now, 1, fromId)
+                    db.fixedExpenseQueries.nullifyFixedExpensesSource(now, fromId)
+                    db.debtQueries.nullifyDebtsSource(now, fromId)
+                    db.checkQueries.nullifyChecksSource(now, fromId)
+                    db.budgetQueries.nullifyBudgetsSource(now, fromId)
+                    db.smsDraftQueries.nullifySmsDraftsSource(fromId)
                 }
 
                 sourceQueries.deleteSource(now, fromId)

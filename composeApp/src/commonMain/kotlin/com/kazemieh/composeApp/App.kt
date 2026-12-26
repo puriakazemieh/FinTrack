@@ -101,45 +101,45 @@ fun App() {
 
     var isReady by remember { mutableStateOf(false) }
 
-    val currentTheme by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_THEME,
-        AppTheme.GLASS_DARK.name
-    ).collectAsState(AppTheme.GLASS_DARK.name)
+    val themeFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_THEME, AppTheme.GLASS_DARK.name)
+    }
+    val currentTheme by themeFlow.collectAsState(AppTheme.GLASS_DARK.name)
 
-    val themeMode by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_THEME_MODE,
-        ThemeMode.MANUAL.name
-    ).collectAsState(ThemeMode.MANUAL.name)
+    val themeModeFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_THEME_MODE, ThemeMode.MANUAL.name)
+    }
+    val themeMode by themeModeFlow.collectAsState(ThemeMode.MANUAL.name)
 
-    val themeStartTime by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_THEME_START_TIME,
-        "20:00"
-    ).collectAsState("20:00")
+    val themeStartTimeFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_THEME_START_TIME, "20:00")
+    }
+    val themeStartTime by themeStartTimeFlow.collectAsState("20:00")
 
-    val themeEndTime by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_THEME_END_TIME,
-        "07:00"
-    ).collectAsState("07:00")
+    val themeEndTimeFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_THEME_END_TIME, "07:00")
+    }
+    val themeEndTime by themeEndTimeFlow.collectAsState("07:00")
 
-    val accentName by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_ACCENT,
-        AccentPalette.Default.name
-    ).collectAsState(AccentPalette.Default.name)
+    val accentFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_ACCENT, AccentPalette.Default.name)
+    }
+    val accentName by accentFlow.collectAsState(AccentPalette.Default.name)
 
-    val currentCurrency by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_CURRENCY,
-        ""
-    ).collectAsState("")
+    val currencyFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_CURRENCY, "")
+    }
+    val currentCurrency by currencyFlow.collectAsState("")
 
-    val hideBalance by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_HIDE_BALANCE,
-        "false"
-    ).collectAsState("false")
+    val hideBalanceFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_HIDE_BALANCE, "false")
+    }
+    val hideBalance by hideBalanceFlow.collectAsState("false")
 
-    val analyticsConsentName by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_ANALYTICS_CONSENT,
-        AnalyticsConsent.GRANTED.name
-    ).collectAsState(AnalyticsConsent.GRANTED.name)
+    val analyticsConsentFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_ANALYTICS_CONSENT, AnalyticsConsent.GRANTED.name)
+    }
+    val analyticsConsentName by analyticsConsentFlow.collectAsState(AnalyticsConsent.GRANTED.name)
 
     // Older UI elements format amounts outside the shared MoneyText component.
     // Keep those paths subject to the same persisted privacy preference.
@@ -149,25 +149,25 @@ fun App() {
         analytics.setConsent(analyticsConsentName.toAnalyticsConsent())
     }
 
-    val textScaleName by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_TEXT_SCALE,
-        TextScale.MEDIUM.name
-    ).collectAsState(TextScale.MEDIUM.name)
+    val textScaleFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_TEXT_SCALE, TextScale.MEDIUM.name)
+    }
+    val textScaleName by textScaleFlow.collectAsState(TextScale.MEDIUM.name)
 
-    val textFontName by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_TEXT_FONT,
-        TextFont.VAZIRMATN.name
-    ).collectAsState(TextFont.VAZIRMATN.name)
+    val textFontFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_TEXT_FONT, TextFont.VAZIRMATN.name)
+    }
+    val textFontName by textFontFlow.collectAsState(TextFont.VAZIRMATN.name)
 
-    val languageTag by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_LANGUAGE,
-        AppLanguage.PERSIAN.languageTag
-    ).collectAsState(AppLanguage.PERSIAN.languageTag)
+    val languageFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_LANGUAGE, AppLanguage.PERSIAN.languageTag)
+    }
+    val languageTag by languageFlow.collectAsState(AppLanguage.PERSIAN.languageTag)
 
-    val calendarSystemName by preferenceUseCases.getStringFlow(
-        FinTrackPreferences.PREF_CALENDAR_SYSTEM,
-        CalendarSystem.JALALI.name
-    ).collectAsState(CalendarSystem.JALALI.name)
+    val calendarSystemFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_CALENDAR_SYSTEM, CalendarSystem.JALALI.name)
+    }
+    val calendarSystemName by calendarSystemFlow.collectAsState(CalendarSystem.JALALI.name)
 
     val isSystemDark = isSystemInDarkTheme()
 

@@ -353,37 +353,58 @@ fun SmsDraftItem(
                 }
             }
             error?.let { FintrackInlineFeedback(it.asString(), isError = true, announce = false) }
-            // Quick Pickers - Matching AddTransaction UI style
+            // Quick Pickers - Unified shared EntityPickerField matching AddTransaction UI
             if (amountReview != null) {
                 FintrackLabelSmallText(text = stringResource(Res.string.sms_review_amount), color = GlassRed)
             }
+            val pickerColors = com.kazemieh.designsystem.picker.FinTrackPickerColors.rainbow()
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Category Selection
                 val selectedCategory = categories.find { it.id == draft.categoryId }
-                FieldWithMostUsed(
+                com.kazemieh.designsystem.component.glass.EntityPickerField(
                     label = stringResource(Res.string.category),
-                    title = selectedCategory?.name ?: stringResource(Res.string.select_category),
-                    iconRes = selectedCategory?.let { FinTrackIcons.findIcon(it.iconId).resource },
-                    mostUsedItems = mostUsedCategories.filter { it.type == draft.type }.take(4),
+                    valueText = selectedCategory?.name ?: stringResource(Res.string.select_category),
+                    required = true,
                     enabled = enabled,
-                    onPick = { onPick(PickerType.Category) },
-                    onItemClick = { item ->
-                        val category = item as Category
+                    selectedIconRes = selectedCategory?.let { FinTrackIcons.findIcon(it.iconId).resource },
+                    selectedIconTint = selectedCategory?.let { cat ->
+                        pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen
+                    } ?: glassColors.text,
+                    frequentItems = mostUsedCategories.filter { it.type == draft.type }.take(3).map { cat ->
+                        com.kazemieh.designsystem.component.glass.FrequentChipItem(
+                            value = cat,
+                            label = cat.name,
+                            color = pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen,
+                            isSelected = cat.id == draft.categoryId
+                        )
+                    },
+                    onClick = { onPick(PickerType.Category) },
+                    onFrequentItemClick = { category ->
                         onUpdate(draft.copy(categoryId = category.id))
                     }
                 )
 
                 // Source Selection
                 val selectedSource = sources.find { it.id == draft.sourceId }
-                FieldWithMostUsed(
+                com.kazemieh.designsystem.component.glass.EntityPickerField(
                     label = stringResource(Res.string.source),
-                    title = selectedSource?.name ?: stringResource(Res.string.select_source),
-                    iconRes = selectedSource?.let { FinTrackIcons.findIcon(it.iconId).resource },
-                    mostUsedItems = mostUsedSources.take(4),
+                    valueText = selectedSource?.name ?: stringResource(Res.string.select_source),
+                    required = true,
                     enabled = enabled,
-                    onPick = { onPick(PickerType.Source) },
-                    onItemClick = { item ->
-                        val source = item as Source
+                    selectedIconRes = selectedSource?.let { FinTrackIcons.findIcon(it.iconId).resource },
+                    selectedIconTint = selectedSource?.let { src ->
+                        pickerColors.firstOrNull { it.id == src.colorId }?.color ?: com.kazemieh.designsystem.GlassBlue
+                    } ?: glassColors.text,
+                    frequentItems = mostUsedSources.take(3).map { src ->
+                        com.kazemieh.designsystem.component.glass.FrequentChipItem(
+                            value = src,
+                            label = src.name,
+                            color = pickerColors.firstOrNull { it.id == src.colorId }?.color ?: com.kazemieh.designsystem.GlassBlue,
+                            isSelected = src.id == draft.sourceId
+                        )
+                    },
+                    onClick = { onPick(PickerType.Source) },
+                    onFrequentItemClick = { source ->
                         onUpdate(draft.copy(sourceId = source.id))
                     }
                 )

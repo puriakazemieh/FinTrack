@@ -83,25 +83,31 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 getMostUsedSources:
 SELECT * FROM source
-WHERE id IN (SELECT sourceId FROM transactions)
-   OR id IN (SELECT sourceEndId FROM transactions)
-   OR id IN (SELECT sourceId FROM debt)
-   OR id IN (SELECT sourceId FROM installment)
+WHERE syncStatus != 2
+  AND (
+       id IN (SELECT sourceId FROM transactions WHERE syncStatus != 2)
+    OR id IN (SELECT sourceEndId FROM transactions WHERE syncStatus != 2 AND sourceEndId IS NOT NULL)
+    OR id IN (SELECT sourceId FROM debt WHERE syncStatus != 2 AND sourceId IS NOT NULL)
+    OR id IN (SELECT sourceId FROM installment WHERE syncStatus != 2)
+  )
 ORDER BY (
-    (SELECT COUNT(*) FROM transactions WHERE sourceId = source.id) +
-    (SELECT COUNT(*) FROM transactions WHERE sourceEndId = source.id) +
-    (SELECT COUNT(*) FROM debt WHERE sourceId = source.id) +
-    (SELECT COUNT(*) FROM installment WHERE sourceId = source.id)
+    (SELECT COUNT(*) FROM transactions WHERE sourceId = source.id AND syncStatus != 2) +
+    (SELECT COUNT(*) FROM transactions WHERE sourceEndId = source.id AND syncStatus != 2) +
+    (SELECT COUNT(*) FROM debt WHERE sourceId = source.id AND syncStatus != 2) +
+    (SELECT COUNT(*) FROM installment WHERE sourceId = source.id AND syncStatus != 2)
 ) DESC
 LIMIT :limit;
 
 searchSources:
 SELECT * FROM source
-WHERE name LIKE ('%' || :query || '%')
-OR description LIKE ('%' || :query || '%')
-OR cardNumber LIKE ('%' || :query || '%')
-OR shabaNumber LIKE ('%' || :query || '%')
-OR accountNumber LIKE ('%' || :query || '%')
+WHERE syncStatus != 2
+AND (
+    name LIKE ('%' || :query || '%')
+    OR description LIKE ('%' || :query || '%')
+    OR cardNumber LIKE ('%' || :query || '%')
+    OR shabaNumber LIKE ('%' || :query || '%')
+    OR accountNumber LIKE ('%' || :query || '%')
+)
 ORDER BY position ASC;
 
 getModifiedSources:

@@ -112,3 +112,15 @@ UPDATE debt SET syncStatus = 0 WHERE id = ?;
 
 batchConvertAmounts:
 UPDATE debt SET amount = CAST(CAST(amount AS REAL) * :rate AS INTEGER), currencyCode = :newCode, updatedAt = :now, syncStatus = 1 WHERE currencyCode = :oldCode AND syncStatus != 2;
+
+moveDebtsSource:
+UPDATE debt SET sourceId = :toSourceId, updatedAt = :updatedAt, syncStatus = 1 WHERE sourceId = :fromSourceId AND syncStatus != 2;
+
+nullifyDebtsSource:
+UPDATE debt SET sourceId = NULL, updatedAt = :updatedAt, syncStatus = 1 WHERE sourceId = :fromSourceId AND syncStatus != 2;
+
+moveDebtsCategory:
+UPDATE debt SET categoryId = :toCategoryId, updatedAt = :updatedAt, syncStatus = 1 WHERE categoryId = :fromCategoryId AND syncStatus != 2;
+
+nullifyDebtsCategory:
+UPDATE debt SET categoryId = NULL, updatedAt = :updatedAt, syncStatus = 1 WHERE categoryId = :fromCategoryId AND syncStatus != 2;

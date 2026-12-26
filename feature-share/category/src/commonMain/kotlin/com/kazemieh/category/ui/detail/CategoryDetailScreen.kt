@@ -24,10 +24,12 @@ import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.GlassGreen
 import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.TxRow
 import com.kazemieh.designsystem.component.glass.EntityItem
 import com.kazemieh.designsystem.component.glass.EntityList
 import com.kazemieh.designsystem.component.glass.FintrackScreen
+import com.kazemieh.designsystem.component.glass.ScrollableGlassTabs
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -64,28 +66,24 @@ fun CategoryDetailScreen(
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            ScrollableTabRow(
-                selectedTabIndex = selectedTabIndex,
-                containerColor = Color.Transparent,
-                divider = {}
-            ) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTabIndex == index,
-                        onClick = { selectedTabIndex = index },
-                        text = { Text(title) }
-                    )
-                }
-            }
+            ScrollableGlassTabs(
+                tabs = tabs,
+                active = selectedTabIndex,
+                onChange = { selectedTabIndex = it }
+            )
 
             when (selectedTabIndex) {
                 0 -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 100.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(state.transactions, key = { it.transaction.id }) { transaction ->
-                        TxRow(item = transaction, onClick = onTransactionClick)
+                    if (state.transactions.isEmpty()) {
+                        item { EmptyList(stringResource(Res.string.msg_empty_list)) }
+                    } else {
+                        items(state.transactions, key = { it.transaction.id }) { transaction ->
+                            TxRow(item = transaction, onClick = onTransactionClick)
+                        }
                     }
                 }
                 1 -> DetailEntityList(

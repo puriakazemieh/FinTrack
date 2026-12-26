@@ -218,7 +218,7 @@ fun AddFrame(
                     content()
                 }
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(8.dp))
             }
 
             // Fixed CTA at bottom
@@ -229,7 +229,7 @@ fun AddFrame(
             if (showBottomBar) Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if ((tertiaryLabel != null) && (onTertiaryClick != null)) {

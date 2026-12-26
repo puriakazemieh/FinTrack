@@ -10,6 +10,7 @@ import com.kazemieh.common.budgetPeriodRange
 import com.kazemieh.common.model.Budget
 import com.kazemieh.common.model.BudgetWithProgress
 import com.kazemieh.common.model.BudgetPeriod
+import com.kazemieh.common.model.DuplicateBudgetException
 import com.kazemieh.common.model.SyncStatus
 import com.kazemieh.domain.usecase.AddBudgetUseCase
 import com.kazemieh.domain.usecase.DeleteBudgetUseCase
@@ -315,6 +316,13 @@ class BudgetViewModel(
             val existingSeriesStarts = allBudgets.map {
                 it.budget.resolvedSeriesId() to budgetPeriodRange(it.budget.startAt, it.budget.period, timeZone).first
             }.toSet()
+            val existingCategoryPeriods = allBudgets.map {
+                Triple(
+                    it.budget.categoryId,
+                    it.budget.period,
+                    budgetPeriodRange(it.budget.startAt, it.budget.period, timeZone).first
+                )
+            }.toSet()
 
             val earlier = allBudgets.filter { candidate ->
                 val (_, pTo) = budgetPeriodRange(candidate.budget.startAt, candidate.budget.period, timeZone)
@@ -330,7 +338,11 @@ class BudgetViewModel(
                 }
             }.filter { candidate ->
                 val targetStartAt = budgetPeriodRange(currentRange.start, candidate.budget.period, timeZone).first
-                (candidate.budget.resolvedSeriesId() to targetStartAt) !in existingSeriesStarts
+                val seriesKey = candidate.budget.resolvedSeriesId() to targetStartAt
+                val categoryKey = Triple(candidate.budget.categoryId, candidate.budget.period, targetStartAt)
+                seriesKey !in existingSeriesStarts && categoryKey !in existingCategoryPeriods
+            }.distinctBy { candidate ->
+                candidate.budget.categoryId to candidate.budget.period
             }
 
             if (toClone.isEmpty()) {
@@ -381,12 +393,20 @@ class BudgetViewModel(
                 val existingSeriesStarts = existingBudgets.map {
                     it.budget.resolvedSeriesId() to budgetPeriodRange(it.budget.startAt, it.budget.period, timeZone).first
                 }.toMutableSet()
+                val existingCategoryPeriods = existingBudgets.map {
+                    Triple(
+                        it.budget.categoryId,
+                        it.budget.period,
+                        budgetPeriodRange(it.budget.startAt, it.budget.period, timeZone).first
+                    )
+                }.toMutableSet()
 
                 val toClone = candidates.filter { it.budget.id in selectedIds }
                 toClone.forEach { item ->
                     val seriesKey = item.budget.resolvedSeriesId()
                     val targetStartAt = budgetPeriodRange(currentRange.start, item.budget.period, timeZone).first
-                    if (existingSeriesStarts.add(seriesKey to targetStartAt)) {
+                    val categoryKey = Triple(item.budget.categoryId, item.budget.period, targetStartAt)
+                    if (existingCategoryPeriods.add(categoryKey) && existingSeriesStarts.add(seriesKey to targetStartAt)) {
                         val newBudget = item.budget.copy(
                             id = null,
                             startAt = targetStartAt,
@@ -394,7 +414,11 @@ class BudgetViewModel(
                             updatedAt = 0,
                             syncStatus = SyncStatus.MODIFIED
                         )
-                        addBudgetUseCase(newBudget)
+                        try {
+                            addBudgetUseCase(newBudget)
+                        } catch (_: DuplicateBudgetException) {
+                            // Another writer created the same category+period concurrently; skip cleanly.
+                        }
                     }
                 }
 
