@@ -139,6 +139,9 @@ fun AddAssetScreen(
     viewModel: AssetViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    LaunchedEffect(Unit) {
+        viewModel.onIntent(AssetIntent.LoadFormData)
+    }
     val glassColors = LocalGlassColors.current
     val isEdit = assetId != null && assetId != 0L
     val dismissForm = {

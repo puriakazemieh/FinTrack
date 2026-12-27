@@ -94,6 +94,7 @@ sealed interface AssetIntent {
     /** Sent only by the full asset-list screen, not dashboard widgets or forms sharing this VM. */
     data object AssetListOpened : AssetIntent
     data object LoadAssets : AssetIntent
+    data object LoadFormData : AssetIntent
     data class LoadAsset(val id: Long) : AssetIntent
     data class AssetFormOpened(val isEdit: Boolean) : AssetIntent
     data class AssetFormDismissed(val isEdit: Boolean) : AssetIntent
@@ -142,11 +143,10 @@ class AssetViewModel(
     private val _searchQuery = MutableStateFlow("")
     private val _filter = MutableStateFlow(AssetFilter())
     private var isSubmittingAsset = false
+    private var formDataLoaded = false
 
     init {
         onIntent(AssetIntent.LoadAssets)
-        observeMarketRates()
-        loadTransactionDefaults()
     }
 
     fun onIntent(intent: AssetIntent) {
@@ -155,6 +155,7 @@ class AssetViewModel(
                 com.kazemieh.common.analytics.ProductEvent.AssetListViewed
             )
             AssetIntent.LoadAssets -> observeAssets()
+            AssetIntent.LoadFormData -> ensureFormDataLoaded()
             is AssetIntent.LoadAsset -> loadAsset(intent.id)
             is AssetIntent.AssetFormOpened -> analytics.track(
                 com.kazemieh.common.analytics.ProductEvent.AssetFormOpened(intent.isEdit)
@@ -217,6 +218,13 @@ class AssetViewModel(
             )
             is AssetIntent.SyncRates -> syncRates(intent.trigger)
         }
+    }
+
+    private fun ensureFormDataLoaded() {
+        if (formDataLoaded) return
+        formDataLoaded = true
+        observeMarketRates()
+        loadTransactionDefaults()
     }
 
     private fun loadTransactionDefaults() {

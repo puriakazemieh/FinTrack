@@ -164,9 +164,13 @@ private fun AssetType.dashboardLabel(): String = stringResource(
 @Composable
 private fun PortfolioProfitLossChart(assets: List<Asset>, color: Color) {
     val values = remember(assets) { assets.map { it.profitOrLoss }.take(8) }
-    if (values.isEmpty()) return
     val baselineColor = LocalGlassColors.current.text.copy(alpha = 0.2f)
     val chartDescription = stringResource(Res.string.a11y_asset_portfolio_chart)
+
+    if (values.isEmpty()) {
+        Spacer(modifier = Modifier.fillMaxWidth().height(44.dp))
+        return
+    }
 
     Canvas(
         modifier = Modifier

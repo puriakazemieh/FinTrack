@@ -129,6 +129,12 @@ fun SmsDetectionSheet(
             Triple(src, src.name, pickerColorsById[src.colorId] ?: com.kazemieh.designsystem.GlassBlue)
         }
     }
+    val banksByName = remember(drafts) {
+        drafts.asSequence().map { it.bankName }.distinct().associateWith { smsBank(it) }
+    }
+    val uniqueBanks = remember(banksByName) { banksByName.values.distinct() }
+    val bankPainters = uniqueBanks.associateWith { painterResource(it.logo) }
+    val bankTitles = uniqueBanks.associateWith { stringResource(it.title) }
 
     ModalBottomSheet(
         onDismissRequest = { if (!isBusy) onDismiss() },
@@ -198,8 +204,11 @@ fun SmsDetectionSheet(
                         }
                     }
                     items(drafts, key = { it.id }) { draft ->
+                        val bank = banksByName[draft.bankName] ?: smsBank(draft.bankName)
                         SmsDraftItem(
                             draft = draft,
+                            bankPainter = bankPainters[bank],
+                            bankTitle = bankTitles[bank] ?: stringResource(bank.title),
                             categoriesById = categoriesById,
                             sourcesById = sourcesById,
                             pickerColorsById = pickerColorsById,
@@ -261,6 +270,8 @@ enum class PickerType { Category, Source }
 @Composable
 fun SmsDraftItem(
     draft: SmsDraft,
+    bankPainter: androidx.compose.ui.graphics.painter.Painter? = null,
+    bankTitle: String? = null,
     categoriesById: Map<Long?, Category>,
     sourcesById: Map<Long?, Source>,
     pickerColorsById: Map<Int, Color>,
@@ -303,7 +314,7 @@ fun SmsDraftItem(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        painter = painterResource(bank.logo),
+                        painter = bankPainter ?: painterResource(bank.logo),
                         contentDescription = null,
                         modifier = Modifier.size(32.dp)
                     )
@@ -316,7 +327,7 @@ fun SmsDraftItem(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         FintrackLabelMediumText(
-                            text = stringResource(bank.title),
+                            text = bankTitle ?: stringResource(bank.title),
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             modifier = Modifier.weight(1f)

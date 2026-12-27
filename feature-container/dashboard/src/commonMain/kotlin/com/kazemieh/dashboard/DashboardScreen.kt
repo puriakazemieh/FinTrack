@@ -143,6 +143,17 @@ fun DashboardScreen(
         onDispose { MoneyPrivacy.maskAmounts = globallyHidden }
     }
     val listState = rememberLazyListState()
+    val assetWidgetVisible = remember(state.dashboardWidgets, state.disabledTools) {
+        state.dashboardWidgets.any { cfg ->
+            cfg.visible &&
+                cfg.widget == DashboardWidget.ASSET &&
+                cfg.widget.toolFeature()?.let { it in state.disabledTools } != true
+        }
+    }
+    if (assetWidgetVisible) {
+        // Pre-warm the lightweight AssetViewModel before the user scrolls down to the widget.
+        koinViewModel<com.kazemieh.asset.ui.AssetViewModel>()
+    }
     var repeatTemplate by remember {
         mutableStateOf<com.kazemieh.common.model.TransactionWithRelations?>(null)
     }
@@ -320,6 +331,9 @@ fun DashboardScreen(
             // no longer draws its own to avoid two overlapping add buttons.
 
             if (state.showSmsDetection) {
+                val readyIds = remember(state.readySmsDraftIds, state.currentSmsDrafts) {
+                    state.readySmsDraftIds.intersect(state.currentSmsDrafts.map { it.id }.toSet())
+                }
                 SmsDetectionSheet(
                     drafts = state.currentSmsDrafts,
                     pendingCount = state.smsDrafts.size, ignoredCount = state.ignoredSmsDrafts.size,
@@ -330,7 +344,7 @@ fun DashboardScreen(
                     mostUsedCategories = state.mostUsedCategories,
                     mostUsedSources = state.mostUsedSources,
                     currency = state.currency,
-                    readyIds = state.readySmsDraftIds.intersect(state.currentSmsDrafts.map { it.id }.toSet()),
+                    readyIds = readyIds,
                     isBusy = state.isSmsRegistering || state.isSmsDeleting,
                     isRegistering = state.isSmsRegistering,
                     progress = state.smsBatchProgress,
