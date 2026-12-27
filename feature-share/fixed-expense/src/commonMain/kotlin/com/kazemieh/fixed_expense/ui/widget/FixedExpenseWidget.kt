@@ -1,5 +1,7 @@
 package com.kazemieh.fixed_expense.ui.widget
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -12,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,15 +83,21 @@ fun FixedExpenseWidget(
                     text = stringResource(Res.string.fixed_expense_empty)
                 )
             } else {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val itemsToShow = if (showMoreItems) 10 else 5
                     upcoming.take(itemsToShow).forEach { expense ->
-                        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(glassColors.glass)
+                                .border(1.dp, glassColors.glassEdge, MaterialTheme.shapes.medium)
+                                .clickable { onEdit(expense.id) }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onEdit(expense.id) }
-                                    .padding(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
