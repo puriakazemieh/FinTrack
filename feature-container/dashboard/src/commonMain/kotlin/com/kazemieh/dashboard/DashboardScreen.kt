@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -93,11 +94,13 @@ import fintrack.core.designsystem.generated.resources.sms_cancel
 import com.kazemieh.designsystem.component.localizedInteger
 import com.kazemieh.designsystem.component.model.asString
 import fintrack.core.designsystem.generated.resources.action_delete_all
+import fintrack.core.designsystem.generated.resources.add_new_item
 import fintrack.core.designsystem.generated.resources.dashboard_customize_hint
 import fintrack.core.designsystem.generated.resources.dashboard_customize_title
 import fintrack.core.designsystem.generated.resources.dashboard_widget_hide
 import fintrack.core.designsystem.generated.resources.more_details
 import fintrack.core.designsystem.generated.resources.msg_hello
+import fintrack.core.designsystem.generated.resources.view_all
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -438,9 +441,61 @@ fun DashboardScreen(
             }
 
             state.widgetMenu?.let { widget ->
+                val onAddItem: (() -> Unit)? = when (widget) {
+                    DashboardWidget.RECENT_TRANSACTIONS -> {
+                        {
+                            viewModel.onIntent(DashboardIntent.ShowWidgetMenu())
+                            viewModel.onIntent(DashboardIntent.ShowTransactionBottomSheet())
+                        }
+                    }
+                    DashboardWidget.BUDGET -> {
+                        {
+                            viewModel.onIntent(DashboardIntent.ShowWidgetMenu())
+                            viewModel.onIntent(DashboardIntent.ToggleBudgetSheet())
+                        }
+                    }
+                    DashboardWidget.NOTES -> {
+                        {
+                            viewModel.onIntent(DashboardIntent.ShowWidgetMenu())
+                            viewModel.onIntent(DashboardIntent.ToggleNoteSheet())
+                        }
+                    }
+                    DashboardWidget.SHOPPING -> {
+                        {
+                            viewModel.onIntent(DashboardIntent.ShowWidgetMenu())
+                            viewModel.onIntent(DashboardIntent.ToggleShoppingSheet())
+                        }
+                    }
+                    DashboardWidget.FIXED_EXPENSE -> {
+                        {
+                            viewModel.onIntent(DashboardIntent.ShowWidgetMenu())
+                            viewModel.onIntent(DashboardIntent.ToggleFixedExpenseSheet())
+                        }
+                    }
+                    DashboardWidget.GOAL -> {
+                        {
+                            viewModel.onIntent(DashboardIntent.ShowWidgetMenu())
+                            viewModel.onIntent(DashboardIntent.ToggleGoalSheet())
+                        }
+                    }
+                    DashboardWidget.INSTALLMENT -> {
+                        {
+                            viewModel.onIntent(DashboardIntent.ShowWidgetMenu())
+                            viewModel.onIntent(DashboardIntent.ToggleInstallmentSheet())
+                        }
+                    }
+                    DashboardWidget.CHECK -> {
+                        {
+                            viewModel.onIntent(DashboardIntent.ShowWidgetMenu())
+                            viewModel.onIntent(DashboardIntent.ToggleCheckSheet())
+                        }
+                    }
+                    else -> null
+                }
                 DashboardWidgetMenu(
                     widget = widget,
                     onDismiss = { viewModel.onIntent(DashboardIntent.ShowWidgetMenu()) },
+                    onAddItem = onAddItem,
                     onOpenList = {
                         viewModel.onIntent(DashboardIntent.ShowWidgetMenu())
                         when (widget) {
@@ -677,6 +732,7 @@ private fun DashboardWidgetContent(
 private fun DashboardWidgetMenu(
     widget: DashboardWidget,
     onDismiss: () -> Unit,
+    onAddItem: (() -> Unit)? = null,
     onOpenList: () -> Unit,
     onOpenSettings: () -> Unit,
     onHide: () -> Unit
@@ -692,6 +748,30 @@ private fun DashboardWidgetMenu(
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            if (onAddItem != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onAddItem)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    com.kazemieh.designsystem.component.FintrackBodyLargeText(
+                        text = stringResource(Res.string.add_new_item),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -709,7 +789,7 @@ private fun DashboardWidgetMenu(
                     modifier = Modifier.size(20.dp)
                 )
                 com.kazemieh.designsystem.component.FintrackBodyLargeText(
-                    text = stringResource(Res.string.more_details),
+                    text = stringResource(Res.string.view_all),
                     fontWeight = FontWeight.SemiBold
                 )
             }

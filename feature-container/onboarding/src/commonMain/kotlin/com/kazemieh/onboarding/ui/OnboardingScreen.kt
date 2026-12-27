@@ -39,6 +39,7 @@ import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.glass.FintrackScreen
 import com.kazemieh.designsystem.component.glass.Switch
+import com.kazemieh.lock.rememberBiometricAuthenticator
 import com.kazemieh.notifications.ui.NotificationPermissionLauncher
 import com.kazemieh.notifications.ui.SmsPermissionLauncher
 import com.kazemieh.notifications.ui.PermissionStatusObserver
@@ -124,6 +125,9 @@ fun OnboardingScreen(
                         },
                         onNotificationPermissionRequest = {
                             viewModel.onIntent(OnboardingIntent.NotificationPermissionRequested)
+                        },
+                        onBiometricEnabledChange = { enabled ->
+                            viewModel.onIntent(OnboardingIntent.SetBiometricEnabled(enabled))
                         },
                         onSelectTheme = { theme ->
                             viewModel.onIntent(OnboardingIntent.SelectTheme(theme))
@@ -251,6 +255,7 @@ fun StepContent(
     onSmsReadingResult: (Boolean) -> Unit,
     onNotificationPermissionResult: (Boolean) -> Unit,
     onNotificationPermissionRequest: () -> Unit,
+    onBiometricEnabledChange: (Boolean) -> Unit = {},
     onSelectTheme: (String) -> Unit,
     onSelectAccent: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -273,7 +278,8 @@ fun StepContent(
                     onSmsReadingResult = onSmsReadingResult,
                     onSmsReadingEnabledChange = onSmsReadingEnabledChange,
                     onNotificationPermissionResult = onNotificationPermissionResult,
-                    onNotificationPermissionRequest = onNotificationPermissionRequest
+                    onNotificationPermissionRequest = onNotificationPermissionRequest,
+                    onBiometricEnabledChange = onBiometricEnabledChange
                 )
                 4 -> SetupStep(
                     name = state.sourceName,
@@ -428,10 +434,19 @@ fun PermissionsStep(
     onSmsReadingResult: (Boolean) -> Unit = {},
     onNotificationPermissionResult: (Boolean) -> Unit = {},
     onNotificationPermissionRequest: () -> Unit = {},
+    onBiometricEnabledChange: (Boolean) -> Unit = {},
     state: OnboardingState = OnboardingState(),
     onSmsReadingEnabledChange: (Boolean) -> Unit = onSmsReadingResult
 ) {
     val glassColors = LocalGlassColors.current
+    val biometricAuthenticator = rememberBiometricAuthenticator()
+    val biometricAvailable = remember(biometricAuthenticator) {
+        biometricAuthenticator.isBiometricAvailable()
+    }
+    val biometricTitle = stringResource(Res.string.biometric_title)
+    val biometricSubtitle = stringResource(Res.string.biometric_subtitle)
+    val biometricFailedText = stringResource(Res.string.biometric_failed)
+    var biometricError by remember { mutableStateOf<String?>(null) }
     var triggerPermission by remember { mutableStateOf(false) }
     var triggerSmsPermission by remember { mutableStateOf(false) }
 
@@ -477,26 +492,61 @@ fun PermissionsStep(
                 }
             }
         )
-        PermissionToggleItem(
-            title = stringResource(Res.string.onboarding_perm_notif_title),
-            desc = stringResource(Res.string.onboarding_perm_notif_desc),
-            icon = Icons.Default.Notifications,
-            color = GlassAmber,
-            checked = state.notificationsGranted,
-            enabled = !state.notificationsGranted,
-            onToggle = { enabled ->
-                if (enabled) {
-                    onNotificationPermissionRequest()
-                    triggerPermission = true
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PermissionToggleItem(
+                title = stringResource(Res.string.onboarding_perm_notif_title),
+                desc = stringResource(Res.string.onboarding_perm_notif_desc),
+                icon = Icons.Default.Notifications,
+                color = GlassAmber,
+                checked = state.notificationsGranted,
+                enabled = !state.notificationsGranted,
+                onToggle = { enabled ->
+                    if (enabled) {
+                        onNotificationPermissionRequest()
+                        triggerPermission = true
+                    }
                 }
+            )
+            if (!state.notificationsGranted) {
+                FintrackLabelSmallText(
+                    text = stringResource(Res.string.notif_permission_rationale),
+                    color = glassColors.text3,
+                    modifier = Modifier.padding(start = 62.dp, end = 8.dp)
+                )
             }
-        )
-        PermissionToggleItem(
-            title = stringResource(Res.string.onboarding_perm_biometric_title),
-            desc = stringResource(Res.string.onboarding_perm_biometric_desc),
-            icon = Icons.Default.Fingerprint,
-            color = GlassBlue
-        )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PermissionToggleItem(
+                title = stringResource(Res.string.onboarding_perm_biometric_title),
+                desc = stringResource(Res.string.onboarding_perm_biometric_desc),
+                icon = Icons.Default.Fingerprint,
+                color = GlassBlue,
+                checked = state.biometricEnabled,
+                enabled = biometricAvailable || state.biometricEnabled,
+                onToggle = { enabled ->
+                    biometricError = null
+                    if (enabled) {
+                        biometricAuthenticator.authenticate(
+                            title = biometricTitle,
+                            subtitle = biometricSubtitle,
+                            onSuccess = { onBiometricEnabledChange(true) },
+                            onError = { error ->
+                                biometricError = error.ifBlank { biometricFailedText }
+                            }
+                        )
+                    } else {
+                        onBiometricEnabledChange(false)
+                    }
+                }
+            )
+            biometricError?.let { msg ->
+                FintrackLabelSmallText(
+                    text = msg,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(start = 62.dp, end = 8.dp)
+                )
+            }
+        }
     }
 }
 

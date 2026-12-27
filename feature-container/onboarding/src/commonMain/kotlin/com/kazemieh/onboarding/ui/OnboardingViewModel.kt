@@ -27,7 +27,8 @@ class OnboardingViewModel(
     private val _state = MutableStateFlow(OnboardingState(
         selectedTheme = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_THEME, "GLASS_DARK"),
         selectedAccent = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_ACCENT, "Default"),
-        smsReadingEnabled = preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_SMS_READING_ENABLED, true)
+        smsReadingEnabled = preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_SMS_READING_ENABLED, true),
+        biometricEnabled = preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_BIOMETRIC_ENABLED, false)
     ))
     val state = _state.asStateFlow()
 
@@ -106,6 +107,17 @@ class OnboardingViewModel(
             OnboardingIntent.NotificationPermissionRequested -> {
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.NotificationPermissionRequested)
             }
+            is OnboardingIntent.SetBiometricEnabled -> {
+                _state.update { it.copy(biometricEnabled = intent.enabled) }
+                preferenceUseCases.setBooleanPreference(
+                    FinTrackPreferences.PREF_BIOMETRIC_ENABLED,
+                    intent.enabled
+                )
+                analytics.track(
+                    if (intent.enabled) com.kazemieh.common.analytics.ProductEvent.AuthBiometricEnabled
+                    else com.kazemieh.common.analytics.ProductEvent.AuthBiometricDisabled
+                )
+            }
         }
     }
 
@@ -169,7 +181,8 @@ data class OnboardingState(
     val selectedAccent: String = "Default",
     val smsReadingEnabled: Boolean = true,
     val smsPermissionGranted: Boolean = false,
-    val notificationsGranted: Boolean = false
+    val notificationsGranted: Boolean = false,
+    val biometricEnabled: Boolean = false
 )
 
 sealed interface OnboardingIntent {
@@ -184,6 +197,7 @@ sealed interface OnboardingIntent {
     data class PermissionsObserved(val snapshot: PermissionSnapshot) : OnboardingIntent
     data object NotificationPermissionRequested : OnboardingIntent
     data class NotificationPermissionResult(val granted: Boolean) : OnboardingIntent
+    data class SetBiometricEnabled(val enabled: Boolean) : OnboardingIntent
     data class SelectTheme(val theme: String) : OnboardingIntent
     data class SelectAccent(val accent: String) : OnboardingIntent
 }

@@ -8,8 +8,8 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -42,7 +42,7 @@ enum class Destinations(
     DASHBOARD(Icons.Filled.Home, Res.string.navigation_home, Screen.Dashboard(), "Dashboard"),
     TRANSACTIONS(Icons.AutoMirrored.Filled.ReceiptLong, Res.string.navigation_transactions, Screen.Transactions(), "Transactions"),
     TOOLS(Icons.Filled.Apps, Res.string.navigation_tools, Screen.Tools, "Tools"),
-    PROFILE(Icons.Filled.Person, Res.string.navigation_profile, Screen.Profile, "Profile"),
+    PROFILE(Icons.Filled.Settings, Res.string.navigation_profile, Screen.Profile, "Profile"),
     BUDGET(Icons.Filled.PieChart, Res.string.label_budgets, Screen.Budget, "Budget"),
     GOAL(Icons.Filled.TrackChanges, Res.string.title_savings_goals, Screen.Goal, "Goal"),
     ASSETS(Icons.Filled.AccountBalance, Res.string.title_assets_management, Screen.Assets, "Assets"),

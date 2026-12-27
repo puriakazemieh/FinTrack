@@ -50,6 +50,7 @@ kotlin {
                 implementation(project(":core:designsystem"))
                 implementation(project(":core:preferences"))
                 implementation(project(":feature-share:notifications"))
+                implementation(project(":feature-share:lock"))
 
                 implementation(libs.compose.runtime)
                 implementation(libs.compose.foundation)
