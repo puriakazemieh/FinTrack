@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,12 +48,9 @@ fun AssetWidget(
     LaunchedEffect(Unit) {
         analytics.track(com.kazemieh.common.analytics.ProductEvent.AssetDashboardPerformanceViewed)
     }
-    val positions = state.assets.aggregateByMarket()
-    val totalPurchaseValue = positions.sumOf { it.totalPurchaseValue }
-    val profitOrLoss = state.totalValue - totalPurchaseValue
-    val profitOrLossPercentage = if (totalPurchaseValue == 0L) 0.0 else {
-        profitOrLoss.toDouble() / totalPurchaseValue * 100
-    }
+    val positions = state.aggregatedAssets
+    val profitOrLoss = state.totalProfitOrLoss
+    val profitOrLossPercentage = state.totalProfitOrLossPercentage
     val performanceColor = if (profitOrLoss >= 0L) GlassGreen else com.kazemieh.designsystem.GlassRed
 
     WidgetCard(
@@ -114,11 +112,12 @@ fun AssetWidget(
                 if (custom > 0) Box(Modifier.weight(custom.toFloat()).fillMaxHeight().background(GlassPurple))
             }
 
+            val topComposition = remember(state.composition) { state.composition.entries.toList().take(3) }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                state.composition.entries.toList().take(3).forEach { entry ->
+                topComposition.forEach { entry ->
                     val type = entry.key
                     val percentage = entry.value
                     if (percentage > 0) {
@@ -164,7 +163,7 @@ private fun AssetType.dashboardLabel(): String = stringResource(
 /** A zero-centred chart of each position's actual gain/loss, including fractional holdings. */
 @Composable
 private fun PortfolioProfitLossChart(assets: List<Asset>, color: Color) {
-    val values = assets.map { it.profitOrLoss }.take(8)
+    val values = remember(assets) { assets.map { it.profitOrLoss }.take(8) }
     if (values.isEmpty()) return
     val baselineColor = LocalGlassColors.current.text.copy(alpha = 0.2f)
     val chartDescription = stringResource(Res.string.a11y_asset_portfolio_chart)

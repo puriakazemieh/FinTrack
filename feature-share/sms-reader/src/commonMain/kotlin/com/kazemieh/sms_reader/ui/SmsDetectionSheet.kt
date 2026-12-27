@@ -109,6 +109,27 @@ fun SmsDetectionSheet(
     var pickingDraft by remember { mutableStateOf<SmsDraft?>(null) }
     var pickingType by remember { mutableStateOf<PickerType?>(null) }
 
+    val pickerColors = com.kazemieh.designsystem.picker.FinTrackPickerColors.rainbow()
+    val pickerColorsById = remember(pickerColors) { pickerColors.associateBy({ it.id }, { it.color }) }
+    val categoriesById = remember(categories) { categories.associateBy { it.id } }
+    val sourcesById = remember(sources) { sources.associateBy { it.id } }
+    val displayCurrency = remember(currency) { smsDisplayCurrency(currency) }
+    val unitLabel = stringResource(
+        if (displayCurrency.code == "IRT") Res.string.currency_toman_full else Res.string.currency_rial_full
+    )
+    val frequentCategoryChipsByType = remember(mostUsedCategories, pickerColorsById) {
+        mostUsedCategories.groupBy { it.type }.mapValues { (_, list) ->
+            list.take(3).map { cat ->
+                Triple(cat, cat.name, pickerColorsById[cat.colorId] ?: GlassGreen)
+            }
+        }
+    }
+    val frequentSourceChips = remember(mostUsedSources, pickerColorsById) {
+        mostUsedSources.take(3).map { src ->
+            Triple(src, src.name, pickerColorsById[src.colorId] ?: com.kazemieh.designsystem.GlassBlue)
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = { if (!isBusy) onDismiss() },
         sheetState = sheetState,
@@ -179,11 +200,13 @@ fun SmsDetectionSheet(
                     items(drafts, key = { it.id }) { draft ->
                         SmsDraftItem(
                             draft = draft,
-                            categories = categories,
-                            sources = sources,
-                            mostUsedCategories = mostUsedCategories,
-                            mostUsedSources = mostUsedSources,
-                            currency = currency,
+                            categoriesById = categoriesById,
+                            sourcesById = sourcesById,
+                            pickerColorsById = pickerColorsById,
+                            frequentCategoryChips = frequentCategoryChipsByType[draft.type].orEmpty(),
+                            frequentSourceChips = frequentSourceChips,
+                            displayCurrency = displayCurrency,
+                            unitLabel = unitLabel,
                             isReady = draft.id in readyIds, enabled = !isBusy, error = errors[draft.id],
                             onQuickRegister = { onQuickRegister(draft) },
                             onEdit = { onEdit(draft) },
@@ -238,11 +261,13 @@ enum class PickerType { Category, Source }
 @Composable
 fun SmsDraftItem(
     draft: SmsDraft,
-    categories: List<Category>,
-    sources: List<Source>,
-    mostUsedCategories: List<Category>,
-    mostUsedSources: List<Source>,
-    currency: String,
+    categoriesById: Map<Long?, Category>,
+    sourcesById: Map<Long?, Source>,
+    pickerColorsById: Map<Int, Color>,
+    frequentCategoryChips: List<Triple<Category, String, Color>>,
+    frequentSourceChips: List<Triple<Source, String, Color>>,
+    displayCurrency: com.kazemieh.money.Currency,
+    unitLabel: String,
     onQuickRegister: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -253,13 +278,12 @@ fun SmsDraftItem(
     error: UiText?
 ) {
     val glassColors = LocalGlassColors.current
-
-    val displayCurrency = smsDisplayCurrency(currency)
-    val unitLabel = stringResource(if (displayCurrency.code == "IRT")
-        Res.string.currency_toman_full else Res.string.currency_rial_full)
-    val bank = smsBank(draft.bankName)
+    val bank = remember(draft.bankName) { smsBank(draft.bankName) }
     val hideBalance = LocalHideBalance.current
-    val amountReview = reviewSmsAmount(draft)
+    val amountReview = remember(draft.id, draft.amount, draft.body, draft.type) { reviewSmsAmount(draft) }
+    val formattedAmount = remember(draft.amount, displayCurrency, unitLabel) {
+        smsFormattedAmount(draft.amount, displayCurrency, unitLabel)
+    }
     var textExpanded by rememberSaveable(draft.id) { mutableStateOf(false) }
 
     GlassCard(
@@ -298,8 +322,7 @@ fun SmsDraftItem(
                             modifier = Modifier.weight(1f)
                         )
                         FintrackLabelMediumText(
-                            text = if (hideBalance) "••••••" else
-                                smsFormattedAmount(draft.amount, displayCurrency, unitLabel),
+                            text = if (hideBalance) "••••••" else formattedAmount,
                             color = if (draft.type == TransactionType.INCOME) GlassGreen else GlassRed,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 17.sp,
@@ -357,27 +380,30 @@ fun SmsDraftItem(
             if (amountReview != null) {
                 FintrackLabelSmallText(text = stringResource(Res.string.sms_review_amount), color = GlassRed)
             }
-            val pickerColors = com.kazemieh.designsystem.picker.FinTrackPickerColors.rainbow()
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Category Selection
-                val selectedCategory = categories.find { it.id == draft.categoryId }
+                val selectedCategory = categoriesById[draft.categoryId]
+                val selectedCategoryIcon = remember(selectedCategory?.iconId) {
+                    selectedCategory?.let { FinTrackIcons.findIcon(it.iconId).resource }
+                }
+                val categoryFrequentItems = remember(frequentCategoryChips, draft.categoryId) {
+                    frequentCategoryChips.map { (cat, name, color) ->
+                        com.kazemieh.designsystem.component.glass.FrequentChipItem(
+                            value = cat,
+                            label = name,
+                            color = color,
+                            isSelected = cat.id == draft.categoryId
+                        )
+                    }
+                }
                 com.kazemieh.designsystem.component.glass.EntityPickerField(
                     label = stringResource(Res.string.category),
                     valueText = selectedCategory?.name ?: stringResource(Res.string.select_category),
                     required = true,
                     enabled = enabled,
-                    selectedIconRes = selectedCategory?.let { FinTrackIcons.findIcon(it.iconId).resource },
-                    selectedIconTint = selectedCategory?.let { cat ->
-                        pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen
-                    } ?: glassColors.text,
-                    frequentItems = mostUsedCategories.filter { it.type == draft.type }.take(3).map { cat ->
-                        com.kazemieh.designsystem.component.glass.FrequentChipItem(
-                            value = cat,
-                            label = cat.name,
-                            color = pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen,
-                            isSelected = cat.id == draft.categoryId
-                        )
-                    },
+                    selectedIconRes = selectedCategoryIcon,
+                    selectedIconTint = selectedCategory?.let { pickerColorsById[it.colorId] ?: GlassGreen } ?: glassColors.text,
+                    frequentItems = categoryFrequentItems,
                     onClick = { onPick(PickerType.Category) },
                     onFrequentItemClick = { category ->
                         onUpdate(draft.copy(categoryId = category.id))
@@ -385,24 +411,28 @@ fun SmsDraftItem(
                 )
 
                 // Source Selection
-                val selectedSource = sources.find { it.id == draft.sourceId }
+                val selectedSource = sourcesById[draft.sourceId]
+                val selectedSourceIcon = remember(selectedSource?.iconId) {
+                    selectedSource?.let { FinTrackIcons.findIcon(it.iconId).resource }
+                }
+                val sourceFrequentItems = remember(frequentSourceChips, draft.sourceId) {
+                    frequentSourceChips.map { (src, name, color) ->
+                        com.kazemieh.designsystem.component.glass.FrequentChipItem(
+                            value = src,
+                            label = name,
+                            color = color,
+                            isSelected = src.id == draft.sourceId
+                        )
+                    }
+                }
                 com.kazemieh.designsystem.component.glass.EntityPickerField(
                     label = stringResource(Res.string.source),
                     valueText = selectedSource?.name ?: stringResource(Res.string.select_source),
                     required = true,
                     enabled = enabled,
-                    selectedIconRes = selectedSource?.let { FinTrackIcons.findIcon(it.iconId).resource },
-                    selectedIconTint = selectedSource?.let { src ->
-                        pickerColors.firstOrNull { it.id == src.colorId }?.color ?: com.kazemieh.designsystem.GlassBlue
-                    } ?: glassColors.text,
-                    frequentItems = mostUsedSources.take(3).map { src ->
-                        com.kazemieh.designsystem.component.glass.FrequentChipItem(
-                            value = src,
-                            label = src.name,
-                            color = pickerColors.firstOrNull { it.id == src.colorId }?.color ?: com.kazemieh.designsystem.GlassBlue,
-                            isSelected = src.id == draft.sourceId
-                        )
-                    },
+                    selectedIconRes = selectedSourceIcon,
+                    selectedIconTint = selectedSource?.let { pickerColorsById[it.colorId] ?: com.kazemieh.designsystem.GlassBlue } ?: glassColors.text,
+                    frequentItems = sourceFrequentItems,
                     onClick = { onPick(PickerType.Source) },
                     onFrequentItemClick = { source ->
                         onUpdate(draft.copy(sourceId = source.id))

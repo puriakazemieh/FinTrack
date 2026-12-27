@@ -23,6 +23,7 @@ import com.kazemieh.common.analytics.RefreshTrigger
 import com.kazemieh.domain.repository.TransactionRepository
 import com.kazemieh.domain.util.balanceImpact
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import fintrack.core.designsystem.generated.resources.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -39,12 +41,15 @@ import kotlinx.coroutines.launch
 
 data class AssetState(
     val assets: List<Asset> = emptyList(),
+    val aggregatedAssets: List<Asset> = emptyList(),
     val filteredAssets: List<Asset> = emptyList(),
     val selectedAsset: Asset? = null,
     val history: List<AssetHistory> = emptyList(),
     val marketRates: List<AssetRate> = emptyList(),
     val isLoading: Boolean = false,
     val totalValue: Long = 0,
+    val totalProfitOrLoss: Long = 0,
+    val totalProfitOrLossPercentage: Double = 0.0,
     val composition: Map<AssetType, Double> = emptyMap(),
     val searchQuery: String = "",
     val filter: AssetFilter = AssetFilter(),
@@ -300,18 +305,36 @@ class AssetViewModel(
                                 asset.name in transactionMatches.legacyNames)
                     }
                     val total = assets.sumOf { it.totalCurrentValue }
+                    val aggregatedAll = assets.aggregateByMarket()
+                    val totalPurchase = aggregatedAll.sumOf { it.totalPurchaseValue }
+                    val profitOrLoss = total - totalPurchase
+                    val profitOrLossPercentage = if (totalPurchase == 0L) 0.0 else {
+                        profitOrLoss.toDouble() / totalPurchase * 100
+                    }
                     val comp = assets.groupBy { it.type }
                         .mapValues { (_, list) ->
                             if (total != 0L) (list.sumOf { it.totalCurrentValue }.toDouble() / total) else 0.0
                         }
-                    AssetData(assets, filtered.aggregateByMarket(), total, comp)
+                    AssetData(
+                        all = assets,
+                        aggregatedAll = aggregatedAll,
+                        filtered = filtered.aggregateByMarket(),
+                        total = total,
+                        totalProfitOrLoss = profitOrLoss,
+                        totalProfitOrLossPercentage = profitOrLossPercentage,
+                        comp = comp
+                    )
                 }
+                .flowOn(Dispatchers.Default)
                 .collect { data ->
                     _state.update {
                         it.copy(
                             assets = data.all,
+                            aggregatedAssets = data.aggregatedAll,
                             filteredAssets = data.filtered,
                             totalValue = data.total,
+                            totalProfitOrLoss = data.totalProfitOrLoss,
+                            totalProfitOrLossPercentage = data.totalProfitOrLossPercentage,
                             composition = data.comp,
                             isLoading = false,
                             searchQuery = _searchQuery.value
@@ -461,8 +484,11 @@ class AssetViewModel(
 
 private data class AssetData(
     val all: List<Asset>,
+    val aggregatedAll: List<Asset>,
     val filtered: List<Asset>,
     val total: Long,
+    val totalProfitOrLoss: Long,
+    val totalProfitOrLossPercentage: Double,
     val comp: Map<AssetType, Double>
 )
 
