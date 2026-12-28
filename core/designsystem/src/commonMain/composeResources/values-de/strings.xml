@@ -627,6 +627,8 @@
     <string name="onboarding_setup_desc">Sie können zunächst Ihre eigenen Quellfinanzen definieren oder Standardwerte verwenden.</string>
     <string name="onboarding_setup_source_name">Der Name der Quelle (z. B. Bargeld oder Bank National)</string>
     <string name="onboarding_setup_balance">Anfänglicher Saldo</string>
+    <string name="onboarding_setup_currency">Währung</string>
+    <string name="onboarding_setup_balance_for_source">Dieser Saldo wird für „%1$s“ (%2$s) gespeichert.</string>
     <string name="onboarding_loading">Bei der Vorbereitung der Daten initial...</string>
     <string name="onboarding_feature_sms_title">SMS-Banking automatisch lesen</string>
     <string name="onboarding_feature_budget_title">Budgetierung und Erinnerungen</string>

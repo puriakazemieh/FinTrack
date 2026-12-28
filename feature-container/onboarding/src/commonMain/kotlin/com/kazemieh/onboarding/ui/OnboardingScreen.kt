@@ -3,12 +3,15 @@ package com.kazemieh.onboarding.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.layout.ContentScale
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Notifications
@@ -110,6 +113,9 @@ fun OnboardingScreen(
                         state = state,
                         onUpdateSource = { name, balance ->
                             viewModel.onIntent(OnboardingIntent.UpdateSourceDetails(name, balance))
+                        },
+                        onSelectCurrency = { code ->
+                            viewModel.onIntent(OnboardingIntent.SelectCurrency(code))
                         },
                         onUpdateSecurity = { question, answer ->
                             viewModel.onIntent(OnboardingIntent.UpdateSecurityDetails(question, answer))
@@ -251,6 +257,7 @@ private fun SecondaryPillButton(
 fun StepContent(
     state: OnboardingState,
     onUpdateSource: (String, String) -> Unit,
+    onSelectCurrency: (String) -> Unit = {},
     onUpdateSecurity: (String, String) -> Unit,
     onSmsReadingResult: (Boolean) -> Unit,
     onNotificationPermissionResult: (Boolean) -> Unit,
@@ -284,9 +291,11 @@ fun StepContent(
                 4 -> SetupStep(
                     name = state.sourceName,
                     balance = state.sourceBalance,
+                    selectedCurrency = state.selectedCurrency,
                     securityQuestion = state.securityQuestion,
                     securityAnswer = state.securityAnswer,
                     onUpdate = onUpdateSource,
+                    onSelectCurrency = onSelectCurrency,
                     onUpdateSecurity = onUpdateSecurity
                 )
             }
@@ -297,21 +306,15 @@ fun StepContent(
 @Composable
 fun WelcomeStep() {
     val glassColors = LocalGlassColors.current
-    Box(
+    Image(
+        painter = painterResource(Res.drawable.fintrack_logo),
+        contentDescription = stringResource(Res.string.app_name),
+        contentScale = ContentScale.Crop,
         modifier = Modifier
-            .size(120.dp)
-            .padding(bottom = 24.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(GlassGreen.copy(alpha = 0.14f))
-            .border(1.dp, GlassGreen.copy(alpha = 0.3f), RoundedCornerShape(28.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        FintrackHeadlineMediumText(
-            text = stringResource(Res.string.default_profile_initial),
-            color = GlassGreen,
-            fontWeight = FontWeight.Bold
-        )
-    }
+            .size(104.dp)
+            .clip(RoundedCornerShape(26.dp))
+    )
+    Spacer(modifier = Modifier.height(24.dp))
 
     FintrackHeadlineMediumText(
         text = stringResource(Res.string.onboarding_welcome_title),
@@ -599,11 +602,26 @@ fun PermissionToggleItem(
 fun SetupStep(
     name: String,
     balance: String,
+    selectedCurrency: String = "IRT",
     securityQuestion: String,
     securityAnswer: String,
     onUpdate: (String, String) -> Unit,
+    onSelectCurrency: (String) -> Unit = {},
     onUpdateSecurity: (String, String) -> Unit
 ) {
+    val glassColors = LocalGlassColors.current
+    val currencyOptions = listOf(
+        "IRT" to Res.string.currency_toman_full,
+        "IRR" to Res.string.currency_rial_full,
+        "USD" to Res.string.currency_name_usd,
+        "EUR" to Res.string.currency_name_eur
+    )
+    val selectedCurrencyLabel = stringResource(
+        currencyOptions.firstOrNull { it.first == selectedCurrency }?.second
+            ?: Res.string.currency_toman_full
+    )
+    val effectiveSourceName = name.trim().ifBlank { stringResource(Res.string.seed_source_cash) }
+
     FintrackHeadlineMediumText(
         text = stringResource(Res.string.onboarding_setup_title),
         textAlign = TextAlign.Center
@@ -621,14 +639,71 @@ fun SetupStep(
         label = { FintrackBodyMediumText(stringResource(Res.string.onboarding_setup_source_name)) },
         modifier = Modifier.fillMaxWidth()
     )
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(14.dp))
+
+    FintrackLabelMediumText(
+        text = stringResource(Res.string.onboarding_setup_currency),
+        color = glassColors.text3,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        currencyOptions.forEach { (code, labelRes) ->
+            val selected = code == selectedCurrency
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (selected) GlassGreen.copy(alpha = 0.16f) else glassColors.glass
+                    )
+                    .border(
+                        width = if (selected) 1.5.dp else 1.dp,
+                        color = if (selected) GlassGreen else glassColors.glassEdge,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .clickable { onSelectCurrency(code) },
+                contentAlignment = Alignment.Center
+            ) {
+                FintrackLabelMediumText(
+                    text = stringResource(labelRes),
+                    color = if (selected) GlassGreen else glassColors.text,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+
+    Spacer(modifier = Modifier.height(14.dp))
     FintrackOutlinedTextField(
         value = balance,
-        onValueChange = { onUpdate(name, it) },
+        onValueChange = { input -> onUpdate(name, input) },
         label = { FintrackBodyMediumText(stringResource(Res.string.onboarding_setup_balance)) },
+        suffix = {
+            FintrackLabelMediumText(
+                text = selectedCurrencyLabel,
+                color = glassColors.text3
+            )
+        },
+        isPrice = true,
         modifier = Modifier.fillMaxWidth(),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
             keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
         )
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    FintrackLabelSmallText(
+        text = stringResource(
+            Res.string.onboarding_setup_balance_for_source,
+            effectiveSourceName,
+            selectedCurrencyLabel
+        ),
+        color = glassColors.text3,
+        textAlign = TextAlign.Start,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
     )
 }

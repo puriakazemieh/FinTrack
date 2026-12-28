@@ -27,6 +27,7 @@ class OnboardingViewModel(
     private val _state = MutableStateFlow(OnboardingState(
         selectedTheme = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_THEME, "GLASS_DARK"),
         selectedAccent = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_ACCENT, "Default"),
+        selectedCurrency = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_CURRENCY, "IRT"),
         smsReadingEnabled = preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_SMS_READING_ENABLED, true),
         biometricEnabled = preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_BIOMETRIC_ENABLED, false)
     ))
@@ -55,7 +56,15 @@ class OnboardingViewModel(
                 }
             }
             is OnboardingIntent.UpdateSourceDetails -> {
-                _state.update { it.copy(sourceName = intent.name, sourceBalance = intent.balance) }
+                val cleanBalance = normalizeDigits(intent.balance)
+                _state.update { it.copy(sourceName = intent.name, sourceBalance = cleanBalance) }
+            }
+            is OnboardingIntent.SelectCurrency -> {
+                _state.update { it.copy(selectedCurrency = intent.currencyCode) }
+                preferenceUseCases.setStringPreference(
+                    FinTrackPreferences.PREF_CURRENCY,
+                    intent.currencyCode
+                )
             }
             is OnboardingIntent.UpdateSecurityDetails -> {
                 _state.update { it.copy(securityQuestion = intent.question, securityAnswer = intent.answer) }
@@ -134,14 +143,22 @@ class OnboardingViewModel(
                     FinTrackPreferences.PREF_ACCENT,
                     _state.value.selectedAccent
                 )
+                preferenceUseCases.setStringPreference(
+                    FinTrackPreferences.PREF_CURRENCY,
+                    _state.value.selectedCurrency
+                )
 
-                // ... logic to build customSource and localizedNames ...
-                val customSource = if (useDefault || _state.value.sourceName.isBlank()) {
+                val balanceValue = normalizeDigits(_state.value.sourceBalance).toLongOrNull() ?: 0L
+                val customSource = if (useDefault || (_state.value.sourceName.isBlank() && balanceValue == 0L)) {
                     null
                 } else {
+                    val effectiveName = _state.value.sourceName.trim().ifBlank {
+                        getString(Res.string.seed_source_cash)
+                    }
                     Source(
-                        name = _state.value.sourceName,
-                        balance = _state.value.sourceBalance.toLongOrNull() ?: 0L,
+                        name = effectiveName,
+                        balance = balanceValue,
+                        currencyCode = _state.value.selectedCurrency,
                         colorId = 34,
                         iconId = 22
                     )
@@ -179,6 +196,7 @@ data class OnboardingState(
     val securityAnswer: String = "",
     val selectedTheme: String = "GLASS_DARK",
     val selectedAccent: String = "Default",
+    val selectedCurrency: String = "IRT",
     val smsReadingEnabled: Boolean = true,
     val smsPermissionGranted: Boolean = false,
     val notificationsGranted: Boolean = false,
@@ -191,6 +209,7 @@ sealed interface OnboardingIntent {
     data object Skip : OnboardingIntent
     data object Finish : OnboardingIntent
     data class UpdateSourceDetails(val name: String, val balance: String) : OnboardingIntent
+    data class SelectCurrency(val currencyCode: String) : OnboardingIntent
     data class UpdateSecurityDetails(val question: String, val answer: String) : OnboardingIntent
     data class SetSmsReading(val enabled: Boolean) : OnboardingIntent
     data class SmsPermissionResult(val granted: Boolean) : OnboardingIntent
@@ -205,4 +224,14 @@ sealed interface OnboardingIntent {
 sealed interface OnboardingEffect {
     data object NavigateToDashboard : OnboardingEffect
     data class ShowError(val message: String) : OnboardingEffect
+}
+
+private fun normalizeDigits(input: String): String = buildString(input.length) {
+    for (ch in input) {
+        when (ch) {
+            in '0'..'9' -> append(ch)
+            in '۰'..'۹' -> append(('0'.code + (ch.code - '۰'.code)).toChar())
+            in '٠'..'٩' -> append(('0'.code + (ch.code - '٠'.code)).toChar())
+        }
+    }
 }

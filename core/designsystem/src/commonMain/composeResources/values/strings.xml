@@ -656,6 +656,8 @@
     <string name="onboarding_setup_desc">می‌توانید اولین منبع مالی خود را تعریف کنید یا از مقادیر پیش‌فرض استفاده کنید.</string>
     <string name="onboarding_setup_source_name">نام منبع (مثلاً نقدی یا بانک ملی)</string>
     <string name="onboarding_setup_balance">موجودی اولیه</string>
+    <string name="onboarding_setup_currency">واحد مالی</string>
+    <string name="onboarding_setup_balance_for_source">این موجودی برای منبع «%1$s» (%2$s) ثبت می‌شود.</string>
     <string name="onboarding_loading">در حال آماده‌سازی دیتای اولیه...</string>
     <string name="onboarding_feature_sms_title">خواندن خودکار پیامک بانکی</string>
     <string name="onboarding_feature_budget_title">بودجه‌بندی و یادآور</string>

@@ -628,6 +628,8 @@
     <string name="onboarding_setup_desc">You can First Source Financial define your own, or from default values to use.</string>
     <string name="onboarding_setup_source_name">The name of the source (for example, cash or Bank National)</string>
     <string name="onboarding_setup_balance">Initial balance</string>
+    <string name="onboarding_setup_currency">Currency</string>
+    <string name="onboarding_setup_balance_for_source">This balance will be recorded for “%1$s” (%2$s).</string>
     <string name="onboarding_loading">In the preparation of the data initial...</string>
     <string name="onboarding_feature_sms_title">Auto read SMS banking</string>
     <string name="onboarding_feature_budget_title">Budgeting and reminders</string>
