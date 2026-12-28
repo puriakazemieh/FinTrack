@@ -1715,8 +1715,4 @@
     <string name="backup_restore_success">بازیابی با موفقیت انجام شد</string>
     <string name="backup_restore_failed">بازیابی ناموفق بود. دوباره تلاش کنید.</string>
     <string name="backup_export_failed">تهیهٔ خروجی %1$s ناموفق بود. دوباره تلاش کنید.</string>
-    <string name="error_budget_duplicate_category">برای این دسته‌بندی در این بازه قبلاً بودجه تعریف شده است.</string>
-    <string name="error_budget_select_category">لطفاً یک دسته‌بندی انتخاب کنید.</string>
-    <string name="error_source_move_invalid">انتقال به این منبع مالی ممکن نیست.</string>
-    <string name="error_category_move_invalid">انتقال به این دسته‌بندی ممکن نیست.</string>
 </resources>

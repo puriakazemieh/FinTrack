@@ -14,8 +14,8 @@ android {
         applicationId = "com.kazemieh.fintrack"
         minSdk = 24
         targetSdk = 36
-        versionCode = 15
-        versionName = "6.9.0"
+        versionCode = 16
+        versionName = "6.9.1"
         testInstrumentationRunner = providers.gradleProperty("fintrackTestRunner")
             .getOrElse("com.kazemieh.fintrack.NotificationIdentityInstrumentation")
     }
