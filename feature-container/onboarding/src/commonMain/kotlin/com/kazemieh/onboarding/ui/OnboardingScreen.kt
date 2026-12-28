@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Sms
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kazemieh.designsystem.AppLanguage
 import com.kazemieh.designsystem.GlassAmber
 import com.kazemieh.designsystem.GlassBlue
 import com.kazemieh.designsystem.GlassGreen
@@ -50,7 +52,7 @@ import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-private const val ONBOARDING_TOTAL_STEPS = 4
+private const val ONBOARDING_TOTAL_STEPS = 5
 
 @Composable
 fun OnboardingScreen(
@@ -134,6 +136,9 @@ fun OnboardingScreen(
                         },
                         onBiometricEnabledChange = { enabled ->
                             viewModel.onIntent(OnboardingIntent.SetBiometricEnabled(enabled))
+                        },
+                        onSelectLanguage = { tag ->
+                            viewModel.onIntent(OnboardingIntent.SelectLanguage(tag))
                         },
                         onSelectTheme = { theme ->
                             viewModel.onIntent(OnboardingIntent.SelectTheme(theme))
@@ -263,6 +268,7 @@ fun StepContent(
     onNotificationPermissionResult: (Boolean) -> Unit,
     onNotificationPermissionRequest: () -> Unit,
     onBiometricEnabledChange: (Boolean) -> Unit = {},
+    onSelectLanguage: (String) -> Unit = {},
     onSelectTheme: (String) -> Unit,
     onSelectAccent: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -276,11 +282,15 @@ fun StepContent(
         ) {
             when (currentStep) {
                 1 -> WelcomeStep()
-                2 -> ThemeSelectionStep(
+                2 -> LanguageSelectionStep(
+                    selectedLanguageTag = state.selectedLanguage,
+                    onSelectLanguage = onSelectLanguage
+                )
+                3 -> ThemeSelectionStep(
                     selectedTheme = state.selectedTheme,
                     onSelectTheme = onSelectTheme
                 )
-                3 -> PermissionsStep(
+                4 -> PermissionsStep(
                     state = state,
                     onSmsReadingResult = onSmsReadingResult,
                     onSmsReadingEnabledChange = onSmsReadingEnabledChange,
@@ -288,7 +298,7 @@ fun StepContent(
                     onNotificationPermissionRequest = onNotificationPermissionRequest,
                     onBiometricEnabledChange = onBiometricEnabledChange
                 )
-                4 -> SetupStep(
+                5 -> SetupStep(
                     name = state.sourceName,
                     balance = state.sourceBalance,
                     selectedCurrency = state.selectedCurrency,
@@ -334,6 +344,71 @@ fun WelcomeStep() {
         FeatureItem(stringResource(Res.string.onboarding_feature_budget_title), Icons.Default.Notifications)
         // Sync is not available in this release.
         // FeatureItem(stringResource(Res.string.onboarding_feature_sync_title), Icons.Default.Sync)
+    }
+}
+
+@Composable
+fun LanguageSelectionStep(
+    selectedLanguageTag: String,
+    onSelectLanguage: (String) -> Unit
+) {
+    val glassColors = LocalGlassColors.current
+    FintrackHeadlineMediumText(
+        text = stringResource(Res.string.title_language_settings),
+        textAlign = TextAlign.Center
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    FintrackBodyLargeText(
+        text = stringResource(Res.string.onboarding_language_desc),
+        textAlign = TextAlign.Center,
+        color = glassColors.text3
+    )
+    Spacer(modifier = Modifier.height(28.dp))
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        AppLanguage.entries.forEach { language ->
+            val isSelected = selectedLanguageTag == language.languageTag
+            val labelRes = when (language) {
+                AppLanguage.PERSIAN -> Res.string.label_persian
+                AppLanguage.ENGLISH -> Res.string.label_english
+                AppLanguage.GERMAN -> Res.string.label_german
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        if (isSelected) GlassGreen.copy(alpha = 0.14f) else glassColors.glass
+                    )
+                    .border(
+                        width = if (isSelected) 2.dp else 1.dp,
+                        color = if (isSelected) GlassGreen else glassColors.glassEdge,
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .clickable { onSelectLanguage(language.languageTag) }
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                FintrackBodyLargeText(
+                    text = stringResource(labelRes),
+                    color = if (isSelected) GlassGreen else glassColors.text,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                )
+                if (isSelected) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        tint = GlassGreen,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+        }
     }
 }
 

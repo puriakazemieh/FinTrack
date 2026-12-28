@@ -620,6 +620,7 @@
     <string name="onboarding_start">Beginnen</string>
     <string name="onboarding_welcome_title">Willkommen bei FinTrack</string>
     <string name="onboarding_welcome_desc">Verwaltung von Kosten und Einnahmen, die Sie auf die einfachste Form möglich.</string>
+    <string name="onboarding_language_desc">Wählen Sie Ihre bevorzugte Sprache für die Einrichtung und die App.</string>
     <string name="onboarding_permissions_title">Benutzerberechtigungen</string>
     <string name="onboarding_permissions_desc">Für eine bessere Nutzung benötigt FinTrack einige Berechtigungen, etwa Benachrichtigungen für Transaktionserinnerungen.</string>
     <string name="onboarding_permissions_btn">Zugriff gewähren</string>

@@ -621,6 +621,7 @@
     <string name="onboarding_start">Start</string>
     <string name="onboarding_welcome_title">Welcome to FinTrack</string>
     <string name="onboarding_welcome_desc">Management of costs and revenues you to the simplest form possible.</string>
+    <string name="onboarding_language_desc">Choose your preferred language for setup and using the app.</string>
     <string name="onboarding_permissions_title">Permissions</string>
     <string name="onboarding_permissions_desc">For a better experience, FinTrack needs some permissions, such as notifications for transaction reminders.</string>
     <string name="onboarding_permissions_btn">Granting access</string>

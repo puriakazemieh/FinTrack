@@ -25,6 +25,10 @@ class OnboardingViewModel(
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(OnboardingState(
+        selectedLanguage = preferenceUseCases.getStringPreference(
+            FinTrackPreferences.PREF_LANGUAGE,
+            com.kazemieh.designsystem.AppLanguage.PERSIAN.languageTag
+        ),
         selectedTheme = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_THEME, "GLASS_DARK"),
         selectedAccent = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_ACCENT, "Default"),
         selectedCurrency = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_CURRENCY, "IRT"),
@@ -44,7 +48,7 @@ class OnboardingViewModel(
         when (intent) {
             OnboardingIntent.NextStep -> {
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureActionCompleted("onboarding_step_completed"))
-                if (_state.value.currentStep < 4) {
+                if (_state.value.currentStep < 5) {
                     _state.update { it.copy(currentStep = it.currentStep + 1) }
                 } else {
                     finishOnboarding()
@@ -88,6 +92,13 @@ class OnboardingViewModel(
                     smsPermissionGranted = intent.snapshot.smsGranted ?: current.smsPermissionGranted,
                     notificationsGranted = intent.snapshot.notificationsGranted ?: current.notificationsGranted
                 ) }
+            }
+            is OnboardingIntent.SelectLanguage -> {
+                _state.update { it.copy(selectedLanguage = intent.languageTag) }
+                preferenceUseCases.setStringPreference(
+                    FinTrackPreferences.PREF_LANGUAGE,
+                    intent.languageTag
+                )
             }
             is OnboardingIntent.SelectTheme -> {
                 _state.update { it.copy(selectedTheme = intent.theme) }
@@ -194,6 +205,7 @@ data class OnboardingState(
     val sourceBalance: String = "",
     val securityQuestion: String = "",
     val securityAnswer: String = "",
+    val selectedLanguage: String = com.kazemieh.designsystem.AppLanguage.PERSIAN.languageTag,
     val selectedTheme: String = "GLASS_DARK",
     val selectedAccent: String = "Default",
     val selectedCurrency: String = "IRT",
@@ -217,6 +229,7 @@ sealed interface OnboardingIntent {
     data object NotificationPermissionRequested : OnboardingIntent
     data class NotificationPermissionResult(val granted: Boolean) : OnboardingIntent
     data class SetBiometricEnabled(val enabled: Boolean) : OnboardingIntent
+    data class SelectLanguage(val languageTag: String) : OnboardingIntent
     data class SelectTheme(val theme: String) : OnboardingIntent
     data class SelectAccent(val accent: String) : OnboardingIntent
 }

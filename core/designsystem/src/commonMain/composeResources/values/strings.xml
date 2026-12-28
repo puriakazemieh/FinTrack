@@ -649,6 +649,7 @@
     <string name="onboarding_start">شروع</string>
     <string name="onboarding_welcome_title">خوش آمدید به مدیریت مالی</string>
     <string name="onboarding_welcome_desc">مدیریت هزینه‌ها و درآمدهای شما به ساده‌ترین شکل ممکن.</string>
+    <string name="onboarding_language_desc">زبان دلخواه خود را برای ادامهٔ تنظیمات و استفاده از برنامه انتخاب کنید.</string>
     <string name="onboarding_permissions_title">دسترسی‌ها</string>
     <string name="onboarding_permissions_desc">برای عملکرد بهتر، مدیریت مالی به برخی دسترسی‌ها نیاز دارد (مثل اعلان‌ها برای یادآوری ثبت تراکنش).</string>
     <string name="onboarding_permissions_btn">اعطای دسترسی</string>
