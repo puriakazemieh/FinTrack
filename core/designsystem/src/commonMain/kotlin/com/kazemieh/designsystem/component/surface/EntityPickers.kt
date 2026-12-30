@@ -141,7 +141,7 @@ fun <T> FrequentChipsRow(
                 ) {
                     FintrackLabelSmallText(
                         text = item.label,
-                        color = item.color,
+                        color = surfaceColors.text,
                         fontWeight = if (item.isSelected) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 13.sp
                     )

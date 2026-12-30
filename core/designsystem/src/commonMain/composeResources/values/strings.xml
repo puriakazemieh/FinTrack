@@ -15,7 +15,7 @@
     <string name="category_name_label">نام دسته‌بندی</string>
     <string name="category_name"> دسته‌بندی</string>
     <string name="save_category">ذخیره</string>
-    <string name="app_name">مدیریت مالی</string>
+    <string name="app_name">دارابین</string>
     <string name="add_transaction">افزودن تراکنش</string>
     <string name="add_source">افزودن منبع</string>
     <string name="label_balance">موجودی</string>
@@ -644,8 +644,8 @@
     <string name="onboarding_skip">رد کردن</string>
     <string name="onboarding_next">ادامه</string>
     <string name="onboarding_previous">قبلی</string>
-    <string name="onboarding_start">ورود به فین‌ترک</string>
-    <string name="onboarding_welcome_title">به فین‌ترک خوش آمدید</string>
+    <string name="onboarding_start">ورود به دارابین</string>
+    <string name="onboarding_welcome_title">به دارابین خوش آمدید</string>
     <string name="onboarding_welcome_desc">درآمد و هزینه را ثبت کنید، برای هر دسته سقف بگذارید و سررسیدها را ببینید.</string>
     <string name="onboarding_language_desc">زبان انتخابی را بعداً هم می‌توانید تغییر دهید.</string>
     <string name="onboarding_permissions_title">دسترسی‌ها</string>
@@ -1767,7 +1767,7 @@
     <string name="onboarding_us">United States</string>
     <string name="onboarding_germany">Deutschland</string>
     <string name="settings_features_description">برای ثبت تراکنش، بودجه‌بندی و استفاده از گزارش‌ها نیازی به خرید یا تمدید اشتراک ندارید. ابزارهای دلخواه را در تنظیمات مدیریت ابزارها انتخاب کنید.</string>
-    <string name="settings_usage_description">فین‌ترک برای ثبت و پیگیری مالی شخصی است. پیش از ثبت، مبلغ، واحد پول و منبع را بررسی کنید. برای بازیابی اطلاعات در دستگاه دیگر، یک نسخهٔ پشتیبان نگه دارید.</string>
+    <string name="settings_usage_description">دارابین برای ثبت و پیگیری مالی شخصی است. پیش از ثبت، مبلغ، واحد پول و منبع را بررسی کنید. برای بازیابی اطلاعات در دستگاه دیگر، یک نسخهٔ پشتیبان نگه دارید.</string>
     <string name="settings_privacy_description">تراکنش‌ها روی دستگاه ذخیره می‌شوند. دسترسی پیامک برای تشخیص تراکنش‌ها و ساخت پیش‌نویس است. پشتیبان‌گیری روی سرور به آدرس و توکن شما نیاز دارد. قفل، نمایش مانده و ارسال آمار را در تنظیمات حریم خصوصی کنترل کنید.</string>
     <string name="server_logout_description">همگام‌سازی با سرور متوقف و توکن دسترسی از این دستگاه حذف می‌شود. تراکنش‌ها، پروفایل محلی و قفل برنامه حفظ می‌شوند. برای اتصال دوباره به توکن نیاز دارید.</string>
     <string name="server_local_description">روی این دستگاه توکن سرور ذخیره نشده است. برای اتصال، تنظیمات سرور را در پشتیبان‌گیری و بازیابی باز کنید.</string>

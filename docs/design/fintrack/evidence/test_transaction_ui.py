@@ -1,6 +1,6 @@
-"""Run on the FTDesign emulator from the Persian dashboard with a funded account.
+"""Run on the FTDesign emulator from the Persian dashboard with a funded account and a visible recent transaction.
 Usage: python3 test_transaction_ui.py emulator-5574 /tmp/captures/light
-Stops on review without submitting a transaction.
+Checks the shared create/edit sheet without submitting a transaction.
 """
 import argparse
 from pathlib import Path
@@ -37,6 +37,8 @@ def main():
             name = re.sub(r"[,٬\u200e\u200f]", "", name.strip())
             name = re.sub(r"\d", lambda m: str(int(m[0])), name)
             left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+            if node.get("class") == "android.widget.EditText" and left < right and top < bottom:
+                controls.setdefault("amount_input", f"input tap {(left + right)//2} {(top + bottom)//2}")
             if name and left < right and top < bottom:
                 controls[name] = f"input tap {(left + right)//2} {(top + bottom)//2}"
         (args.output / f"{stage}.png").write_bytes(adb("exec-out", "screencap", "-p"))
@@ -49,23 +51,28 @@ def main():
     def tap(controls, *labels):
         adb("shell", "; ".join(controls[label] for label in labels))
 
-    review = "ادامه و بررسی"
+    save = "ذخیره تراکنش"
     error = "مبلغ باید بیشتر از صفر باشد."
-    tap(screen("dashboard", "خرج"), "خرج")
-    tap(screen("keypad", review, "000", "9"), review)
-    keys = screen("invalid", error, review)
-    tap(keys, "1", "2", "5", "000")
-    keys = screen("digits", "125000")
+    fields = ("هزینه", "درآمد", "انتقال", "مبلغ", "ماشین‌حساب", "تاریخ", "amount_input")
+    home = screen("dashboard", "خرج")
+    recent = next(name for name in home if re.fullmatch(r"[+-]?\d+ تومان$", name))
+    tap(home, recent)
+    screen("edit", "ویرایش تراکنش", "ذخیره تغییرات", "حذف", *fields)
+    adb("shell", "input keyevent 4")
+    tap(screen("returned", "خرج"), "خرج")
+    create = screen("create", "تراکنش جدید", save, *fields)
+    if "حذف" in create:
+        raise AssertionError("Delete exposed on a new transaction")
+    tap(create, save)
+    tap(screen("invalid", error, save), "amount_input")
+    time.sleep(0.9)
+    adb("shell", "input text 125000; input keyevent 4")
+    keys = screen("digits", "125000", save)
     if error in keys:
         raise AssertionError("Stale validation error")
-    tap(keys, "حذف رقم")
-    tap(screen("backspace", "12500"), "0")
-    keys = screen("corrected", "125000", "2", "000")
-    start = keys["000"].removeprefix("input tap ")
-    end = keys["2"].removeprefix("input tap ")
-    adb("shell", f"input swipe {start} {end} 500")
-    tap(screen("scrolled", "125000", review), review)
-    screen("review", "بررسی هزینه", "125000")
+    tap(keys, "درآمد")
+    tap(screen("income", "درآمد", save), "انتقال")
+    screen("transfer", "کارمزد", "انتقال", save)
 
 
 if __name__ == "__main__":

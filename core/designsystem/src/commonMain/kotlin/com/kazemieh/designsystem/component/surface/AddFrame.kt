@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -85,6 +86,8 @@ fun AddFrame(
     isLoading: Boolean = false,
     primaryEnabled: Boolean = true,
     showBottomBar: Boolean = true,
+    primaryIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    secondaryIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // A form's residual drag must not dismiss its enclosing sheet before the form
@@ -273,6 +276,10 @@ fun AddFrame(
                             strokeWidth = 2.dp, color = LocalContentColor.current)
                         Spacer(Modifier.width(8.dp))
                     }
+                    if (!isLoading && primaryIcon != null) {
+                        Icon(primaryIcon, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                    }
                     FintrackBodyLargeText(
                         text = primaryLabel,
                         color = LocalContentColor.current,
@@ -287,8 +294,8 @@ fun AddFrame(
                         enabled = !isLoading,
                         modifier = Modifier
                             .weight(0.4f)
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(16.dp),
+                            .heightIn(min = 54.dp),
+                        shape = MaterialTheme.shapes.medium,
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.error
@@ -297,6 +304,10 @@ fun AddFrame(
                             contentColor = MaterialTheme.colorScheme.error
                         )
                     ) {
+                        if (secondaryIcon != null) {
+                            Icon(secondaryIcon, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                        }
                         FintrackBodyLargeText(
                             text = secondaryLabel,
                             color = LocalContentColor.current,

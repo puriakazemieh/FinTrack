@@ -19,6 +19,7 @@ import kotlin.time.Clock
 import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.formatCalendarDate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -719,7 +720,11 @@ private fun DashboardWidgetContent(
     onNavigateToAchievements: () -> Unit,
     onMenu: () -> Unit
 ) {
-    val padding = Modifier.padding(horizontal = LocalSpacing.current.pageInset)
+    val padding = Modifier
+        .padding(horizontal = LocalSpacing.current.pageInset)
+        .fillMaxWidth()
+        .border(1.dp, LocalFintrackColors.current.border, MaterialTheme.shapes.large)
+        .padding(horizontal = 12.dp, vertical = 8.dp)
     when (widget) {
         DashboardWidget.RECENT_TRANSACTIONS -> RecentTransactionsWidget(
             onAddSource = onAddSource,
