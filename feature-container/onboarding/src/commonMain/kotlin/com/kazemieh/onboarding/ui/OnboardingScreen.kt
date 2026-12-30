@@ -1,5 +1,6 @@
 package com.kazemieh.onboarding.ui
 
+import com.kazemieh.designsystem.component.surface.OnboardingTrend
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -354,6 +355,7 @@ fun WelcomeStep() {
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(76.dp).clip(RoundedCornerShape(24.dp))
         )
+        OnboardingTrend()
     }
     Spacer(Modifier.height(20.dp))
     FintrackHeadlineMediumText(
@@ -442,7 +444,7 @@ fun ThemeSelectionStep(
             value = if (com.kazemieh.designsystem.LocalHideBalance.current) "••••••"
                 else balance.takeIf { it.isNotBlank() } ?: "—",
             modifier = Modifier.heightIn(min = 204.dp)
-        )
+        ) { OnboardingTrend() }
         ThemeGrid(AppTheme.fromPreference(selectedTheme), { onSelectTheme(it.name) }, mode, onSystem)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FintrackBodyLargeText(

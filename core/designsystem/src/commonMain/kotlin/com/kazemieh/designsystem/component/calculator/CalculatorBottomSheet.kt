@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.calculator
 
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,11 +83,12 @@ fun CalculatorBottomSheet(
 
     val surfaceColors = LocalFintrackColors.current
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        dragHandle = null
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Box(
             modifier = Modifier

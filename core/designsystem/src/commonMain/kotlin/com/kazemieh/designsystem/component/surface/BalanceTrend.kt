@@ -1,5 +1,8 @@
 package com.kazemieh.designsystem.component.surface
 
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,7 +45,29 @@ fun BalanceTrend(changes: List<Long>) {
             if (index == 0) line.moveTo(x, y) else line.lineTo(x, y)
             end = Offset(x, y)
         }
-        drawPath(line, color, style = Stroke(width = 2.dp.toPx()))
+        fillTrend(line, radius, end.x)
+        drawPath(line, color, style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round))
         drawCircle(color, radius, end)
+    }
+}
+
+/** Decorative path from onboarding frames 049 and 051. No invented account values. */
+@Composable
+fun OnboardingTrend() {
+    val color = LocalFintrackColors.current.highlight
+    val line = remember {
+        PathParser().parsePathString(
+            "M0 66l14-8 14 3 14-14 14-1 14 5 14-20 14 4 14-7 14 13 14 4 14-3 14 8 14-13 14-3 14-16 14 4 14-7 14 11 14 2 14-8 14-13 14 4"
+        ).toPath()
+    }
+    Canvas(Modifier.fillMaxWidth().height(80.dp)) {
+        val scaleX = size.width / 308f
+        val scaleY = size.height / 80f
+        val scaled = Path().apply {
+            addPath(line)
+            transform(androidx.compose.ui.graphics.Matrix().apply { scale(scaleX, scaleY) })
+        }
+        fillTrend(scaled, 0f, size.width)
+        drawPath(scaled, color, style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round))
     }
 }

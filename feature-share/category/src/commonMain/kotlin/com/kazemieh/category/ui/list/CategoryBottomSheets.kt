@@ -1,5 +1,7 @@
 package com.kazemieh.category.ui.list
 
+import androidx.compose.foundation.layout.heightIn
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -95,17 +97,19 @@ fun CategoryPickerBottomSheet(
     val surfaceColors = LocalFintrackColors.current
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
         onDismissRequest = {
             viewModel.onIntent(CategoryIntent.ResetFlags)
             onDismiss()
         },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        dragHandle = null
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Box(
             modifier = Modifier
+                .heightIn(max = 472.dp)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
@@ -252,11 +256,12 @@ fun CategoryManageBottomSheet(
     val surfaceColors = LocalFintrackColors.current
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
         onDismissRequest = { viewModel.onIntent(CategoryIntent.OnDismiss) },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        dragHandle = null
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Box(
             modifier = Modifier

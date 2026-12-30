@@ -1,6 +1,7 @@
 package com.kazemieh.designsystem.component.bottomsheet
 
 
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -91,11 +92,12 @@ fun DeleteBottomSheet(
     }
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
         onDismissRequest = { if (dismissEnabled && !isLoading) dismissClicked() },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        dragHandle = null
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Box(
             modifier = Modifier

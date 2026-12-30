@@ -1,5 +1,6 @@
 package com.kazemieh.ai_insights.ui
 
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -261,8 +261,9 @@ private fun AiSettingsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = surfaceColors.bg0,
-        scrimColor = Color.Transparent,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = surfaceColors.divider) }
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Column(
             modifier = Modifier
@@ -738,8 +739,9 @@ private fun DetailBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = surfaceColors.bg0,
-        scrimColor = Color.Transparent,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = surfaceColors.divider) }
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Column(
             modifier = Modifier

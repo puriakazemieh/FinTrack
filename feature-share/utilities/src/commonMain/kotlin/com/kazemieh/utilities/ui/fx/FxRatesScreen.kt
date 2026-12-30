@@ -1,5 +1,6 @@
 package com.kazemieh.utilities.ui.fx
 
+import com.kazemieh.designsystem.component.surface.fillTrend
 import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.surface.CardTone
 import fintrack.core.designsystem.generated.resources.rates_update_failed
@@ -351,15 +352,16 @@ private fun RateDetailBottomSheet(
 
             Spacer(Modifier.height(24.dp))
 
-            FintrackCard(
-                modifier = Modifier.fillMaxWidth().height(150.dp),
-                tone = com.kazemieh.designsystem.component.surface.CardTone.Strong
+            Box(
+                Modifier.fillMaxWidth().height(150.dp)
+                    .background(surfaceColors.balanceSurface, MaterialTheme.shapes.large)
+                    .padding(16.dp)
             ) {
                 if (history.size < 2) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         FintrackBodyMediumText(
                             stringResource(Res.string.msg_rate_history_unavailable),
-                            color = surfaceColors.text3
+                            color = surfaceColors.onBalance
                         )
                     }
                 } else {
@@ -398,7 +400,7 @@ private fun RateDetailBottomSheet(
 @Composable
 private fun RateHistoryChart(history: List<MarketRateHistory>, modifier: Modifier = Modifier) {
     val surfaceColors = LocalFintrackColors.current
-    val lineColor = MaterialTheme.colorScheme.primary
+    val lineColor = surfaceColors.highlight
     Canvas(modifier = modifier) {
         val values = history.map { it.price.toDouble() }
         val min = values.minOrNull() ?: return@Canvas
@@ -411,6 +413,7 @@ private fun RateHistoryChart(history: List<MarketRateHistory>, modifier: Modifie
             val y = size.height - ((value - min) / range).toFloat() * size.height
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
+        fillTrend(path, 0f, size.width)
         drawLine(
             color = surfaceColors.border,
             start = Offset(0f, size.height),
@@ -421,7 +424,7 @@ private fun RateHistoryChart(history: List<MarketRateHistory>, modifier: Modifie
             path = path,
             color = lineColor,
             style = androidx.compose.ui.graphics.drawscope.Stroke(
-                2.dp.toPx(),
+                3.dp.toPx(),
                 cap = StrokeCap.Round
             )
         )

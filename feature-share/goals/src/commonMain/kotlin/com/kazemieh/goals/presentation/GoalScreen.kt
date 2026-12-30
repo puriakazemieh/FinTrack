@@ -1,5 +1,6 @@
 package com.kazemieh.goals.presentation
 
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import com.kazemieh.designsystem.component.surface.ListAddButton
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.LocalHideBalance
@@ -221,7 +222,9 @@ private fun RoundUpSettingsSheet(
     val units = listOf(1_000L, 5_000L, 10_000L)
 
     androidx.compose.material3.ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
+        dragHandle = { DesignEffects.SheetHandle() },
         onDismissRequest = onDismiss,
         containerColor = surfaceColors.bg0
     ) {
@@ -783,11 +786,12 @@ private fun AddAmountDialog(
     val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = surfaceColors.bg0,
-        dragHandle = null
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Column(
             modifier = Modifier

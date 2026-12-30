@@ -1,5 +1,6 @@
 package com.kazemieh.sync.ui
 
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.localizedInteger
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -248,10 +249,11 @@ private fun ServerConfigSheet(
     var enabled by remember { mutableStateOf(initialEnabled) }
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
         onDismissRequest = onDismiss,
         containerColor = colors.bg0,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Column(
             modifier = Modifier

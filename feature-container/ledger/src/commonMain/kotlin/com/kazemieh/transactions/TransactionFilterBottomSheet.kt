@@ -1,5 +1,7 @@
 package com.kazemieh.transactions
 
+import androidx.compose.material3.rememberModalBottomSheetState
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import fintrack.core.designsystem.generated.resources.entity_view_transactions
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.MaterialTheme
@@ -78,6 +80,8 @@ fun TransactionFilterBottomSheet(
         title = stringResource(Res.string.label_transactions_plural),
         sub = stringResource(Res.string.msg_filters_combined),
         onDismiss = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        scrimColor = DesignEffects.filterScrim,
         isFullScreen = true,
         primaryButtonText = stringResource(Res.string.entity_view_transactions),
         onPrimaryClick = onDismiss,

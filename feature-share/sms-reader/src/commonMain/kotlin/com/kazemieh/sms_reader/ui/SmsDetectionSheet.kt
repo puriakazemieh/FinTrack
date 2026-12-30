@@ -1,5 +1,6 @@
 package com.kazemieh.sms_reader.ui
 
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -138,10 +139,11 @@ fun SmsDetectionSheet(
     val bankTitles = uniqueBanks.associateWith { stringResource(it.title) }
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
         onDismissRequest = { if (!isBusy) onDismiss() },
         sheetState = sheetState,
-        dragHandle = null,
+        dragHandle = { DesignEffects.SheetHandle() },
         containerColor = MaterialTheme.colorScheme.background
     ) {
         Box(

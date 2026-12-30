@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.bottomsheet
 
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -82,14 +83,16 @@ fun SelectableFlowRowBottomSheet(
     }
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        dragHandle = null
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Box(
             modifier = Modifier
+                .heightIn(max = 472.dp)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {

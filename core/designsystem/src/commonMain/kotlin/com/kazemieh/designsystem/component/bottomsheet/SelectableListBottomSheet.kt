@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.bottomsheet
 
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,11 +68,12 @@ fun SelectableListBottomSheet(
     val isAllSelected = items.isNotEmpty() && selected.size == items.size
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        dragHandle = null
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Box(
             modifier = Modifier

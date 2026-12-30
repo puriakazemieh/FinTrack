@@ -1,5 +1,8 @@
 package com.kazemieh.tag.ui.list
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -118,17 +121,19 @@ fun TagPickerSingleBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
         onDismissRequest = {
             viewModel.onIntent(TagIntent.ResetFlags)
             onDismiss()
         },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        dragHandle = null
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Box(
             modifier = Modifier
+                .heightIn(max = 472.dp)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {

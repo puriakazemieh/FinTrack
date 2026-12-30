@@ -50,17 +50,18 @@ fun SheetFrame(
     secondaryButtonText: String? = null,
     onSecondaryClick: (() -> Unit)? = null,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    scrimColor: androidx.compose.ui.graphics.Color = DesignEffects.sheetScrim,
     trailingContent: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = scrimColor,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        dragHandle = null
+        shape = DesignEffects.sheetShape,
+        dragHandle = { DesignEffects.SheetHandle(filter = scrimColor == DesignEffects.filterScrim) }
     ) {
         Box(
             modifier = modifier

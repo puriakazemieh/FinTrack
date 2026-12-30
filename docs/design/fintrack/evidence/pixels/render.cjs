@@ -45,7 +45,8 @@ function render(n, parent='root'){
     return '<svg style="'+s+'transform:rotate('+(-n.startAngle)+'deg) scaleY('+(-Math.sign(n.sweepAngle))+')"><circle cx="'+w/2+'" cy="'+h/2+'" r="'+r+'" fill="none" stroke="'+f+'" stroke-width="'+(w/2*(1-n.innerRadius))+'" stroke-dasharray="'+len*Math.abs(n.sweepAngle)/360+' '+len+'"/></svg>'
   }
   if(!['frame','ellipse'].includes(t))throw Error(t)
-  s+='background:'+f+';border-radius:'+(t==='ellipse'?'50%':px(n.cornerRadius||0))+';'
+  const radius = Array.isArray(n.cornerRadius) ? n.cornerRadius.map(px).join(' ') : px(n.cornerRadius || 0)
+  s+='background:'+f+';border-radius:'+(t==='ellipse'?'50%':radius)+';'
   if(n.stroke)s+='box-shadow:inset 0 0 0 '+px(n.strokeWidth)+' '+color(n.stroke)+';'
   if(n.clip)s+='overflow:hidden;'
   if(n.padding)s+='padding:'+[].concat(n.padding).map(px).join(' ')+';'

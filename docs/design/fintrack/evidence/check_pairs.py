@@ -54,7 +54,7 @@ for key in {row[0] for row in flat}:
     pair = [row for row in flat if row[0] == key]
     assert len(pair) == 2 and pair[0][4:6] == pair[1][4:6], key
     assert all(row[-1] > 0 for row in pair), f"Missing reference background in {key}"
-print("Pairs captured after removing effects:", len(flat) // 2)
+print("Pairs with matching dimensions:", len(flat) // 2)
 with (root / "evidence" / "pairs.csv").open("w", newline="") as out:
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(["key", "theme", "frame", "image", "width", "height",

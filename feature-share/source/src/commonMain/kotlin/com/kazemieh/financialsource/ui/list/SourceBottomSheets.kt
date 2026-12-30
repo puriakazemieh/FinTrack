@@ -1,5 +1,7 @@
 package com.kazemieh.financialsource.ui.list
 
+import androidx.compose.foundation.layout.heightIn
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
@@ -97,17 +99,19 @@ private fun SourceBottomSheetCore(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
+        shape = DesignEffects.sheetShape,
         onDismissRequest = {
             viewModel.onIntent(SourceIntent.ResetFlags)
             onDismiss()
         },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        dragHandle = null
+        dragHandle = { DesignEffects.SheetHandle() }
     ) {
         Box(
             modifier = Modifier
+                .heightIn(max = if (clickable) 472.dp else androidx.compose.ui.unit.Dp.Infinity)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
