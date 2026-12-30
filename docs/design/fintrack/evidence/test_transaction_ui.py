@@ -37,8 +37,6 @@ def main():
             name = re.sub(r"[,٬\u200e\u200f]", "", name.strip())
             name = re.sub(r"\d", lambda m: str(int(m[0])), name)
             left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
-            if node.get("class") == "android.widget.EditText" and left < right and top < bottom:
-                controls.setdefault("amount_input", f"input tap {(left + right)//2} {(top + bottom)//2}")
             if name and left < right and top < bottom:
                 controls[name] = f"input tap {(left + right)//2} {(top + bottom)//2}"
         (args.output / f"{stage}.png").write_bytes(adb("exec-out", "screencap", "-p"))
@@ -53,8 +51,11 @@ def main():
 
     save = "ذخیره تراکنش"
     error = "مبلغ باید بیشتر از صفر باشد."
-    fields = ("هزینه", "درآمد", "انتقال", "مبلغ", "ماشین‌حساب", "تاریخ", "amount_input")
-    home = screen("dashboard", "خرج")
+    fields = ("هزینه", "درآمد", "انتقال", "ورود مبلغ", "ماشین‌حساب", "تاریخ", "پراستفاده‌ها", "جزئیات و پیوست‌ها")
+    home = screen("dashboard", "خرج", "نمایش نمودار موجودی", "منبع جدید")
+    tap(home, "نمایش نمودار موجودی")
+    tap(screen("chart", "پنهان کردن نمودار موجودی"), "پنهان کردن نمودار موجودی")
+    home = screen("collapsed", "نمایش نمودار موجودی")
     recent = next(name for name in home if re.fullmatch(r"[+-]?\d+ تومان$", name))
     tap(home, recent)
     screen("edit", "ویرایش تراکنش", "ذخیره تغییرات", "حذف", *fields)
@@ -64,13 +65,20 @@ def main():
     if "حذف" in create:
         raise AssertionError("Delete exposed on a new transaction")
     tap(create, save)
-    tap(screen("invalid", error, save), "amount_input")
-    time.sleep(0.9)
-    adb("shell", "input text 125000; input keyevent 4")
+    tap(screen("invalid", error, save), "ورود مبلغ")
+    pad = screen("keypad", "تمام", "000", "حذف رقم")
+    tap(pad, "1", "2", "5", "000")
+    tap(screen("keyed", "125000"), "تمام")
     keys = screen("digits", "125000", save)
     if error in keys:
         raise AssertionError("Stale validation error")
-    tap(keys, "درآمد")
+    if "افراد مرتبط" in create:
+        raise AssertionError("Details expanded on entry")
+    tap(keys, "جزئیات و پیوست‌ها")
+    details = screen("details", "افراد مرتبط", "برچسب‌ها", save)
+    tap(details, "جزئیات و پیوست‌ها")
+    adb("shell", "input swipe 390 500 390 1380 550")
+    tap(screen("closed", "درآمد"), "درآمد")
     tap(screen("income", "درآمد", save), "انتقال")
     screen("transfer", "کارمزد", "انتقال", save)
 

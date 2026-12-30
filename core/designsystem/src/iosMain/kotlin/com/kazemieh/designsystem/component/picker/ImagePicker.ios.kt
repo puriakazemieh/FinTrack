@@ -12,3 +12,9 @@ actual fun rememberImagePicker(onImagePicked: (ByteArray) -> Unit): ImagePicker 
         }
     }
 }
+
+
+@Composable
+actual fun VideoAttachment(bytes: ByteArray?, onChange: ((ByteArray?) -> Unit)?) {
+    // This target has no native media picker yet.
+}

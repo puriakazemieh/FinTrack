@@ -1812,4 +1812,12 @@
     <string name="delete_expense_warning">Deleting this expense restores %1$s to the account. This cannot be undone.</string>
     <string name="receipt_title">Transaction receipt</string>
     <string name="receipt_recorded">%1$s recorded</string>
+    <string name="show_balance_chart">Show balance chart</string>
+    <string name="hide_balance_chart">Hide balance chart</string>
+    <string name="entry_details">Details and attachments</string>
+    <string name="entry_keypad">Enter amount</string>
+    <string name="entry_video">Add video</string>
+    <string name="entry_play_video">Play video</string>
+    <string name="entry_video_error">Select an MP4 video up to 20 MB.</string>
+    <string name="entry_video_unavailable">Unable to play video.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.kazemieh.storage
 
+import com.kazemieh.common.isReceiptVideo
 import android.content.Context
 import com.kazemieh.common.ImageStorage
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +13,8 @@ actual class ImageStorageImpl(
 ) : ImageStorage {
 
     actual override suspend fun saveImage(bytes: ByteArray): String = withContext(Dispatchers.IO) {
-        val fileName = "photo_${UUID.randomUUID()}.jpg"
+        val extension = if (bytes.isReceiptVideo()) "mp4" else "jpg"
+        val fileName = "photo_${UUID.randomUUID()}.$extension"
         val file = File(context.filesDir, fileName)
         file.writeBytes(bytes)
         file.absolutePath

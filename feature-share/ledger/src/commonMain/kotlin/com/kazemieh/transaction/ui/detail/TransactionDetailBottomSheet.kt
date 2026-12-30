@@ -1,9 +1,10 @@
 package com.kazemieh.transaction.ui.detail
 
+import com.kazemieh.common.isReceiptVideo
+import com.kazemieh.designsystem.component.picker.VideoAttachment
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -191,13 +191,14 @@ private fun DetailPersonsSection(persons: List<com.kazemieh.common.model.Person>
 @Composable
 private fun DetailPhotoSection(path: String) {
     val imageStorage = koinInject<ImageStorage>()
-    var bitmap by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(path) {
-        imageStorage.loadImage(path)?.let {
-            bitmap = it.decodeToImageBitmap()
-        }
+    var attachment by remember(path) { mutableStateOf<ByteArray?>(null) }
+    LaunchedEffect(path) { attachment = imageStorage.loadImage(path) }
+    val bytes = attachment ?: return
+    if (bytes.isReceiptVideo()) {
+        VideoAttachment(bytes, null)
+        return
     }
-
+    val bitmap = remember(bytes) { runCatching { bytes.decodeToImageBitmap() }.getOrNull() }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FintrackLabelMediumText(text = stringResource(Res.string.label_attachment), color = LocalFintrackColors.current.text3)
         bitmap?.let {

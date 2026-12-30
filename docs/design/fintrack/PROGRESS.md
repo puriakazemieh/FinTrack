@@ -2,6 +2,22 @@
 
 [مقایسهٔ تعاملی با صفحهٔ مرجع](evidence/index.html) · [جدول بررسی رنگ زمینه](evidence/pairs.csv) · [فهرست فریم‌ها](screens.csv)
 
+## بازبینی بر اساس یادداشت ایرادات دارابین
+
+- ۰۰۱ در `DashboardScreen` حاشیهٔ عمومی ویجت‌ها حذف شد. `BalanceHero` از حالت بدون نمودار شروع می‌شود و `SourceHorizontalList` برای هر منبع آیکون و کادر و برای ایجاد منبع برچسب دارد.
+- ۰۰۳، ۰۰۴، ۰۷۱ و ۰۷۲ در `AddTransactionBottomSheet` ثبت و ویرایش یک فرم دارند. مبلغ با پنل عددی ثابت وارد می‌شود، میانبرها زیر فیلد مرتبط هستند و زمان، افراد، برچسب، یادداشت و پیوست با باز کردن جزئیات نمایش داده می‌شوند. هر تراکنش در اندروید یک عکس یا یک MP4 تا ۲۰ مگابایت می‌پذیرد. پخش و انتخاب ویدیو در سایر پلتفرم‌ها فعال نیست.
+- ۰۰۸ در `TransactionFilterBottomSheet` فیلتر از ابتدا تمام‌ارتفاع است و کشیدن محتوا پنل را نمی‌بندد. در `ToolsScreen` بخش پرکاربردها از صفحه و نتایج جستجو حذف شد و مدیریت ابزار از آیکون بالای صفحه در دسترس است.
+- این تغییرها طبق یادداشت جدید جایگزین ملاک‌های پیشین برای همین مسیرها هستند. بررسی ایستا با `check_surfaces.py` روی ۱۰۲۲ فایل و ۱۰۸ نگاشت گذشت. این بررسی تطبیق پیکسلی نیست.
+
+### شواهد اندروید روی FTDesign
+
+- [خانه](evidence/qa/notes-dark-dashboardFinal.png) کادر «منبع جدید» پس از انتقال دکمه به بیرون فهرست افقی کامل است. نمودار با لمس آیکون کنار چشم باز و بسته شد.
+- [ثبت](evidence/qa/notes-dark-create.png) و [ویرایش](evidence/qa/notes-dark-editFinal.png) از یک فرم استفاده می‌کنند. [صفحه‌کلید](evidence/qa/notes-dark-keypad.png)، [رفع خطای مبلغ با ورود ۱۲۵٬۰۰۰](evidence/qa/notes-dark-digits.png)، [جزئیات](evidence/qa/notes-dark-details.png) و [انتقال](evidence/qa/notes-dark-transfer.png) در [تست فرم](evidence/test_transaction_ui.py) بررسی شدند.
+- [پیوست](evidence/qa/notes-dark-media.png) با MP4 آزمایشی اندروید امتحان شد. پس از ذخیره، مقایسهٔ بایتی فایل با نسخهٔ اولیه موفق بود. موجودی دو حساب آزمایشی بدون تغییر ماند و بررسی یکپارچگی SQLite و کلیدهای خارجی گذشت. برای پنجرهٔ مستقل ویدیو یک بار تأخیر فوکوس و ANR ثبت شد. آن پنجره حذف شد. با بیلد نهایی [بازگشایی پیوست](evidence/qa/notes-dark-reopened.png)، [پخش در فرم](evidence/qa/notes-dark-inline.png) و [بستن پخش](evidence/qa/notes-dark-afterInline.png) بدون تکرار خطا انجام شدند.
+- [شروع فیلتر](evidence/qa/notes-dark-filter.png)، [پیمایش به پایین](evidence/qa/notes-dark-scrolled.png) و [بازگشت به ابتدا](evidence/qa/notes-dark-down.png) بدون تغییر ارتفاع و بسته شدن پنل تأیید شد. [ابزارها](evidence/qa/notes-dark-tools.png) و [جستجو](evidence/qa/notes-dark-search.png) بخش پرکاربردها ندارند. آزمون اندروید ToolSearchInstrumentation موفق بود.
+- بیلد نهایی اندروید Direct Debug و APK آزمایشی ۶.۹.۱ ساخته شدند. آزمون فرم، کنترل نمودار، پیمایش فیلتر و حذف بخش پرکاربردها در تم روشن هم گذشت. شواهد شامل [خانه](evidence/qa/notes-light-dashboard.png)، [نمودار](evidence/qa/notes-light-chart.png)، [ثبت](evidence/qa/notes-light-create.png)، [ویرایش](evidence/qa/notes-light-edit.png)، [مبلغ](evidence/qa/notes-light-keyed.png)، [جزئیات](evidence/qa/notes-light-details.png)، [فیلتر](evidence/qa/notes-light-filter.png) و [ابزارها](evidence/qa/notes-light-tools.png) است. نصب این بیلد روی گوشی فیزیکی به علت قطع اتصال انجام نشد.
+- به درخواست کاربر از این مرحله به بعد فقط اندروید بیلد و آزمایش می‌شود، مگر برای پلتفرمی که صریحاً مشخص کند.
+
 ## دارابین، حاشیهٔ ویجت‌ها و فرم مشترک تراکنش
 
 - طبق درخواست جدید، ۰۰۱ و مسیرهای ۰۰۳، ۰۰۴، ۰۷۱ و ۰۷۲ از مرجع اولیه فاصله دارند. تصاویر قبلی صفحه‌کلید و مرور مستقل، سابقهٔ نسخهٔ قبلی هستند. این مرحله ادعای برابری پیکسلی ۱۰۸ ردیف ندارد.

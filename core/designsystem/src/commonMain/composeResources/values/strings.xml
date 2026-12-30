@@ -1848,4 +1848,12 @@
     <string name="delete_expense_warning">با حذف هزینه، %1$s به ماندهٔ حساب برمی‌گردد. این کار قابل بازگشت نیست.</string>
     <string name="receipt_title">رسید تراکنش</string>
     <string name="receipt_recorded">%1$s ثبت شد</string>
+    <string name="show_balance_chart">نمایش نمودار موجودی</string>
+    <string name="hide_balance_chart">پنهان کردن نمودار موجودی</string>
+    <string name="entry_details">جزئیات و پیوست‌ها</string>
+    <string name="entry_keypad">ورود مبلغ</string>
+    <string name="entry_video">افزودن ویدیو</string>
+    <string name="entry_play_video">پخش ویدیو</string>
+    <string name="entry_video_error">ویدیوی MP4 تا ۲۰ مگابایت انتخاب کنید.</string>
+    <string name="entry_video_unavailable">پخش ویدیو ممکن نیست.</string>
 </resources>

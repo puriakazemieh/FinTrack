@@ -52,6 +52,7 @@ fun SheetFrame(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     scrimColor: androidx.compose.ui.graphics.Color = DesignEffects.sheetScrim,
     primaryEnabled: Boolean = true,
+    gesturesEnabled: Boolean = true,
     trailingContent: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -60,9 +61,10 @@ fun SheetFrame(
         scrimColor = scrimColor,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        sheetGesturesEnabled = gesturesEnabled,
         containerColor = MaterialTheme.colorScheme.background,
         shape = DesignEffects.sheetShape,
-        dragHandle = { DesignEffects.SheetHandle(filter = scrimColor == DesignEffects.filterScrim) }
+        dragHandle = if (gesturesEnabled) { { DesignEffects.SheetHandle(filter = scrimColor == DesignEffects.filterScrim) } } else null
     ) {
         Box(
             modifier = modifier

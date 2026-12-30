@@ -1802,4 +1802,12 @@
     <string name="delete_expense_warning">Durch das Löschen werden dem Konto %1$s gutgeschrieben. Dies kann nicht rückgängig gemacht werden.</string>
     <string name="receipt_title">Transaktionsbeleg</string>
     <string name="receipt_recorded">%1$s erfasst</string>
+    <string name="show_balance_chart">Saldoverlauf anzeigen</string>
+    <string name="hide_balance_chart">Saldoverlauf ausblenden</string>
+    <string name="entry_details">Details und Anhänge</string>
+    <string name="entry_keypad">Betrag eingeben</string>
+    <string name="entry_video">Video hinzufügen</string>
+    <string name="entry_play_video">Video abspielen</string>
+    <string name="entry_video_error">MP4-Video bis 20 MB auswählen.</string>
+    <string name="entry_video_unavailable">Video kann nicht abgespielt werden.</string>
 </resources>

@@ -161,17 +161,6 @@ fun ToolsScreen(
     )
     val support = ToolEntry(stringResource(Res.string.title_support), Icons.Default.SupportAgent, onNavigateToSupport)
 
-    val favorites = ToolGroup(
-        title = stringResource(Res.string.tools_group_favorites),
-        items = listOfNotNull(
-            budgets.visibleIf(ToolFeature.BUDGETS),
-            goals.visibleIf(ToolFeature.GOALS),
-            sources.visibleIf(ToolFeature.SOURCES),
-            aiAdvisor.visibleIf(ToolFeature.AI_ADVISOR),
-            converter.visibleIf(ToolFeature.CONVERTER),
-            shopping.visibleIf(ToolFeature.SHOPPING)
-        )
-    )
     val groups = listOf(
         ToolGroup(
             title = stringResource(Res.string.tools_group_money),
@@ -249,18 +238,6 @@ fun ToolsScreen(
             )
 
             if (query.isBlank()) {
-                ToolGroupSection(
-                    title = favorites.title,
-                    items = favorites.items,
-                    action = {
-                        TextButton(onClick = onNavigateToManageTools) {
-                            FintrackBodyMediumText(
-                                text = stringResource(Res.string.manage_tools_title),
-                                color = surfaceColors.accent
-                            )
-                        }
-                    }
-                )
                 groups.forEach { group ->
                     ToolGroupSection(
                         title = group.title,
@@ -273,7 +250,6 @@ fun ToolsScreen(
                     query = query,
                     entries = groups.flatMap { it.items },
                     recent = recent,
-                    favorites = favorites.items,
                     onSearch = { query = it },
                     onClear = { recent = emptyList() },
                     onOpen = { term ->
@@ -295,7 +271,6 @@ fun ToolSearchResults(
     onSearch: (String) -> Unit,
     onClear: () -> Unit,
     onOpen: (String) -> Unit,
-    favorites: List<ToolEntry> = emptyList()
 ) {
     val colors = LocalFintrackColors.current
     val term = query.trim()
@@ -348,9 +323,6 @@ fun ToolSearchResults(
                     }
                 }
             }
-        }
-        if (favorites.isNotEmpty()) {
-            ToolGroupSection(title = stringResource(Res.string.tools_group_favorites), items = favorites)
         }
     }
 }

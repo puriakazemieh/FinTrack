@@ -9,40 +9,26 @@ import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import fintrack.core.designsystem.generated.resources.label_transactions_plural
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
 import com.kazemieh.common.DateFilterType
 import com.kazemieh.common.model.ToolFeature
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.designsystem.FintrackBlue
-import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
@@ -67,7 +53,6 @@ import fintrack.core.designsystem.generated.resources.label_this_year
 import fintrack.core.designsystem.generated.resources.label_type
 import fintrack.core.designsystem.generated.resources.msg_filters_combined
 import fintrack.core.designsystem.generated.resources.persons
-import fintrack.core.designsystem.generated.resources.report
 import fintrack.core.designsystem.generated.resources.tags
 import fintrack.core.designsystem.generated.resources.this_month
 import fintrack.core.designsystem.generated.resources.this_week
@@ -85,26 +70,13 @@ fun TransactionFilterBottomSheet(
     onDismiss: () -> Unit,
 ) {
     val scrollState = rememberScrollState()
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val height by animateFloatAsState(if (expanded) 1f else 0.70f)
-    if (!expanded && scrollState.value > 0) {
-        LaunchedEffect(Unit) { expanded = true }
-    }
     SheetFrame(
         title = stringResource(Res.string.label_transactions_plural),
         sub = stringResource(Res.string.msg_filters_combined),
         onDismiss = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         scrimColor = DesignEffects.filterScrim,
-        // Leave the transaction summary visible above the filter panel.
-        modifier = Modifier.fillMaxHeight(height).semantics {
-            if (!expanded) {
-                expand {
-                    expanded = true
-                    true
-                }
-            }
-        },
+        gesturesEnabled = false,
         isFullScreen = true,
         primaryButtonText = stringResource(Res.string.entity_view_transactions),
         onPrimaryClick = onDismiss,

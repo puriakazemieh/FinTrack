@@ -1,5 +1,21 @@
 package com.kazemieh.transaction.ui.add
 
+import fintrack.core.designsystem.generated.resources.entry_details
+import fintrack.core.designsystem.generated.resources.entry_keypad
+import fintrack.core.designsystem.generated.resources.label_done
+import fintrack.core.designsystem.generated.resources.label_calculator
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Button
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.heightIn
 import fintrack.core.designsystem.generated.resources.entry_title
 import com.kazemieh.designsystem.component.model.asString
 
@@ -26,10 +42,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import fintrack.core.designsystem.generated.resources.transaction_amount_positive
 import fintrack.core.designsystem.generated.resources.entity_save_changes
 import fintrack.core.designsystem.generated.resources.title_edit_transaction
 import com.kazemieh.designsystem.component.surface.DesignEffects
@@ -85,10 +99,8 @@ import com.kazemieh.designsystem.component.surface.Field
 import com.kazemieh.designsystem.component.surface.FrequentChipsRow
 import com.kazemieh.designsystem.component.surface.FrequentChipItem
 import com.kazemieh.designsystem.component.surface.FintrackCard
-import com.kazemieh.designsystem.component.surface.LargeAmountCard
 import com.kazemieh.designsystem.component.surface.SectionContainer
 import com.kazemieh.designsystem.component.surface.RemovableChip
-import com.kazemieh.designsystem.component.surface.PhotoDrop
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
@@ -122,7 +134,6 @@ import fintrack.core.designsystem.generated.resources.title_tag_management
 import fintrack.core.designsystem.generated.resources.transaction
 import fintrack.core.designsystem.generated.resources.delete_transaction_title
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -238,7 +249,7 @@ private fun BottomSheetContent(
         dragHandle = { DesignEffects.SheetHandle() }
     ) {
         AddFrame(
-            modifier = Modifier.fillMaxHeight(0.9f),
+            modifier = Modifier.fillMaxHeight(),
             title = stringResource(if (editing) Res.string.title_edit_transaction else Res.string.entry_title),
             primaryLabel = stringResource(if (editing) Res.string.entity_save_changes else Res.string.btn_save_transaction),
             primaryIcon = if (editing) Icons.Default.Check else Icons.Default.Add,
@@ -251,16 +262,12 @@ private fun BottomSheetContent(
             },
             onClose = ::dismiss,
             showHero = false,
-            feedbackText = state.submissionError?.asString()
-                ?: if (state.isAmountError && state.smsAmountReview == null) {
-                    stringResource(Res.string.transaction_amount_positive)
-                } else null,
+            feedbackText = state.submissionError?.asString(),
             isLoading = state.isLoading
         ) {
             AddTransactionContent(
                 state = state,
-                onIntent = onIntent,
-                keyboardActions = KeyboardActions(onDone = { submit() })
+                onIntent = onIntent
             )
         }
     }
@@ -389,17 +396,43 @@ private fun BottomSheetContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ColumnScope.AddTransactionContent(
+private fun ColumnScope.AddTransactionContent(
     state: AddTransactionState,
-    onIntent: (AddTransactionIntent) -> Unit,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    onIntent: (AddTransactionIntent) -> Unit
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val colors = FinTrackPickerColors.rainbow()
 
+    var showKeypad by rememberSaveable { mutableStateOf(false) }
+    var detailsExpanded by rememberSaveable { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val scrollScope = rememberCoroutineScope()
+    if (showKeypad) {
+        ModalBottomSheet(
+            onDismissRequest = { showKeypad = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.background,
+            shape = DesignEffects.sheetShape,
+            scrimColor = DesignEffects.sheetScrim,
+            dragHandle = { DesignEffects.SheetHandle() }
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                AmountReadout(state)
+                AmountKeypad(state.amount, !state.isLoading, onIntent)
+                Button(
+                    onClick = { showKeypad = false },
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp),
+                    shape = MaterialTheme.shapes.medium
+                ) { FintrackBodyMediumText(stringResource(Res.string.label_done), color = MaterialTheme.colorScheme.onPrimary) }
+            }
+        }
+    }
+
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxWidth().weight(1f),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -445,18 +478,25 @@ fun ColumnScope.AddTransactionContent(
         }
 
         item(key = "amount") {
-            LargeAmountCard(
-                amount = state.amount,
-                onAmountChange = { input ->
-                    // The price transformation supplies grouping separators.
-                    if (input.all(Char::isDigit)) onIntent(AddTransactionIntent.SetAmount(input))
-                },
-                onCalcClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.Calculator)) },
-                autoFocus = false,
-                isError = state.isAmountError,
-                enabled = !state.isLoading,
-                keyboardActions = keyboardActions
-            )
+            val keypadLabel = stringResource(Res.string.entry_keypad)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                Box(
+                    Modifier.fillMaxWidth().clickable(enabled = !state.isLoading) {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        showKeypad = true
+                    }.semantics { contentDescription = keypadLabel }.padding(horizontal = 48.dp)
+                ) {
+                    AmountReadout(state)
+                }
+                IconButton(onClick = {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                    onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.Calculator))
+                }) {
+                    Icon(Icons.Default.Calculate, stringResource(Res.string.label_calculator))
+                }
+            }
         }
 
         if (state.transactionType == TransactionType.TRANSFER) {
@@ -592,6 +632,29 @@ fun ColumnScope.AddTransactionContent(
                 )
             }
         }
+
+        item(key = "details") {
+            TextButton(
+                onClick = {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                    detailsExpanded = !detailsExpanded
+                    if (detailsExpanded) {
+                        val index = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "details" }?.index
+                        if (index != null) scrollScope.launch { listState.animateScrollToItem(index) }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                FintrackBodyMediumText(
+                    stringResource(Res.string.entry_details),
+                    modifier = Modifier.weight(1f),
+                    color = LocalFintrackColors.current.accent
+                )
+                Icon(if (detailsExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
+            }
+        }
+        if (!detailsExpanded) return@LazyColumn
 
         item {
             Field(
@@ -741,14 +804,7 @@ fun ColumnScope.AddTransactionContent(
         }
 
         item {
-            val photoBitmap = remember(state.photoBytes) {
-                state.photoBytes?.decodeToImageBitmap()
-            }
-            PhotoDrop(
-                photoBitmap = photoBitmap,
-                onImagePicked = { onIntent(AddTransactionIntent.SetPhoto(it)) },
-                onRemove = { onIntent(AddTransactionIntent.SetPhoto(null)) }
-            )
+            TransactionAttachment(state.photoBytes) { onIntent(AddTransactionIntent.SetPhoto(it)) }
         }
     }
 }

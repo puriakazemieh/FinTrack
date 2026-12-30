@@ -87,9 +87,10 @@ class ToolSearchInstrumentation : Instrumentation() {
             tap("نرخ ارز")
             awaitNode("currency page") { it.text?.toString() == "نرخ ارز، طلا و رمزارز" }
             check(uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
-            for (label in listOf("مبدل ارز", "نرخ ارز", "پرکاربردها", "جستجوهای اخیر")) {
+            for (label in listOf("مبدل ارز", "نرخ ارز", "جستجوهای اخیر")) {
                 awaitNode(label) { it.text?.toString() == label }
             }
+            check(find(uiAutomation.rootInActiveWindow) { it.text?.toString() == "پرکاربردها" } == null)
             SystemClock.sleep(600)
             val image = checkNotNull(uiAutomation.takeScreenshot())
             File(targetContext.cacheDir, "tool-search.png").outputStream().use {

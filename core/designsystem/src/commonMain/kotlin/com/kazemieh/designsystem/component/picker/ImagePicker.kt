@@ -9,3 +9,8 @@ interface ImagePicker {
     fun pickFromGallery()
     fun takePhoto()
 }
+
+
+/** A null callback presents an existing receipt read-only. */
+@Composable
+expect fun VideoAttachment(bytes: ByteArray?, onChange: ((ByteArray?) -> Unit)?)

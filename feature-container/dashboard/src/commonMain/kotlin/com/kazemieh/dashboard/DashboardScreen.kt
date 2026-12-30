@@ -19,7 +19,6 @@ import kotlin.time.Clock
 import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.formatCalendarDate
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +37,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.verticalScroll
@@ -54,7 +52,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -116,7 +113,6 @@ import fintrack.core.designsystem.generated.resources.sms_cancel
 import com.kazemieh.designsystem.component.localizedInteger
 import com.kazemieh.designsystem.component.model.asString
 import fintrack.core.designsystem.generated.resources.add_new_item
-import fintrack.core.designsystem.generated.resources.dashboard_customize_hint
 import fintrack.core.designsystem.generated.resources.dashboard_customize_title
 import fintrack.core.designsystem.generated.resources.dashboard_widget_hide
 import fintrack.core.designsystem.generated.resources.msg_hello
@@ -720,11 +716,7 @@ private fun DashboardWidgetContent(
     onNavigateToAchievements: () -> Unit,
     onMenu: () -> Unit
 ) {
-    val padding = Modifier
-        .padding(horizontal = LocalSpacing.current.pageInset)
-        .fillMaxWidth()
-        .border(1.dp, LocalFintrackColors.current.border, MaterialTheme.shapes.large)
-        .padding(horizontal = 12.dp, vertical = 8.dp)
+    val padding = Modifier.padding(horizontal = LocalSpacing.current.pageInset)
     when (widget) {
         DashboardWidget.RECENT_TRANSACTIONS -> RecentTransactionsWidget(
             onAddSource = onAddSource,

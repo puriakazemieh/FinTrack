@@ -1,5 +1,11 @@
 package com.kazemieh.transaction.ui.main
 
+import fintrack.core.designsystem.generated.resources.show_balance_chart
+import fintrack.core.designsystem.generated.resources.hide_balance_chart
+import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -67,6 +73,7 @@ fun BalanceHeroContent(
     sources: @Composable () -> Unit
 ) {
     val space = LocalSpacing.current
+    var showChart by rememberSaveable { mutableStateOf(false) }
     val balance = state.balanceAmount
     val colors = LocalFintrackColors.current
 
@@ -81,6 +88,15 @@ fun BalanceHeroContent(
                 fontSize = 14.sp,
                 color = colors.onBalance
             )
+            if (isBalanceVisible && balance != null && state.items.isNotEmpty()) {
+                IconButton(onClick = { showChart = !showChart }) {
+                    Icon(
+                        Icons.Default.ShowChart,
+                        stringResource(if (showChart) Res.string.hide_balance_chart else Res.string.show_balance_chart),
+                        tint = if (showChart) colors.highlight else colors.onBalance
+                    )
+                }
+            }
             IconButton(onClick = onToggleVisibility) {
                 Icon(
                     imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
@@ -100,7 +116,7 @@ fun BalanceHeroContent(
             color = colors.onBalance,
             fontWeight = FontWeight.Bold
         )
-        if (isBalanceVisible && balance != null && state.items.isNotEmpty()) {
+        if (showChart && isBalanceVisible && balance != null && state.items.isNotEmpty()) {
             val changes = remember(state.items) { state.recentChanges() }
             BalanceTrend(changes)
         }
