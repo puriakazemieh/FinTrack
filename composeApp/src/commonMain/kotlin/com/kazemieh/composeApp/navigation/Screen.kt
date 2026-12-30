@@ -149,7 +149,7 @@ sealed class Screen {
     data object FxRates : Screen()
 
     @Serializable
-    data object CurrencyConverter : Screen()
+    data class CurrencyConverter(val marketCode: String? = null) : Screen()
 
     @Serializable
     data object News : Screen()

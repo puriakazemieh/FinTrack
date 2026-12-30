@@ -5,6 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import com.kazemieh.designsystem.component.NumberCommaTransformation
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -14,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -125,7 +132,7 @@ internal fun ExpenseReview(state: AddTransactionState, onIntent: (AddTransaction
 }
 
 @Composable
-private fun ReviewPicker(label: String, value: String, enabled: Boolean, error: Boolean = false, onClick: () -> Unit) {
+internal fun ReviewPicker(label: String, value: String, enabled: Boolean, error: Boolean = false, onClick: () -> Unit) {
     val colors = LocalFintrackColors.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(enabled = enabled, onClick = onClick),
@@ -137,5 +144,101 @@ private fun ReviewPicker(label: String, value: String, enabled: Boolean, error: 
             textAlign = TextAlign.End, fontWeight = FontWeight.SemiBold,
             color = if (error) MaterialTheme.colorScheme.error else colors.text)
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(17.dp), tint = colors.text2)
+    }
+}
+
+@Composable
+internal fun EntrySelectors(state: AddTransactionState, onIntent: (AddTransactionIntent) -> Unit) {
+    val transfer = state.transactionType == TransactionType.TRANSFER
+    val enabled = !state.isLoading
+    fun open(sheet: AddTransactionSheet) = onIntent(AddTransactionIntent.ToggleSheet(sheet))
+    FintrackCard(Modifier.fillMaxWidth(), padding = 0.dp) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+            if (!transfer) {
+                ReviewPicker(stringResource(Res.string.review_expense_category),
+                    state.category?.name ?: stringResource(Res.string.select_category),
+                    enabled, state.isCategoryError) { open(AddTransactionSheet.CategoryPicker) }
+            }
+            ReviewPicker(stringResource(if (transfer) Res.string.entry_from else Res.string.entry_source),
+                state.source?.name ?: stringResource(Res.string.select_source),
+                enabled, state.isSourceError) { open(AddTransactionSheet.SourcePicker) }
+            if (transfer) {
+                ReviewPicker(stringResource(Res.string.label_to),
+                    state.sourceEnd?.name ?: stringResource(Res.string.select_source),
+                    enabled, state.isSourceEndError) { open(AddTransactionSheet.SourceEndPicker) }
+                if (state.isReviewing) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val feeLabel = stringResource(Res.string.entry_fee)
+                        FintrackBodyMediumText(feeLabel, color = LocalFintrackColors.current.text2)
+                        BasicTextField(
+                            value = state.amountTransfer.orEmpty(),
+                            onValueChange = { value ->
+                                if (value.length <= 12 && value.all(Char::isDigit)) {
+                                    onIntent(AddTransactionIntent.SetAmountTransfer(value))
+                                }
+                            },
+                            enabled = enabled,
+                            singleLine = true,
+                            modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { contentDescription = feeLabel },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            visualTransformation = NumberCommaTransformation(),
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                color = LocalFintrackColors.current.text, textAlign = TextAlign.End
+                            ),
+                            cursorBrush = SolidColor(LocalFintrackColors.current.accent),
+                            decorationBox = { input ->
+                                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
+                                    if (state.amountTransfer.isNullOrEmpty()) FintrackBodyMediumText(localizedDigits("0"))
+                                    input()
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+            ReviewPicker(stringResource(if (state.isReviewing) Res.string.date else Res.string.label_time),
+                state.date ?: stringResource(Res.string.dp_today), enabled) { open(AddTransactionSheet.DatePicker) }
+            if (state.isReviewing) {
+                ReviewPicker(stringResource(Res.string.review_expense_time), DateUtils.formatTime(state.timeStamp),
+                    enabled) { open(AddTransactionSheet.TimePicker) }
+                if (!transfer) {
+                    ReviewPicker(stringResource(Res.string.review_expense_tag),
+                        state.tags.orEmpty().joinToString { it.name }.ifEmpty { stringResource(Res.string.select_tag) },
+                        enabled) { open(AddTransactionSheet.TagPicker) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TransferOrIncomeReview(state: AddTransactionState, onIntent: (AddTransactionIntent) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        FintrackSegmentedSelector(
+            modifier = Modifier.padding(top = 2.dp),
+            selectedType = state.transactionType,
+            onTypeSelected = { if (it != state.transactionType) onIntent(AddTransactionIntent.SelectedType(it)) }
+        )
+        Box(Modifier.fillMaxWidth().clickable(enabled = !state.isLoading) {
+            onIntent(AddTransactionIntent.ReturnToAmount)
+        }) { AmountReadout(state) }
+        EntrySelectors(state, onIntent)
+        val note = if (state.transactionType == TransactionType.TRANSFER) stringResource(Res.string.entry_transfer_note)
+            else state.source?.let { stringResource(Res.string.entry_income_note, it.name) }
+        if (note != null) {
+            FintrackBodyMediumText(
+                text = note,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large)
+                    .padding(14.dp)
+            )
+        }
     }
 }

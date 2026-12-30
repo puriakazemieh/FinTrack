@@ -142,7 +142,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
                 onNavigateToTag = { navController.navigate(Screen.Tags) },
                 onNavigateToAIAdvisor = { navController.navigate(Screen.AIAdvisor) },
                 onNavigateToFxRates = { navController.navigate(Screen.FxRates) },
-                onNavigateToCurrencyConverter = { navController.navigate(Screen.CurrencyConverter) },
+                onNavigateToCurrencyConverter = { navController.navigate(Screen.CurrencyConverter()) },
                 onNavigateToNews = { navController.navigate(Screen.News) },
                 onNavigateToFAQ = { navController.navigate(Screen.FAQ) },
                 onNavigateToSupport = { navController.navigate(Screen.Support) },
@@ -152,6 +152,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
 
         composable<Screen.FxRates> {
             FxRatesScreen(
+                onConvert = { rate -> navController.navigate(Screen.CurrencyConverter(rate.code)) },
                 onBackClick = { navController.popBackStack() },
                 onAddAssetClick = { rate ->
                     navController.navigate(Screen.AddAsset(marketCode = rate.code))
@@ -159,8 +160,9 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
             )
         }
 
-        composable<Screen.CurrencyConverter> {
+        composable<Screen.CurrencyConverter> { backStackEntry ->
             CurrencyConverterScreen(
+                initialMarketCode = backStackEntry.toRoute<Screen.CurrencyConverter>().marketCode,
                 onBackClick = { navController.popBackStack() }
             )
         }

@@ -466,6 +466,23 @@ class AddTransactionViewModelRegressionTest {
         assertEquals(mapOf(1L to -15_000L, 2L to 15_000L), lastBalanceDeltas)
     }
 
+    @Test
+    fun reviewedTransferIncludesFeeOnlyOnTheSendingAccount() = runTest(dispatcher) {
+        vm.onIntent(AddTransactionIntent.FetchDefaultData(null))
+        vm.onIntent(AddTransactionIntent.SelectedType(TransactionType.TRANSFER))
+        runCurrent()
+        vm.onIntent(AddTransactionIntent.SetSourceEnd(source.copy(id = 2L)))
+        vm.onIntent(AddTransactionIntent.SetAmount("15000"))
+        vm.onIntent(AddTransactionIntent.Review)
+        vm.onIntent(AddTransactionIntent.SetAmountTransfer("350"))
+        assertEquals(0, addCalls)
+        vm.onIntent(AddTransactionIntent.Submit)
+        advanceUntilIdle()
+        assertEquals(1, addCalls)
+        assertEquals(350L, lastAddedTransaction?.amountTransfer)
+        assertEquals(mapOf(1L to -15_350L, 2L to 15_000L), lastBalanceDeltas)
+    }
+
     @Suppress("UNCHECKED_CAST")
     private inline fun <reified T> proxy(
         crossinline handler: (String, Array<out Any?>) -> Any? = { name, _ -> error("Unexpected call: $name") }

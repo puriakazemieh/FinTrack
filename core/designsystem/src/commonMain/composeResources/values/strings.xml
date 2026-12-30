@@ -1812,4 +1812,26 @@
     <string name="bottombar_save_order">ذخیره چیدمان</string>
     <string name="bottombar_center_hint">دکمه ثبت تراکنش همیشه در مرکز قرار دارد.</string>
     <string name="transaction_amount_positive">مبلغ باید بیشتر از صفر باشد.</string>
+    <string name="dashboard_reorder_tip">برای جابه‌جایی، دستگیره کنار عنوان را بکشید. با خاموش کردن هر بخش، اطلاعات آن حفظ می‌شود.</string>
+    <string name="dashboard_move_widget">جابه‌جایی %1$s</string>
+    <string name="dashboard_reset_layout">بازنشانی چیدمان خانه</string>
+    <string name="dashboard_recent_label">آخرین تراکنش‌ها</string>
+    <string name="entry_title">تراکنش جدید</string>
+    <string name="entry_amount_unit">مبلغ به %1$s</string>
+    <string name="entry_source">منبع</string>
+    <string name="entry_from">از</string>
+    <string name="entry_income">ثبت درآمد</string>
+    <string name="entry_transfer">انتقال بین منابع</string>
+    <string name="entry_confirm_transfer">تأیید انتقال</string>
+    <string name="entry_fee">کارمزد</string>
+    <string name="entry_income_note">مبلغ به ماندهٔ %1$s اضافه می‌شود.</string>
+    <string name="entry_transfer_note">انتقال در مجموع درآمد و هزینه محاسبه نمی‌شود.</string>
+    <string name="rate_high">بالاترین نرخ</string>
+    <string name="rate_low">پایین‌ترین نرخ</string>
+    <string name="rate_received">آخرین دریافت</string>
+    <string name="rate_price_unit">قیمت به %1$s</string>
+    <string name="rate_trend">%1$s در %2$s گذشته</string>
+    <string name="rate_week">هفته</string>
+    <string name="rate_month">ماه</string>
+    <string name="rate_convert">تبدیل %1$s</string>
 </resources>

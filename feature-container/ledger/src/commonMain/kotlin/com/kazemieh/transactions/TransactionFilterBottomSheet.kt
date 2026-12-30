@@ -15,15 +15,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,12 +84,27 @@ fun TransactionFilterBottomSheet(
     onIntent: (TransactionsIntent) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val scrollState = rememberScrollState()
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val height by animateFloatAsState(if (expanded) 1f else 0.70f)
+    if (!expanded && scrollState.value > 0) {
+        LaunchedEffect(Unit) { expanded = true }
+    }
     SheetFrame(
         title = stringResource(Res.string.label_transactions_plural),
         sub = stringResource(Res.string.msg_filters_combined),
         onDismiss = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         scrimColor = DesignEffects.filterScrim,
+        // Leave the transaction summary visible above the filter panel.
+        modifier = Modifier.fillMaxHeight(height).semantics {
+            if (!expanded) {
+                expand {
+                    expanded = true
+                    true
+                }
+            }
+        },
         isFullScreen = true,
         primaryButtonText = stringResource(Res.string.entity_view_transactions),
         onPrimaryClick = onDismiss,
@@ -94,7 +117,6 @@ fun TransactionFilterBottomSheet(
             }
         }
     ) {
-        val scrollState = rememberScrollState()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -112,35 +134,30 @@ fun TransactionFilterBottomSheet(
                     DateFilterType.THIS_YEAR to stringResource(Res.string.label_this_year)
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(periods) { (type, label) ->
-                            val active = state.dateFilterType == type
-                            Chip(
-                                active = active,
-                                filledSelection = true,
-                                onClick = { onIntent(TransactionsIntent.OnDateRange(type)) }
-                            ) {
-                                FintrackLabelMediumText(
-                                    text = label,
-                                    color = if (active) LocalFintrackColors.current.onAction else LocalFintrackColors.current.text
-                                )
-                            }
-                        }
-                        item {
-                            Chip(
-                                active = state.dateFilterType == DateFilterType.CUSTOM_RANGE,
-                                filledSelection = true,
-                                onClick = { onIntent(TransactionsIntent.OnToggleCustomDateSheet) }
-                            ) {
-                                FintrackLabelMediumText(
-                                    text = stringResource(Res.string.custom_range),
-                                    color = if (state.dateFilterType == DateFilterType.CUSTOM_RANGE) LocalFintrackColors.current.onAction else LocalFintrackColors.current.text
-                                )
-                            }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    periods.forEach { (type, label) ->
+                        val active = state.dateFilterType == type
+                        Chip(
+                            active = active,
+                            filledSelection = true,
+                            onClick = { onIntent(TransactionsIntent.OnDateRange(type)) }
+                        ) {
+                            FintrackLabelMediumText(
+                                text = label,
+                                color = if (active) LocalFintrackColors.current.onAction else LocalFintrackColors.current.text
+                            )
                         }
                     }
-
+                    Chip(
+                        active = state.dateFilterType == DateFilterType.CUSTOM_RANGE,
+                        filledSelection = true,
+                        onClick = { onIntent(TransactionsIntent.OnToggleCustomDateSheet) }
+                    ) {
+                        FintrackLabelMediumText(
+                            text = stringResource(Res.string.custom_range),
+                            color = if (state.dateFilterType == DateFilterType.CUSTOM_RANGE) LocalFintrackColors.current.onAction else LocalFintrackColors.current.text
+                        )
+                    }
                     if (state.textPeriodRange.asString()
                             .isNotEmpty() || state.dateFilterType == DateFilterType.CUSTOM_RANGE
                     ) {
@@ -152,23 +169,13 @@ fun TransactionFilterBottomSheet(
                         } else {
                             state.textPeriodRange.asString()
                         }
-
-                        FintrackCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            padding = 10.dp
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                FintrackLabelSmallText(
-                                    text = label,
-                                    color = LocalFintrackColors.current.text,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
+                        FintrackLabelSmallText(
+                            text = label,
+                            modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                            color = LocalFintrackColors.current.text,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -182,8 +189,8 @@ fun TransactionFilterBottomSheet(
                     TransactionType.TRANSFER to stringResource(Res.string.type_transfer)
                 )
 
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(types) { (type, label) ->
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    types.forEach { (type, label) ->
                         val active = state.selectedTransactionType == type
                         Chip(
                             active = active,

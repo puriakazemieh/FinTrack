@@ -1,8 +1,30 @@
-./gradlew -I /tmp/fin/resolve4.gradle --max-workers=2 --offline --continue :app:assembleDebug :app:assembleDirectDebugAndroidTest :composeApp:compileKotlinJs :composeApp:compileKotlinIosSimulatorArm64 -Pkotlin.native.home="$HOME/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.20" :composeApp:compileKotlinJvm :core:designsystem:jvmTest :feature-share:ledger:jvmTest :feature-container:ledger:jvmTest :feature-container:dashboard:jvmTest :feature-container:tools:jvmTest :feature-container:settings:jvmTest :feature-container:onboarding:jvmTest :feature-share:lock:jvmTest :feature-share:sync:jvmTest :feature-share:backup-export:jvmTest :feature-share:budget:jvmTest :core:domain:jvmTest :feature-share:debt:jvmTest
+./gradlew -I /tmp/fin/resolve4.gradle --max-workers=2 --offline --continue :app:assembleDebug :app:assembleDirectDebugAndroidTest :composeApp:compileKotlinJs :composeApp:compileKotlinIosSimulatorArm64 -Pkotlin.native.home="$HOME/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.20" :composeApp:compileKotlinJvm :core:designsystem:jvmTest :feature-share:ledger:jvmTest :feature-container:ledger:jvmTest :feature-container:dashboard:jvmTest :feature-container:tools:jvmTest :feature-container:settings:jvmTest :feature-container:onboarding:jvmTest :feature-share:lock:jvmTest :feature-share:sync:jvmTest :feature-share:backup-export:jvmTest :feature-share:budget:jvmTest :core:domain:jvmTest :feature-share:debt:jvmTest :feature-share:utilities:jvmTest
 Offline build used a local init script and cached dependencies. Missing runtime jars for the sync test were first resolved from Maven Central.
-> Task :app:assembleDirectDebug UP-TO-DATE
+> Task :composeApp:compileKotlinJs
+> Task :app:assembleDirectDebug
 > Task :app:assemblePlayDebug
 > Task :app:assembleDebug
+> Task :core:designsystem:jvmTest UP-TO-DATE
+core/designsystem/build/test-results/jvmTest/TEST-com.kazemieh.designsystem.AppThemeTest.xml tests=2, failures=0, errors=0, skipped=0
+core/designsystem/build/test-results/jvmTest/TEST-com.kazemieh.designsystem.FintrackTextFieldTransformationTest.xml tests=3, failures=0, errors=0, skipped=0
+core/designsystem/build/test-results/jvmTest/TEST-com.kazemieh.designsystem.MonthlyActivityTest.xml tests=2, failures=0, errors=0, skipped=0
+> Task :feature-share:ledger:jvmTest UP-TO-DATE
+feature-share/ledger/build/test-results/jvmTest/TEST-com.kazemieh.transaction.ui.add.AddTransactionViewModelRegressionTest.xml tests=14, failures=0, errors=0, skipped=0
+feature-share/ledger/build/test-results/jvmTest/TEST-com.kazemieh.transaction.ui.add.ExpenseReviewTest.xml tests=2, failures=0, errors=0, skipped=0
+feature-share/ledger/build/test-results/jvmTest/TEST-com.kazemieh.transaction.ui.add.SmsSourceSelectionTest.xml tests=13, failures=0, errors=0, skipped=0
+feature-share/ledger/build/test-results/jvmTest/TEST-com.kazemieh.transaction.ui.report.ReportChartsTest.xml tests=2, failures=0, errors=0, skipped=0
+> Task :feature-container:dashboard:jvmTest NO-SOURCE
+> Task :feature-container:tools:jvmTest NO-SOURCE
+> Task :feature-container:settings:jvmTest NO-SOURCE
+> Task :feature-container:onboarding:jvmTest NO-SOURCE
+> Task :feature-share:lock:jvmTest NO-SOURCE
+> Task :feature-share:sync:jvmTest UP-TO-DATE
+feature-share/sync/build/test-results/jvmTest/TEST-com.kazemieh.sync.ServerSessionTest.xml tests=1, failures=0, errors=0, skipped=0
+> Task :feature-share:backup-export:jvmTest UP-TO-DATE
+feature-share/backup-export/build/test-results/jvmTest/TEST-com.kazemieh.backup_export.JvmPlatformExporterTest.xml tests=5, failures=0, errors=0, skipped=0
+> Task :feature-share:budget:jvmTest UP-TO-DATE
+feature-share/budget/build/test-results/jvmTest/TEST-com.kazemieh.budget.ui.add.AddBudgetViewModelDuplicateTest.xml tests=1, failures=0, errors=0, skipped=0
+feature-share/budget/build/test-results/jvmTest/TEST-com.kazemieh.budget.ui.list.BudgetViewModelTest.xml tests=9, failures=0, errors=0, skipped=0
 > Task :core:domain:jvmTest UP-TO-DATE
 core/domain/build/test-results/jvmTest/TEST-com.kazemieh.domain.notification.CheckDebtShoppingReminderDeliveryTest.xml tests=4, failures=0, errors=0, skipped=0
 core/domain/build/test-results/jvmTest/TEST-com.kazemieh.domain.notification.FixedExpenseReminderDeliveryTest.xml tests=15, failures=0, errors=0, skipped=0
@@ -33,34 +55,14 @@ core/domain/build/test-results/jvmTest/TEST-com.kazemieh.domain.usecase.SmsEvent
 core/domain/build/test-results/jvmTest/TEST-com.kazemieh.domain.usecase.SmsNotificationCleanupTest.xml tests=3, failures=0, errors=0, skipped=0
 core/domain/build/test-results/jvmTest/TEST-com.kazemieh.domain.usecase.SmsPostingUseCaseTest.xml tests=1, failures=0, errors=0, skipped=0
 core/domain/build/test-results/jvmTest/TEST-com.kazemieh.domain.usecase.TransactionMatrixTest.xml tests=5, failures=0, errors=0, skipped=0
-> Task :composeApp:compileKotlinJs
-> Task :composeApp:compileKotlinIosSimulatorArm64
-> Task :core:designsystem:jvmTest
-core/designsystem/build/test-results/jvmTest/TEST-com.kazemieh.designsystem.AppThemeTest.xml tests=2, failures=0, errors=0, skipped=0
-core/designsystem/build/test-results/jvmTest/TEST-com.kazemieh.designsystem.FintrackTextFieldTransformationTest.xml tests=3, failures=0, errors=0, skipped=0
-core/designsystem/build/test-results/jvmTest/TEST-com.kazemieh.designsystem.MonthlyActivityTest.xml tests=2, failures=0, errors=0, skipped=0
-> Task :feature-share:ledger:jvmTest
-feature-share/ledger/build/test-results/jvmTest/TEST-com.kazemieh.transaction.ui.add.AddTransactionViewModelRegressionTest.xml tests=13, failures=0, errors=0, skipped=0
-feature-share/ledger/build/test-results/jvmTest/TEST-com.kazemieh.transaction.ui.add.ExpenseReviewTest.xml tests=2, failures=0, errors=0, skipped=0
-feature-share/ledger/build/test-results/jvmTest/TEST-com.kazemieh.transaction.ui.add.SmsSourceSelectionTest.xml tests=13, failures=0, errors=0, skipped=0
-feature-share/ledger/build/test-results/jvmTest/TEST-com.kazemieh.transaction.ui.report.ReportChartsTest.xml tests=2, failures=0, errors=0, skipped=0
-> Task :feature-container:ledger:jvmTest NO-SOURCE
-> Task :feature-container:dashboard:jvmTest NO-SOURCE
-> Task :feature-container:tools:jvmTest NO-SOURCE
-> Task :feature-container:settings:jvmTest NO-SOURCE
-> Task :feature-container:onboarding:jvmTest NO-SOURCE
-> Task :feature-share:lock:jvmTest NO-SOURCE
-> Task :feature-share:sync:jvmTest
-feature-share/sync/build/test-results/jvmTest/TEST-com.kazemieh.sync.ServerSessionTest.xml tests=1, failures=0, errors=0, skipped=0
-> Task :composeApp:compileKotlinJvm
-> Task :feature-share:budget:jvmTest
-feature-share/budget/build/test-results/jvmTest/TEST-com.kazemieh.budget.ui.add.AddBudgetViewModelDuplicateTest.xml tests=1, failures=0, errors=0, skipped=0
-feature-share/budget/build/test-results/jvmTest/TEST-com.kazemieh.budget.ui.list.BudgetViewModelTest.xml tests=9, failures=0, errors=0, skipped=0
-> Task :feature-share:backup-export:jvmTest
-feature-share/backup-export/build/test-results/jvmTest/TEST-com.kazemieh.backup_export.JvmPlatformExporterTest.xml tests=5, failures=0, errors=0, skipped=0
-> Task :feature-share:debt:jvmTest
+> Task :feature-share:debt:jvmTest UP-TO-DATE
 feature-share/debt/build/test-results/jvmTest/TEST-com.kazemieh.debt.ui.list.DebtTabTest.xml tests=1, failures=0, errors=0, skipped=0
 feature-share/debt/build/test-results/jvmTest/TEST-com.kazemieh.debt.ui.list.DebtViewModelTest.xml tests=3, failures=0, errors=0, skipped=0
-BUILD SUCCESSFUL in 3m 6s
-1085 actionable tasks: 169 executed, 1 from cache, 915 up-to-date
-JVM tests passed 222
+> Task :feature-share:utilities:jvmTest UP-TO-DATE
+feature-share/utilities/build/test-results/jvmTest/TEST-com.kazemieh.utilities.ui.fx.RateWindowTest.xml tests=2, failures=0, errors=0, skipped=0
+> Task :composeApp:compileKotlinIosSimulatorArm64
+> Task :feature-container:ledger:jvmTest NO-SOURCE
+> Task :composeApp:compileKotlinJvm UP-TO-DATE
+BUILD SUCCESSFUL in 24s
+1089 actionable tasks: 55 executed, 1034 up-to-date
+JVM tests passed 225

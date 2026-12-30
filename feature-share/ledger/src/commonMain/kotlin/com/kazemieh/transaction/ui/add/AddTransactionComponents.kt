@@ -41,7 +41,7 @@ import com.kazemieh.designsystem.component.surface.SectionContainer
 import com.kazemieh.designsystem.component.surface.AddChip
 import com.kazemieh.designsystem.component.surface.RemovableChip
 import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.type_expense
+import fintrack.core.designsystem.generated.resources.expense_widget
 import fintrack.core.designsystem.generated.resources.type_income
 import fintrack.core.designsystem.generated.resources.type_transfer
 import fintrack.core.designsystem.generated.resources.sms_ref_label
@@ -102,7 +102,7 @@ fun FintrackSegmentedSelector(
 ) {
     val surfaceColors = LocalFintrackColors.current
     val types = listOf(
-        TransactionType.EXPENSE to stringResource(Res.string.type_expense),
+        TransactionType.EXPENSE to stringResource(Res.string.expense_widget),
         TransactionType.INCOME to stringResource(Res.string.type_income),
         TransactionType.TRANSFER to stringResource(Res.string.type_transfer)
     )
@@ -111,9 +111,8 @@ fun FintrackSegmentedSelector(
         modifier = modifier
             .fillMaxWidth()
             .background(surfaceColors.divider, RoundedCornerShape(16.dp))
-            .border(1.dp, surfaceColors.border, RoundedCornerShape(16.dp))
             .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         types.forEach { (type, label) ->
             val active = type == selectedType
@@ -123,7 +122,7 @@ fun FintrackSegmentedSelector(
                     .clip(RoundedCornerShape(13.dp))
                     .background(if (active) surfaceColors.action else Color.Transparent)
                     .selectable(selected = active, role = Role.Tab, onClick = { onTypeSelected(type) })
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 40.dp)
                     .padding(horizontal = 4.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {

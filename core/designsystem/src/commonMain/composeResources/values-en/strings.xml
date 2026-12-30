@@ -1776,4 +1776,26 @@
     <string name="bottombar_save_order">Save layout</string>
     <string name="bottombar_center_hint">The add transaction button stays in the center.</string>
     <string name="transaction_amount_positive">Enter an amount greater than zero.</string>
+    <string name="dashboard_reorder_tip">Drag the handle next to a widget to move it. Hiding a widget keeps its data.</string>
+    <string name="dashboard_move_widget">Move %1$s</string>
+    <string name="dashboard_reset_layout">Reset home layout</string>
+    <string name="dashboard_recent_label">Recent transactions</string>
+    <string name="entry_title">New transaction</string>
+    <string name="entry_amount_unit">Amount in %1$s</string>
+    <string name="entry_source">Account</string>
+    <string name="entry_from">From</string>
+    <string name="entry_income">Record income</string>
+    <string name="entry_transfer">Transfer between accounts</string>
+    <string name="entry_confirm_transfer">Confirm transfer</string>
+    <string name="entry_fee">Fee</string>
+    <string name="entry_income_note">This amount will be added to %1$s.</string>
+    <string name="entry_transfer_note">Transfers are excluded from income and expense totals.</string>
+    <string name="rate_high">Highest rate</string>
+    <string name="rate_low">Lowest rate</string>
+    <string name="rate_received">Last received</string>
+    <string name="rate_price_unit">Price in %1$s</string>
+    <string name="rate_trend">%1$s over the last %2$s</string>
+    <string name="rate_week">Week</string>
+    <string name="rate_month">Month</string>
+    <string name="rate_convert">Convert %1$s</string>
 </resources>

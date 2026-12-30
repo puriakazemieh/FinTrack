@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.toSignedPersianPrice
@@ -60,13 +63,31 @@ fun FintrackRangeSlider(
             valueRange = valueRange,
             steps = steps,
             modifier = Modifier.fillMaxWidth(),
-            colors = SliderDefaults.colors(
-                thumbColor = surfaceColors.accent,
-                activeTrackColor = surfaceColors.accent,
-                inactiveTrackColor = MaterialTheme.colorScheme.primaryContainer,
-                activeTickColor = Color.Transparent,
-                inactiveTickColor = Color.Transparent
-            )
+            startThumb = { RangeHandle() },
+            endThumb = { RangeHandle() },
+            track = { slider ->
+                val span = valueRange.endInclusive - valueRange.start
+                fun fraction(amount: Float) = if (span > 0f) {
+                    ((amount - valueRange.start) / span).coerceIn(0f, 1f)
+                } else 0f
+                val start = fraction(slider.activeRangeStart)
+                val end = fraction(slider.activeRangeEnd)
+                Box(Modifier.fillMaxWidth().height(6.dp).background(surfaceColors.divider, CircleShape)) {
+                    if (end > start) {
+                        Box(Modifier.fillMaxWidth(end).fillMaxHeight(), contentAlignment = Alignment.CenterEnd) {
+                            Box(Modifier.fillMaxWidth((end - start) / end).fillMaxHeight()
+                                .background(surfaceColors.accent, CircleShape))
+                        }
+                    }
+                }
+            }
         )
     }
+}
+
+@Composable
+private fun RangeHandle() {
+    val colors = LocalFintrackColors.current
+    Box(Modifier.size(21.dp).background(colors.onAction, CircleShape)
+        .border(3.dp, colors.accent, CircleShape))
 }

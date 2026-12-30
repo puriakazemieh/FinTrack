@@ -1,6 +1,29 @@
 package com.kazemieh.utilities.ui.fx
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import com.kazemieh.common.toPersianPrice
+import com.kazemieh.designsystem.component.surface.AddFrame
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.component.surface.fillTrend
+import com.kazemieh.common.toPersianDigits
+import fintrack.core.designsystem.generated.resources.rate_price_unit
+import fintrack.core.designsystem.generated.resources.rate_trend
+import fintrack.core.designsystem.generated.resources.percentage_format
+import fintrack.core.designsystem.generated.resources.rate_high
+import fintrack.core.designsystem.generated.resources.rate_low
+import fintrack.core.designsystem.generated.resources.rate_received
+import fintrack.core.designsystem.generated.resources.rate_convert
+import fintrack.core.designsystem.generated.resources.rate_week
+import fintrack.core.designsystem.generated.resources.rate_month
+import fintrack.core.designsystem.generated.resources.label_exp_year
+import fintrack.core.designsystem.generated.resources.label_day
 import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.surface.CardTone
 import fintrack.core.designsystem.generated.resources.rates_update_failed
@@ -63,7 +86,6 @@ import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.action_refresh
 import fintrack.core.designsystem.generated.resources.btn_add_rate_as_asset
 import fintrack.core.designsystem.generated.resources.currency_toman_full
-import fintrack.core.designsystem.generated.resources.label_current_price
 import fintrack.core.designsystem.generated.resources.label_last_update
 import fintrack.core.designsystem.generated.resources.label_retry
 import fintrack.core.designsystem.generated.resources.msg_no_rate_results
@@ -75,7 +97,6 @@ import fintrack.core.designsystem.generated.resources.tab_crypto_currency
 import fintrack.core.designsystem.generated.resources.tab_gold_and_silver
 import fintrack.core.designsystem.generated.resources.tab_physical_currency
 import fintrack.core.designsystem.generated.resources.title_fx_rates
-import fintrack.core.designsystem.generated.resources.title_rate_history
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -84,6 +105,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun FxRatesScreen(
     viewModel: FxRatesViewModel = koinViewModel(),
     onBackClick: () -> Unit,
+    onConvert: (AssetRate) -> Unit,
     onAddAssetClick: (AssetRate) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -237,6 +259,10 @@ fun FxRatesScreen(
             rate = selectedRate,
             history = state.selectedRateHistory,
             onDismiss = { viewModel.onIntent(FxRatesIntent.DismissRateDetails) },
+            onConvert = {
+                viewModel.onIntent(FxRatesIntent.DismissRateDetails)
+                onConvert(selectedRate)
+            },
             onAddAsset = {
                 viewModel.onIntent(FxRatesIntent.AddRateAsAsset(selectedRate))
                 onAddAssetClick(selectedRate)
@@ -330,70 +356,102 @@ private fun RateDetailBottomSheet(
     rate: AssetRate,
     history: List<MarketRateHistory>,
     onDismiss: () -> Unit,
+    onConvert: () -> Unit,
     onAddAsset: () -> Unit
 ) {
-    val surfaceColors = LocalFintrackColors.current
+    val colors = LocalFintrackColors.current
+    val ranges = listOf(
+        1 to Res.string.label_day, 7 to Res.string.rate_week,
+        30 to Res.string.rate_month, 365 to Res.string.label_exp_year
+    )
+    var days by rememberSaveable(rate.code) { mutableStateOf(7) }
+    val quotes = remember(history, rate, days) { rate.quotesInWindow(history, days) }
+    val unit = stringResource(Res.string.currency_toman_full)
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-        containerColor = surfaceColors.bg0,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RectangleShape,
+        containerColor = colors.bg0,
+        scrimColor = colors.bg0,
         dragHandle = null
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            FintrackTitleLargeText(
-                stringResource(Res.string.title_rate_history, rate.name),
-                fontWeight = FontWeight.Bold
-            )
-            FintrackLabelMediumText(rate.code.uppercase(), color = surfaceColors.text3)
-
-            Spacer(Modifier.height(24.dp))
-
-            Box(
-                Modifier.fillMaxWidth().height(150.dp)
-                    .background(surfaceColors.balanceSurface, MaterialTheme.shapes.large)
-                    .padding(16.dp)
-            ) {
-                if (history.size < 2) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        FintrackBodyMediumText(
-                            stringResource(Res.string.msg_rate_history_unavailable),
-                            color = surfaceColors.onBalance
-                        )
-                    }
-                } else {
-                    RateHistoryChart(history, modifier = Modifier.fillMaxSize().padding(16.dp))
+        AddFrame(
+            title = rate.name,
+            onClose = onDismiss,
+            showHero = false,
+            backInsteadOfClose = true,
+            primaryLabel = stringResource(Res.string.rate_convert, rate.name),
+            onPrimaryClick = onConvert,
+            trailingContent = {
+                IconButton(onClick = onAddAsset) {
+                    Icon(Icons.Default.Add, stringResource(Res.string.btn_add_rate_as_asset))
                 }
             }
-
-            Spacer(Modifier.height(24.dp))
-
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                FintrackBodyMediumText(stringResource(Res.string.label_current_price))
-                FintrackTitleMediumText(
-                    text = rate.price.toSignedPersianPrice() + " " + stringResource(Res.string.currency_toman_full),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
+                FinancialSummaryCard(
+                    title = stringResource(Res.string.rate_price_unit, unit),
+                    value = rate.price.toPersianPrice(),
+                    unit = null
+                ) {
+                    if (quotes.size < 2) {
+                        Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
+                            FintrackBodyMediumText(stringResource(Res.string.msg_rate_history_unavailable),
+                                color = colors.onBalance)
+                        }
+                    } else {
+                        RateHistoryChart(quotes, Modifier.fillMaxWidth().height(84.dp).padding(vertical = 5.dp))
+                        val start = quotes.first().price
+                        if (start > 0) {
+                            val percent = (quotes.last().price - start) * 100.0 / start
+                            val rounded = kotlin.math.round(percent * 10) / 10
+                            val change = stringResource(Res.string.percentage_format,
+                                rounded.toString().removeSuffix(".0").toPersianDigits())
+                            val period = stringResource(ranges.first { it.first == days }.second)
+                            FintrackBodyMediumText(stringResource(Res.string.rate_trend, change, period),
+                                color = colors.highlight)
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().background(colors.divider, RoundedCornerShape(16.dp)).padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    ranges.forEach { (length, label) ->
+                        val active = days == length
+                        Box(
+                            Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(13.dp))
+                                .then(if (active) Modifier.background(colors.action) else Modifier)
+                                .selectable(active, role = Role.Tab, onClick = { days = length }),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            FintrackBodyMediumText(stringResource(label), color = if (active) colors.onAction else colors.text2)
+                        }
+                    }
+                }
+                FintrackCard(Modifier.fillMaxWidth(), padding = 0.dp) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        RateStat(stringResource(Res.string.rate_high), quotes.maxOf { it.price }.toPersianPrice())
+                        RateStat(stringResource(Res.string.rate_low), quotes.minOf { it.price }.toPersianPrice())
+                        RateStat(stringResource(Res.string.rate_received), DateUtils.formatTimestamp(rate.lastUpdate.toEpochMilliseconds()))
+                    }
+                }
             }
-
-            Spacer(Modifier.height(32.dp))
-
-            FintrackButton(
-                text = stringResource(Res.string.btn_add_rate_as_asset),
-                onClick = onAddAsset,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(32.dp))
         }
+    }
+}
+
+@Composable
+private fun RateStat(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        FintrackBodyMediumText(label, color = LocalFintrackColors.current.text2)
+        FintrackBodyMediumText(value, modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -413,6 +471,7 @@ private fun RateHistoryChart(history: List<MarketRateHistory>, modifier: Modifie
             val y = size.height - ((value - min) / range).toFloat() * size.height
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
+        val end = Offset(size.width, size.height * (1f - ((values.last() - min) / range).toFloat()))
         fillTrend(path, 0f, size.width)
         drawLine(
             color = surfaceColors.border,
@@ -428,5 +487,7 @@ private fun RateHistoryChart(history: List<MarketRateHistory>, modifier: Modifie
                 cap = StrokeCap.Round
             )
         )
+        drawCircle(surfaceColors.balanceSurface, 6.dp.toPx(), end)
+        drawCircle(lineColor, 4.dp.toPx(), end)
     }
 }

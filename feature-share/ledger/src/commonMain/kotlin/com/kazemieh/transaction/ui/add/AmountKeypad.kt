@@ -13,9 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -32,37 +33,37 @@ import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.a11y_delete_digit
-import fintrack.core.designsystem.generated.resources.amount
-import fintrack.core.designsystem.generated.resources.label_calculator
+import fintrack.core.designsystem.generated.resources.entry_amount_unit
+import fintrack.core.designsystem.generated.resources.transaction_amount_positive
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun AmountReadout(state: AddTransactionState, onIntent: (AddTransactionIntent) -> Unit) {
+internal fun AmountReadout(state: AddTransactionState) {
     val colors = LocalFintrackColors.current
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FintrackBodyMediumText(
-                listOf(stringResource(Res.string.amount), LocalCurrency.current.symbol).joinToString(" • "),
-                color = colors.text2
-            )
-            IconButton(
-                enabled = !state.isLoading,
-                onClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.Calculator)) }
-            ) {
-                Icon(Icons.Default.Calculate, stringResource(Res.string.label_calculator), tint = colors.accent)
-            }
-        }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        FintrackBodyMediumText(
+            if (state.isAmountError) stringResource(Res.string.transaction_amount_positive)
+            else stringResource(Res.string.entry_amount_unit, LocalCurrency.current.symbol),
+            color = if (state.isAmountError) MaterialTheme.colorScheme.error else colors.text2
+        )
         val typography = MaterialTheme.typography.displayLarge
         BasicText(
             text = localizedDigits(state.amount.ifBlank { "0" }.separateWithCommas()),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             style = typography.copy(
-                color = if (state.isAmountError) MaterialTheme.colorScheme.error else colors.accent,
+                color = if (state.isAmountError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onPrimaryContainer,
                 textAlign = TextAlign.Center,
+                fontSize = 37.sp,
+                fontWeight = FontWeight.ExtraBold,
+                lineHeight = 48.sp,
                 letterSpacing = 0.sp
             ),
             maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = typography.fontSize)
+            autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 37.sp)
         )
     }
 }
@@ -79,7 +80,7 @@ internal fun AmountKeypad(amount: String, enabled: Boolean, onIntent: (AddTransa
                         Surface(
                             onClick = { onIntent(AddTransactionIntent.AmountKey(key)) },
                             enabled = enabled && amount.afterKey(key) != amount,
-                            shape = MaterialTheme.shapes.medium,
+                            shape = RoundedCornerShape(15.dp),
                             color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.weight(1f).heightIn(min = 52.dp)
                         ) {

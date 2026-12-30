@@ -1766,4 +1766,26 @@
     <string name="bottombar_save_order">Anordnung speichern</string>
     <string name="bottombar_center_hint">Die Schaltfläche für neue Buchungen bleibt in der Mitte.</string>
     <string name="transaction_amount_positive">Der Betrag muss größer als null sein.</string>
+    <string name="dashboard_reorder_tip">Zum Verschieben den Griff neben dem Titel ziehen. Beim Ausblenden bleiben die Daten erhalten.</string>
+    <string name="dashboard_move_widget">%1$s verschieben</string>
+    <string name="dashboard_reset_layout">Startseite zurücksetzen</string>
+    <string name="dashboard_recent_label">Letzte Buchungen</string>
+    <string name="entry_title">Neue Buchung</string>
+    <string name="entry_amount_unit">Betrag in %1$s</string>
+    <string name="entry_source">Konto</string>
+    <string name="entry_from">Von</string>
+    <string name="entry_income">Einnahme buchen</string>
+    <string name="entry_transfer">Umbuchung</string>
+    <string name="entry_confirm_transfer">Umbuchung bestätigen</string>
+    <string name="entry_fee">Gebühr</string>
+    <string name="entry_income_note">Dieser Betrag wird %1$s gutgeschrieben.</string>
+    <string name="entry_transfer_note">Umbuchungen zählen nicht zu den Einnahmen und Ausgaben.</string>
+    <string name="rate_high">Höchster Kurs</string>
+    <string name="rate_low">Niedrigster Kurs</string>
+    <string name="rate_received">Letzter Abruf</string>
+    <string name="rate_price_unit">Preis in %1$s</string>
+    <string name="rate_trend">%1$s im Zeitraum %2$s</string>
+    <string name="rate_week">Woche</string>
+    <string name="rate_month">Monat</string>
+    <string name="rate_convert">%1$s umrechnen</string>
 </resources>

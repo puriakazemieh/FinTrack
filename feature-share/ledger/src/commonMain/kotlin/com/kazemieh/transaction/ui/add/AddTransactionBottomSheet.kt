@@ -1,7 +1,12 @@
 package com.kazemieh.transaction.ui.add
 
 import fintrack.core.designsystem.generated.resources.transaction_review
-import fintrack.core.designsystem.generated.resources.transaction_amount_positive
+import androidx.compose.material.icons.filled.Calculate
+import fintrack.core.designsystem.generated.resources.label_calculator
+import fintrack.core.designsystem.generated.resources.entry_title
+import fintrack.core.designsystem.generated.resources.entry_income
+import fintrack.core.designsystem.generated.resources.entry_confirm_transfer
+import fintrack.core.designsystem.generated.resources.entry_transfer
 import fintrack.core.designsystem.generated.resources.onboarding_previous
 import com.kazemieh.designsystem.component.model.asString
 
@@ -95,6 +100,7 @@ import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.EntityPickerField
 import com.kazemieh.designsystem.component.surface.Field
 import com.kazemieh.designsystem.component.surface.FrequentChipItem
+import com.kazemieh.designsystem.component.surface.FrequentChipsRow
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.LargeAmountCard
 import com.kazemieh.designsystem.component.surface.SectionContainer
@@ -230,10 +236,9 @@ private fun BottomSheetContent(
 ) {
     val enteringAmount = useKeypad && !state.isReviewing
 
-    val reviewingExpense = useKeypad && state.isReviewing &&
-        state.transactionType == TransactionType.EXPENSE
-    val editingDetails = remember(reviewingExpense) { mutableStateOf(false) }
-    val compactReview = reviewingExpense && !editingDetails.value
+    val reviewing = useKeypad && state.isReviewing
+    val editingDetails = remember(reviewing) { mutableStateOf(false) }
+    val compactReview = reviewing && !editingDetails.value
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -264,13 +269,24 @@ private fun BottomSheetContent(
                     else -> 0.9f
                 }
             ),
-            title = if (compactReview) stringResource(Res.string.review_expense_title)
+            title = if (enteringAmount) stringResource(Res.string.entry_title)
+            else if (compactReview) stringResource(when (state.transactionType) {
+                TransactionType.INCOME -> Res.string.entry_income
+                TransactionType.TRANSFER -> Res.string.entry_transfer
+                else -> Res.string.review_expense_title
+            })
             else if (state.oldTransaction == null) stringResource(Res.string.title_new_transaction) else stringResource(
                 Res.string.edit
             ) + " " + stringResource(Res.string.transaction),
-            backInsteadOfClose = compactReview,
+            backInsteadOfClose = enteringAmount || compactReview,
             trailingContent = {
-                if (reviewingExpense) {
+                if (enteringAmount) {
+                    IconButton(enabled = !state.isLoading, onClick = {
+                        onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.Calculator))
+                    }) {
+                        Icon(Icons.Default.Calculate, stringResource(Res.string.label_calculator))
+                    }
+                } else if (reviewing) {
                     IconButton(enabled = !state.isLoading, onClick = {
                         focusManager.clearFocus()
                         keyboardController?.hide()
@@ -283,7 +299,11 @@ private fun BottomSheetContent(
                     }
                 }
             },
-            primaryLabel = if (compactReview) stringResource(Res.string.review_expense_submit)
+            primaryLabel = if (compactReview) stringResource(when (state.transactionType) {
+                TransactionType.INCOME -> Res.string.entry_income
+                TransactionType.TRANSFER -> Res.string.entry_confirm_transfer
+                else -> Res.string.review_expense_submit
+            })
             else if (enteringAmount) stringResource(Res.string.transaction_review)
             else if (state.oldTransaction == null) stringResource(Res.string.btn_save_transaction) else stringResource(
                 Res.string.btn_edit_transaction
@@ -309,13 +329,12 @@ private fun BottomSheetContent(
                 onIntent(if (compactReview) AddTransactionIntent.ReturnToAmount else AddTransactionIntent.OnDismiss)
             },
             showHero = false,
-            feedbackText = if (enteringAmount && state.isAmountError) {
-                stringResource(Res.string.transaction_amount_positive)
-            } else state.submissionError?.asString(),
+            feedbackText = state.submissionError?.asString(),
             isLoading = state.isLoading
         ) {
             if (compactReview) {
-                ExpenseReview(state, onIntent)
+                if (state.transactionType == TransactionType.EXPENSE) ExpenseReview(state, onIntent)
+                else TransferOrIncomeReview(state, onIntent)
             } else AddTransactionContent(
                 enteringAmount = enteringAmount,
                 state = state,
@@ -465,8 +484,8 @@ fun ColumnScope.AddTransactionContent(
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth().weight(1f),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = 100.dp)
+        verticalArrangement = Arrangement.spacedBy(if (enteringAmount) 16.dp else 12.dp),
+        contentPadding = PaddingValues(bottom = if (enteringAmount) 16.dp else 100.dp)
     ) {
         state.smsDraft?.let { draft ->
             item {
@@ -498,6 +517,7 @@ fun ColumnScope.AddTransactionContent(
 
         item {
             FintrackSegmentedSelector(
+                modifier = if (enteringAmount) Modifier.padding(top = 2.dp) else Modifier,
                 selectedType = state.transactionType,
                 onTypeSelected = {
                     focusManager.clearFocus()
@@ -510,10 +530,63 @@ fun ColumnScope.AddTransactionContent(
         if (enteringAmount) {
             stickyHeader(key = "readout") {
                 Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
-                    AmountReadout(state, onIntent)
+                    AmountReadout(state)
                 }
             }
+            item(key = "selection") { EntrySelectors(state, onIntent) }
             item(key = "keypad") { AmountKeypad(state.amount, !state.isLoading, onIntent) }
+            // Keep the first shortcut row clear of the fixed review button at the design height.
+            item { Spacer(Modifier.height(16.dp)) }
+            if (state.mostUsedCategories.isNotEmpty() && state.transactionType != TransactionType.TRANSFER) {
+                item {
+                    FrequentChipsRow(
+                        items = state.mostUsedCategories.take(3).map { cat ->
+                            FrequentChipItem(cat, cat.name, colors.firstOrNull { it.id == cat.colorId }?.color ?: FintrackGreen,
+                                cat.id == state.category?.id)
+                        },
+                        enabled = !state.isLoading,
+                        onItemClick = { onIntent(AddTransactionIntent.SetCategory(it)) }
+                    )
+                }
+            }
+            if (state.mostUsedSources.isNotEmpty()) {
+                item {
+                    FrequentChipsRow(
+                        items = state.mostUsedSources.take(3).map { src ->
+                            FrequentChipItem(src, src.name, colors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue,
+                                src.id == state.source?.id)
+                        },
+                        enabled = !state.isLoading,
+                        onItemClick = { onIntent(AddTransactionIntent.SetSource(it)) }
+                    )
+                }
+                if (state.transactionType == TransactionType.TRANSFER) {
+                    item {
+                        FrequentChipsRow(
+                            items = state.mostUsedSources.take(3).map { src ->
+                                FrequentChipItem(src, src.name, colors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue,
+                                    src.id == state.sourceEnd?.id)
+                            },
+                            enabled = !state.isLoading,
+                            onItemClick = { onIntent(AddTransactionIntent.SetSourceEnd(it)) }
+                        )
+                    }
+                }
+            }
+            if (state.relatedSmsDrafts.isNotEmpty()) item { RelatedDrafts(state, onIntent) }
+            item {
+                Field(
+                    label = stringResource(Res.string.label_time),
+                    onClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.TimePicker)) }
+                ) {
+                    PickerValue(
+                        label = com.kazemieh.common.util.DateUtils.formatTime(state.timeStamp),
+                        icon = Icons.Default.Schedule
+                    )
+                }
+            }
+
+            return@LazyColumn
         } else item(key = "amount") {
             LargeAmountCard(
                 amount = state.amount,
@@ -556,26 +629,7 @@ fun ColumnScope.AddTransactionContent(
                     }
                 )
 
-                if (state.relatedSmsDrafts.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(state.relatedSmsDrafts) { draft ->
-                            com.kazemieh.designsystem.component.surface.FintrackCard(
-                                onClick = { onIntent(AddTransactionIntent.ApplySmsDraft(draft)) }
-                            ) {
-                                Column(modifier = Modifier.padding(8.dp)) {
-                                    FintrackLabelMediumText(
-                                        text = stringResource(Res.string.sms_ref_label, stringResource(bankForSms(draft.bankName).title))
-                                    )
-                                    FintrackLabelSmallText(text = draft.amount.toString() + " " + draft.date.toPersianDigits())
-                                }
-                            }
-                        }
-                    }
-                }
+                RelatedDrafts(state, onIntent)
             }
             item {
                 EntityPickerField(
@@ -656,26 +710,7 @@ fun ColumnScope.AddTransactionContent(
                     }
                 )
 
-                if (state.relatedSmsDrafts.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(state.relatedSmsDrafts) { draft ->
-                            com.kazemieh.designsystem.component.surface.FintrackCard(
-                                onClick = { onIntent(AddTransactionIntent.ApplySmsDraft(draft)) }
-                            ) {
-                                Column(modifier = Modifier.padding(8.dp)) {
-                                    FintrackLabelMediumText(
-                                        text = stringResource(Res.string.sms_ref_label, stringResource(bankForSms(draft.bankName).title))
-                                    )
-                                    FintrackLabelSmallText(text = draft.amount.toString() + " " + draft.date.toPersianDigits())
-                                }
-                            }
-                        }
-                    }
-                }
+                RelatedDrafts(state, onIntent)
             }
         }
 
@@ -704,7 +739,6 @@ fun ColumnScope.AddTransactionContent(
             }
         }
 
-        if (enteringAmount) return@LazyColumn
 
         item {
             SectionContainer(
@@ -1049,3 +1083,26 @@ private fun MostUsedPersonChips(
 }
 
 
+@Composable
+private fun RelatedDrafts(state: AddTransactionState, onIntent: (AddTransactionIntent) -> Unit) {
+    if (state.relatedSmsDrafts.isNotEmpty()) {
+        Spacer(Modifier.height(8.dp))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(state.relatedSmsDrafts) { draft ->
+                com.kazemieh.designsystem.component.surface.FintrackCard(
+                    onClick = { onIntent(AddTransactionIntent.ApplySmsDraft(draft)) }
+                ) {
+                    Column(modifier = Modifier.padding(8.dp)) {
+                        FintrackLabelMediumText(
+                            text = stringResource(Res.string.sms_ref_label, stringResource(bankForSms(draft.bankName).title))
+                        )
+                        FintrackLabelSmallText(text = draft.amount.toString() + " " + draft.date.toPersianDigits())
+                    }
+                }
+            }
+        }
+    }
+}

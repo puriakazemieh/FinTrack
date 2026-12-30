@@ -68,10 +68,22 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun CurrencyConverterScreen(
+    initialMarketCode: String? = null,
     viewModel: CurrencyConverterViewModel = koinViewModel(),
     onBackClick: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var initialized by androidx.compose.runtime.saveable.rememberSaveable(initialMarketCode) {
+        mutableStateOf(false)
+    }
+    androidx.compose.runtime.LaunchedEffect(initialMarketCode, state.availableRates) {
+        if (!initialized && initialMarketCode != null) {
+            state.availableRates.firstOrNull { it.code == initialMarketCode }?.let {
+                viewModel.onIntent(CurrencyConverterIntent.SelectFromRate(it))
+                initialized = true
+            }
+        }
+    }
     val space = LocalSpacing.current
     val surfaceColors = LocalFintrackColors.current
 
