@@ -1,34 +1,46 @@
 package com.kazemieh.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Sms
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.ToolFeature
 import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.FintrackBodyLargeText
+import com.kazemieh.designsystem.component.FintrackButton
+import com.kazemieh.designsystem.component.FintrackTitleSmallText
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.FintrackScreen
-import com.kazemieh.designsystem.component.surface.WidgetCard
-import com.kazemieh.designsystem.displayIcon
+import com.kazemieh.designsystem.component.surface.Switch
 import com.kazemieh.designsystem.displayLabel
 import com.kazemieh.notifications.ui.NotificationPermissionLauncher
 import com.kazemieh.notifications.ui.SmsPermissionLauncher
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.capability_sms_title
-import fintrack.core.designsystem.generated.resources.manage_capabilities_title
-import fintrack.core.designsystem.generated.resources.manage_tools_sub
+import fintrack.core.designsystem.generated.resources.entity_save_changes
 import fintrack.core.designsystem.generated.resources.manage_tools_title
-import fintrack.core.designsystem.generated.resources.navigation_tools
+import fintrack.core.designsystem.generated.resources.tools_group_assets
+import fintrack.core.designsystem.generated.resources.tools_group_debt
+import fintrack.core.designsystem.generated.resources.tools_group_insights
+import fintrack.core.designsystem.generated.resources.tools_group_money
+import fintrack.core.designsystem.generated.resources.tools_group_support
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -61,19 +73,18 @@ fun ManageToolsScreen(
 
     FintrackScreen(
         title = stringResource(Res.string.manage_tools_title),
-        sub = stringResource(Res.string.manage_tools_sub),
         onBack = onBack
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = space.pageInset),
-            verticalArrangement = Arrangement.spacedBy(space.medium),
-            contentPadding = PaddingValues(bottom = 100.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(bottom = 22.dp)
         ) {
             item {
-                WidgetCard(title = stringResource(Res.string.manage_capabilities_title)) {
-                    SettingItem(
+                FintrackCard(padding = 6.dp) {
+                    ToolSwitch(
                         title = stringResource(Res.string.capability_sms_title),
-                        icon = Icons.Default.Sms,
+                        height = 51.dp,
                         on = state.smsReadingEnabled,
                         onToggle = { enabled ->
                             if (enabled) {
@@ -86,23 +97,62 @@ fun ManageToolsScreen(
                 }
             }
 
-            item {
-                WidgetCard(title = stringResource(Res.string.navigation_tools)) {
-                    ToolFeature.entries.forEach { feature ->
-                        SettingItem(
-                            title = feature.displayLabel(),
-                            icon = feature.displayIcon,
-                            on = feature !in state.disabledTools,
-                            onToggle = {
-                                if (feature in state.disabledTools) {
-                                    requestNotifPermission = true
-                                }
-                                viewModel.onIntent(ManageToolsIntent.ToggleTool(feature))
+            toolGroups.forEach { (title, tools) ->
+                item {
+                    FintrackTitleSmallText(text = stringResource(title))
+                }
+                item {
+                    FintrackCard(padding = 6.dp) {
+                        Column {
+                            tools.forEach { feature ->
+                                ToolSwitch(
+                                    title = feature.displayLabel(),
+                                    on = feature !in state.disabledTools,
+                                    onToggle = { enabled ->
+                                        if (enabled) requestNotifPermission = true
+                                        viewModel.onIntent(ManageToolsIntent.ToggleTool(feature))
+                                    }
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }
+            item {
+                // Preferences are persisted by each intent, including on system back.
+                FintrackButton(
+                    stringResource(Res.string.entity_save_changes),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    onClick = onBack
+                )
+            }
         }
+    }
+}
+
+private val toolGroups = ToolFeature.entries.groupBy { feature ->
+    when (feature) {
+        ToolFeature.SOURCES, ToolFeature.CATEGORIES, ToolFeature.TAGS, ToolFeature.PERSONS,
+        ToolFeature.BUDGETS, ToolFeature.FIXED_EXPENSE, ToolFeature.SHOPPING, ToolFeature.NOTES,
+        ToolFeature.GOALS, ToolFeature.NEWS -> Res.string.tools_group_money
+        ToolFeature.INSTALLMENT, ToolFeature.DEBT, ToolFeature.CHECK -> Res.string.tools_group_debt
+        ToolFeature.ASSETS, ToolFeature.FX_RATES, ToolFeature.CONVERTER -> Res.string.tools_group_assets
+        ToolFeature.AI_ADVISOR, ToolFeature.ACHIEVEMENTS, ToolFeature.EVENTS -> Res.string.tools_group_insights
+        ToolFeature.FAQ, ToolFeature.SUPPORT -> Res.string.tools_group_support
+    }
+}
+
+@Composable
+private fun ToolSwitch(title: String, on: Boolean, height: Dp = 48.dp, onToggle: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .heightIn(min = height)
+            .toggleable(value = on, role = Role.Switch, onValueChange = onToggle)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        FintrackBodyLargeText(text = title, modifier = Modifier.weight(1f))
+        Switch(on = on, onToggle = onToggle, interactive = false)
     }
 }
