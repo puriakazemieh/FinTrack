@@ -1,5 +1,6 @@
 package com.kazemieh.person.ui.list
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,28 +13,26 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
-import com.kazemieh.designsystem.GlassGreen
+import com.kazemieh.designsystem.FintrackGreen
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.kazemieh.common.model.Person
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.bottomsheet.SelectableFlowRowBottomSheet
 import com.kazemieh.designsystem.component.bottomsheet.SelectableListBottomSheet
-import com.kazemieh.designsystem.component.glass.EntityItem
-import com.kazemieh.designsystem.component.glass.EntityList
-import com.kazemieh.designsystem.component.glass.ScreenHeader
-import com.kazemieh.designsystem.component.glass.FintrackBackgroundBlobs
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.ScreenHeader
 import com.kazemieh.designsystem.component.model.toItemUi
 import com.kazemieh.designsystem.component.model.toPerson
 import com.kazemieh.person.ui.add.AddPersonBottomSheet
@@ -64,7 +63,7 @@ fun PersonPickerBottomSheet(
         )
     }
 
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
 
     SelectableFlowRowBottomSheet(
@@ -122,7 +121,7 @@ fun PersonPickerSingleBottomSheet(
         viewModel.onIntent(PersonIntent.GetAllPerson)
     }
 
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var isEditMode by remember { mutableStateOf(isEditShow) }
 
     LaunchedEffect(Unit) {
@@ -135,9 +134,10 @@ fun PersonPickerSingleBottomSheet(
     }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = {
             viewModel.onIntent(PersonIntent.ResetFlags)
             onDismiss()
@@ -151,7 +151,6 @@ fun PersonPickerSingleBottomSheet(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            FintrackBackgroundBlobs()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -167,7 +166,7 @@ fun PersonPickerSingleBottomSheet(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Sort,
                                     contentDescription = null,
-                                    tint = if (state.isReorderShow) GlassGreen else LocalGlassColors.current.text2
+                                    tint = if (state.isReorderShow) FintrackGreen else LocalFintrackColors.current.text2
                                 )
                             }
                             if (showEditButton) {
@@ -279,7 +278,7 @@ fun PersonSelectionBottomSheet(
     onConfirmPairs: (Set<Person>, isAllSelected: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
 
     LaunchedEffect(Unit) { viewModel.onIntent(PersonIntent.GetAllPerson) }

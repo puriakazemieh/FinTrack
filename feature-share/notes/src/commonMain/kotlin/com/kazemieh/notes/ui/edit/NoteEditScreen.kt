@@ -1,5 +1,6 @@
 package com.kazemieh.notes.ui.edit
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,23 +20,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.common.model.Tag
 import com.kazemieh.common.util.DateUtils
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackButton
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.PlatformBackHandler
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
@@ -138,12 +137,12 @@ fun NoteEditContent(
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = null,
-                    tint = LocalGlassColors.current.text2,
+                    tint = LocalFintrackColors.current.text2,
                     modifier = Modifier.size(48.dp)
                 )
                 FintrackBodyMediumText(
                     text = stringResource(Res.string.note_locked_gate_message),
-                    color = LocalGlassColors.current.text2
+                    color = LocalFintrackColors.current.text2
                 )
                 FintrackButton(
                     text = stringResource(Res.string.note_unlock_action),
@@ -219,7 +218,7 @@ fun NoteEditContent(
                 addLabel = stringResource(Res.string.btn_add_tag)
             ) {
                 state.selectedTags.forEach { tag ->
-                    val color = pickerColors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+                    val color = pickerColors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
                     RemovableChip(
                         label = stringResource(Res.string.label_tag_prefix, tag.name),
                         color = color,
@@ -239,7 +238,7 @@ fun NoteEditContent(
                         imageVector = Icons.Default.Notifications,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
-                        tint = if (state.reminderTime != null) GlassGreen else LocalGlassColors.current.text2
+                        tint = if (state.reminderTime != null) FintrackGreen else LocalFintrackColors.current.text2
                     )
                     FintrackBodyMediumText(
                         text = state.reminderTime?.let { DateUtils.formatTimestamp(it) } ?: stringResource(Res.string.reminder),
@@ -247,7 +246,7 @@ fun NoteEditContent(
                     )
                 }
             }
-            
+
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -322,13 +321,13 @@ private fun ToggleButton(
     text: String? = null,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = modifier
-            .height(42.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else glassColors.glass)
-            .border(1.dp, if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f) else glassColors.glassEdge, RoundedCornerShape(12.dp))
+            .background(if (active) surfaceColors.action else surfaceColors.cardSurface)
+            .border(1.dp, if (active) MaterialTheme.colorScheme.primary else surfaceColors.border, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -340,13 +339,13 @@ private fun ToggleButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (active) MaterialTheme.colorScheme.primary else glassColors.text2,
+                tint = if (active) surfaceColors.onAction else surfaceColors.text2,
                 modifier = Modifier.size(20.dp)
             )
             if (text != null) {
                 FintrackLabelSmallText(
                     text = text,
-                    color = if (active) MaterialTheme.colorScheme.primary else glassColors.text
+                    color = if (active) surfaceColors.onAction else surfaceColors.text
                 )
             }
         }
@@ -360,10 +359,10 @@ private fun TitledField(
     onValueChange: (String) -> Unit,
     placeholder: String
 ) {
-    val glassColors = LocalGlassColors.current
-    GlassCard(padding = 14.dp) {
+    val surfaceColors = LocalFintrackColors.current
+    FintrackCard(padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FintrackLabelSmallText(text = label, color = glassColors.text3)
+            FintrackLabelSmallText(text = label, color = surfaceColors.text3)
             InlineTextField(
                 value = value,
                 onValueChange = onValueChange,
@@ -379,18 +378,18 @@ private fun InlineTextField(
     onValueChange: (String) -> Unit,
     placeholder: String
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = glassColors.text),
-        cursorBrush = Brush.verticalGradient(listOf(com.kazemieh.designsystem.GlassGreen, com.kazemieh.designsystem.GlassGreen)),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(com.kazemieh.designsystem.FintrackGreen),
         modifier = Modifier.fillMaxWidth(),
         decorationBox = { innerTextField ->
             Box {
                 if (value.isEmpty() && placeholder.isNotEmpty()) {
-                    FintrackBodyMediumText(text = placeholder, color = glassColors.text3)
+                    FintrackBodyMediumText(text = placeholder, color = surfaceColors.text3)
                 }
                 innerTextField()
             }

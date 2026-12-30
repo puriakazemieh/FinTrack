@@ -1,5 +1,8 @@
 package com.kazemieh.transactions
 
+import fintrack.core.designsystem.generated.resources.filter_date_order_error
+import fintrack.core.designsystem.generated.resources.label_search
+import fintrack.core.designsystem.generated.resources.filter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +47,7 @@ import com.kazemieh.common.DateFilterType
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.jalali.JalaliCalendar
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.action_select_date
@@ -82,11 +85,9 @@ fun TxHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column {
-            FintrackLabelSmallText(
-                text = stringResource(Res.string.label_management)
-            )
-            FintrackHeadlineSmallText(
+        Column(Modifier.weight(1f)) {
+            FintrackLabelSmallText(text = stringResource(Res.string.label_management))
+            FintrackHeadlineMediumText(
                 text = stringResource(Res.string.label_transactions_plural),
                 fontWeight = FontWeight.Bold
             )
@@ -95,11 +96,13 @@ fun TxHeader(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeaderButton(
                 icon = Icons.Default.Search,
+                label = stringResource(Res.string.label_search),
                 onClick = onSearchClick,
                 isActive = isSearchActive
             )
             HeaderButton(
                 icon = Icons.Default.FilterList,
+                label = stringResource(Res.string.filter),
                 onClick = onFilterClick,
                 isActive = isFilterActive,
                 showDot = isFilterActive
@@ -110,25 +113,26 @@ fun TxHeader(
 
 @Composable
 private fun HeaderButton(
+    label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit,
     isActive: Boolean = false,
     showDot: Boolean = false
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box {
-        GlassCard(
-            modifier = Modifier.size(40.dp),
+        FintrackCard(
+            modifier = Modifier.size(48.dp),
             padding = 0.dp,
             onClick = onClick,
-            tone = if (isActive) GlassTone.Strong else GlassTone.Default
+            tone = if (isActive) CardTone.Strong else CardTone.Default
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = null,
-                    tint = if (isActive) GlassGreen else glassColors.text,
-                    modifier = Modifier.size(18.dp)
+                    contentDescription = label,
+                    tint = if (isActive) surfaceColors.accent else surfaceColors.text,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
@@ -139,7 +143,7 @@ private fun HeaderButton(
                     .align(Alignment.TopEnd)
                     .offset(x = (-2).dp, y = 2.dp)
                     .clip(CircleShape)
-                    .background(GlassRed)
+                    .background(FintrackRed)
             )
         }
     }
@@ -189,28 +193,27 @@ private fun FilterChip(
     color: Color?,
     onRemove: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
-    val bgColor = color?.copy(alpha = 0.12f) ?: glassColors.glass
-    val borderColor = color?.copy(alpha = 0.33f) ?: glassColors.glassEdge
+    val surfaceColors = LocalFintrackColors.current
+    val bgColor = surfaceColors.action
 
     Row(
         modifier = Modifier
             .clip(CircleShape)
             .background(bgColor)
             .clickable(onClick = onRemove)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         FintrackLabelSmallText(
             text = label,
-            color = color ?: glassColors.text2
+            color = surfaceColors.onAction
         )
         Icon(
             imageVector = Icons.Default.Close,
             contentDescription = null,
-            tint = color ?: glassColors.text2,
-            modifier = Modifier.size(10.dp)
+            tint = surfaceColors.onAction,
+            modifier = Modifier.size(16.dp)
         )
     }
 }
@@ -263,7 +266,7 @@ fun DateFilterBottomSheet(
                     .fillMaxWidth()
                     .clickable { onDateRange(type) }
                     .padding(vertical = 12.dp, horizontal = 16.dp),
-                color = LocalGlassColors.current.text
+                color = LocalFintrackColors.current.text
             )
         }
 
@@ -325,13 +328,21 @@ fun CustomDateBottomSheet(
                 )
             }
 
+            val reversed = (startDate?.second ?: Long.MIN_VALUE) > (endDate?.second ?: Long.MAX_VALUE)
+            if (reversed) {
+                FintrackBodyMediumText(
+                    text = stringResource(Res.string.filter_date_order_error),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             Spacer(modifier = Modifier.height(24.dp))
 
-            GlassCard(
+            FintrackCard(
+                enabled = !reversed,
                 modifier = Modifier.fillMaxWidth(),
                 padding = 0.dp,
                 onClick = { onSubmit(startDate, endDate) },
-                tone = GlassTone.Strong
+                tone = CardTone.Strong
             ) {
                 Box(
                     modifier = Modifier
@@ -341,7 +352,7 @@ fun CustomDateBottomSheet(
                 ) {
                     FintrackTitleMediumText(
                         text = stringResource(Res.string.confirm),
-                        color = GlassGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -394,14 +405,14 @@ private fun DateInput(
                 .fillMaxWidth()
                 .height(48.dp)
                 .clip(MaterialTheme.shapes.small)
-                .background(if (isError) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f) else LocalGlassColors.current.glass)
+                .background(if (isError) MaterialTheme.colorScheme.errorContainer else LocalFintrackColors.current.cardSurface)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             FintrackBodyMediumText(
                 text = displayValue.ifEmpty { stringResource(Res.string.action_select_date) },
-                color = if (displayValue.isEmpty()) LocalGlassColors.current.text3 else LocalGlassColors.current.text
+                color = if (displayValue.isEmpty()) LocalFintrackColors.current.text3 else LocalFintrackColors.current.text
             )
         }
     }

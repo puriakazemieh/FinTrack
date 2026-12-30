@@ -1,5 +1,6 @@
 package com.kazemieh.tag.ui.list
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,16 +13,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.kazemieh.common.model.Tag
-import com.kazemieh.designsystem.LocalGlassColors
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassText2
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackText2
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.bottomsheet.SelectableFlowRowBottomSheet
 import com.kazemieh.designsystem.component.bottomsheet.SelectableListBottomSheet
-import com.kazemieh.designsystem.component.glass.EntityItem
-import com.kazemieh.designsystem.component.glass.EntityList
-import com.kazemieh.designsystem.component.glass.ScreenHeader
-import com.kazemieh.designsystem.component.glass.FintrackBackgroundBlobs
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.ScreenHeader
 import com.kazemieh.designsystem.component.model.toItemUi
 import com.kazemieh.designsystem.component.model.toTag
 import com.kazemieh.tag.ui.add.AddTagBottomSheet
@@ -47,7 +47,7 @@ fun TagPickerBottomSheet(
 
     LaunchedEffect(selectedTags) { viewModel.onIntent(TagIntent.SetAllSelectedTags(selectedTags)) }
 
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val initialSelection = state.items.filter { item -> selectedTags?.any { it.id == item.id } == true }.toSet()
 
     SelectableFlowRowBottomSheet(
@@ -103,7 +103,7 @@ fun TagPickerSingleBottomSheet(
         viewModel.onIntent(TagIntent.GetAllTag)
     }
 
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var isEditMode by remember { mutableStateOf(isEditShow) }
 
     LaunchedEffect(Unit) {
@@ -118,6 +118,7 @@ fun TagPickerSingleBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = {
             viewModel.onIntent(TagIntent.ResetFlags)
             onDismiss()
@@ -131,7 +132,6 @@ fun TagPickerSingleBottomSheet(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            FintrackBackgroundBlobs()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -147,7 +147,7 @@ fun TagPickerSingleBottomSheet(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Sort,
                                     contentDescription = null,
-                                    tint = if (state.isReorderShow) GlassGreen else LocalGlassColors.current.text2
+                                    tint = if (state.isReorderShow) FintrackGreen else LocalFintrackColors.current.text2
                                 )
                             }
                             if (showEditButton) {
@@ -259,7 +259,7 @@ fun TagSelectionBottomSheet(
     onConfirmPairs: (Set<Tag>, isAllSelected: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
 
     LaunchedEffect(Unit) { viewModel.onIntent(TagIntent.GetAllTag) }

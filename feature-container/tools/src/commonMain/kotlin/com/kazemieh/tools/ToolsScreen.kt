@@ -1,5 +1,12 @@
 package com.kazemieh.tools
 
+import com.kazemieh.designsystem.component.localizedInteger
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +30,6 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,18 +38,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.ToolFeature
-import com.kazemieh.designsystem.GlassAmber
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGold
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassPurple
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackAmber
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGold
+import com.kazemieh.designsystem.FintrackPurple
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.SearchBar
-import com.kazemieh.designsystem.component.glass.ToolEntry
-import com.kazemieh.designsystem.component.glass.ToolGroupSection
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.SearchBar
+import com.kazemieh.designsystem.component.surface.ToolEntry
+import com.kazemieh.designsystem.component.surface.ToolGroupSection
 import com.kazemieh.domain.usecase.PreferenceUseCases
 import com.kazemieh.preferences.FinTrackPreferences
 import fintrack.core.designsystem.generated.resources.*
@@ -78,10 +83,11 @@ fun ToolsScreen(
     onNavigateToNews: () -> Unit,
     onNavigateToFAQ: () -> Unit,
     onNavigateToSupport: () -> Unit,
-    onNavigateToEvents: () -> Unit
+    onNavigateToEvents: () -> Unit,
+    onNavigateToManageTools: () -> Unit
 ) {
     val space = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     val preferenceUseCases = koinInject<PreferenceUseCases>()
     val analytics = koinInject<com.kazemieh.common.analytics.AnalyticsService>()
@@ -91,7 +97,7 @@ fun ToolsScreen(
     
     val disabledToolsCsv by preferenceUseCases
         .getStringFlow(FinTrackPreferences.PREF_DISABLED_TOOLS, "")
-        .collectAsState("")
+        .collectAsStateWithLifecycle("")
     val disabledTools = remember(disabledToolsCsv) { ToolFeature.parseDisabled(disabledToolsCsv) }
     fun ToolEntry.visibleIf(feature: ToolFeature): ToolEntry? = if (feature in disabledTools) null else this
 
@@ -125,7 +131,7 @@ fun ToolsScreen(
 
     val favorites = ToolGroup(
         title = stringResource(Res.string.tools_group_favorites),
-        accent = GlassGold,
+        accent = surfaceColors.accent,
         items = listOfNotNull(
             budgets.visibleIf(ToolFeature.BUDGETS),
             goals.visibleIf(ToolFeature.GOALS),
@@ -138,7 +144,7 @@ fun ToolsScreen(
     val groups = listOf(
         ToolGroup(
             title = stringResource(Res.string.tools_group_money),
-            accent = GlassGreen,
+            accent = surfaceColors.accent,
             items = listOfNotNull(
                 sources.visibleIf(ToolFeature.SOURCES),
                 categories.visibleIf(ToolFeature.CATEGORIES),
@@ -154,7 +160,7 @@ fun ToolsScreen(
         ),
         ToolGroup(
             title = stringResource(Res.string.tools_group_debt),
-            accent = GlassAmber,
+            accent = FintrackAmber,
             items = listOfNotNull(
                 installment.visibleIf(ToolFeature.INSTALLMENT),
                 debt.visibleIf(ToolFeature.DEBT),
@@ -163,7 +169,7 @@ fun ToolsScreen(
         ),
         ToolGroup(
             title = stringResource(Res.string.tools_group_assets),
-            accent = GlassBlue,
+            accent = FintrackBlue,
             items = listOfNotNull(
                 assets.visibleIf(ToolFeature.ASSETS),
                 fxRates.visibleIf(ToolFeature.FX_RATES),
@@ -172,7 +178,7 @@ fun ToolsScreen(
         ),
         ToolGroup(
             title = stringResource(Res.string.tools_group_insights),
-            accent = GlassPurple,
+            accent = FintrackPurple,
             items = listOfNotNull(
                 aiAdvisor.visibleIf(ToolFeature.AI_ADVISOR),
                 achievements.visibleIf(ToolFeature.ACHIEVEMENTS),
@@ -181,7 +187,7 @@ fun ToolsScreen(
         ),
         ToolGroup(
             title = stringResource(Res.string.tools_group_support),
-            accent = glassColors.text3,
+            accent = surfaceColors.text3,
             items = listOfNotNull(
                 faq.visibleIf(ToolFeature.FAQ),
                 support.visibleIf(ToolFeature.SUPPORT)
@@ -189,17 +195,17 @@ fun ToolsScreen(
         )
     )
 
-    var query by remember { mutableStateOf("") }
+    var recent by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var query by rememberSaveable { mutableStateOf("") }
 
     FintrackScreen(
-        title = stringResource(Res.string.navigation_tools),
-        sub = stringResource(Res.string.title_tools_management)
+        title = stringResource(Res.string.navigation_tools)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = space.large)
+                .padding(horizontal = space.pageInset)
         ) {
             SearchBar(
                 query = query,
@@ -209,12 +215,19 @@ fun ToolsScreen(
             )
 
             if (query.isBlank()) {
-                // todo disable
-                /*ToolGroupSection(
+                ToolGroupSection(
                     title = favorites.title,
                     accent = favorites.accent,
-                    items = favorites.items
-                )*/
+                    items = favorites.items,
+                    action = {
+                        TextButton(onClick = onNavigateToManageTools) {
+                            FintrackBodyMediumText(
+                                text = stringResource(Res.string.title_tools_management),
+                                color = surfaceColors.accent
+                            )
+                        }
+                    }
+                )
                 groups.forEach { group ->
                     ToolGroupSection(
                         title = group.title,
@@ -223,34 +236,73 @@ fun ToolsScreen(
                     )
                 }
             } else {
-                // Flatten + de-duplicate across groups, then filter by label.
-                val results = groups
-                    .flatMap { it.items }
-                    .distinctBy { it.label }
-                    .filter { it.label.contains(query, ignoreCase = true) }
-
-                if (results.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 48.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        FintrackBodyMediumText(
-                            text = stringResource(Res.string.tools_no_results),
-                            color = glassColors.text3
-                        )
+                ToolSearchResults(
+                    query = query,
+                    entries = groups.flatMap { it.items },
+                    recent = recent,
+                    onSearch = { query = it },
+                    onClear = { recent = emptyList() },
+                    onOpen = { term ->
+                        recent = (listOf(term) + recent).distinct().take(5)
                     }
-                } else {
-                    ToolGroupSection(
-                        title = stringResource(Res.string.navigation_tools),
-                        accent = GlassGreen,
-                        items = results
-                    )
-                }
+                )
             }
 
             Box(modifier = Modifier.padding(bottom = 100.dp))
+        }
+    }
+}
+
+@Composable
+fun ToolSearchResults(
+    query: String,
+    entries: List<ToolEntry>,
+    recent: List<String>,
+    onSearch: (String) -> Unit,
+    onClear: () -> Unit,
+    onOpen: (String) -> Unit
+) {
+    val colors = LocalFintrackColors.current
+    val term = query.trim()
+    val results = entries.distinctBy { it.label }
+        .filter { it.label.contains(term, ignoreCase = true) }
+        .map { entry ->
+            entry.copy(onClick = {
+                onOpen(term)
+                entry.onClick()
+            })
+        }
+    Column(Modifier.fillMaxWidth()) {
+        if (results.isEmpty()) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
+                FintrackBodyMediumText(stringResource(Res.string.tools_no_results), color = colors.text3)
+            }
+        } else {
+            ToolGroupSection(
+                title = stringResource(Res.string.tools_results),
+                accent = colors.accent,
+                items = results,
+                action = {
+                    FintrackBodyMediumText(localizedInteger(results.size), color = colors.accent)
+                }
+            )
+        }
+        if (recent.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FintrackBodyMediumText(stringResource(Res.string.title_recent_searches))
+                TextButton(onClick = onClear) {
+                    FintrackBodyMediumText(stringResource(Res.string.btn_clear_all), color = colors.accent)
+                }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                recent.forEach { term ->
+                    TextButton(onClick = { onSearch(term) }) { FintrackBodyMediumText(term) }
+                }
+            }
         }
     }
 }

@@ -12,13 +12,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.Source
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.Chip
+import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.financialsource.ui.add.AddSourceBottomSheet
 import com.kazemieh.financialsource.ui.delete.DeleteSourceBottomSheet
 import fintrack.core.designsystem.generated.resources.*
@@ -36,7 +35,7 @@ fun SourceFilterSelectionContent(
         viewModel.onIntent(SourceIntent.LoadAllSource)
     }
 
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val state by viewModel.state.collectAsState()
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -48,7 +47,7 @@ fun SourceFilterSelectionContent(
 
             FintrackLabelSmallText(
                 text = stringResource(Res.string.all),
-                color = if (isAllSelected) GlassGreen else glassColors.text,
+                color = if (isAllSelected) FintrackGreen else surfaceColors.text,
                 modifier = Modifier.clickable {
                     val all = state.sources.toSet()
                     onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
@@ -58,7 +57,7 @@ fun SourceFilterSelectionContent(
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = null,
-                tint = GlassBlue,
+                tint = FintrackBlue,
                 modifier = Modifier
                     .size(16.dp)
                     .clickable { viewModel.onIntent(SourceIntent.OnAddSourceClick) }
@@ -74,7 +73,7 @@ fun SourceFilterSelectionContent(
                 val active = isAllSelected || selectedSources.contains(source)
                 Chip(
                     active = active,
-                    color = GlassBlue,
+                    color = FintrackBlue,
                     onClick = {
                         val fullSet = state.sources.toSet()
                         val currentSelected = if (isAllSelected) fullSet else selectedSources
@@ -93,7 +92,7 @@ fun SourceFilterSelectionContent(
                 ) {
                     FintrackLabelSmallText(
                         text = source.name + if (active) " ✓" else "",
-                        color = if (active) glassColors.text3 else glassColors.text
+                        color = if (active) surfaceColors.text3 else surfaceColors.text
                     )
                 }
             }

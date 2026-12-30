@@ -1,5 +1,6 @@
 package com.kazemieh.sms_reader.ui
 
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.filled.Close
@@ -41,19 +42,18 @@ import com.kazemieh.sms_reader.smsBank
 import com.kazemieh.sms_reader.smsDisplayCurrency
 import com.kazemieh.sms_reader.smsFormattedAmount
 import com.kazemieh.domain.usecase.reviewSmsAmount
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.EntityChip
-import com.kazemieh.designsystem.component.glass.Field
-import com.kazemieh.designsystem.component.glass.FintrackBackgroundBlobs
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.ScreenHeader
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.EntityChip
+import com.kazemieh.designsystem.component.surface.Field
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.ScreenHeader
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import fintrack.core.designsystem.generated.resources.Res
@@ -117,16 +117,17 @@ fun SmsDetectionSheet(
     val unitLabel = stringResource(
         if (displayCurrency.code == "IRT") Res.string.currency_toman_full else Res.string.currency_rial_full
     )
-    val frequentCategoryChipsByType = remember(mostUsedCategories, pickerColorsById) {
+    val defaultCategoryColor = FintrackGreen
+    val frequentCategoryChipsByType = remember(mostUsedCategories, pickerColorsById, defaultCategoryColor) {
         mostUsedCategories.groupBy { it.type }.mapValues { (_, list) ->
             list.take(3).map { cat ->
-                Triple(cat, cat.name, pickerColorsById[cat.colorId] ?: GlassGreen)
+                Triple(cat, cat.name, pickerColorsById[cat.colorId] ?: defaultCategoryColor)
             }
         }
     }
     val frequentSourceChips = remember(mostUsedSources, pickerColorsById) {
         mostUsedSources.take(3).map { src ->
-            Triple(src, src.name, pickerColorsById[src.colorId] ?: com.kazemieh.designsystem.GlassBlue)
+            Triple(src, src.name, pickerColorsById[src.colorId] ?: com.kazemieh.designsystem.FintrackBlue)
         }
     }
     val banksByName = remember(drafts) {
@@ -137,6 +138,7 @@ fun SmsDetectionSheet(
     val bankTitles = uniqueBanks.associateWith { stringResource(it.title) }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = { if (!isBusy) onDismiss() },
         sheetState = sheetState,
         dragHandle = null,
@@ -147,7 +149,6 @@ fun SmsDetectionSheet(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            FintrackBackgroundBlobs()
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val scrollHeading = maxWidth / LocalDensity.current.fontScale < 360.dp
                 Column(Modifier.fillMaxSize()) {
@@ -162,7 +163,7 @@ fun SmsDetectionSheet(
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                    contentPadding = PaddingValues(horizontal = LocalSpacing.current.pageInset, vertical = 12.dp)
                 ) {
                     if (scrollHeading) item(key = "sms_heading") {
                         SmsSheetHeading(Modifier.fillMaxWidth())
@@ -227,7 +228,7 @@ fun SmsDetectionSheet(
                             }
                         )
                     }
-                    
+
                     item { Spacer(Modifier.height(32.dp)) }
                 }
                 }
@@ -288,7 +289,7 @@ fun SmsDraftItem(
     enabled: Boolean,
     error: UiText?
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val bank = remember(draft.bankName) { smsBank(draft.bankName) }
     val hideBalance = LocalHideBalance.current
     val amountReview = remember(draft.id, draft.amount, draft.body, draft.type) { reviewSmsAmount(draft) }
@@ -297,7 +298,7 @@ fun SmsDraftItem(
     }
     var textExpanded by rememberSaveable(draft.id) { mutableStateOf(false) }
 
-    GlassCard(
+    FintrackCard(
         modifier = Modifier.fillMaxWidth(),
         padding = 16.dp
     ) {
@@ -310,7 +311,7 @@ fun SmsDraftItem(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(GlassGreen.copy(alpha = 0.15f)),
+                        .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -334,7 +335,7 @@ fun SmsDraftItem(
                         )
                         FintrackLabelMediumText(
                             text = if (hideBalance) "••••••" else formattedAmount,
-                            color = if (draft.type == TransactionType.INCOME) GlassGreen else GlassRed,
+                            color = if (draft.type == TransactionType.INCOME) FintrackGreen else FintrackRed,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 17.sp,
                             maxLines = 1
@@ -354,13 +355,13 @@ fun SmsDraftItem(
                                 )
                             } ?: "") + draft.body.take(60),
                             maxLines = 1,
-                            color = glassColors.text.copy(alpha = 0.6f),
+                            color = surfaceColors.text,
                             modifier = Modifier.weight(1f)
                         )
 
                         FintrackLabelSmallText(
                             text = stringResource(Res.string.sms_confidence, localizedInteger(draft.confidence)),
-                            color = if (draft.confidence >= 90) GlassGreen else glassColors.text3,
+                            color = if (draft.confidence >= 90) FintrackGreen else surfaceColors.text3,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
                         )
@@ -371,7 +372,7 @@ fun SmsDraftItem(
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = stringResource(Res.string.delete),
-                        tint = GlassRed.copy(alpha = 0.8f),
+                        tint = FintrackRed,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -389,7 +390,7 @@ fun SmsDraftItem(
             error?.let { FintrackInlineFeedback(it.asString(), isError = true, announce = false) }
             // Quick Pickers - Unified shared EntityPickerField matching AddTransaction UI
             if (amountReview != null) {
-                FintrackLabelSmallText(text = stringResource(Res.string.sms_review_amount), color = GlassRed)
+                FintrackLabelSmallText(text = stringResource(Res.string.sms_review_amount), color = FintrackRed)
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Category Selection
@@ -399,7 +400,7 @@ fun SmsDraftItem(
                 }
                 val categoryFrequentItems = remember(frequentCategoryChips, draft.categoryId) {
                     frequentCategoryChips.map { (cat, name, color) ->
-                        com.kazemieh.designsystem.component.glass.FrequentChipItem(
+                        com.kazemieh.designsystem.component.surface.FrequentChipItem(
                             value = cat,
                             label = name,
                             color = color,
@@ -407,13 +408,13 @@ fun SmsDraftItem(
                         )
                     }
                 }
-                com.kazemieh.designsystem.component.glass.EntityPickerField(
+                com.kazemieh.designsystem.component.surface.EntityPickerField(
                     label = stringResource(Res.string.category),
                     valueText = selectedCategory?.name ?: stringResource(Res.string.select_category),
                     required = true,
                     enabled = enabled,
                     selectedIconRes = selectedCategoryIcon,
-                    selectedIconTint = selectedCategory?.let { pickerColorsById[it.colorId] ?: GlassGreen } ?: glassColors.text,
+                    selectedIconTint = selectedCategory?.let { pickerColorsById[it.colorId] ?: FintrackGreen } ?: surfaceColors.text,
                     frequentItems = categoryFrequentItems,
                     onClick = { onPick(PickerType.Category) },
                     onFrequentItemClick = { category ->
@@ -428,7 +429,7 @@ fun SmsDraftItem(
                 }
                 val sourceFrequentItems = remember(frequentSourceChips, draft.sourceId) {
                     frequentSourceChips.map { (src, name, color) ->
-                        com.kazemieh.designsystem.component.glass.FrequentChipItem(
+                        com.kazemieh.designsystem.component.surface.FrequentChipItem(
                             value = src,
                             label = name,
                             color = color,
@@ -436,13 +437,13 @@ fun SmsDraftItem(
                         )
                     }
                 }
-                com.kazemieh.designsystem.component.glass.EntityPickerField(
+                com.kazemieh.designsystem.component.surface.EntityPickerField(
                     label = stringResource(Res.string.source),
                     valueText = selectedSource?.name ?: stringResource(Res.string.select_source),
                     required = true,
                     enabled = enabled,
                     selectedIconRes = selectedSourceIcon,
-                    selectedIconTint = selectedSource?.let { pickerColorsById[it.colorId] ?: com.kazemieh.designsystem.GlassBlue } ?: glassColors.text,
+                    selectedIconTint = selectedSource?.let { pickerColorsById[it.colorId] ?: com.kazemieh.designsystem.FintrackBlue } ?: surfaceColors.text,
                     frequentItems = sourceFrequentItems,
                     onClick = { onPick(PickerType.Source) },
                     onFrequentItemClick = { source ->
@@ -471,13 +472,13 @@ fun SmsDraftItem(
                     onClick = onEdit,
                     enabled = enabled,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    border = BorderStroke(1.dp, glassColors.glassEdge.copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, surfaceColors.border),
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(0.dp)
                 ) {
                     FintrackLabelMediumText(
                         text = stringResource(Res.string.edit),
-                        color = glassColors.text2
+                        color = surfaceColors.text2
                     )
                 }
             }
@@ -519,7 +520,7 @@ private fun FieldWithMostUsed(
                 }
             }
         }
-        
+
         if (mostUsedItems.isNotEmpty()) {
             MostUsedRow(
                 items = mostUsedItems,
@@ -545,7 +546,7 @@ private fun MostUsedRow(
         FintrackLabelSmallText(
             text = stringResource(Res.string.label_most_used),
             fontSize = 10.sp,
-            color = LocalGlassColors.current.text3
+            color = LocalFintrackColors.current.text3
         )
         FlowRow(
             modifier = Modifier.weight(1f),
@@ -558,16 +559,16 @@ private fun MostUsedRow(
                     is Source -> item.name
                     else -> ""
                 }
-                
+
                 Chip(
-                    color = GlassGreen,
+                    color = FintrackGreen,
                     enabled = enabled,
                     modifier = Modifier.heightIn(min = 48.dp),
                     onClick = { onItemClick(item) }
                 ) {
                     FintrackLabelSmallText(
                         text = name,
-                        color = GlassGreen,
+                        color = FintrackGreen,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium
                     )

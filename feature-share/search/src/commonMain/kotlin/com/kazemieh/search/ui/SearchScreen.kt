@@ -1,6 +1,6 @@
 package com.kazemieh.search.ui
 
-import androidx.compose.foundation.background
+import com.kazemieh.designsystem.LocalFintrackColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,15 +43,15 @@ import com.kazemieh.common.model.Person
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.TransactionWithRelations
-import com.kazemieh.designsystem.GlassText3
+import com.kazemieh.designsystem.FintrackText3
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.SearchBar
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.SearchBar
 import com.kazemieh.transaction.ui.add.AddTransactionBottomSheet
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -94,7 +94,7 @@ fun SearchScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = space.medium, vertical = space.small),
+                    .padding(horizontal = space.pageInset, vertical = space.medium),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
@@ -193,7 +193,7 @@ private fun SearchEmptyState(
     onTagClick: (Tag) -> Unit
 ) {
     val space = LocalSpacing.current
-    LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = space.large)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = space.pageInset)) {
         if (recentSearches.isNotEmpty()) {
             item {
                 Spacer(modifier = Modifier.height(space.large))
@@ -213,7 +213,7 @@ private fun SearchEmptyState(
                         Icon(
                             Icons.Default.History,
                             contentDescription = null,
-                            tint = GlassText3,
+                            tint = LocalFintrackColors.current.text2,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(space.small))
@@ -368,7 +368,7 @@ private fun ResultItem(type: String, text: String, query: String, onClick: () ->
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = space.large, vertical = space.medium)
+            .padding(horizontal = space.pageInset, vertical = space.medium)
     ) {
         FintrackBodyMediumText(text = highlightText(type, text, query))
     }

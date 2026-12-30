@@ -1,5 +1,6 @@
 package com.kazemieh.debt.ui.list
 
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,16 +36,16 @@ import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
 import com.kazemieh.common.model.*
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.debt.ui.add.AddDebtBottomSheet
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackInlineFeedback
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.picker.FinTrackIcons
@@ -67,7 +68,7 @@ fun DebtsScreen(
     initialDebtId: Long? = null
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     LaunchedEffect(Unit) {
         viewModel.onIntent(DebtIntent.ObserveAllDebts)
@@ -96,7 +97,7 @@ fun DebtsScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -113,12 +114,12 @@ fun DebtsScreen(
                         .clip(RoundedCornerShape(12.dp))
                         .background(
                             if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                GlassGreen.copy(alpha = 0.1f) else glassColors.glass
+                                MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface
                         )
                         .border(
                             1.dp,
                             if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                GlassGreen else glassColors.glassEdge,
+                                FintrackGreen else surfaceColors.border,
                             RoundedCornerShape(12.dp)
                         )
                 ) {
@@ -126,7 +127,7 @@ fun DebtsScreen(
                         imageVector = Icons.Default.FilterList,
                         contentDescription = null,
                         tint = if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                            GlassGreen else glassColors.text2
+                            FintrackGreen else surfaceColors.text2
                     )
                 }
             }
@@ -137,13 +138,13 @@ fun DebtsScreen(
                         label = UiText.StringResourceText(Res.string.total_credits),
                         value = state.totalCredits.toPersianPrice(),
                         unit = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                        color = GlassGreen
+                        color = FintrackGreen
                     ),
                     EntitySummary(
                         label = UiText.StringResourceText(Res.string.total_debts),
                         value = state.totalDebts.toPersianPrice(),
                         unit = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                        color = GlassRed
+                        color = FintrackRed
                     )
                 )
             )
@@ -158,7 +159,7 @@ fun DebtsScreen(
                     key = { index -> state.filteredDebts[index].debt.id }
                 ) { index ->
                     val item = state.filteredDebts[index]
-                    val typeColor = if (item.debt.type == DebtType.OWED_TO_ME) GlassGreen else GlassRed
+                    val typeColor = if (item.debt.type == DebtType.OWED_TO_ME) FintrackGreen else FintrackRed
                     val typeLabel = stringResource(
                         if (item.debt.type == DebtType.OWED_TO_ME) Res.string.debt_owed_to_me
                         else Res.string.debt_owed_by_me
@@ -268,7 +269,7 @@ private fun SettleDebtAction(
     debtType: DebtType,
     onClick: () -> Unit
 ) {
-    val color = if (debtType == DebtType.OWED_TO_ME) GlassGreen else GlassRed
+    val color = if (debtType == DebtType.OWED_TO_ME) FintrackGreen else FintrackRed
     val label = stringResource(
         if (debtType == DebtType.OWED_TO_ME) Res.string.action_collect_credit
         else Res.string.action_pay_debt
@@ -277,8 +278,8 @@ private fun SettleDebtAction(
         modifier = Modifier
             .heightIn(min = 32.dp)
             .clip(RoundedCornerShape(9.dp))
-            .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, color, RoundedCornerShape(9.dp))
             .semantics {
                 role = Role.Button
                 contentDescription = label
@@ -305,7 +306,7 @@ private fun SettleDebtAction(
 
 @Composable
 private fun SettledDebtIndicator(debtType: DebtType) {
-    val color = if (debtType == DebtType.OWED_TO_ME) GlassGreen else GlassRed
+    val color = if (debtType == DebtType.OWED_TO_ME) FintrackGreen else FintrackRed
     Icon(
         imageVector = Icons.Default.CheckCircle,
         contentDescription = stringResource(Res.string.debt_settled),
@@ -329,7 +330,7 @@ private fun DebtSettlementBottomSheet(
         if (debt.debt.type == DebtType.OWED_TO_ME) Res.string.transaction_credit_collection
         else Res.string.transaction_debt_payment
     )
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val rainbowColors = FinTrackPickerColors.rainbow()
 
     var showSourcePicker by remember(debt.debt.id) { mutableStateOf(false) }
@@ -352,7 +353,7 @@ private fun DebtSettlementBottomSheet(
                 .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            GlassCard(
+            FintrackCard(
                 modifier = Modifier.fillMaxWidth(),
                 padding = 14.dp
             ) {
@@ -363,7 +364,7 @@ private fun DebtSettlementBottomSheet(
                 ) {
                     FintrackLabelMediumText(
                         text = stringResource(Res.string.label_post_as_transaction),
-                        color = glassColors.text,
+                        color = surfaceColors.text,
                         modifier = Modifier.weight(1f)
                     )
                     Switch(
@@ -387,14 +388,14 @@ private fun DebtSettlementBottomSheet(
                             val selectedSource = sheetState.selectedSource
                             SettlementPickerValue(
                                 label = selectedSource?.name ?: stringResource(Res.string.select_source),
-                                color = if (selectedSource != null) GlassBlue else glassColors.text3,
+                                color = if (selectedSource != null) FintrackBlue else surfaceColors.text3,
                                 iconRes = FinTrackIcons.findIcon(selectedSource?.iconId).resource
                             )
                         }
                         sheetState.sourceError?.let { errorText ->
                             FintrackLabelSmallText(
                                 text = errorText.asString(),
-                                color = GlassRed,
+                                color = FintrackRed,
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             )
                         }
@@ -410,9 +411,9 @@ private fun DebtSettlementBottomSheet(
                         ) {
                             val selectedCategory = sheetState.selectedCategory
                             val categoryColor = if (selectedCategory != null) {
-                                rainbowColors.firstOrNull { it.id == selectedCategory.colorId }?.color ?: GlassGreen
+                                rainbowColors.firstOrNull { it.id == selectedCategory.colorId }?.color ?: FintrackGreen
                             } else {
-                                glassColors.text3
+                                surfaceColors.text3
                             }
                             SettlementPickerValue(
                                 label = selectedCategory?.name ?: stringResource(Res.string.select_category),
@@ -423,7 +424,7 @@ private fun DebtSettlementBottomSheet(
                         sheetState.categoryError?.let { errorText ->
                             FintrackLabelSmallText(
                                 text = errorText.asString(),
-                                color = GlassRed,
+                                color = FintrackRed,
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             )
                         }
@@ -475,7 +476,7 @@ private fun SettlementPickerValue(
     color: Color,
     iconRes: org.jetbrains.compose.resources.DrawableResource
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -488,7 +489,7 @@ private fun SettlementPickerValue(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = glassColors.text3,
+            tint = surfaceColors.text3,
             modifier = Modifier.size(16.dp)
         )
     }
@@ -519,7 +520,7 @@ fun DebtFilterBottomSheet(
             TextButton(onClick = onReset) {
                 FintrackLabelMediumText(
                     text = stringResource(Res.string.btn_clear_all),
-                    color = GlassRed
+                    color = FintrackRed
                 )
             }
         },
@@ -586,7 +587,7 @@ private fun FilterSection(
     title: String,
     content: @Composable () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -599,11 +600,11 @@ private fun FilterSection(
                 modifier = Modifier
                     .size(6.dp)
                     .clip(CircleShape)
-                    .background(GlassGreen)
+                    .background(FintrackGreen)
             )
             FintrackLabelMediumText(
                 text = title,
-                color = glassColors.text,
+                color = surfaceColors.text,
                 fontWeight = FontWeight.Bold
             )
         }

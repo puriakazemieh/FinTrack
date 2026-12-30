@@ -1,28 +1,19 @@
 package com.kazemieh.backup_export.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import com.kazemieh.designsystem.component.FintrackButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import org.jetbrains.compose.resources.StringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.SnackbarController
-import com.kazemieh.designsystem.component.glass.*
-import com.kazemieh.designsystem.component.model.UiText
+import com.kazemieh.designsystem.component.surface.*
 import fintrack.core.designsystem.generated.resources.*
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
@@ -34,9 +25,8 @@ fun ExportSheet(
     viewModel: BackupExportViewModel = koinViewModel(),
     onClose: () -> Unit
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val spacing = LocalSpacing.current
-    val colors = LocalGlassColors.current
 
     LaunchedEffect(Unit) {
         viewModel.effect.collectLatest { effect ->
@@ -51,12 +41,7 @@ fun ExportSheet(
     SheetFrame(
         onDismiss = onClose,
         title = stringResource(Res.string.export_title),
-        sub = stringResource(
-            Res.string.export_subtitle,
-            state.transactionCount,
-            state.dateRange.first,
-            state.dateRange.second
-        )
+        sub = stringResource(Res.string.export_total_count, state.transactionCount)
     ) {
         Column(
             modifier = Modifier
@@ -67,135 +52,73 @@ fun ExportSheet(
         ) {
             Spacer(modifier = Modifier.height(spacing.small))
 
-            // Export Options
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ExportOptionItem(
-                    title = stringResource(Res.string.export_fintrack_file),
-                    subtitle = stringResource(Res.string.export_fintrack_desc),
-                    icon = Icons.Default.Backup,
-                    color = GlassGreen,
-                    onClick = { viewModel.onIntent(BackupExportIntent.ExportJson) }
-                )
-                ExportOptionItem(
-                    title = stringResource(Res.string.export_excel_title),
-                    subtitle = stringResource(Res.string.export_excel_desc),
-                    icon = Icons.Default.Description,
-                    color = GlassBlue,
-                    onClick = { viewModel.onIntent(BackupExportIntent.ExportExcel) }
-                )
-                ExportOptionItem(
-                    title = stringResource(Res.string.export_pdf_title),
-                    subtitle = stringResource(Res.string.export_pdf_desc),
-                    icon = Icons.Default.PictureAsPdf,
-                    color = GlassRed,
-                    onClick = { viewModel.onIntent(BackupExportIntent.ExportPdf) }
-                )
-                ExportOptionItem(
-                    title = stringResource(Res.string.export_csv_title),
-                    subtitle = stringResource(Res.string.export_csv_desc),
-                    icon = Icons.AutoMirrored.Filled.List,
-                    color = GlassAmber,
-                    onClick = { viewModel.onIntent(BackupExportIntent.ExportCsv) }
-                )
-            }
-
-            // Range Selection Header
-            Text(
-                text = stringResource(Res.string.export_range_label),
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = colors.text2
-                ),
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-
-            // Range Chips
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                DateRange.entries.forEach { range ->
-                    val label = stringResource(range.labelRes)
-                    Chip(
-                        active = state.selectedRange == range,
-                        color = GlassGreen,
-                        onClick = { viewModel.onIntent(BackupExportIntent.ChangeRange(range)) }
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontWeight = if (state.selectedRange == range) FontWeight.Bold else FontWeight.Medium,
-                                color = if (state.selectedRange == range) GlassGreen else colors.text3
-                            )
-                        )
-                    }
-                }
-            }
-            
+            ExportOptions(state, viewModel::onIntent)
             Spacer(modifier = Modifier.height(spacing.large))
         }
     }
 }
 
+private enum class ExportFormat(val title: StringResource, val description: StringResource, val intent: BackupExportIntent) {
+    CSV(Res.string.export_csv_title, Res.string.export_csv_desc, BackupExportIntent.ExportCsv),
+    EXCEL(Res.string.export_excel_title, Res.string.export_excel_desc, BackupExportIntent.ExportExcel),
+    PDF(Res.string.export_pdf_title, Res.string.export_pdf_desc, BackupExportIntent.ExportPdf),
+    JSON(Res.string.export_fintrack_file, Res.string.export_fintrack_desc, BackupExportIntent.ExportJson)
+}
+
 @Composable
-fun ExportOptionItem(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    color: Color,
-    onClick: () -> Unit
-) {
-    val glassColors = LocalGlassColors.current
-    
-    GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+fun ExportOptions(state: BackupExportState, onIntent: (BackupExportIntent) -> Unit) {
+    var format by rememberSaveable { mutableStateOf(ExportFormat.CSV.name) }
+    val selected = ExportFormat.valueOf(format)
+    val colors = LocalFintrackColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.large)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Icon Container
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(color.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                    .border(1.dp, color.copy(alpha = 0.2f), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = color,
-                    modifier = Modifier.size(20.dp)
-                )
+            ExportFormat.entries.forEach { option ->
+                Chip(
+                    active = option == selected,
+                    filledSelection = true,
+                    enabled = !state.isLoading,
+                    onClick = { format = option.name }
+                ) {
+                    Text(stringResource(option.title), color = if (option == selected) colors.onAction else colors.text)
+                }
             }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = glassColors.text
-                    )
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = glassColors.text3,
-                        fontSize = 10.5.sp
-                    )
-                )
-            }
-
-            Icon(
-                imageVector = Icons.Outlined.FileDownload,
-                contentDescription = null,
-                tint = glassColors.text3,
-                modifier = Modifier.size(16.dp)
-            )
         }
+        FintrackCard(padding = 16.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(selected.description), color = colors.text)
+                Text(stringResource(Res.string.export_range_label), color = colors.text, style = MaterialTheme.typography.titleSmall)
+                // CSV and JSON always use the complete export in BackupManager.
+                if (selected == ExportFormat.EXCEL || selected == ExportFormat.PDF) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        DateRange.entries.forEach { range ->
+                            val active = state.selectedRange == range
+                            Chip(
+                                active = active,
+                                filledSelection = true,
+                                enabled = !state.isLoading,
+                                onClick = { onIntent(BackupExportIntent.ChangeRange(range)) }
+                            ) {
+                                Text(stringResource(range.labelRes), color = if (active) colors.onAction else colors.text)
+                            }
+                        }
+                    }
+                } else {
+                    Text(stringResource(DateRange.ALL.labelRes), color = colors.text2)
+                }
+            }
+        }
+        FintrackButton(
+            text = stringResource(Res.string.export_create_file),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.isLoading,
+            onClick = { onIntent(selected.intent) }
+        )
+        if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
     }
 }

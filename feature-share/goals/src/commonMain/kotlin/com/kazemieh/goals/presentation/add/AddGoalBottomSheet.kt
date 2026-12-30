@@ -1,5 +1,6 @@
 package com.kazemieh.goals.presentation.add
 
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -29,7 +29,7 @@ import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.model.ItemUi
 import com.kazemieh.designsystem.component.model.UiText
@@ -63,6 +63,7 @@ fun AddGoalBottomSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -83,7 +84,7 @@ fun AddGoalContent(
     onClose: () -> Unit
 ) {
     val space = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     val openStartDatePicker = remember { mutableStateOf(false) }
     val openEndDatePicker = remember { mutableStateOf(false) }
@@ -91,7 +92,7 @@ fun AddGoalContent(
     var showSavedCalculator by remember { mutableStateOf(false) }
     var showMonthlyCalculator by remember { mutableStateOf(false) }
     var showGoalTypePicker by remember { mutableStateOf(false) }
-    
+
     var helpTextRes by remember { mutableStateOf<StringResource?>(null) }
 
     AddFrame(
@@ -105,7 +106,7 @@ fun AddGoalContent(
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(bottom = 100.dp)
+            contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
         ) {
             item {
                 Field(
@@ -113,7 +114,7 @@ fun AddGoalContent(
                     onClick = { showGoalTypePicker = true },
                     trailingAction = {
                         IconButton(onClick = { helpTextRes = Res.string.help_goal_type }, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Info, null, modifier = Modifier.size(16.dp), tint = glassColors.text3)
+                            Icon(Icons.Default.Info, null, modifier = Modifier.size(16.dp), tint = surfaceColors.text3)
                         }
                     }
                 ) {
@@ -172,7 +173,7 @@ fun AddGoalContent(
                         icon = Icons.Default.ShoppingBasket
                     )
                 }
-                
+
                 if (showBasketPicker) {
                     BasketPickerSheet(
                         state = state,
@@ -197,6 +198,7 @@ fun AddGoalContent(
 
             item {
                 LargeAmountCard(
+                    autoFocus = false,
                     amount = state.savedAmount,
                     onAmountChange = { onIntent(AddGoalIntent.UpdateSavedAmount(it)) },
                     onCalcClick = { showSavedCalculator = true },
@@ -218,7 +220,7 @@ fun AddGoalContent(
                         modifier = Modifier.weight(1f),
                         onClick = { openStartDatePicker.value = true },
                         trailingAction = {
-                            Icon(Icons.Default.Info, null, modifier = Modifier.size(14.dp).clickable { helpTextRes = Res.string.help_start_date }, tint = glassColors.text3)
+                            Icon(Icons.Default.Info, null, modifier = Modifier.size(14.dp).clickable { helpTextRes = Res.string.help_start_date }, tint = surfaceColors.text3)
                         }
                     ) {
                         PickerValue(
@@ -232,7 +234,7 @@ fun AddGoalContent(
                         modifier = Modifier.weight(1f),
                         onClick = { openEndDatePicker.value = true },
                         trailingAction = {
-                            Icon(Icons.Default.Info, null, modifier = Modifier.size(14.dp).clickable { helpTextRes = Res.string.help_end_date }, tint = glassColors.text3)
+                            Icon(Icons.Default.Info, null, modifier = Modifier.size(14.dp).clickable { helpTextRes = Res.string.help_end_date }, tint = surfaceColors.text3)
                         }
                     ) {
                         Row(
@@ -246,7 +248,7 @@ fun AddGoalContent(
                             if (state.endDate != null) {
                                 FintrackLabelSmallText(
                                     text = stringResource(Res.string.action_clear),
-                                    color = GlassGreen,
+                                    color = FintrackGreen,
                                     modifier = Modifier.clickable {
                                         onIntent(AddGoalIntent.UpdateEndDate(null))
                                     }
@@ -259,19 +261,20 @@ fun AddGoalContent(
 
             item {
                 LargeAmountCard(
+                    autoFocus = false,
                     amount = state.monthlyTarget,
                     onAmountChange = { onIntent(AddGoalIntent.UpdateMonthlyTarget(it)) },
                     onCalcClick = { showMonthlyCalculator = true },
-                    label = stringResource(Res.string.label_monthly_target)
+                    label = stringResource(Res.string.review_monthly)
                 )
                 Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    FintrackLabelSmallText(text = stringResource(Res.string.label_monthly_trend), color = glassColors.text3)
+                    FintrackLabelSmallText(text = stringResource(Res.string.label_monthly_trend), color = surfaceColors.text3)
                     Spacer(Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.Default.Info,
                         contentDescription = null,
                         modifier = Modifier.size(14.dp).clickable { helpTextRes = Res.string.help_monthly_target },
-                        tint = glassColors.text3
+                        tint = surfaceColors.text3
                     )
                 }
             }
@@ -319,9 +322,9 @@ fun AddGoalContent(
                 }
             },
             text = { Text(stringResource(helpTextRes!!)) },
-            containerColor = glassColors.bg1,
-            titleContentColor = glassColors.text,
-            textContentColor = glassColors.text2
+            containerColor = surfaceColors.bg1,
+            titleContentColor = surfaceColors.text,
+            textContentColor = surfaceColors.text2
         )
     }
 
@@ -390,7 +393,7 @@ private fun GoalTypePickerSheet(
         GoalType.BIG_PURCHASE to Res.string.goal_type_purchase,
         GoalType.INVESTMENT to Res.string.goal_type_investment
     )
-    
+
     var showAddDialog by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
 
@@ -402,7 +405,7 @@ private fun GoalTypePickerSheet(
     ) {
         LazyColumn(modifier = Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                FintrackLabelMediumText(text = stringResource(Res.string.label_default), color = LocalGlassColors.current.text3)
+                FintrackLabelMediumText(text = stringResource(Res.string.label_default), color = LocalFintrackColors.current.text3)
                 Spacer(Modifier.height(8.dp))
             }
             items(types.size) { index ->
@@ -413,11 +416,11 @@ private fun GoalTypePickerSheet(
                     onToggle = { onSelectType(type) }
                 )
             }
-            
+
             if (state.templates.isNotEmpty()) {
                 item {
                     Spacer(Modifier.height(16.dp))
-                    FintrackLabelMediumText(text = stringResource(Res.string.label_manage_goal_types), color = LocalGlassColors.current.text3)
+                    FintrackLabelMediumText(text = stringResource(Res.string.label_manage_goal_types), color = LocalFintrackColors.current.text3)
                     Spacer(Modifier.height(8.dp))
                 }
                 items(state.templates.size) { index ->
@@ -438,7 +441,7 @@ private fun GoalTypePickerSheet(
             }
         }
     }
-    
+
     if (showAddDialog) {
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
@@ -482,7 +485,7 @@ private fun BasketPickerSheet(
                 item = ItemUi(id = -1, title = UiText.StringResourceText(Res.string.label_no_basket), iconId = 1, colorId = 1),
                 onToggle = { onSelect(null) }
             )
-            
+
             state.baskets.forEach { basket ->
                 ItemSelected(
                     isSelected = state.basketId == basket.id,
@@ -499,35 +502,35 @@ private fun FeasibilityIndicator(state: AddGoalState) {
     val target = state.targetAmount.toLongOrNull() ?: 0L
     val saved = state.savedAmount.toLongOrNull() ?: 0L
     val monthly = state.monthlyTarget.toLongOrNull() ?: 0L
-    
+
     if (target == 0L || monthly == 0L) return
-    
+
     val remaining = target - saved
     val monthsNeeded = if (monthly > 0) remaining.toFloat() / monthly else Float.MAX_VALUE
-    
+
     val isRealistic = state.endDate?.let {
         val monthsToDeadline = (it - state.startDate) / (1000L * 60 * 60 * 24 * 30)
         monthsNeeded <= monthsToDeadline
     } ?: true
 
-    val glassColors = LocalGlassColors.current
-    GlassCard(
-        tone = if (isRealistic) GlassTone.Default else GlassTone.Error,
+    val surfaceColors = LocalFintrackColors.current
+    FintrackCard(
+        tone = if (isRealistic) CardTone.Default else CardTone.Error,
         padding = 12.dp
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = if (isRealistic) Icons.Default.CheckCircle else Icons.Default.Warning,
                 contentDescription = null,
-                tint = if (isRealistic) GlassGreen else MaterialTheme.colorScheme.error,
+                tint = if (isRealistic) FintrackGreen else MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Column {
-                FintrackLabelSmallText(text = stringResource(Res.string.label_feasibility), color = glassColors.text3)
+                FintrackLabelSmallText(text = stringResource(Res.string.label_feasibility), color = surfaceColors.text3)
                 FintrackBodyMediumText(
                     text = if (isRealistic) stringResource(Res.string.msg_feasibility_realistic) else stringResource(Res.string.msg_feasibility_unrealistic),
-                    color = if (isRealistic) glassColors.text else MaterialTheme.colorScheme.error,
+                    color = if (isRealistic) surfaceColors.text else MaterialTheme.colorScheme.error,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -542,21 +545,21 @@ private fun TitledField(
     onValueChange: (String) -> Unit,
     placeholder: String
 ) {
-    val glassColors = LocalGlassColors.current
-    GlassCard(padding = 14.dp) {
+    val surfaceColors = LocalFintrackColors.current
+    FintrackCard(padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FintrackLabelSmallText(text = label, color = glassColors.text3)
+            FintrackLabelSmallText(text = label, color = surfaceColors.text3)
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = glassColors.text),
-                cursorBrush = Brush.verticalGradient(listOf(GlassGreen, GlassGreen)),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { innerTextField ->
                     Box {
                         if (value.isEmpty() && placeholder.isNotEmpty()) {
-                            FintrackBodyMediumText(text = placeholder, color = glassColors.text3)
+                            FintrackBodyMediumText(text = placeholder, color = surfaceColors.text3)
                         }
                         innerTextField()
                     }
@@ -582,7 +585,7 @@ private fun RecurrenceSelector(
             text = stringResource(Res.string.installment_frequency),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        GlassCard(padding = 10.dp) {
+        FintrackCard(padding = 10.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -620,10 +623,10 @@ private fun CategorySelector(
                 imageVector = Icons.Default.Info,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp).clickable { onHelp() },
-                tint = LocalGlassColors.current.text3
+                tint = LocalFintrackColors.current.text3
             )
         }
-        GlassCard(padding = 4.dp) {
+        FintrackCard(padding = 4.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 categories.forEach { (cat, labelRes) ->
                     Chip(
@@ -658,10 +661,10 @@ private fun PrioritySelector(
                 imageVector = Icons.Default.Info,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp).clickable { onHelp() },
-                tint = LocalGlassColors.current.text3
+                tint = LocalFintrackColors.current.text3
             )
         }
-        GlassCard(padding = 4.dp) {
+        FintrackCard(padding = 4.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 priorities.forEach { (prio, labelRes) ->
                     Chip(

@@ -1,5 +1,9 @@
 package com.kazemieh.transaction.ui.add
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -25,18 +29,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.SmsDraft
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.model.bankForSms
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
-import com.kazemieh.designsystem.component.glass.SectionContainer
-import com.kazemieh.designsystem.component.glass.AddChip
-import com.kazemieh.designsystem.component.glass.RemovableChip
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.SectionContainer
+import com.kazemieh.designsystem.component.surface.AddChip
+import com.kazemieh.designsystem.component.surface.RemovableChip
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.type_expense
 import fintrack.core.designsystem.generated.resources.type_income
@@ -50,14 +53,14 @@ fun SmsReferenceBanner(
     draft: SmsDraft,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val bank = bankForSms(draft.bankName)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, GlassBlue.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
-            .background(GlassBlue.copy(alpha = 0.05f))
+            .border(1.dp, FintrackBlue, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(12.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -77,7 +80,7 @@ fun SmsReferenceBanner(
                     )
                     FintrackLabelSmallText(
                         text = stringResource(Res.string.sms_ref_label, stringResource(bank.title)),
-                        color = GlassBlue,
+                        color = FintrackBlue,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -85,19 +88,19 @@ fun SmsReferenceBanner(
 
             FintrackLabelSmallText(
                 text = draft.body,
-                color = glassColors.text.copy(alpha = 0.7f)
+                color = surfaceColors.text
             )
         }
     }
 }
 
 @Composable
-fun GlassSegmentedSelector(
+fun FintrackSegmentedSelector(
     selectedType: TransactionType,
     onTypeSelected: (TransactionType) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val types = listOf(
         TransactionType.EXPENSE to stringResource(Res.string.type_expense),
         TransactionType.INCOME to stringResource(Res.string.type_income),
@@ -107,36 +110,26 @@ fun GlassSegmentedSelector(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(glassColors.glass, RoundedCornerShape(14.dp))
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(14.dp))
+            .background(surfaceColors.divider, RoundedCornerShape(16.dp))
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(16.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         types.forEach { (type, label) ->
             val active = type == selectedType
-            val color = when (type) {
-                TransactionType.INCOME -> GlassGreen
-                TransactionType.TRANSFER -> GlassBlue
-                else -> GlassRed
-            }
-
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .then(
-                        if (active) Modifier
-                            .background(color.copy(alpha = 0.14f))
-                            .border(1.dp, color.copy(alpha = 0.33f), RoundedCornerShape(10.dp))
-                        else Modifier
-                    )
-                    .clickable { onTypeSelected(type) }
-                    .padding(vertical = 9.dp),
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(if (active) surfaceColors.action else Color.Transparent)
+                    .selectable(selected = active, role = Role.Tab, onClick = { onTypeSelected(type) })
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 FintrackBodyMediumText(
                     text = label,
-                    color = if (active) color else glassColors.text3
+                    color = if (active) surfaceColors.onAction else surfaceColors.text2
                 )
             }
         }

@@ -23,6 +23,7 @@ class FAQViewModel(
 
     fun onIntent(intent: FAQIntent) {
         when (intent) {
+            is FAQIntent.Search -> _state.update { it.copy(query = intent.query) }
             FAQIntent.LoadFAQs -> loadFAQs()
             is FAQIntent.ToggleExpand -> toggleExpand(intent.id)
         }
@@ -32,7 +33,11 @@ class FAQViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             utilitiesRepository.observeFAQs().collect { faqs ->
-                _state.update { it.copy(faqs = faqs, isLoading = false) }
+                _state.update { it.copy(
+                    faqs = faqs,
+                    expandedIds = if (it.faqs.isEmpty()) setOfNotNull(faqs.firstOrNull()?.id) else it.expandedIds,
+                    isLoading = false
+                ) }
             }
         }
     }

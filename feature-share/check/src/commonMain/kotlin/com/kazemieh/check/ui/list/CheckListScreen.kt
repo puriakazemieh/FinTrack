@@ -1,5 +1,6 @@
 package com.kazemieh.check.ui.list
 
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,20 +49,20 @@ import com.kazemieh.common.persiandatetime.extensions.persianMonth
 import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.glass.EntityItem
-import com.kazemieh.designsystem.component.glass.EntityItemGroup
-import com.kazemieh.designsystem.component.glass.EntityList
-import com.kazemieh.designsystem.component.glass.EntitySummary
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.SheetFrame
-import com.kazemieh.designsystem.component.glass.Tabs
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityItemGroup
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.EntitySummary
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.SheetFrame
+import com.kazemieh.designsystem.component.surface.Tabs
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
@@ -121,7 +122,7 @@ fun CheckListScreen(
                         name = it.personName ?: stringResource(Res.string.label_unknown_person),
                         sub = it.description,
                         badge = it.amount.toPersianPrice(),
-                        color = if (it.isIncoming) GlassGreen else GlassRed,
+                        color = if (it.isIncoming) FintrackGreen else FintrackRed,
                         trailingContent = {
                             CheckStatusAction(status = it.status, onClick = { selectedCheckForStatus = it })
                         }
@@ -140,7 +141,7 @@ fun CheckListScreen(
                 tabs = tabs,
                 active = selectedTab,
                 onChange = { selectedTab = it },
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
                 counts = CheckStatus.entries.map { status -> state.filteredChecks.count { it.status == status } }
             )
             EntityList(
@@ -165,13 +166,13 @@ fun CheckListScreen(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (filtersActive) GlassGreen.copy(alpha = .1f) else LocalGlassColors.current.glass)
-                                .border(1.dp, if (filtersActive) GlassGreen else LocalGlassColors.current.glassEdge, RoundedCornerShape(12.dp))
+                                .background(if (filtersActive) MaterialTheme.colorScheme.primaryContainer else LocalFintrackColors.current.cardSurface)
+                                .border(1.dp, if (filtersActive) FintrackGreen else LocalFintrackColors.current.border, RoundedCornerShape(12.dp))
                         ) {
                             Icon(
                                 imageVector = Icons.Default.FilterList,
                                 contentDescription = null,
-                                tint = if (filtersActive) GlassGreen else LocalGlassColors.current.text2
+                                tint = if (filtersActive) FintrackGreen else LocalFintrackColors.current.text2
                             )
                         }
                     }
@@ -253,7 +254,7 @@ private fun CheckTransactionConfirmBottomSheet(
             ) {
                 FintrackLabelMediumText(
                     stringResource(Res.string.check_record_transaction_no),
-                    color = LocalGlassColors.current.text
+                    color = LocalFintrackColors.current.text
                 )
             }
         }
@@ -262,27 +263,27 @@ private fun CheckTransactionConfirmBottomSheet(
 
 @Composable
 private fun CompactSummaryCard(total: Long) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(glassColors.glass)
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(surfaceColors.balanceSurface)
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(18.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FintrackLabelSmallText(text = stringResource(Res.string.label_total_amount), fontSize = 8.sp, color = glassColors.text3)
+            FintrackLabelSmallText(text = stringResource(Res.string.label_total_amount), fontSize = 12.sp, color = surfaceColors.onBalance)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FintrackLabelMediumText(
                     text = total.toPersianPrice(),
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = surfaceColors.highlight
                 )
                 FintrackLabelSmallText(
                     text = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                    fontSize = 8.sp,
-                    color = glassColors.text3,
+                    fontSize = 12.sp,
+                    color = surfaceColors.onBalance,
                     modifier = Modifier.padding(start = 2.dp)
                 )
             }
@@ -292,19 +293,19 @@ private fun CompactSummaryCard(total: Long) {
 
 @Composable
 private fun CheckStatusAction(status: CheckStatus, onClick: () -> Unit) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val color = when (status) {
-        CheckStatus.PENDING -> GlassBlue
-        CheckStatus.PASSED -> GlassGreen
-        CheckStatus.REJECTED -> GlassRed
-        CheckStatus.CANCELLED -> glassColors.text3
+        CheckStatus.PENDING -> FintrackBlue
+        CheckStatus.PASSED -> FintrackGreen
+        CheckStatus.REJECTED -> FintrackRed
+        CheckStatus.CANCELLED -> surfaceColors.text3
     }
     Box(
         modifier = Modifier
             .heightIn(min = 32.dp)
             .clip(RoundedCornerShape(9.dp))
-            .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, color, RoundedCornerShape(9.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
@@ -343,16 +344,16 @@ private fun CheckStatusBottomSheet(
                     CheckStatus.CANCELLED -> Res.string.label_check_status_cancelled
                 }
                 val color = when (status) {
-                    CheckStatus.PENDING -> GlassBlue
-                    CheckStatus.PASSED -> GlassGreen
-                    CheckStatus.REJECTED -> GlassRed
-                    CheckStatus.CANCELLED -> LocalGlassColors.current.text3
+                    CheckStatus.PENDING -> FintrackBlue
+                    CheckStatus.PASSED -> FintrackGreen
+                    CheckStatus.REJECTED -> FintrackRed
+                    CheckStatus.CANCELLED -> LocalFintrackColors.current.text3
                 }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (currentStatus == status) color.copy(alpha = 0.1f) else Color.Transparent)
+                        .background(if (currentStatus == status) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
                         .clickable { onStatusSelected(status) }
                         .padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -360,7 +361,7 @@ private fun CheckStatusBottomSheet(
                 ) {
                     FintrackBodyLargeText(
                         text = stringResource(label),
-                        color = if (currentStatus == status) color else LocalGlassColors.current.text,
+                        color = if (currentStatus == status) color else LocalFintrackColors.current.text,
                         fontWeight = if (currentStatus == status) FontWeight.Bold else FontWeight.Normal
                     )
                 }
@@ -406,7 +407,7 @@ private fun CheckFilterBottomSheet(
                 selectedPersons = emptySet()
                 onReset()
             }) {
-                FintrackLabelMediumText(stringResource(Res.string.btn_clear_all), color = GlassRed)
+                FintrackLabelMediumText(stringResource(Res.string.btn_clear_all), color = FintrackRed)
             }
         }
     ) {
@@ -450,7 +451,7 @@ private fun CheckFilterBottomSheet(
 @Composable
 private fun CheckFilterSection(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelMediumText(title, color = LocalGlassColors.current.text)
+        FintrackLabelMediumText(title, color = LocalFintrackColors.current.text)
         content()
     }
 }

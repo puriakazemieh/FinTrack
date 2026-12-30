@@ -9,21 +9,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.common.model.Streak
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.GlassAmber
-import com.kazemieh.designsystem.GlassAmberDeep
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackAmber
+import com.kazemieh.designsystem.FintrackAmberDeep
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -32,12 +31,12 @@ fun StreakHero(
     streak: Streak,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val spacing = LocalSpacing.current
 
-    GlassCard(
+    FintrackCard(
         modifier = modifier.fillMaxWidth(),
-        tone = GlassTone.Strong
+        tone = CardTone.Strong
     ) {
         Column(
             modifier = Modifier
@@ -50,9 +49,7 @@ fun StreakHero(
                     .size(72.dp)
                     .clip(MaterialTheme.shapes.large)
                     .background(
-                        Brush.linearGradient(
-                            colors = listOf(GlassAmber, GlassAmberDeep)
-                        )
+                        FintrackAmber
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -74,7 +71,7 @@ fun StreakHero(
 
             FintrackLabelMediumText(
                 text = stringResource(Res.string.streak_desc),
-                color = glassColors.text2
+                color = surfaceColors.text2
             )
         }
     }

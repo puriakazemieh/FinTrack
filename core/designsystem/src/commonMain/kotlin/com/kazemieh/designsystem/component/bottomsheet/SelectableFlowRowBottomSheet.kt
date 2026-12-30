@@ -23,14 +23,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassGreenDark
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackGreenDark
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.model.ItemUi
 import com.kazemieh.designsystem.component.model.asString
 import fintrack.core.designsystem.generated.resources.Res
@@ -58,7 +58,7 @@ fun SelectableFlowRowBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val space = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     val itemsList = remember(items) { items.toList().sortedBy { it.id } }
 
@@ -82,6 +82,7 @@ fun SelectableFlowRowBottomSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -92,7 +93,6 @@ fun SelectableFlowRowBottomSheet(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            FintrackBackgroundBlobs()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -107,7 +107,7 @@ fun SelectableFlowRowBottomSheet(
                                     text = if (isEditMode) stringResource(Res.string.cancell_) else stringResource(
                                         Res.string.edit
                                     ),
-                                    color = glassColors.text2
+                                    color = surfaceColors.text2
                                 )
                             }
                         }
@@ -117,7 +117,7 @@ fun SelectableFlowRowBottomSheet(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 24.dp)
+                        .padding(horizontal = LocalSpacing.current.pageInset)
                 ) {
                 SearchBar(
                     query = searchQuery,
@@ -138,13 +138,13 @@ fun SelectableFlowRowBottomSheet(
                     } else {
                         items(filteredItems) { (item, resolvedTitle) ->
                             val isSelected = selected.contains(item)
-                            
-                            GlassCard(
+
+                            FintrackCard(
                                 onClick = {
                                     selected = if (isSelected) selected - item else selected + item
                                 },
                                 padding = 10.dp,
-                                tone = if (isSelected) GlassTone.Strong else GlassTone.Default,
+                                tone = if (isSelected) CardTone.Strong else CardTone.Default,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -166,7 +166,7 @@ fun SelectableFlowRowBottomSheet(
                                     FintrackBodyMediumText(
                                         text = resolvedTitle,
                                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (isSelected) glassColors.bg0 else glassColors.text2,
+                                        color = if (isSelected) surfaceColors.bg0 else surfaceColors.text2,
                                         modifier = Modifier.weight(1f)
                                     )
 
@@ -178,12 +178,12 @@ fun SelectableFlowRowBottomSheet(
                                             ActionIcon(
                                                 icon = Icons.Default.Edit,
                                                 onClick = { onEditClick?.invoke(item) },
-                                                color = glassColors.text2
+                                                color = surfaceColors.text2
                                             )
                                             ActionIcon(
                                                 icon = Icons.Default.Delete,
                                                 onClick = { onDeleteClick?.invoke(item) },
-                                                color = GlassRed
+                                                color = FintrackRed
                                             )
                                         }
 
@@ -193,17 +193,17 @@ fun SelectableFlowRowBottomSheet(
                                                 .clip(RoundedCornerShape(6.dp))
                                                 .border(
                                                     width = 1.5.dp,
-                                                    color = if (isSelected) GlassGreen else glassColors.glassEdgeStrong,
+                                                    color = if (isSelected) FintrackGreen else surfaceColors.strongBorder,
                                                     shape = RoundedCornerShape(6.dp)
                                                 )
-                                                .background(if (isSelected) GlassGreen else Color.Transparent),
+                                                .background(if (isSelected) FintrackGreen else Color.Transparent),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (isSelected) {
                                                 Icon(
                                                     imageVector = Icons.Default.Check,
                                                     contentDescription = null,
-                                                    tint = GlassGreenDark,
+                                                    tint = FintrackGreenDark,
                                                     modifier = Modifier.size(12.dp)
                                                 )
                                             }
@@ -225,14 +225,14 @@ fun SelectableFlowRowBottomSheet(
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = null,
-                        tint = GlassGreen,
+                        tint = FintrackGreen,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     FintrackBodyMediumText(
                         text = stringResource(Res.string.add_new_item),
                         fontWeight = FontWeight.Bold,
-                        color = GlassGreen
+                        color = FintrackGreen
                     )
                 }
             }
@@ -275,13 +275,13 @@ private fun ActionIcon(
     onClick: () -> Unit,
     color: Color
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
             .size(32.dp)
             .clip(RoundedCornerShape(9.dp))
-            .background(glassColors.glass)
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(9.dp))
+            .background(surfaceColors.cardSurface)
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(9.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -300,12 +300,12 @@ private fun AddButton(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .border(1.5.dp, glassColors.glassEdgeStrong, RoundedCornerShape(12.dp))
+            .border(1.5.dp, surfaceColors.strongBorder, RoundedCornerShape(12.dp))
             .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {

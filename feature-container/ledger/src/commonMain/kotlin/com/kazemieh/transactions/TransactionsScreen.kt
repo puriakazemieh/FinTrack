@@ -1,5 +1,6 @@
 package com.kazemieh.transactions
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -11,15 +12,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategorySelectionBottomSheet
-import com.kazemieh.designsystem.component.glass.PeriodNavigator
+import com.kazemieh.designsystem.component.surface.PeriodNavigator
 import com.kazemieh.common.DateFilterType
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.toSignedPersianPrice
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalSpacing
-import com.kazemieh.designsystem.component.glass.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import androidx.compose.foundation.layout.Arrangement
@@ -28,13 +29,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.glass.CollapsiblePeriodNavigator
-import com.kazemieh.designsystem.component.glass.PeriodToggleChip
+import com.kazemieh.designsystem.component.surface.CollapsiblePeriodNavigator
+import com.kazemieh.designsystem.component.surface.PeriodToggleChip
 import com.kazemieh.financialsource.ui.list.SourceSelectionBottomSheet
 import com.kazemieh.person.ui.list.PersonSelectionBottomSheet
 import com.kazemieh.tag.ui.list.TagSelectionBottomSheet
@@ -67,7 +67,6 @@ fun TransactionsScreen(
 
     LaunchedEffect(
         resetFilters,
-        state.resetFiltersHandled,
         categoryId,
         sourceId,
         tagId,
@@ -103,7 +102,9 @@ fun TransactionsScreen(
     val expenseLabel = stringResource(Res.string.outcoming)
     val transferLabel = stringResource(Res.string.transfer)
 
+    val palette = MaterialTheme.colorScheme
     val activeFilters = remember(
+        palette,
         state.selectedTransactionType,
         state.selectedCategories,
         state.selectedSources,
@@ -127,9 +128,9 @@ fun TransactionsScreen(
                     else -> ""
                 }
                 val color = when (state.selectedTransactionType) {
-                    TransactionType.INCOME -> GlassGreen
-                    TransactionType.EXPENSE -> GlassRed
-                    TransactionType.TRANSFER -> GlassBlue
+                    TransactionType.INCOME -> palette.primary
+                    TransactionType.EXPENSE -> palette.error
+                    TransactionType.TRANSFER -> FintrackBlue
                     else -> null
                 }
                 add(
@@ -149,7 +150,7 @@ fun TransactionsScreen(
                     FilterChipData(
                         id = "amount_range",
                         label = label,
-                        color = GlassGreen,
+                        color = palette.primary,
                         type = FilterType.Amount
                     )
                 )
@@ -200,7 +201,7 @@ fun TransactionsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = space.large)
+                .padding(horizontal = space.pageInset)
         ) {
             TxHeader(
                 isSearchActive = state.isSearchActive,
@@ -225,7 +226,7 @@ fun TransactionsScreen(
                 if (rangeText.isNotEmpty()) {
                     FintrackLabelSmallText(
                         text = rangeText,
-                        color = LocalGlassColors.current.text3,
+                        color = LocalFintrackColors.current.text3,
                         maxLines = 1
                     )
                 }
@@ -314,19 +315,7 @@ fun TransactionsScreen(
                         }
                     }
                 },
-                onClearAll = {
-                    viewModel.onIntent(TransactionsIntent.OnTransactionTypeSelected(TransactionType.ALL))
-                    viewModel.onIntent(TransactionsIntent.OnCategoriesSelected(emptySet(), true))
-                    viewModel.onIntent(TransactionsIntent.OnSourcesSelected(emptySet(), true))
-                    viewModel.onIntent(TransactionsIntent.OnTagSelected(emptySet(), true))
-                    viewModel.onIntent(TransactionsIntent.OnPersonSelected(emptySet(), true))
-                    viewModel.onIntent(
-                        TransactionsIntent.OnAmountRangeChanged(
-                            state.minAmountLimit,
-                            state.maxAmountLimit
-                        )
-                    )
-                }
+                onClearAll = { viewModel.onIntent(TransactionsIntent.ResetFilters) }
             )
 
             TransactionListByFilterScreen(
@@ -342,8 +331,8 @@ fun TransactionsScreen(
                 selectedTransactionType = state.selectedTransactionType,
                 fromTimestamp = state.startDateTimeStamp,
                 toTimestamp = state.endDateTimeStamp,
-                minAmount = state.selectedMinAmount.toLong(),
-                maxAmount = state.selectedMaxAmount.toLong(),
+                minAmount = state.selectedMinAmount.takeIf { it > state.minAmountLimit }?.toLong(),
+                maxAmount = state.selectedMaxAmount.takeIf { it < state.maxAmountLimit }?.toLong(),
                 query = state.searchQuery.ifBlank { null },
                 onEdit = { transactionWithRelations ->
                     viewModel.onIntent(

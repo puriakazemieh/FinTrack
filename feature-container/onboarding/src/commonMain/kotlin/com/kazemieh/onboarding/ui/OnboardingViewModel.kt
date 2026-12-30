@@ -1,5 +1,7 @@
 package com.kazemieh.onboarding.ui
 
+import com.kazemieh.designsystem.ThemeMode
+import com.kazemieh.designsystem.AppTheme
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.domain.usecase.PreferenceUseCases
@@ -29,7 +31,12 @@ class OnboardingViewModel(
             FinTrackPreferences.PREF_LANGUAGE,
             com.kazemieh.designsystem.AppLanguage.PERSIAN.languageTag
         ),
-        selectedTheme = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_THEME, "GLASS_DARK"),
+        selectedTheme = AppTheme.fromPreference(
+            preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_THEME, AppTheme.PLAIN_LIGHT.name)
+        ).name,
+        themeMode = preferenceUseCases.getStringPreference(
+            FinTrackPreferences.PREF_THEME_MODE, ThemeMode.MANUAL.name
+        ).let { name -> ThemeMode.entries.find { it.name == name } ?: ThemeMode.MANUAL },
         selectedAccent = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_ACCENT, "Default"),
         selectedCurrency = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_CURRENCY, "IRT"),
         smsReadingEnabled = preferenceUseCases.getBooleanPreference(FinTrackPreferences.PREF_SMS_READING_ENABLED, true),
@@ -100,11 +107,15 @@ class OnboardingViewModel(
                     intent.languageTag
                 )
             }
+            OnboardingIntent.FollowSystem -> {
+                _state.update { it.copy(themeMode = ThemeMode.SYSTEM) }
+                preferenceUseCases.setStringPreference(FinTrackPreferences.PREF_THEME_MODE, ThemeMode.SYSTEM.name)
+            }
             is OnboardingIntent.SelectTheme -> {
-                _state.update { it.copy(selectedTheme = intent.theme) }
+                _state.update { it.copy(selectedTheme = intent.theme, themeMode = ThemeMode.MANUAL) }
                 preferenceUseCases.setStringPreference(
                     FinTrackPreferences.PREF_THEME_MODE,
-                    com.kazemieh.designsystem.ThemeMode.MANUAL.name
+                    ThemeMode.MANUAL.name
                 )
                 preferenceUseCases.setStringPreference(
                     FinTrackPreferences.PREF_THEME,
@@ -176,8 +187,42 @@ class OnboardingViewModel(
                 }
                 val localizedNames = mapOf(
                     "source_cash" to getString(Res.string.seed_source_cash),
-                    // ... (rest of the map is the same)
-                    "tag_gift_desc" to getString(Res.string.seed_tag_gift_desc)
+                    "source_cash_desc" to getString(Res.string.seed_source_cash_desc),
+                    "cat_salary" to getString(Res.string.seed_cat_salary),
+                    "cat_bonus" to getString(Res.string.seed_cat_bonus),
+                    "cat_interest" to getString(Res.string.seed_cat_interest),
+                    "cat_gift" to getString(Res.string.seed_cat_gift),
+                    "cat_other_income" to getString(Res.string.seed_cat_other_income),
+                    "cat_food" to getString(Res.string.seed_cat_food),
+                    "cat_transport" to getString(Res.string.seed_cat_transport),
+                    "cat_rent" to getString(Res.string.seed_cat_rent),
+                    "cat_bills" to getString(Res.string.seed_cat_bills),
+                    "cat_shopping" to getString(Res.string.seed_cat_shopping),
+                    "cat_health" to getString(Res.string.seed_cat_health),
+                    "cat_education" to getString(Res.string.seed_cat_education),
+                    "cat_entertainment" to getString(Res.string.seed_cat_entertainment),
+                    "cat_other_expense" to getString(Res.string.seed_cat_other_expense),
+                    "cat_transfer" to getString(Res.string.seed_cat_transfer),
+                    "tag_work" to getString(Res.string.seed_tag_work),
+                    "tag_work_desc" to getString(Res.string.seed_tag_work_desc),
+                    "tag_fun" to getString(Res.string.seed_tag_fun),
+                    "tag_fun_desc" to getString(Res.string.seed_tag_fun_desc),
+                    "tag_shopping" to getString(Res.string.seed_tag_shopping),
+                    "tag_shopping_desc" to getString(Res.string.seed_tag_shopping_desc),
+                    "tag_food" to getString(Res.string.seed_tag_food),
+                    "tag_food_desc" to getString(Res.string.seed_tag_food_desc),
+                    "tag_travel" to getString(Res.string.seed_tag_travel),
+                    "tag_travel_desc" to getString(Res.string.seed_tag_travel_desc),
+                    "tag_health" to getString(Res.string.seed_tag_health),
+                    "tag_health_desc" to getString(Res.string.seed_tag_health_desc),
+                    "tag_education" to getString(Res.string.seed_tag_education),
+                    "tag_education_desc" to getString(Res.string.seed_tag_education_desc),
+                    "tag_investment" to getString(Res.string.seed_tag_investment),
+                    "tag_investment_desc" to getString(Res.string.seed_tag_investment_desc),
+                    "tag_transport" to getString(Res.string.seed_tag_transport),
+                    "tag_transport_desc" to getString(Res.string.seed_tag_transport_desc),
+                    "tag_gift" to getString(Res.string.seed_tag_gift),
+                    "tag_gift_desc" to getString(Res.string.seed_tag_gift_desc),
                 )
                 seedDataUseCase(
                     customSource = customSource,
@@ -206,7 +251,8 @@ data class OnboardingState(
     val securityQuestion: String = "",
     val securityAnswer: String = "",
     val selectedLanguage: String = com.kazemieh.designsystem.AppLanguage.PERSIAN.languageTag,
-    val selectedTheme: String = "GLASS_DARK",
+    val themeMode: ThemeMode = ThemeMode.MANUAL,
+    val selectedTheme: String = AppTheme.PLAIN_LIGHT.name,
     val selectedAccent: String = "Default",
     val selectedCurrency: String = "IRT",
     val smsReadingEnabled: Boolean = true,
@@ -230,6 +276,7 @@ sealed interface OnboardingIntent {
     data class NotificationPermissionResult(val granted: Boolean) : OnboardingIntent
     data class SetBiometricEnabled(val enabled: Boolean) : OnboardingIntent
     data class SelectLanguage(val languageTag: String) : OnboardingIntent
+    data object FollowSystem : OnboardingIntent
     data class SelectTheme(val theme: String) : OnboardingIntent
     data class SelectAccent(val accent: String) : OnboardingIntent
 }

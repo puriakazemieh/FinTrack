@@ -111,7 +111,7 @@ class FixedExpenseTargetInstrumentation : Instrumentation() {
                 runOnMainSync {
                     activity.setContent {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            FintrackTheme(theme = AppTheme.GLASS_DARK) {
+                            FintrackTheme(theme = AppTheme.PLAIN_DARK) {
                                 Box { AddFixedExpenseBottomSheet(onDismiss = {}, expenseId = target, viewModel = vm) }
                             }
                         }

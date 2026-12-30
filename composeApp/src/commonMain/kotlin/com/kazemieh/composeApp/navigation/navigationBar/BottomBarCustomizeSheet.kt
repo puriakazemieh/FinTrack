@@ -1,5 +1,7 @@
 package com.kazemieh.composeApp.navigation.navigationBar
 
+import fintrack.core.designsystem.generated.resources.shopping_move_up
+import fintrack.core.designsystem.generated.resources.shopping_move_down
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.composeApp.navigation.Destinations
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
@@ -60,7 +62,7 @@ fun BottomBarCustomizeSheet(
     onApply: (List<Destinations>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
     var chosen by remember { mutableStateOf(selected) }
 
@@ -76,11 +78,15 @@ fun BottomBarCustomizeSheet(
 
     val available = Destinations.entries.filter { it !in chosen }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = glassColors.bg0) {
+    ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        onDismissRequest = onDismiss,
+        containerColor = surfaceColors.bg0
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = space.large)
+                .padding(horizontal = space.pageInset)
                 .padding(bottom = space.large)
                 .heightIn(max = 560.dp)
                 .verticalScroll(rememberScrollState())
@@ -92,39 +98,39 @@ fun BottomBarCustomizeSheet(
             Spacer(Modifier.height(4.dp))
             FintrackBodyMediumText(
                 text = stringResource(Res.string.bottombar_customize_hint),
-                color = glassColors.text3
+                color = surfaceColors.text3
             )
 
             Spacer(Modifier.height(space.medium))
             FintrackLabelMediumText(
                 text = stringResource(Res.string.bottombar_selected_tabs),
-                color = glassColors.text2,
+                color = surfaceColors.text2,
                 fontWeight = FontWeight.Bold
             )
             chosen.forEachIndexed { index, dest ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     IconButton(onClick = { move(index, index - 1) }, enabled = index > 0) {
-                        Icon(Icons.Default.KeyboardArrowUp, null, tint = glassColors.text2)
+                        Icon(Icons.Default.KeyboardArrowUp, stringResource(Res.string.shopping_move_up), tint = surfaceColors.text2)
                     }
                     IconButton(onClick = { move(index, index + 1) }, enabled = index < chosen.size - 1) {
-                        Icon(Icons.Default.KeyboardArrowDown, null, tint = glassColors.text2)
+                        Icon(Icons.Default.KeyboardArrowDown, stringResource(Res.string.shopping_move_down), tint = surfaceColors.text2)
                     }
-                    TabIcon(dest, glassColors.accent)
+                    TabIcon(dest, surfaceColors.accent)
                     FintrackBodyLargeText(
                         text = stringResource(dest.label),
                         modifier = Modifier.weight(1f),
-                        color = glassColors.text
+                        color = surfaceColors.text
                     )
                     // Keep at least one tab; removal is only allowed above the minimum.
                     IconButton(
                         onClick = { update(chosen.toMutableList().apply { removeAt(index) }) },
                         enabled = chosen.size > 1
                     ) {
-                        Icon(Icons.Default.Close, null, tint = glassColors.text3)
+                        Icon(Icons.Default.Close, null, tint = surfaceColors.text3)
                     }
                 }
             }
@@ -133,20 +139,20 @@ fun BottomBarCustomizeSheet(
                 Spacer(Modifier.height(space.medium))
                 FintrackLabelMediumText(
                     text = stringResource(Res.string.bottombar_available_tabs),
-                    color = glassColors.text2,
+                    color = surfaceColors.text2,
                     fontWeight = FontWeight.Bold
                 )
                 available.forEach { dest ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        TabIcon(dest, glassColors.text3)
+                        TabIcon(dest, surfaceColors.text3)
                         FintrackBodyLargeText(
                             text = stringResource(dest.label),
                             modifier = Modifier.weight(1f),
-                            color = glassColors.text2
+                            color = surfaceColors.text2
                         )
                         IconButton(
                             onClick = { update(chosen + dest) },
@@ -155,7 +161,7 @@ fun BottomBarCustomizeSheet(
                             Icon(
                                 Icons.Default.Add,
                                 null,
-                                tint = if (chosen.size < MAX_TABS) glassColors.accent else glassColors.text3.copy(alpha = 0.3f)
+                                tint = if (chosen.size < MAX_TABS) surfaceColors.accent else surfaceColors.text3
                             )
                         }
                     }

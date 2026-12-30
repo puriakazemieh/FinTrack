@@ -15,7 +15,7 @@ import com.kazemieh.common.model.Asset
 import com.kazemieh.common.model.AssetType
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.GlassCard
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -36,7 +36,7 @@ fun StocksPortfolio(
         Spacer(modifier = Modifier.height(8.dp))
 
         stocks.forEach { stock ->
-            GlassCard(
+            FintrackCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp),

@@ -12,13 +12,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.Person
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.Chip
+import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.person.ui.add.AddPersonBottomSheet
 import com.kazemieh.person.ui.delete.DeletePersonBottomSheet
 import fintrack.core.designsystem.generated.resources.*
@@ -36,7 +35,7 @@ fun PersonFilterSelectionContent(
         viewModel.onIntent(PersonIntent.GetAllPerson)
     }
 
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val state by viewModel.state.collectAsState()
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -48,7 +47,7 @@ fun PersonFilterSelectionContent(
 
             FintrackLabelSmallText(
                 text = stringResource(Res.string.all),
-                color = if (isAllSelected) GlassGreen else glassColors.text,
+                color = if (isAllSelected) FintrackGreen else surfaceColors.text,
                 modifier = Modifier.clickable {
                     val all = state.persons.toSet()
                     onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
@@ -57,7 +56,7 @@ fun PersonFilterSelectionContent(
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = null,
-                tint = GlassPurple,
+                tint = FintrackPurple,
                 modifier = Modifier
                     .size(16.dp)
                     .clickable { viewModel.onIntent(PersonIntent.ShowAddPerson) }
@@ -73,7 +72,7 @@ fun PersonFilterSelectionContent(
                 val active = isAllSelected || selectedPersons.contains(person)
                 Chip(
                     active = active,
-                    color = GlassPurple,
+                    color = FintrackPurple,
                     onClick = {
                         val fullSet = state.persons.toSet()
                         val currentSelected = if (isAllSelected) fullSet else selectedPersons
@@ -92,7 +91,7 @@ fun PersonFilterSelectionContent(
                 ) {
                     FintrackLabelSmallText(
                         text = person.name + if (active) " ✓" else "",
-                        color = if (active) glassColors.text3 else glassColors.text
+                        color = if (active) surfaceColors.text3 else surfaceColors.text
                     )
                 }
             }

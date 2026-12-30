@@ -1,5 +1,10 @@
 package com.kazemieh.utilities.ui.news
 
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import com.kazemieh.designsystem.component.EmptyList
+import fintrack.core.designsystem.generated.resources.btn_retry
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,9 +25,9 @@ import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.GlassCard
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.label_read_time
 import fintrack.core.designsystem.generated.resources.sub_news
@@ -46,9 +51,23 @@ fun NewsListScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(space.medium),
+            contentPadding = PaddingValues(horizontal = space.pageInset, vertical = space.large),
             verticalArrangement = Arrangement.spacedBy(space.medium)
         ) {
+            if (state.news.isEmpty()) {
+                item {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (state.isLoading) {
+                            CircularProgressIndicator()
+                        } else {
+                            EmptyList(title = stringResource(Res.string.title_news))
+                            TextButton(onClick = { viewModel.onIntent(NewsIntent.LoadNews) }) {
+                                Text(stringResource(Res.string.btn_retry))
+                            }
+                        }
+                    }
+                }
+            }
             items(state.news) { article ->
                 NewsCard(
                     title = article.title,
@@ -71,7 +90,7 @@ private fun NewsCard(
     onClick: () -> Unit
 ) {
     val space = LocalSpacing.current
-    GlassCard(
+    FintrackCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick
     ) {

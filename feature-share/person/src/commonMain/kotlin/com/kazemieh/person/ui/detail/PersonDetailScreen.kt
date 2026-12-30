@@ -1,5 +1,9 @@
 package com.kazemieh.person.ui.detail
 
+import com.kazemieh.common.withLRM
+import com.kazemieh.designsystem.LocalHideBalance
+import androidx.compose.foundation.layout.padding
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,24 +23,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.CheckStatus
 import com.kazemieh.common.model.DebtType
 import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.TxRow
-import com.kazemieh.designsystem.component.glass.ScrollableGlassTabs
-import com.kazemieh.designsystem.component.glass.EntityItem
-import com.kazemieh.designsystem.component.glass.EntityList
-import com.kazemieh.designsystem.component.glass.EntitySummary
-import com.kazemieh.designsystem.component.glass.FintrackScreen
+import com.kazemieh.designsystem.component.surface.ScrollableFintrackTabs
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.EntitySummary
+import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.person.ui.detail.PersonDetailIntent
 import com.kazemieh.person.ui.detail.PersonDetailViewModel
@@ -81,7 +84,14 @@ fun PersonDetailScreen(
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            ScrollableGlassTabs(tabs = tabs, active = selectedTabIndex, onChange = { selectedTabIndex = it })
+            if (selectedTabIndex != 0 && state.person != null) {
+                FinancialSummaryCard(
+                    title = stringResource(Res.string.balance_total),
+                    value = if (LocalHideBalance.current) "••••••" else state.balance.toPersianPrice().withLRM(),
+                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+                )
+            }
+            ScrollableFintrackTabs(tabs = tabs, active = selectedTabIndex, onChange = { selectedTabIndex = it })
 
             if (selectedTabIndex == 0) {
                 EntityList(
@@ -123,13 +133,13 @@ fun PersonDetailScreen(
                             color = if (it.debt.type == DebtType.OWED_TO_ME) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                             trailingContent = {
                                 if (!it.debt.isSettled) {
-                                    val glassColors = LocalGlassColors.current
+                                    val surfaceColors = LocalFintrackColors.current
                                     Box(
                                         modifier = Modifier
                                             .size(32.dp)
                                             .clip(RoundedCornerShape(9.dp))
-                                            .background(glassColors.glass)
-                                            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(9.dp))
+                                            .background(surfaceColors.cardSurface)
+                                            .border(1.dp, surfaceColors.border, RoundedCornerShape(9.dp))
                                             .clickable {
                                                 viewModel.onIntent(
                                                     PersonDetailIntent.SettleDebt(
@@ -143,7 +153,7 @@ fun PersonDetailScreen(
                                         Icon(
                                             imageVector = Icons.Default.DoneAll,
                                             contentDescription = null,
-                                            tint = GlassGreen,
+                                            tint = FintrackGreen,
                                             modifier = Modifier.size(13.dp)
                                         )
                                     }
@@ -168,7 +178,7 @@ fun PersonDetailScreen(
                     contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 100.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (state.transactions.isEmpty()) { item { EmptyList(stringResource(Res.string.msg_empty_list)) } } else { items(state.transactions, key = { it.transaction.id }) { transaction -> TxRow(item = transaction, onClick = onTransactionClick) } }
+                    if (state.transactions.isEmpty()) { item { EmptyList() } } else { items(state.transactions, key = { it.transaction.id }) { transaction -> TxRow(item = transaction, onClick = onTransactionClick) } }
                 }
             } else if (selectedTabIndex == 2) {
                 EntityList(
@@ -183,9 +193,9 @@ fun PersonDetailScreen(
                             sub = item.category?.name ?: item.source?.name,
                             badge = item.installment.installmentAmount.toPersianPrice(),
                             color = if (item.installment.isCompleted) {
-                                LocalGlassColors.current.text3
+                                LocalFintrackColors.current.text3
                             } else {
-                                GlassGreen
+                                FintrackGreen
                             }
                         )
                     },
@@ -215,9 +225,9 @@ fun PersonDetailScreen(
                             badge = check.amount.toPersianPrice(),
                             color = when (check.status) {
                                 CheckStatus.PENDING -> MaterialTheme.colorScheme.primary
-                                CheckStatus.PASSED -> GlassGreen
+                                CheckStatus.PASSED -> FintrackGreen
                                 CheckStatus.REJECTED -> MaterialTheme.colorScheme.error
-                                CheckStatus.CANCELLED -> LocalGlassColors.current.text3
+                                CheckStatus.CANCELLED -> LocalFintrackColors.current.text3
                             }
                         )
                     },
@@ -239,7 +249,7 @@ fun PersonDetailScreen(
                             name = expense.title,
                             sub = expense.description ?: expense.categoryName,
                             badge = expense.amount.toPersianPrice(),
-                            color = if (expense.isActive) GlassGreen else LocalGlassColors.current.text3
+                            color = if (expense.isActive) FintrackGreen else LocalFintrackColors.current.text3
                         )
                     },
                     onEditClick = {},
@@ -259,7 +269,7 @@ fun PersonDetailScreen(
                             id = budget.budget.id ?: 0L,
                             name = budget.category?.name ?: stringResource(Res.string.label_budgets),
                             badge = budget.budget.amount.toPersianPrice(),
-                            color = GlassGreen
+                            color = FintrackGreen
                         )
                     },
                     onEditClick = {},

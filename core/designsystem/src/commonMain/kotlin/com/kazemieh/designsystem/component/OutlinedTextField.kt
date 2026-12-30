@@ -35,7 +35,7 @@ fun FintrackOutlinedTextField(
     modifier: Modifier = Modifier.fillMaxWidth(),
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    label: @Composable (() -> Unit),
+    label: @Composable (() -> Unit)? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     textColor: Color = MaterialTheme.colorScheme.onBackground,
     containerColor: Color = MaterialTheme.colorScheme.background,
@@ -89,9 +89,7 @@ fun FintrackOutlinedTextField(
             },
         shape = shape,
         textStyle = textStyle.copy(color = textColor),
-        label = {
-            label()
-        },
+        label = label,
         enabled = enabled,
         singleLine = singleLine,
         readOnly = readOnly,
@@ -125,7 +123,7 @@ fun FintrackOutlinedTextField(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun glassTextFieldColors(): TextFieldColors = TextFieldDefaults.colors(
+fun fintrackTextFieldColors(): TextFieldColors = TextFieldDefaults.colors(
     focusedContainerColor = Color.Transparent,
     unfocusedContainerColor = Color.Transparent,
     disabledContainerColor = Color.Transparent,
@@ -134,7 +132,7 @@ fun glassTextFieldColors(): TextFieldColors = TextFieldDefaults.colors(
     unfocusedIndicatorColor = Color.Transparent,
     disabledIndicatorColor = Color.Transparent,
     errorIndicatorColor = Color.Transparent,
-    cursorColor = com.kazemieh.designsystem.GlassGreen
+    cursorColor = com.kazemieh.designsystem.FintrackGreen
 )
 
 class NumberCommaTransformation : VisualTransformation {

@@ -1,8 +1,8 @@
 package com.kazemieh.shopping.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.kazemieh.common.model.ShoppingItem
 import org.koin.compose.viewmodel.koinViewModel
@@ -13,7 +13,7 @@ fun AddShoppingBottomSheet(
     onDismiss: () -> Unit,
     viewModel: ShoppingViewModel = koinViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(item) {
         viewModel.onIntent(ShoppingIntent.OnEditItem(item))

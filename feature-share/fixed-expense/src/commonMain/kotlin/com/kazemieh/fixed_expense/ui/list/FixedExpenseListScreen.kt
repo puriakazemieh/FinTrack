@@ -1,5 +1,7 @@
 package com.kazemieh.fixed_expense.ui.list
 
+import com.kazemieh.designsystem.component.EmptyList
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,12 +34,12 @@ import com.kazemieh.common.Direction
 import com.kazemieh.common.model.*
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.common.util.DateUtils
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.model.resolveString
 import com.kazemieh.fixed_expense.ui.component.FixedExpensePostingAction
 import com.kazemieh.fixed_expense.ui.component.FixedExpenseRepeatConfirmation
@@ -66,11 +68,12 @@ fun FixedExpenseListScreen(
     viewModel: FixedExpenseListViewModel = koinViewModel(),
     initialExpenseId: Long? = null
 ) {
+    var pending by remember { mutableStateOf<FixedExpense?>(null) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAddExpense by rememberSaveable(initialExpenseId) { mutableStateOf(initialExpenseId != null) }
     var selectedExpenseId by rememberSaveable(initialExpenseId) { mutableStateOf(initialExpenseId) }
     var showPeriodOptions by rememberSaveable { mutableStateOf(false) }
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
@@ -113,12 +116,12 @@ fun FixedExpenseListScreen(
                 onPeriodSelected = { viewModel.onIntent(FixedExpenseListIntent.ChangeFilterType(it)) },
                 onPrevClick = { viewModel.onIntent(FixedExpenseListIntent.ShiftRange(Direction.PREVIOUS)) },
                 onNextClick = { viewModel.onIntent(FixedExpenseListIntent.ShiftRange(Direction.NEXT)) },
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
                 excludeCustomRange = true
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -138,12 +141,12 @@ fun FixedExpenseListScreen(
                         .clip(RoundedCornerShape(12.dp))
                         .background(
                             if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                GlassGreen.copy(alpha = 0.1f) else glassColors.glass
+                                MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface
                         )
                         .border(
                             1.dp,
                             if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                GlassGreen else glassColors.glassEdge,
+                                FintrackGreen else surfaceColors.border,
                             RoundedCornerShape(12.dp)
                         )
                 ) {
@@ -151,7 +154,7 @@ fun FixedExpenseListScreen(
                         imageVector = Icons.Default.FilterList,
                         contentDescription = null,
                         tint = if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                            GlassGreen else glassColors.text2
+                            FintrackGreen else surfaceColors.text2
                     )
                 }
             }
@@ -171,6 +174,7 @@ fun FixedExpenseListScreen(
                                 onClone = { viewModel.onIntent(FixedExpenseListIntent.CloneOnceFromPrevious) }
                             )
                         }
+                        if (expenses.isEmpty()) item { EmptyList() }
                         items(expenses, key = { it.id }) { expense ->
                             FixedExpenseRow(
                                 expense = expense,
@@ -184,7 +188,11 @@ fun FixedExpenseListScreen(
                                     )
                                 },
                                 onRegister = {
-                                    viewModel.onIntent(FixedExpenseListIntent.RegisterAsTransaction(expense))
+                                    if (state.postingStatuses[expense.id]?.hasPrimaryPosting == true) {
+                                        viewModel.onIntent(FixedExpenseListIntent.RegisterAsTransaction(expense))
+                                    } else {
+                                        pending = expense
+                                    }
                                 }
                             )
                         }
@@ -216,6 +224,24 @@ fun FixedExpenseListScreen(
                     ?: state.selectedExpense?.description,
                 dismissClicked = { viewModel.onIntent(FixedExpenseListIntent.OnDeleteClick(null)) },
                 confirmClicked = { viewModel.onIntent(FixedExpenseListIntent.ConfirmDelete) }
+            )
+        }
+
+        pending?.let { expense ->
+            PaymentReviewSheet(
+                title = stringResource(Res.string.review_fixed),
+                name = expense.title.ifBlank { expense.description.orEmpty() },
+                amount = expense.amount,
+                currency = Currency.valueOf(expense.currencyCode),
+                dueDate = state.postingStatuses[expense.id]?.periodDueDate ?: expense.nextDueDate,
+                source = expense.sourceName,
+                category = expense.categoryName,
+                action = stringResource(Res.string.review_record),
+                onDismiss = { pending = null },
+                onConfirm = {
+                    pending = null
+                    viewModel.onIntent(FixedExpenseListIntent.RegisterAsTransaction(expense))
+                }
             )
         }
 
@@ -252,27 +278,27 @@ fun FixedExpenseListScreen(
 
 @Composable
 private fun CompactSummaryCard(total: Long) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(glassColors.glass)
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(surfaceColors.balanceSurface)
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(18.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FintrackLabelSmallText(text = stringResource(Res.string.label_approx_monthly_total), fontSize = 8.sp, color = glassColors.text3)
+            FintrackLabelSmallText(text = stringResource(Res.string.label_approx_monthly_total), fontSize = 12.sp, color = surfaceColors.onBalance)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FintrackLabelMediumText(
                     text = total.toPersianPrice(),
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = surfaceColors.highlight
                 )
                 FintrackLabelSmallText(
                     text = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                    fontSize = 8.sp,
-                    color = glassColors.text3,
+                    fontSize = 12.sp,
+                    color = surfaceColors.onBalance,
                     modifier = Modifier.padding(start = 2.dp)
                 )
             }
@@ -297,20 +323,20 @@ private fun SectionHeader(
     cloneLabel: String? = null,
     onClone: () -> Unit = {}
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         modifier = Modifier
             .stickyHeaderSurface()
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = LocalSpacing.current.pageInset, vertical = 9.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FintrackBodyLargeText(text = title, fontWeight = FontWeight.Bold, color = glassColors.text)
+        FintrackBodyLargeText(text = title, fontWeight = FontWeight.Bold, color = surfaceColors.text)
         if (cloneLabel != null) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(GlassGreen.copy(alpha = 0.12f))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
                     .clickable(onClick = onClone)
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -319,12 +345,12 @@ private fun SectionHeader(
                 Icon(
                     imageVector = Icons.Default.ContentCopy,
                     contentDescription = null,
-                    tint = GlassGreen,
+                    tint = FintrackGreen,
                     modifier = Modifier.size(13.dp)
                 )
                 FintrackLabelSmallText(
                     text = cloneLabel,
-                    color = GlassGreen,
+                    color = FintrackGreen,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -341,10 +367,10 @@ private fun FixedExpenseRow(
     onDelete: () -> Unit,
     onRegister: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
-    val color = if (expense.isActive) MaterialTheme.colorScheme.primary else glassColors.text3
-    GlassCard(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+    val surfaceColors = LocalFintrackColors.current
+    val color = if (expense.isActive) MaterialTheme.colorScheme.primary else surfaceColors.text3
+    FintrackCard(
+        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp),
         padding = 10.dp
     ) {
         Column(Modifier.fillMaxWidth()) {
@@ -371,7 +397,7 @@ private fun FixedExpenseRow(
                             ?: expense.description?.takeIf { it.isNotBlank() }
                             ?: stringResource(Res.string.label_unknown_person),
                         fontWeight = FontWeight.SemiBold,
-                        color = glassColors.text,
+                        color = surfaceColors.text,
                         maxLines = Int.MAX_VALUE
                     )
                     MoneyText(amount = expense.amount, currency = Currency.valueOf(expense.currencyCode), color = color)
@@ -384,7 +410,7 @@ private fun FixedExpenseRow(
                             expense.tagNames.forEach { name ->
                                 FintrackLabelSmallText(
                                     text = "#$name",
-                                    color = GlassGreen,
+                                    color = FintrackGreen,
                                     fontSize = 10.sp
                                 )
                             }
@@ -415,12 +441,12 @@ private fun FixedExpenseRow(
                         Icon(
                             imageVector = Icons.Default.CalendarMonth,
                             contentDescription = null,
-                            tint = glassColors.text3,
+                            tint = surfaceColors.text3,
                             modifier = Modifier.size(12.dp)
                         )
                         FintrackLabelSmallText(
                             text = rangeText,
-                            color = glassColors.text3,
+                            color = surfaceColors.text3,
                             maxLines = 1
                         )
                     }
@@ -430,8 +456,8 @@ private fun FixedExpenseRow(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RowActionIcon(icon = Icons.Default.Edit, tint = glassColors.text2, onClick = onEdit)
-                        RowActionIcon(icon = Icons.Default.Delete, tint = GlassRed, onClick = onDelete)
+                        RowActionIcon(icon = Icons.Default.Edit, tint = surfaceColors.text2, onClick = onEdit)
+                        RowActionIcon(icon = Icons.Default.Delete, tint = FintrackRed, onClick = onDelete)
                     }
                 }
             }
@@ -455,13 +481,13 @@ private fun RowActionIcon(
     tint: Color,
     onClick: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
             .size(32.dp)
             .clip(RoundedCornerShape(9.dp))
-            .background(glassColors.glass)
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(9.dp))
+            .background(surfaceColors.cardSurface)
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(9.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -499,7 +525,7 @@ fun FixedExpenseFilterBottomSheet(
             TextButton(onClick = onReset) {
                 FintrackLabelMediumText(
                     text = stringResource(Res.string.btn_clear_all),
-                    color = GlassRed
+                    color = FintrackRed
                 )
             }
         },
@@ -566,7 +592,7 @@ private fun FilterSection(
     title: String,
     content: @Composable () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -579,11 +605,11 @@ private fun FilterSection(
                 modifier = Modifier
                     .size(6.dp)
                     .clip(CircleShape)
-                    .background(GlassGreen)
+                    .background(FintrackGreen)
             )
             FintrackLabelMediumText(
                 text = title,
-                color = glassColors.text,
+                color = surfaceColors.text,
                 fontWeight = FontWeight.Bold
             )
         }

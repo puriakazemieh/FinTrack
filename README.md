@@ -56,7 +56,7 @@
 - **Notes** — Attach notes to your financial records
 
 ### 🎨 Personalization
-- **Themes** — Multiple themes (Dark, Light, Glass) with auto-switch based on time or system
+- **Themes** — Light and dark modes with automatic switching by schedule or system preference
 - **Accent Colors** — Customizable accent color palette
 - **Text Scale** — Adjustable text size for accessibility
 - **Custom Bottom Bar** — Rearrange navigation tabs to your preference

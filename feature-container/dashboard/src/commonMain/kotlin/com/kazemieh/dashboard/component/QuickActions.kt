@@ -1,5 +1,6 @@
 package com.kazemieh.dashboard.component
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,55 +20,60 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.designsystem.*
-import com.kazemieh.designsystem.LocalGlassColors
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.GlassCard
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun QuickActions(
-    onActionClick: (TransactionType?) -> Unit,
+    onActionClick: (TransactionType) -> Unit,
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        QuickActionItem(
-            label = stringResource(Res.string.outcoming),
-            icon = Icons.AutoMirrored.Filled.TrendingDown,
-            color = GlassRed,
-            backgroundColor = GlassRedSoft,
-            modifier = Modifier.weight(1f),
-            onClick = { onActionClick(TransactionType.EXPENSE) }
-        )
-        QuickActionItem(
-            label = stringResource(Res.string.incoming),
-            icon = Icons.AutoMirrored.Filled.TrendingUp,
-            color = GlassGreen,
-            backgroundColor = GlassGreenSoft,
-            modifier = Modifier.weight(1f),
-            onClick = { onActionClick(TransactionType.INCOME) }
-        )
-        QuickActionItem(
-            label = stringResource(Res.string.transfer),
-            icon = Icons.Default.SwapHoriz,
-            color = GlassBlue,
-            backgroundColor = GlassBlueSoft,
-            modifier = Modifier.weight(1f),
-            onClick = { onActionClick(TransactionType.TRANSFER) }
-        )
-        QuickActionItem(
-            label = stringResource(Res.string.label_search),
-            icon = Icons.Default.Search,
-            color = GlassPurple,
-            backgroundColor = GlassPurple.copy(alpha = 0.14f),
-            modifier = Modifier.weight(1f),
-            onClick = onSearchClick
-        )
+    val scheme = MaterialTheme.colorScheme
+    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val columns = if (largeText || maxWidth < 300.dp) 2 else 4
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            maxItemsInEachRow = columns,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            QuickActionItem(
+                label = stringResource(Res.string.outcoming),
+                icon = Icons.AutoMirrored.Filled.TrendingDown,
+                color = scheme.onErrorContainer,
+                backgroundColor = scheme.errorContainer,
+                modifier = Modifier.weight(1f),
+                onClick = { onActionClick(TransactionType.EXPENSE) }
+            )
+            QuickActionItem(
+                label = stringResource(Res.string.incoming),
+                icon = Icons.AutoMirrored.Filled.TrendingUp,
+                color = scheme.onPrimaryContainer,
+                backgroundColor = scheme.primaryContainer,
+                modifier = Modifier.weight(1f),
+                onClick = { onActionClick(TransactionType.INCOME) }
+            )
+            QuickActionItem(
+                label = stringResource(Res.string.transfer),
+                icon = Icons.Default.SwapHoriz,
+                color = scheme.onTertiaryContainer,
+                backgroundColor = scheme.tertiaryContainer,
+                modifier = Modifier.weight(1f),
+                onClick = { onActionClick(TransactionType.TRANSFER) }
+            )
+            QuickActionItem(
+                label = stringResource(Res.string.label_search),
+                icon = Icons.Default.Search,
+                color = scheme.onSurfaceVariant,
+                backgroundColor = scheme.surfaceVariant,
+                modifier = Modifier.weight(1f),
+                onClick = onSearchClick
+            )
+        }
     }
 }
 
@@ -81,7 +87,7 @@ private fun QuickActionItem(
     onClick: () -> Unit
 ) {
 
-    GlassCard(
+    FintrackCard(
         modifier = modifier,
         padding = 0.dp,
         onClick = onClick
@@ -95,8 +101,8 @@ private fun QuickActionItem(
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(15.dp))
                     .background(backgroundColor),
                 contentAlignment = Alignment.Center
             ) {
@@ -104,13 +110,13 @@ private fun QuickActionItem(
                     imageVector = icon,
                     contentDescription = null,
                     tint = color,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
             FintrackLabelSmallText(
                 text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.W500
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }

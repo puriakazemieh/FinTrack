@@ -1,5 +1,12 @@
 package com.kazemieh.transaction.ui.report
 
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.first
+import com.kazemieh.common.persiandatetime.domain.PersianDateTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.toSignedPersianPrice
@@ -86,42 +93,46 @@ class TransactionReportViewModel(
         analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionReportViewed)
         observeTransactions()
         observeCategorySums()
-        observeMonthlyTrend()
-        observeMonthlyCashflow()
+        observeCharts()
         refresh()
     }
 
-    // The trend is now shown in year-view, so it should react to the filter's year
-    private fun observeMonthlyTrend() {
+    // Use the exact same normalized filters as the list. Chart totals span the period,
+    // independently of how many rows the user has scrolled into view.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeCharts() {
         viewModelScope.launch {
-            kotlinx.coroutines.flow.combine(
-                refreshTrigger.onStart { emit(Unit) },
-                filterParamsFlow
-            ) { _, params -> params }.collectLatest { params ->
-                val year = params.fromTimestamp?.let { 
-                    com.kazemieh.common.persiandatetime.domain.PersianDateTime.parse(it).year 
+            combine(filterParamsFlow, refreshTrigger.onStart { emit(Unit) }) { params, _ -> params }
+                .flatMapLatest { params ->
+                    flow {
+                        emit(ReportCharts())
+                        val date = params.fromTimestamp?.let { PersianDateTime.parse(it) }
+                        val trend = getMonthlyTrendUseCase(year = date?.year)
+                        val calendar = getMonthlyCashflowUseCase(date?.year, date?.month)
+                        val filtered = params.type != null || !params.query.isNullOrBlank() ||
+                            !params.isAllCategories || !params.isAllSources || !params.isAllTags ||
+                            !params.isAllPersons || params.minAmount != null || params.maxAmount != null
+                        if (!filtered) {
+                            emit(ReportCharts(trend, calendar))
+                        } else {
+                            // The first page observes changes to the whole filtered query. Read the
+                            // remaining pages once per emission and retain only the chart buckets.
+                            val batchSize = 256
+                            fun page(offset: Int) = transactionUseCaseGroup.observeTransactionsUseCase(
+                                params, PageRequest(limit = batchSize, offset = offset)
+                            )
+                            emitAll(page(0).mapLatest { firstPage ->
+                                accumulateReportCharts(trend, calendar, batchSize) { offset ->
+                                    val batch = if (offset == 0) firstPage else page(offset).first()
+                                    batch.items.map { it.transaction }
+                                }
+                            })
+                        }
+                    }.flowOn(Dispatchers.Default).catch { emit(ReportCharts()) }
                 }
-                val trend = runCatching { getMonthlyTrendUseCase(year = year) }.getOrDefault(emptyList())
-                _state.update { it.copy(monthlyTrend = trend) }
-            }
-        }
-    }
-
-    // The cashflow calendar follows the selected month, including previous/next-month filters.
-    private fun observeMonthlyCashflow() {
-        viewModelScope.launch {
-            combine(
-                refreshTrigger.onStart { emit(Unit) },
-                filterParamsFlow
-            ) { _, params -> params }.collectLatest { params ->
-                val selectedDate = params.fromTimestamp?.let {
-                    com.kazemieh.common.persiandatetime.domain.PersianDateTime.parse(it)
+                .collectLatest { charts ->
+                    _state.update { it.copy(monthlyTrend = charts.trend, monthlyCashflow = charts.calendar) }
                 }
-                val cashflow = runCatching {
-                    getMonthlyCashflowUseCase(selectedDate?.year, selectedDate?.month)
-                }.getOrNull()
-                _state.update { it.copy(monthlyCashflow = cashflow) }
-            }
         }
     }
 

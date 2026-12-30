@@ -227,6 +227,26 @@ class AddTransactionViewModelRegressionTest {
     }
 
     @Test
+    fun reviewRequiresPositiveAmountAndNeverCommits() = runTest(dispatcher) {
+        vm.onIntent(AddTransactionIntent.FetchDefaultData(null))
+        runCurrent()
+        for (invalid in listOf("", "0", "-1", "abc")) {
+            vm.onIntent(AddTransactionIntent.SetAmount(invalid))
+            vm.onIntent(AddTransactionIntent.Review)
+            assertTrue(vm.state.value.isAmountError)
+            assertFalse(vm.state.value.isReviewing)
+        }
+        vm.onIntent(AddTransactionIntent.SetAmount("480000"))
+        vm.onIntent(AddTransactionIntent.Review)
+        assertTrue(vm.state.value.isReviewing)
+        vm.onIntent(AddTransactionIntent.ReturnToAmount)
+        advanceUntilIdle()
+        assertFalse(vm.state.value.isReviewing)
+        assertEquals("480000", vm.state.value.amount)
+        assertEquals(0, addCalls)
+    }
+
+    @Test
     fun `late old photo load cannot overwrite a newer user selection`() = runTest(dispatcher) {
         val pending = CompletableDeferred<ByteArray>().also { photoLoadGate = it }
         val oldTx = Transaction(id = 5L, amount = 10000L, categoryId = 1L, sourceId = 1L,

@@ -25,14 +25,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.kazemieh.designsystem.LocalGlassColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.glass.ItemSelected
-import com.kazemieh.designsystem.component.glass.ScreenHeader
-import com.kazemieh.designsystem.component.glass.SearchBar
-import com.kazemieh.designsystem.component.glass.FintrackBackgroundBlobs
+import com.kazemieh.designsystem.component.surface.ItemSelected
+import com.kazemieh.designsystem.component.surface.ScreenHeader
+import com.kazemieh.designsystem.component.surface.SearchBar
 import com.kazemieh.designsystem.component.model.ItemUi
 import com.kazemieh.designsystem.component.model.UiText
 import fintrack.core.designsystem.generated.resources.Res
@@ -69,6 +67,7 @@ fun SelectableListBottomSheet(
     val isAllSelected = items.isNotEmpty() && selected.size == items.size
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -80,7 +79,6 @@ fun SelectableListBottomSheet(
                 .fillMaxHeight(0.9f)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            FintrackBackgroundBlobs()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -94,7 +92,7 @@ fun SelectableListBottomSheet(
                     query = query,
                     onQueryChange = onQueryChange,
                     placeholder = stringResource(Res.string.search_placeholder),
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
                 )
 
                 if (showSelectAll && itemsList.size > 1) {
@@ -104,7 +102,7 @@ fun SelectableListBottomSheet(
                     ItemSelected(
                         modifier = Modifier.padding(
                             vertical = space.mediumSmall,
-                            horizontal = 24.dp
+                            horizontal = LocalSpacing.current.pageInset
                         ),
                         isSelected = isAllSelected,
                         item = allItem,
@@ -112,7 +110,7 @@ fun SelectableListBottomSheet(
                             selected = if (isAllSelected) emptySet() else items
                         }
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp))
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset))
                 }
 
                 if (itemsList.isNotEmpty()) {
@@ -125,7 +123,7 @@ fun SelectableListBottomSheet(
                             ItemSelected(
                                 modifier = Modifier.padding(
                                     vertical = space.mediumSmall,
-                                    horizontal = 24.dp
+                                    horizontal = LocalSpacing.current.pageInset
                                 ),
                                 isSelected = isSelected,
                                 item = item,

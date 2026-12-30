@@ -27,7 +27,7 @@ actual fun PermissionStatusObserver(onResult: (PermissionSnapshot) -> Unit) {
             UNUserNotificationCenter.currentNotificationCenter().getNotificationSettingsWithCompletionHandler { settings ->
                 scope.launch {
                     if (active && generation == request) {
-                        val authorized = settings.authorizationStatus in setOf(
+                        val authorized = settings?.authorizationStatus in setOf(
                             UNAuthorizationStatusAuthorized, UNAuthorizationStatusProvisional, UNAuthorizationStatusEphemeral)
                         report(PermissionSnapshot(smsGranted = false, notificationsGranted = authorized))
                     }

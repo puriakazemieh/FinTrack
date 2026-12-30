@@ -1,6 +1,9 @@
 package com.kazemieh.budget.ui.list
 
 import androidx.lifecycle.ViewModel
+import com.kazemieh.common.model.TransactionWithRelations
+import com.kazemieh.domain.usecase.ObserveBudgetExpenses
+import kotlinx.coroutines.flow.catch
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.DateFilterHelper
 import com.kazemieh.common.DateFilterType
@@ -39,6 +42,9 @@ data class BudgetState(
     val yearlyBudgets: List<BudgetWithProgress> = emptyList(),
     val isLoading: Boolean = false,
     val isAddBudgetShow: Boolean = false,
+    val detailId: Long? = null,
+    val recentExpenses: List<TransactionWithRelations>? = null,
+    val expenseLoadFailed: Boolean = false,
     val selectedBudget: BudgetWithProgress? = null,
     val searchQuery: String = "",
     val pendingDeleteBudget: BudgetWithProgress? = null,
@@ -54,6 +60,7 @@ data class BudgetState(
 )
 
 sealed interface BudgetIntent {
+    data class ShowDetail(val item: BudgetWithProgress?) : BudgetIntent
     data object LoadBudgets : BudgetIntent
     data object RestoreSavedRange : BudgetIntent
     data class UpdateSearchQuery(val query: String) : BudgetIntent
@@ -83,6 +90,7 @@ class BudgetViewModel(
     private val addBudgetUseCase: AddBudgetUseCase,
     private val hasAnyBudgetsUseCase: HasAnyBudgetsUseCase,
     private val getBudgetWithProgressByIdUseCase: GetBudgetWithProgressByIdUseCase,
+    private val observeExpenses: ObserveBudgetExpenses,
     private val preferenceUseCases: PreferenceUseCases
 ) : ViewModel() {
 
@@ -104,8 +112,22 @@ class BudgetViewModel(
         observeBudgets()
     }
 
+    private var detailJob: Job? = null
+
+    private fun showDetail(item: BudgetWithProgress?) {
+        detailJob?.cancel()
+        _state.update { it.copy(detailId = item?.budget?.id, recentExpenses = null, expenseLoadFailed = false) }
+        if (item?.budget?.id == null) return
+        detailJob = viewModelScope.launch {
+            observeExpenses(item)
+                .catch { _state.update { it.copy(expenseLoadFailed = true) } }
+                .collect { expenses -> _state.update { it.copy(recentExpenses = expenses) } }
+        }
+    }
+
     fun onIntent(intent: BudgetIntent) {
         when (intent) {
+            is BudgetIntent.ShowDetail -> showDetail(intent.item)
             BudgetIntent.LoadBudgets -> {
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureOpened("budget_list"))
                 observeBudgets()

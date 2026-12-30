@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.unit.dp
-import com.kazemieh.designsystem.component.glass.EntitySummary
-import com.kazemieh.designsystem.component.glass.SummaryHeader
+import com.kazemieh.designsystem.component.surface.EntitySummary
+import com.kazemieh.designsystem.component.surface.SummaryHeader
 import com.kazemieh.designsystem.component.model.UiText
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,12 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.toSignedPersianPrice
-import com.kazemieh.designsystem.GlassGreen
+import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalHideBalance
-import com.kazemieh.designsystem.LocalGlassColors
-import com.kazemieh.designsystem.component.glass.EntityItem
-import com.kazemieh.designsystem.component.glass.EntityList
-import com.kazemieh.designsystem.component.glass.ReorderableEntityScaffold
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.ReorderableEntityScaffold
 import com.kazemieh.financialsource.ui.add.AddSourceBottomSheet
 import com.kazemieh.financialsource.ui.delete.DeleteSourceBottomSheet
 import fintrack.core.designsystem.generated.resources.*
@@ -81,8 +81,8 @@ fun SourcesScreen(
                         ),
                         color = when {
                             source.balance < 0 -> MaterialTheme.colorScheme.error
-                            source.balance == 0L -> LocalGlassColors.current.text2
-                            else -> GlassGreen
+                            source.balance == 0L -> LocalFintrackColors.current.text2
+                            else -> FintrackGreen
                         },
                         iconId = source.iconId,
                         colorId = source.colorId,
@@ -145,18 +145,18 @@ private fun SourceBalancesHeader(balances: List<SourceCurrencyBalance>) {
     val hidden = LocalHideBalance.current
     LazyRow {
         items(balances, key = { it.currency.code }) { total ->
-            Box(Modifier.width(260.dp)) {
+            Box(if (balances.size == 1) Modifier.fillParentMaxWidth() else Modifier.width(260.dp)) {
                 SummaryHeader(listOf(EntitySummary(
                     label = UiText.StringResourceText(Res.string.source_balance_total_label, listOf(total.currency.code)),
                     value = total.formattedBalance(hidden)
                         ?: stringResource(Res.string.source_balance_out_of_range),
                     unit = total.currency.symbol,
                     color = when {
-                        hidden -> LocalGlassColors.current.text2
+                        hidden -> LocalFintrackColors.current.text2
                         total.balance == null -> MaterialTheme.colorScheme.error
                         total.balance < 0 -> MaterialTheme.colorScheme.error
-                        total.balance == 0L -> LocalGlassColors.current.text2
-                        else -> GlassGreen
+                        total.balance == 0L -> LocalFintrackColors.current.text2
+                        else -> FintrackGreen
                     }
                 )))
             }

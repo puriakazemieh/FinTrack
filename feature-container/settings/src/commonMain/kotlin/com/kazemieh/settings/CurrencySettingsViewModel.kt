@@ -1,5 +1,6 @@
 package com.kazemieh.settings
 
+import kotlin.math.roundToLong
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.domain.repository.AssetRepository
@@ -147,7 +148,7 @@ class CurrencySettingsViewModel(
                     return@launch
                 }
                 val rate = oldPrice.toDouble() / newPrice.toDouble()
-                _state.update { it.copy(conversionRate = String.format("%.6f", rate), isFetchingRate = false, rateError = null) }
+                _state.update { it.copy(conversionRate = formatConversionRate(rate), isFetchingRate = false, rateError = null) }
             } catch (e: Exception) {
                 _state.update {
                     it.copy(
@@ -256,4 +257,12 @@ sealed interface CurrencySettingsIntent {
 
 sealed interface CurrencySettingsEffect {
     object CurrencyChanged : CurrencySettingsEffect
+}
+
+// This value is parsed back by toDoubleOrNull, so its separator must be locale independent.
+internal fun formatConversionRate(rate: Double): String {
+    val scaled = rate * 1_000_000
+    if (!scaled.isFinite() || scaled >= Long.MAX_VALUE || rate < 0) return rate.toString()
+    val rounded = scaled.roundToLong()
+    return (rounded / 1_000_000).toString() + "." + (rounded % 1_000_000).toString().padStart(6, '0')
 }

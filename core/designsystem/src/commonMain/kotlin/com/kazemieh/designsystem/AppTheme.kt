@@ -8,34 +8,20 @@ enum class ThemeMode {
 }
 
 enum class AppTheme {
-    GLASS_DARK,
-    GLASS_LIGHT,
-    PLAIN_DARK,
-    PLAIN_LIGHT;
+    PLAIN_LIGHT,
+    PLAIN_DARK;
 
-    val isDark: Boolean
-        get() = this == GLASS_DARK || this == PLAIN_DARK
+    val isDark: Boolean get() = this == PLAIN_DARK
 
-    fun toggleDark(): AppTheme {
-        return when (this) {
-            GLASS_DARK -> GLASS_LIGHT
-            GLASS_LIGHT -> GLASS_DARK
-            PLAIN_DARK -> PLAIN_LIGHT
-            PLAIN_LIGHT -> PLAIN_DARK
-        }
-    }
+    fun toggleDark(): AppTheme = if (isDark) PLAIN_LIGHT else PLAIN_DARK
+    fun toDark(): AppTheme = PLAIN_DARK
+    fun toLight(): AppTheme = PLAIN_LIGHT
 
-    fun toDark(): AppTheme {
-        return when (this) {
-            GLASS_DARK, GLASS_LIGHT -> GLASS_DARK
-            PLAIN_DARK, PLAIN_LIGHT -> PLAIN_DARK
-        }
-    }
-
-    fun toLight(): AppTheme {
-        return when (this) {
-            GLASS_DARK, GLASS_LIGHT -> GLASS_LIGHT
-            PLAIN_DARK, PLAIN_LIGHT -> PLAIN_LIGHT
+    companion object {
+        /** Preserve brightness for preferences written by earlier app versions. */
+        fun fromPreference(name: String?): AppTheme = when (name) {
+            PLAIN_DARK.name, "GLASS_DARK" -> PLAIN_DARK
+            else -> PLAIN_LIGHT
         }
     }
 }

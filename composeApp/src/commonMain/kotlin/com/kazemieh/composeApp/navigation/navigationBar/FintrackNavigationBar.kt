@@ -1,5 +1,8 @@
 package com.kazemieh.composeApp.navigation.navigationBar
 
+import com.kazemieh.designsystem.LocalFintrackColors
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,7 +40,6 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.kazemieh.composeApp.navigation.Destinations
-import com.kazemieh.designsystem.component.glass.glassBlur
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.add_transaction
 import org.jetbrains.compose.resources.stringResource
@@ -69,29 +71,29 @@ fun FintrackNavigationBar(
         }
     }
 
+    val colors = LocalFintrackColors.current
+    val barShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 20.dp)
-            .height(84.dp),
+            .height(86.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
 
-        val backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
-        val borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+        val backgroundColor = MaterialTheme.colorScheme.surface
+        val borderColor = MaterialTheme.colorScheme.outlineVariant
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(62.dp)
-                .clip(CircleShape)
+                .fillMaxHeight()
+                .clip(barShape)
                 .background(backgroundColor)
                 .border(
                     0.5.dp,
                     borderColor,
-                    CircleShape
+                    barShape
                 )
-                .glassBlur(20.dp)
                 .pointerInput(Unit) {
                     detectTapGestures(onLongPress = { onCustomize() })
                 }
@@ -101,8 +103,8 @@ fun FintrackNavigationBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(62.dp)
-                .padding(horizontal = 12.dp),
+                .fillMaxHeight()
+                .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
@@ -116,7 +118,7 @@ fun FintrackNavigationBar(
                 val color = if (isSelected) {
                     MaterialTheme.colorScheme.primary
                 } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    MaterialTheme.colorScheme.onSurfaceVariant
                 }
 
                 Box(
@@ -167,7 +169,8 @@ fun FintrackNavigationBar(
                         Text(
                             text = stringResource(destination.label),
                             color = color,
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
@@ -177,20 +180,21 @@ fun FintrackNavigationBar(
             }
         }
 
-        // 3. Central Floating Action Button (Protruding)
+        // 3. Central action
         Box(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
+                .align(Alignment.Center)
+                .padding(bottom = 10.dp)
+                .size(55.dp)
+                .clip(MaterialTheme.shapes.large)
+                .background(colors.highlight)
                 .clickable(role = Role.Button, onClick = onFabClick),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = stringResource(Res.string.add_transaction),
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = colors.balanceSurface,
                 modifier = Modifier.size(28.dp)
             )
         }

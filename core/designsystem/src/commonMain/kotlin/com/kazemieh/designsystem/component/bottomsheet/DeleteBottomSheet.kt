@@ -39,10 +39,9 @@ import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackInlineFeedback
-import com.kazemieh.designsystem.component.glass.FintrackBackgroundBlobs
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
-import com.kazemieh.designsystem.component.glass.ScreenHeader
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.ScreenHeader
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.cancell_
 import fintrack.core.designsystem.generated.resources.confirm
@@ -92,6 +91,7 @@ fun DeleteBottomSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = { if (dismissEnabled && !isLoading) dismissClicked() },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -103,7 +103,6 @@ fun DeleteBottomSheet(
                 .background(MaterialTheme.colorScheme.background)
         ) {
             // Decorative content must not determine the sheet's measured height.
-            Box(Modifier.matchParentSize()) { FintrackBackgroundBlobs() }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -117,14 +116,14 @@ fun DeleteBottomSheet(
 
                 message?.let {
                     FintrackBodyMediumText(text = it, color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset))
                 }
                 content?.let { body ->
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) { body() }
+                    Box(Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset)) { body() }
                 }
                 errorText?.let {
                     FintrackInlineFeedback(text = it, isError = true,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = space.mediumSmall))
+                        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = space.mediumSmall))
                 }
 
                 // Footer / CTAs
@@ -132,7 +131,7 @@ fun DeleteBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 16.dp),
+                            .padding(horizontal = LocalSpacing.current.pageInset, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
@@ -205,7 +204,7 @@ fun DeleteBottomSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 16.dp).height(IntrinsicSize.Min),
+                            .padding(horizontal = LocalSpacing.current.pageInset, vertical = 16.dp).height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(space.mediumLarge)
                     ) {
                         Button(

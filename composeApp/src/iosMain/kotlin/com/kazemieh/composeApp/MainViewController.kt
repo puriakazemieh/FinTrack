@@ -3,11 +3,6 @@ package com.kazemieh.composeApp
 import androidx.compose.ui.window.ComposeUIViewController
 import platform.UIKit.UIViewController
 
-//fun MainViewController() = ComposeUIViewController {
-//    initKoin()
-//    App()
-//}
-
 private var koinInitialized = false
 
 fun MainViewController(): UIViewController {
@@ -17,6 +12,6 @@ fun MainViewController(): UIViewController {
     }
 
     return ComposeUIViewController {
-        App()
+        App(versionName = platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String)
     }
 }

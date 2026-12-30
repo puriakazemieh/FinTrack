@@ -22,7 +22,7 @@ class MainActivity : AppCompatActivity() {
         handleIntent(intent)
 
         setContent {
-            App()
+            App(versionName = BuildConfig.VERSION_NAME)
         }
     }
 

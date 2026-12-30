@@ -1,5 +1,6 @@
 package com.kazemieh.transaction.ui.report
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,9 +39,8 @@ import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toSignedPersianPrice
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.formatCalendarDate
@@ -49,7 +49,7 @@ import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.SwipeableTxRow
-import com.kazemieh.designsystem.component.glass.stickyHeaderSurface
+import com.kazemieh.designsystem.component.surface.stickyHeaderSurface
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.btn_retry
 import fintrack.core.designsystem.generated.resources.label_amount_with_unit
@@ -155,16 +155,16 @@ fun TransactionListByFilterContent(
         contentPadding = PaddingValues(bottom = 100.dp)
     ) {
         item {
-            SummaryCard()
-            Spacer(Modifier.height(14.dp))
+            SummaryCard(state)
+            Spacer(Modifier.height(16.dp))
             
             if (dateFilterType in setOf(
                     com.kazemieh.common.DateFilterType.THIS_YEAR, 
                     com.kazemieh.common.DateFilterType.LAST_YEAR, 
                     com.kazemieh.common.DateFilterType.NEXT_YEAR
                 )) {
-                MonthlyTrendCard()
-                Spacer(Modifier.height(14.dp))
+                MonthlyTrendCard(state)
+                Spacer(Modifier.height(16.dp))
             }
             
             if (dateFilterType in setOf(
@@ -172,11 +172,11 @@ fun TransactionListByFilterContent(
                     com.kazemieh.common.DateFilterType.LAST_MONTH, 
                     com.kazemieh.common.DateFilterType.NEXT_MONTH
                 )) {
-                CashflowCalendarCard()
-                Spacer(Modifier.height(14.dp))
+                CashflowCalendarCard(state)
+                Spacer(Modifier.height(16.dp))
             }
             
-            CategoryStrip()
+            CategoryStrip(state)
             Spacer(Modifier.height(24.dp))
         }
 
@@ -188,12 +188,12 @@ fun TransactionListByFilterContent(
                     ) {
                         FintrackBodyMediumText(
                             text = stringResource(Res.string.msg_no_transaction_found),
-                            color = LocalGlassColors.current.text3
+                            color = LocalFintrackColors.current.text3
                         )
                         Spacer(Modifier.height(12.dp))
                         FintrackBodyMediumText(
                             text = stringResource(Res.string.btn_retry),
-                            color = GlassGreen,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .clickable { onRetry() }
@@ -214,7 +214,7 @@ fun TransactionListByFilterContent(
                 Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                     FintrackBodyMediumText(
                         text = stringResource(Res.string.msg_no_transaction_found),
-                        color = LocalGlassColors.current.text3
+                        color = LocalFintrackColors.current.text3
                     )
                 }
             }
@@ -251,7 +251,7 @@ fun TransactionListByFilterContent(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = GlassGreen, modifier = Modifier.size(24.dp))
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                 }
             }
         }
@@ -260,7 +260,7 @@ fun TransactionListByFilterContent(
 
 @Composable
 private fun DayHeader(date: String, count: Int, netAmount: Long) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         modifier = Modifier
             .stickyHeaderSurface()
@@ -272,18 +272,18 @@ private fun DayHeader(date: String, count: Int, netAmount: Long) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FintrackBodyLargeText(text = date, fontWeight = FontWeight.Bold, color = glassColors.text)
+            FintrackBodyLargeText(text = date, fontWeight = FontWeight.Bold, color = surfaceColors.text)
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(glassColors.glass)
+                    .background(surfaceColors.cardSurface)
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
                 FintrackLabelSmallText(
                     text = count.toLong()
                         .toPersianDigits() + " " + stringResource(Res.string.unit_transaction),
-                    fontSize = 10.sp,
-                    color = glassColors.text3
+                    fontSize = 12.sp,
+                    color = surfaceColors.text3
                 )
             }
         }
@@ -295,7 +295,7 @@ private fun DayHeader(date: String, count: Int, netAmount: Long) {
                 com.kazemieh.designsystem.LocalCurrency.current.symbol
             ),
             fontWeight = FontWeight.W700,
-            color = if (netAmount >= 0) GlassGreen else GlassRed
+            color = if (netAmount >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
         )
     }
 }

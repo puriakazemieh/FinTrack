@@ -1,5 +1,7 @@
 package com.kazemieh.designsystem.component
 
+import com.kazemieh.designsystem.LocalFintrackColors
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +38,7 @@ fun CardItem(
     modifier: Modifier = Modifier
 ) {
     val space = LocalSpacing.current
+    val colors = LocalFintrackColors.current
     val selectedIcon = remember(iconId) {
         FinTrackIcons.findIcon(iconId)
     }
@@ -44,8 +47,8 @@ fun CardItem(
         modifier = modifier
             .fillMaxWidth()
             .height(100.dp),
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = colors.balanceSurface)
     ) {
         Box(
             modifier = Modifier
@@ -62,13 +65,13 @@ fun CardItem(
                     modifier = Modifier
                         .size(50.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.2f)),
+                        .background(colors.balanceTile),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painter = painterResource(selectedIcon.resource),
                         contentDescription = null,
-                        tint = if (selectedIcon.isTintable) Color.White else Color.Unspecified,
+                        tint = if (selectedIcon.isTintable) colors.onBalance else Color.Unspecified,
                         modifier = Modifier.size(35.dp)
                     )
                 }
@@ -80,12 +83,12 @@ fun CardItem(
                     if (bank != Bank.Unknown) {
                         FintrackTitleMediumText(
                             text = bank.name,
-                            color = Color.White
+                            color = colors.onBalance
                         )
                     }
                     FintrackBodySmallText(
                         text = name,
-                        color = Color.White.copy(alpha = 0.7f)
+                        color = colors.onBalance
                     )
                 }
 
@@ -95,7 +98,7 @@ fun CardItem(
                 ) {
                     FintrackTitleMediumText(
                         text = cardNumber.chunked(4).joinToString("-").toPersianDigits(),
-                        color = Color.White
+                        color = colors.onBalance
                     )
                 }
             }

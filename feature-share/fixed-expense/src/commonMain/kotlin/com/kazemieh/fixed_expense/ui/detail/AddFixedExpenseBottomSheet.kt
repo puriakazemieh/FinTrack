@@ -1,5 +1,6 @@
 package com.kazemieh.fixed_expense.ui.detail
 
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.Role
@@ -48,7 +49,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,28 +65,28 @@ import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.persiandatetime.extensions.toDateString
 import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassGreenDark
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackGreenDark
 import com.kazemieh.designsystem.component.model.asString
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import androidx.compose.material3.TextField
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
-import com.kazemieh.designsystem.component.glassTextFieldColors
+import com.kazemieh.designsystem.component.fintrackTextFieldColors
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
-import com.kazemieh.designsystem.component.glass.AddFrame
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.Field
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.LargeAmountCard
-import com.kazemieh.designsystem.component.glass.RemovableChip
-import com.kazemieh.designsystem.component.glass.AddChip
-import com.kazemieh.designsystem.component.glass.SectionContainer
-import com.kazemieh.designsystem.component.glass.Switch
+import com.kazemieh.designsystem.component.surface.AddFrame
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.Field
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.LargeAmountCard
+import com.kazemieh.designsystem.component.surface.RemovableChip
+import com.kazemieh.designsystem.component.surface.AddChip
+import com.kazemieh.designsystem.component.surface.SectionContainer
+import com.kazemieh.designsystem.component.surface.Switch
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
@@ -182,6 +182,7 @@ fun AddFixedExpenseBottomSheet(
     var showCalculator by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -203,7 +204,7 @@ fun AddFixedExpenseBottomSheet(
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 100.dp)
+                    contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
                 ) {
                     item(key = "title") {
                         LaunchedEffect(expenseId) {
@@ -222,12 +223,12 @@ fun AddFixedExpenseBottomSheet(
                                 placeholder = {
                                     FintrackBodyMediumText(
                                         text = stringResource(Res.string.label_title),
-                                        color = LocalGlassColors.current.text3
+                                        color = LocalFintrackColors.current.text3
                                     )
                                 },
-                                colors = glassTextFieldColors(),
+                                colors = fintrackTextFieldColors(),
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    color = LocalGlassColors.current.text,
+                                    color = LocalFintrackColors.current.text,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 modifier = Modifier.fillMaxWidth().focusRequester(titleFocusRequester)
@@ -291,7 +292,7 @@ fun AddFixedExpenseBottomSheet(
                             addLabel = stringResource(Res.string.btn_add_tag)
                         ) {
                             state.tags.forEach { tag ->
-                                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+                                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
                                 RemovableChip(
                                     label = stringResource(Res.string.label_tag_prefix, tag.name),
                                     color = color,
@@ -323,7 +324,7 @@ fun AddFixedExpenseBottomSheet(
                             state.persons.forEach { person ->
                                 RemovableChip(
                                     label = person.name,
-                                    color = GlassGreen,
+                                    color = FintrackGreen,
                                     onRemove = {
                                         viewModel.onIntent(AddFixedExpenseIntent.SetPersons(state.persons - person))
                                     },
@@ -332,13 +333,13 @@ fun AddFixedExpenseBottomSheet(
                                             modifier = Modifier
                                                 .size(18.dp)
                                                 .clip(CircleShape)
-                                                .background(GlassGreen),
+                                                .background(FintrackGreen),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             FintrackLabelSmallText(
                                                 text = person.name.take(1),
                                                 fontWeight = FontWeight.Bold,
-                                                color = GlassGreenDark
+                                                color = FintrackGreenDark
                                             )
                                         }
                                     }
@@ -397,7 +398,7 @@ fun AddFixedExpenseBottomSheet(
                                 if (state.endDate != null) {
                                     FintrackLabelSmallText(
                                         text = stringResource(Res.string.action_clear),
-                                        color = GlassGreen,
+                                        color = FintrackGreen,
                                         modifier = Modifier.clickable {
                                             viewModel.onIntent(AddFixedExpenseIntent.SetEndDate(null))
                                         }
@@ -408,7 +409,7 @@ fun AddFixedExpenseBottomSheet(
                     }
 
                     item(key = "reminder") {
-                        GlassCard(padding = 14.dp) {
+                        FintrackCard(padding = 14.dp) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
@@ -443,7 +444,7 @@ fun AddFixedExpenseBottomSheet(
 
                     // Auto post
                     item {
-                        GlassCard(padding = 14.dp) {
+                        FintrackCard(padding = 14.dp) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -469,7 +470,7 @@ fun AddFixedExpenseBottomSheet(
                                 }
                                 FintrackLabelSmallText(
                                     text = stringResource(Res.string.guide_fixed_expense_auto_post),
-                                    color = LocalGlassColors.current.text3
+                                    color = LocalFintrackColors.current.text3
                                 )
                             }
                         }
@@ -602,7 +603,7 @@ private fun RecurrenceSelector(
             text = stringResource(Res.string.installment_frequency),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        GlassCard(padding = 10.dp) {
+        FintrackCard(padding = 10.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -626,7 +627,7 @@ private fun NoteCard(
     value: String,
     onValueChange: (String) -> Unit
 ) {
-    GlassCard(padding = 14.dp) {
+    FintrackCard(padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -644,9 +645,9 @@ private fun NoteCard(
             BasicTextField(
                 value = value,
                 onValueChange = { if (it.length <= 250) onValueChange(it) },
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalGlassColors.current.text),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalFintrackColors.current.text),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                cursorBrush = Brush.verticalGradient(listOf(GlassGreen, GlassGreen)),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { innerTextField ->
                     Box {
@@ -672,8 +673,8 @@ private fun MostUsedCategoryChips(
     if (items.isEmpty()) return
     MostUsedRow {
         items.take(3).forEach { category ->
-            Chip(color = GlassGreen, onClick = { onItemClick(category) }) {
-                FintrackLabelSmallText(text = category.name, color = GlassGreen, fontSize = 10.sp)
+            Chip(color = FintrackGreen, onClick = { onItemClick(category) }) {
+                FintrackLabelSmallText(text = category.name, color = FintrackGreen, fontSize = 10.sp)
             }
         }
     }
@@ -688,8 +689,8 @@ private fun MostUsedSourceChips(
     if (items.isEmpty()) return
     MostUsedRow {
         items.take(3).forEach { source ->
-            Chip(color = GlassBlue, onClick = { onItemClick(source) }) {
-                FintrackLabelSmallText(text = source.name, color = GlassBlue, fontSize = 10.sp)
+            Chip(color = FintrackBlue, onClick = { onItemClick(source) }) {
+                FintrackLabelSmallText(text = source.name, color = FintrackBlue, fontSize = 10.sp)
             }
         }
     }
@@ -707,13 +708,13 @@ private fun MostUsedTagChips(
         items.take(6).forEach { tag ->
             val active = selectedItems.any { it.id == tag.id }
             Chip(
-                color = GlassGreen,
+                color = FintrackGreen,
                 active = active,
                 onClick = { onItemClick(tag) }
             ) {
                 FintrackLabelSmallText(
                     text = "#${tag.name}" + if (active) " ✓" else "",
-                    color = if (active) LocalGlassColors.current.text3 else GlassGreen,
+                    color = if (active) LocalFintrackColors.current.text3 else FintrackGreen,
                     fontSize = 10.sp
                 )
             }
@@ -733,13 +734,13 @@ private fun MostUsedPersonChips(
         items.take(6).forEach { person ->
             val active = selectedItems.any { it.id == person.id }
             Chip(
-                color = GlassBlue,
+                color = FintrackBlue,
                 active = active,
                 onClick = { onItemClick(person) }
             ) {
                 FintrackLabelSmallText(
                     text = person.name + if (active) " ✓" else "",
-                    color = if (active) LocalGlassColors.current.text3 else GlassBlue,
+                    color = if (active) LocalFintrackColors.current.text3 else FintrackBlue,
                     fontSize = 10.sp
                 )
             }

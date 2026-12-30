@@ -1,5 +1,6 @@
 package com.kazemieh.budget.ui.add
 
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,7 +22,7 @@ import com.kazemieh.common.model.TransactionType
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
@@ -69,6 +70,7 @@ fun AddBudgetBottomSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -87,7 +89,7 @@ fun AddBudgetBottomSheet(
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(space.medium),
-                contentPadding = PaddingValues(bottom = 100.dp)
+                contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
             ) {
                 item {
                     LargeAmountCard(
@@ -106,13 +108,13 @@ fun AddBudgetBottomSheet(
                         required = true,
                         selectedIconRes = state.selectedCategory?.let { FinTrackIcons.findIcon(it.iconId).resource },
                         selectedIconTint = state.selectedCategory?.let { cat ->
-                            pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen
-                        } ?: LocalGlassColors.current.text,
+                            pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: FintrackGreen
+                        } ?: LocalFintrackColors.current.text,
                         frequentItems = state.mostUsedCategories.take(3).map { cat ->
                             FrequentChipItem(
                                 value = cat,
                                 label = cat.name,
-                                color = pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen,
+                                color = pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: FintrackGreen,
                                 isSelected = cat.id == state.selectedCategory?.id
                             )
                         },
@@ -129,13 +131,13 @@ fun AddBudgetBottomSheet(
                         required = false,
                         selectedIconRes = state.selectedSource?.let { FinTrackIcons.findIcon(it.iconId).resource },
                         selectedIconTint = state.selectedSource?.let { src ->
-                            pickerColors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue
-                        } ?: LocalGlassColors.current.text,
+                            pickerColors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue
+                        } ?: LocalFintrackColors.current.text,
                         frequentItems = state.mostUsedSources.take(3).map { src ->
                             FrequentChipItem(
                                 value = src,
                                 label = src.name,
-                                color = pickerColors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue,
+                                color = pickerColors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue,
                                 isSelected = src.id == state.selectedSource?.id
                             )
                         },
@@ -154,7 +156,7 @@ fun AddBudgetBottomSheet(
                         state.selectedPersons.forEach { person ->
                             RemovableChip(
                                 label = person.name,
-                                color = GlassGreen,
+                                color = FintrackGreen,
                                 onRemove = {
                                     val newSet = state.selectedPersons.filter { it.id != person.id }.toSet()
                                     viewModel.onIntent(AddBudgetIntent.SelectPersons(newSet))
@@ -164,13 +166,13 @@ fun AddBudgetBottomSheet(
                                         modifier = Modifier
                                             .size(18.dp)
                                             .clip(CircleShape)
-                                            .background(GlassGreen),
+                                            .background(FintrackGreen),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         FintrackLabelSmallText(
                                             text = person.name.take(1),
                                             fontWeight = FontWeight.Bold,
-                                            color = GlassGreenDark
+                                            color = FintrackGreenDark
                                         )
                                     }
                                 }
@@ -197,7 +199,7 @@ fun AddBudgetBottomSheet(
                         addLabel = stringResource(Res.string.btn_add_tag)
                     ) {
                         state.selectedTags.forEach { tag ->
-                            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+                            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
                             RemovableChip(
                                 label = stringResource(Res.string.label_tag_prefix, tag.name),
                                 color = color,
@@ -228,7 +230,7 @@ fun AddBudgetBottomSheet(
                 }
 
                 item {
-                    GlassCard(padding = 14.dp) {
+                    FintrackCard(padding = 14.dp) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -241,7 +243,7 @@ fun AddBudgetBottomSheet(
                                 )
                                 FintrackLabelSmallText(
                                     text = stringResource(Res.string.label_budget_alert_desc),
-                                    color = GlassText3
+                                    color = FintrackText3
                                 )
                             }
                             Switch(
@@ -326,7 +328,7 @@ private fun MostUsedTagChips(
     MostUsedRow {
         items.take(3).forEach { tag ->
             val active = selectedItems.contains(tag)
-            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
             Chip(
                 color = color,
                 active = active,
@@ -355,13 +357,13 @@ private fun MostUsedPersonChips(
         items.take(3).forEach { person ->
             val active = selectedItems.contains(person)
             Chip(
-                color = GlassGreen,
+                color = FintrackGreen,
                 active = active,
                 onClick = { onItemClick(person) }
             ) {
                 FintrackLabelSmallText(
                     text = person.name,
-                    color = GlassGreen,
+                    color = FintrackGreen,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 10.sp
                 )
@@ -379,8 +381,8 @@ private fun MostUsedCategoryChips(
     if (items.isEmpty()) return
     MostUsedRow {
         items.take(3).forEach { category ->
-            Chip(color = GlassGreen, onClick = { onItemClick(category) }) {
-                FintrackLabelSmallText(text = category.name, color = GlassGreen, fontSize = 10.sp)
+            Chip(color = FintrackGreen, onClick = { onItemClick(category) }) {
+                FintrackLabelSmallText(text = category.name, color = FintrackGreen, fontSize = 10.sp)
             }
         }
     }
@@ -395,8 +397,8 @@ private fun MostUsedSourceChips(
     if (items.isEmpty()) return
     MostUsedRow {
         items.take(3).forEach { source ->
-            Chip(color = GlassBlue, onClick = { onItemClick(source) }) {
-                FintrackLabelSmallText(text = source.name, color = GlassBlue, fontSize = 10.sp)
+            Chip(color = FintrackBlue, onClick = { onItemClick(source) }) {
+                FintrackLabelSmallText(text = source.name, color = FintrackBlue, fontSize = 10.sp)
             }
         }
     }

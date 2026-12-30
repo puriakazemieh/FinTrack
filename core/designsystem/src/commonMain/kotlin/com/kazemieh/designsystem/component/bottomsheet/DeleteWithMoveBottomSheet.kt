@@ -26,12 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.move
 import fintrack.core.designsystem.generated.resources.required_star
@@ -59,7 +59,7 @@ fun DeleteWithMoveBottomSheetContent(
     dismissButtonText: String,
     isLoading: Boolean = false,
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
     DeleteBottomSheet(
         title = title, itemName = itemName, itemType = itemType,
@@ -74,11 +74,11 @@ fun DeleteWithMoveBottomSheetContent(
         ) {
             Spacer(Modifier.height(space.medium))
 
-            GlassCard(
+            FintrackCard(
                 onClick = onSelectDeleteAll,
                 enabled = !isLoading,
                 padding = 8.dp,
-                tone = if (isDeleteAll) GlassTone.Strong else GlassTone.Default,
+                tone = if (isDeleteAll) CardTone.Strong else CardTone.Default,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -94,18 +94,18 @@ fun DeleteWithMoveBottomSheetContent(
                     FintrackBodyMediumText(
                         text = deleteAllText,
                         fontWeight = if (isDeleteAll) FontWeight.Bold else FontWeight.Medium,
-                        color = glassColors.text
+                        color = surfaceColors.text
                     )
                 }
             }
 
             Spacer(Modifier.height(space.mediumSmall))
 
-            GlassCard(
+            FintrackCard(
                 onClick = onSelectMove,
                 enabled = !isLoading,
                 padding = 8.dp,
-                tone = if (!isDeleteAll) GlassTone.Strong else GlassTone.Default,
+                tone = if (!isDeleteAll) CardTone.Strong else CardTone.Default,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -121,7 +121,7 @@ fun DeleteWithMoveBottomSheetContent(
                     FintrackBodyMediumText(
                         text = moveToAnotherText,
                         fontWeight = if (!isDeleteAll) FontWeight.Bold else FontWeight.Medium,
-                        color = glassColors.text
+                        color = surfaceColors.text
                     )
                 }
             }
@@ -131,11 +131,11 @@ fun DeleteWithMoveBottomSheetContent(
                 modifier = Modifier.padding(top = space.medium)
             ) {
                 val hasValue = !targetValue.isNullOrBlank()
-                GlassCard(
+                FintrackCard(
                     onClick = onPickTarget,
                     enabled = !isLoading,
                     padding = 14.dp,
-                    tone = GlassTone.Strong,
+                    tone = CardTone.Strong,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
@@ -159,7 +159,7 @@ fun DeleteWithMoveBottomSheetContent(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 FintrackLabelSmallText(
                                     text = if (hasValue) stringResource(Res.string.move) else targetPlaceholderText,
-                                    color = if (isTargetError) MaterialTheme.colorScheme.error else glassColors.text3
+                                    color = if (isTargetError) MaterialTheme.colorScheme.error else surfaceColors.text3
                                 )
                                 FintrackLabelSmallText(
                                     text = stringResource(Res.string.required_star),
@@ -170,14 +170,14 @@ fun DeleteWithMoveBottomSheetContent(
                                 FintrackBodyMediumText(
                                     text = targetValue.orEmpty(),
                                     fontWeight = FontWeight.SemiBold,
-                                    color = glassColors.text
+                                    color = surfaceColors.text
                                 )
                             }
                         }
                         Icon(
                             imageVector = Icons.Default.KeyboardArrowDown,
                             contentDescription = null,
-                            tint = glassColors.text2,
+                            tint = surfaceColors.text2,
                             modifier = Modifier.size(20.dp)
                         )
                     }

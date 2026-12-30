@@ -13,8 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -30,9 +28,9 @@ import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.MoneyText
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.MoneyText
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.*
@@ -52,7 +50,7 @@ fun BudgetHero(
     val remaining = (totalBudget - usedBudget).coerceAtLeast(0)
     val daysRemaining = remember(period) { calculateDaysRemaining(period) }
 
-    GlassCard(
+    FintrackCard(
         modifier = modifier.fillMaxWidth(),
         padding = 18.dp
     ) {
@@ -74,16 +72,16 @@ fun BudgetHero(
             Column(modifier = Modifier.weight(1f)) {
                 FintrackLabelSmallText(text = stringResource(Res.string.label_total_budget))
                 MoneyText(amount = totalBudget, size = 20)
-                
+
                 Spacer(modifier = Modifier.height(8.dp))
-                
+
                 FintrackLabelSmallText(text = stringResource(Res.string.label_remaining))
-                MoneyText(amount = remaining, size = 16, color = GlassGreen)
-                
+                MoneyText(amount = remaining, size = 16, color = FintrackGreen)
+
                 Spacer(modifier = Modifier.height(6.dp))
                 FintrackLabelSmallText(
                     text = stringResource(Res.string.label_days_remaining, daysRemaining.toLong().toPersianDigits()),
-                    color = GlassAmber
+                    color = FintrackAmber
                 )
             }
         }
@@ -126,7 +124,7 @@ fun BudgetPeriodSelector(
     onPeriodSelected: (BudgetPeriod) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    GlassCard(padding = 14.dp, modifier = modifier) {
+    FintrackCard(padding = 14.dp, modifier = modifier) {
         Column {
             FintrackLabelMediumText(text = stringResource(Res.string.label_budget_period))
             Spacer(modifier = Modifier.height(10.dp))
@@ -166,7 +164,7 @@ fun BudgetRow(
     val progress = budgetProgress.progress.coerceIn(0f, 1f)
     val isOver = budgetProgress.progress > 1f
 
-    GlassCard(
+    FintrackCard(
         modifier = modifier.fillMaxWidth().clickable { onEdit() },
         padding = 8.dp
     ) {
@@ -180,8 +178,8 @@ fun BudgetRow(
                     modifier = Modifier
                         .size(26.dp)
                         .clip(MaterialTheme.shapes.small)
-                        .background(color.copy(alpha = 0.15f))
-                        .border(0.5.dp, color.copy(alpha = 0.25f), MaterialTheme.shapes.small),
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(0.5.dp, color, MaterialTheme.shapes.small),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -205,7 +203,7 @@ fun BudgetRow(
                         budgetProgress.spentAmount.toPersianPrice(),
                         budgetProgress.budget.amount.toPersianPrice()
                     ),
-                    color = if (isOver) GlassRed else LocalGlassColors.current.text3,
+                    color = if (isOver) FintrackRed else LocalFintrackColors.current.text3,
                     fontSize = 10.sp
                 )
             }
@@ -221,14 +219,14 @@ fun BudgetRow(
                         .weight(1f)
                         .height(5.dp)
                         .clip(CircleShape)
-                        .background(LocalGlassColors.current.text.copy(alpha = 0.08f))
+                        .background(MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(progress)
                             .fillMaxHeight()
                             .clip(CircleShape)
-                            .background(Brush.horizontalGradient(listOf(color, color.copy(alpha = 0.6f))))
+                            .background(color)
                     )
                 }
 
@@ -238,7 +236,7 @@ fun BudgetRow(
                         (budgetProgress.progress * 100).toInt().toLong().toPersianDigits()
                     ),
                     fontWeight = FontWeight.Bold,
-                    color = if (isOver) GlassRed else LocalGlassColors.current.text,
+                    color = if (isOver) FintrackRed else LocalFintrackColors.current.text,
                     fontSize = 9.sp
                 )
             }
@@ -249,8 +247,8 @@ fun BudgetRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Box(modifier = Modifier.size(4.dp).clip(CircleShape).background(GlassRed))
-                    FintrackLabelSmallText(text = stringResource(Res.string.label_budget_over), color = GlassRed, fontSize = 8.sp)
+                    Box(modifier = Modifier.size(4.dp).clip(CircleShape).background(FintrackRed))
+                    FintrackLabelSmallText(text = stringResource(Res.string.label_budget_over), color = FintrackRed, fontSize = 8.sp)
                 }
             }
         }

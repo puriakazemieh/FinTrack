@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.FintrackBackgroundBlobs
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.cancell_
 import fintrack.core.designsystem.generated.resources.choose_color
@@ -123,6 +122,7 @@ fun ColorIconPickerBottomSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -133,7 +133,6 @@ fun ColorIconPickerBottomSheet(
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            FintrackBackgroundBlobs()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -240,7 +239,7 @@ private fun ColorChip(
 ) {
     val borderColor =
         if (selected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+        else MaterialTheme.colorScheme.outline
 
     Box(
         modifier = Modifier
@@ -272,9 +271,9 @@ private fun IconCell(
     val shape = RoundedCornerShape(16.dp)
     val border =
         if (selected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+        else MaterialTheme.colorScheme.outline
     val bg =
-        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f) else Color.Transparent
+        if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
 
     Surface(
         modifier = Modifier

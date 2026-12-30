@@ -1,5 +1,6 @@
 package com.kazemieh.transaction.ui.component
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,7 @@ import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.LeadingIconStyle
-import com.kazemieh.designsystem.component.glass.EntityChip
+import com.kazemieh.designsystem.component.surface.EntityChip
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.Res
@@ -112,7 +113,7 @@ fun TransactionItem(
             .padding(vertical = space.small),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = space.one)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         val barWidthPx = with(LocalDensity.current) { barWidth.toPx() }
 

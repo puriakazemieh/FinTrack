@@ -1,5 +1,15 @@
 package com.kazemieh.lock
 
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.kazemieh.designsystem.component.FintrackButton
+import com.kazemieh.designsystem.component.FintrackTitleLargeText
+import androidx.compose.foundation.border
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Lock
+import com.kazemieh.designsystem.LocalFintrackColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +28,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.model.asString
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -51,15 +60,27 @@ fun PINScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(space.large),
+                .verticalScroll(rememberScrollState()).padding(space.pageInset),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Spacer(modifier = Modifier.height(space.extraLarge))
+            if (state.mode == LockMode.UNLOCK) {
+                FintrackTitleLargeText(
+                    text = stringResource(Res.string.biometric_title),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            val palette = LocalFintrackColors.current
+            Box(
+                Modifier.size(70.dp).background(palette.balanceSurface, MaterialTheme.shapes.extraLarge),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Lock, null, Modifier.size(34.dp), tint = palette.highlight)
+            }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val title = when (state.mode) {
-                    LockMode.UNLOCK -> stringResource(Res.string.lock_welcome)
+                    LockMode.UNLOCK -> stringResource(Res.string.lock_enter_pin)
                     LockMode.CREATE -> stringResource(Res.string.lock_create_pin)
                     LockMode.CONFIRM -> stringResource(Res.string.lock_confirm_pin)
                     LockMode.VERIFY_BEFORE_DISABLE -> stringResource(Res.string.lock_verify_to_disable)
@@ -76,7 +97,7 @@ fun PINScreen(
                     LockMode.VERIFY_BEFORE_DISABLE -> stringResource(Res.string.lock_verify_to_disable_desc)
                     LockMode.UNLOCK -> stringResource(Res.string.lock_enter_pin)
                 }
-                FintrackBodyLargeText(
+                if (subtitleText != title) FintrackBodyLargeText(
                     text = subtitleText,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -97,11 +118,11 @@ fun PINScreen(
                                     .clip(CircleShape)
                                     .background(
                                         if (isFilled) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                                        else MaterialTheme.colorScheme.surface
                                     )
                                     .then(
-                                        if (isFilled) Modifier.background(MaterialTheme.colorScheme.primary)
-                                        else Modifier
+                                        if (isFilled) Modifier
+                                        else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                                     )
                             )
                         }
@@ -133,7 +154,7 @@ fun PINScreen(
                         listOf(KeypadKey.DIGIT_1, KeypadKey.DIGIT_2, KeypadKey.DIGIT_3),
                         listOf(KeypadKey.DIGIT_4, KeypadKey.DIGIT_5, KeypadKey.DIGIT_6),
                         listOf(KeypadKey.DIGIT_7, KeypadKey.DIGIT_8, KeypadKey.DIGIT_9),
-                        listOf(KeypadKey.BIOMETRIC, KeypadKey.DIGIT_0, KeypadKey.DELETE)
+                        listOf(null, KeypadKey.DIGIT_0, KeypadKey.DELETE)
                     )
 
                     keypadRows.forEach { row ->
@@ -143,50 +164,36 @@ fun PINScreen(
                         ) {
                             row.forEach { key ->
                                 val isEnabled = when (key) {
-                                    KeypadKey.BIOMETRIC -> state.mode == LockMode.UNLOCK && state.isBiometricEnabled
                                     KeypadKey.DELETE -> state.pin.isNotEmpty()
                                     else -> state.pin.length < 4
                                 }
 
-                                Box(
+                                if (key == null) {
+                                    Spacer(Modifier.weight(1f))
+                                } else Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .aspectRatio(1.5f)
+                                        .heightIn(min = 52.dp)
                                         .clip(MaterialTheme.shapes.medium)
+                                        .background(MaterialTheme.colorScheme.surface)
                                         .clickable(enabled = isEnabled, role = Role.Button) {
-                                            if (key == KeypadKey.BIOMETRIC) {
-                                                onIntent(LockIntent.AuthenticateBiometric)
-                                            } else {
-                                                onIntent(LockIntent.KeyPressed(key))
-                                            }
+                                            onIntent(LockIntent.KeyPressed(key))
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     when (key) {
-                                        KeypadKey.BIOMETRIC -> if (state.mode == LockMode.UNLOCK && state.isBiometricEnabled) {
-                                            Icon(
-                                                imageVector = Icons.Default.Fingerprint,
-                                                contentDescription = stringResource(Res.string.a11y_biometric_auth),
-                                                modifier = Modifier.size(32.dp),
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-
                                         KeypadKey.DELETE -> Icon(
                                             imageVector = Icons.AutoMirrored.Filled.Backspace,
                                             contentDescription = stringResource(Res.string.a11y_delete_digit),
                                             modifier = Modifier.size(28.dp),
-                                            tint = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(
-                                                alpha = 0.3f
-                                            )
+                                            tint = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface
                                         )
 
                                         else -> FintrackHeadlineSmallText(
-                                            text = key.toString().toPersianDigits(),
+                                            text = localizedInteger(key.toString().toInt()),
+                                            fontSize = 23.sp,
                                             fontWeight = FontWeight.Medium,
-                                            color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(
-                                                alpha = 0.3f
-                                            )
+                                            color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                 }
@@ -198,18 +205,29 @@ fun PINScreen(
 
             Spacer(modifier = Modifier.height(space.medium))
 
-            FintrackLabelLargeText(
-                text = stringResource(Res.string.lock_forgot_password),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .clip(MaterialTheme.shapes.small)
-                    .clickable(role = Role.Button) { onIntent(LockIntent.ForgotPasswordClicked) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-            )
+            if ((state.mode == LockMode.UNLOCK || state.mode == LockMode.VERIFY_BEFORE_DISABLE) &&
+                state.securityQuestion.isNotBlank()
+            ) {
+                FintrackLabelLargeText(
+                    text = stringResource(Res.string.lock_forgot_password),
+                    color = palette.accent,
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable(role = Role.Button) { onIntent(LockIntent.ForgotPasswordClicked) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                )
+            }
+            if (state.mode == LockMode.UNLOCK && state.isBiometricEnabled) {
+                FintrackButton(
+                    text = stringResource(Res.string.a11y_biometric_auth),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onIntent(LockIntent.AuthenticateBiometric) }
+                )
+            }
         }
 
         if (state.showResetSheet) {
-            com.kazemieh.designsystem.component.glass.SheetFrame(
+            com.kazemieh.designsystem.component.surface.SheetFrame(
                 onDismiss = { onIntent(LockIntent.DismissResetSheet) },
                 title = stringResource(Res.string.lock_reset_pin_title),
                 isFullScreen = false,
@@ -218,30 +236,12 @@ fun PINScreen(
                 secondaryButtonText = stringResource(Res.string.cancell_),
                 onSecondaryClick = { onIntent(LockIntent.DismissResetSheet) }
             ) {
-                Column(modifier = Modifier.padding(space.large)) {
-                    FintrackBodyMediumText(stringResource(Res.string.lock_reset_pin_desc))
-                    Spacer(modifier = Modifier.height(space.medium))
-                    FintrackBodyLargeText(
-                        text = state.securityQuestion,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(space.medium))
-                    OutlinedTextField(
-                        value = state.resetAnswer,
-                        onValueChange = { onIntent(LockIntent.SecurityAnswerChanged(it)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { onIntent(LockIntent.ResetPIN) }),
-                        label = { FintrackBodyMediumText(stringResource(Res.string.onboarding_setup_security_answer)) }
-                    )
-                }
+                ResetQuestionContent(state, onIntent)
             }
         }
         
         if (state.showSecuritySetupSheet) {
-            com.kazemieh.designsystem.component.glass.SheetFrame(
+            com.kazemieh.designsystem.component.surface.SheetFrame(
                 onDismiss = { onIntent(LockIntent.DismissSecuritySetup) },
                 title = stringResource(Res.string.lock_security_setup_title),
                 isFullScreen = false,
@@ -272,6 +272,39 @@ fun PINScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+fun ResetQuestionContent(state: LockState, onIntent: (LockIntent) -> Unit) {
+    val space = LocalSpacing.current
+    Column(modifier = Modifier.padding(space.large)) {
+        FintrackBodyMediumText(stringResource(Res.string.lock_reset_pin_desc))
+        Spacer(modifier = Modifier.height(space.medium))
+        FintrackBodyLargeText(
+            text = state.securityQuestion,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.height(space.medium))
+        OutlinedTextField(
+            value = state.resetAnswer,
+            isError = state.error == "lock_error_wrong_answer",
+            visualTransformation = PasswordVisualTransformation(),
+            onValueChange = { onIntent(LockIntent.SecurityAnswerChanged(it)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onIntent(LockIntent.ResetPIN) }),
+            label = { FintrackBodyMediumText(stringResource(Res.string.onboarding_setup_security_answer)) }
+        )
+        if (state.error == "lock_error_wrong_answer") {
+            FintrackBodyMediumText(
+                text = stringResource(Res.string.lock_error_wrong_answer),
+                color = MaterialTheme.colorScheme.error
+            )
         }
     }
 }

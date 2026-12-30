@@ -1,6 +1,5 @@
 package com.kazemieh.utilities.ui.converter
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
@@ -52,17 +50,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.AssetRate
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toSignedPersianPrice
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -75,7 +73,7 @@ fun CurrencyConverterScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val space = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     var showFromPicker by remember { mutableStateOf(false) }
     var showToPicker by remember { mutableStateOf(false) }
@@ -100,8 +98,8 @@ fun CurrencyConverterScreen(
             // fallback is present, conversions aren't meaningful, so we say so and offer retry
             // instead of showing a misleading 1:1 rate.
             if (!state.isLoading && state.availableRates.size <= 1) {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth().padding(space.medium),
+                FintrackCard(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = space.pageInset, vertical = space.large),
                     onClick = { viewModel.onIntent(CurrencyConverterIntent.RefreshRates) }
                 ) {
                     Row(
@@ -125,11 +123,11 @@ fun CurrencyConverterScreen(
             }
 
             // Display Area
-            GlassCard(
+            FintrackCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(space.medium),
-                tone = GlassTone.Strong
+                tone = CardTone.Strong
             ) {
                 Column(
                     modifier = Modifier.padding(space.medium),
@@ -183,7 +181,7 @@ fun CurrencyConverterScreen(
                         }
                         HorizontalDivider(
                             modifier = Modifier.fillMaxWidth(),
-                            color = glassColors.glassEdge,
+                            color = surfaceColors.border,
                             thickness = 0.5.dp
                         )
                     }
@@ -222,7 +220,7 @@ fun CurrencyConverterScreen(
             // Rate Info
             if (state.fromRate != null && state.toRate != null) {
                 val rate = state.fromRate!!.price.toDouble() / state.toRate!!.price.toDouble()
-                GlassCard(
+                FintrackCard(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = space.medium),
                     padding = space.small
                 ) {
@@ -263,7 +261,7 @@ fun CurrencyConverterScreen(
                 verticalArrangement = Arrangement.spacedBy(space.small)
             ) {
                 state.favoritePairs.forEach { pair ->
-                    GlassCard(
+                    FintrackCard(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { viewModel.onIntent(CurrencyConverterIntent.SelectFavoritePair(pair)) }
                     ) {
@@ -325,11 +323,12 @@ private fun CurrencyPickerSheet(
     onSelect: (AssetRate) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = glassColors.bg0,
+        containerColor = surfaceColors.bg0,
         dragHandle = null
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -339,7 +338,7 @@ private fun CurrencyPickerSheet(
             )
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(rates) { rate ->
-                    GlassCard(
+                    FintrackCard(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { onSelect(rate) }
                     ) {

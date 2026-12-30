@@ -1,5 +1,6 @@
 package com.kazemieh.check.ui.add
 
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -50,23 +50,23 @@ import com.kazemieh.common.persiandatetime.extensions.toDateString
 import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.util.DateUtils
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackOutlinedTextField
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
-import com.kazemieh.designsystem.component.glass.AddFrame
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.Field
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.LargeAmountCard
-import com.kazemieh.designsystem.component.glass.RemovableChip
-import com.kazemieh.designsystem.component.glass.SectionContainer
-import com.kazemieh.designsystem.component.glass.Switch
+import com.kazemieh.designsystem.component.surface.AddFrame
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.Field
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.LargeAmountCard
+import com.kazemieh.designsystem.component.surface.RemovableChip
+import com.kazemieh.designsystem.component.surface.SectionContainer
+import com.kazemieh.designsystem.component.surface.Switch
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
 import com.kazemieh.designsystem.picker.FinTrackIcons
@@ -103,6 +103,7 @@ fun AddCheckBottomSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
@@ -119,7 +120,7 @@ fun AddCheckBottomSheet(
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 100.dp)
+                contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
             ) {
                 item {
                     CheckTypeSelector(
@@ -153,7 +154,7 @@ fun AddCheckBottomSheet(
                             drawable = FinTrackIcons.findIcon(state.source?.iconId).resource
                         )
                     }
-                    MostUsedRow(state.mostUsedSources.map { it.name }, color = GlassBlue) { index ->
+                    MostUsedRow(state.mostUsedSources.map { it.name }, color = FintrackBlue) { index ->
                         state.mostUsedSources.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetSource(it)) }
                     }
                 }
@@ -176,7 +177,7 @@ fun AddCheckBottomSheet(
                         addLabel = stringResource(Res.string.btn_add_tag)
                     ) {
                         state.tags.forEach { tag ->
-                            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+                            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
                             RemovableChip(
                                 label = stringResource(Res.string.label_tag_prefix, tag.name),
                                 color = color,
@@ -184,7 +185,7 @@ fun AddCheckBottomSheet(
                             )
                         }
                     }
-                    MostUsedRow(state.mostUsedTags.map { "#${it.name}" }, color = GlassBlue) { index ->
+                    MostUsedRow(state.mostUsedTags.map { "#${it.name}" }, color = FintrackBlue) { index ->
                         state.mostUsedTags.getOrNull(index)?.let { tag ->
                             val tags = state.tags.toMutableSet()
                             if (!tags.add(tag)) tags.remove(tag)
@@ -209,14 +210,14 @@ fun AddCheckBottomSheet(
                     }
                 }
                 item {
-                    GlassCard(padding = 14.dp) {
+                    FintrackCard(padding = 14.dp) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Notifications, null, tint = GlassGreen, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.Notifications, null, tint = FintrackGreen, modifier = Modifier.size(20.dp))
                                 FintrackBodyLargeText(stringResource(Res.string.reminder), fontWeight = FontWeight.SemiBold)
                             }
                             Switch(on = state.reminderEnabled, onToggle = { viewModel.onIntent(AddCheckIntent.SetReminderEnabled(it)) })
@@ -235,7 +236,7 @@ fun AddCheckBottomSheet(
                     CheckStatusSelector(state.status) { viewModel.onIntent(AddCheckIntent.SetStatus(it)) }
                 }
                 item {
-                    GlassCard(padding = 14.dp) {
+                    FintrackCard(padding = 14.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -257,9 +258,9 @@ fun AddCheckBottomSheet(
                                 onValueChange = { desc ->
                                     if (desc.length <= 250) viewModel.onIntent(AddCheckIntent.SetDescription(desc))
                                 },
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalGlassColors.current.text),
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalFintrackColors.current.text),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                                cursorBrush = Brush.verticalGradient(listOf(GlassGreen, GlassGreen)),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = @Composable { innerTextField ->
                                     Box {
@@ -339,18 +340,18 @@ private fun CheckDatePicker(initialDate: Long, onConfirm: (Long) -> Unit) {
 
 @Composable
 private fun CheckTypeSelector(isIncoming: Boolean, onIncomingChange: (Boolean) -> Unit) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(glassColors.glass)
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(14.dp))
+            .background(surfaceColors.cardSurface)
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(14.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        CheckTypeOption(stringResource(Res.string.label_outgoing_check), !isIncoming, GlassRed, Modifier.weight(1f)) { onIncomingChange(false) }
-        CheckTypeOption(stringResource(Res.string.label_incoming_check), isIncoming, GlassGreen, Modifier.weight(1f)) { onIncomingChange(true) }
+        CheckTypeOption(stringResource(Res.string.label_outgoing_check), !isIncoming, FintrackRed, Modifier.weight(1f)) { onIncomingChange(false) }
+        CheckTypeOption(stringResource(Res.string.label_incoming_check), isIncoming, FintrackGreen, Modifier.weight(1f)) { onIncomingChange(true) }
     }
 }
 
@@ -359,12 +360,12 @@ private fun CheckTypeOption(text: String, selected: Boolean, color: Color, modif
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) color.copy(alpha = .14f) else Color.Transparent)
+            .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        FintrackBodyMediumText(text, color = if (selected) color else LocalGlassColors.current.text2, fontWeight = FontWeight.SemiBold)
+        FintrackBodyMediumText(text, color = if (selected) color else LocalFintrackColors.current.text2, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -372,15 +373,15 @@ private fun CheckTypeOption(text: String, selected: Boolean, color: Color, modif
 private fun CheckPickerValue(label: String, drawable: DrawableResource? = null, icon: ImageVector? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         when {
-            drawable != null -> Icon(painterResource(drawable), null, modifier = Modifier.size(17.dp), tint = GlassGreen)
-            icon != null -> Icon(icon, null, modifier = Modifier.size(17.dp), tint = GlassGreen)
+            drawable != null -> Icon(painterResource(drawable), null, modifier = Modifier.size(17.dp), tint = FintrackGreen)
+            icon != null -> Icon(icon, null, modifier = Modifier.size(17.dp), tint = FintrackGreen)
         }
         FintrackBodyMediumText(label, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
-private fun MostUsedRow(items: List<String>, color: Color = GlassGreen, onClick: (Int) -> Unit) {
+private fun MostUsedRow(items: List<String>, color: Color = FintrackGreen, onClick: (Int) -> Unit) {
     if (items.isEmpty()) return
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp),
@@ -408,7 +409,7 @@ private fun MostUsedRow(items: List<String>, color: Color = GlassGreen, onClick:
 @Composable
 private fun CheckStatusSelector(selected: CheckStatus, onSelect: (CheckStatus) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackBodyMediumText(stringResource(Res.string.label_check_status_title), color = LocalGlassColors.current.text2)
+        FintrackBodyMediumText(stringResource(Res.string.label_check_status_title), color = LocalFintrackColors.current.text2)
         val chunks = CheckStatus.entries.chunked(2)
         chunks.forEach { rowItems ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

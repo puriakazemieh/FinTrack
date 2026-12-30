@@ -1,5 +1,6 @@
 package com.kazemieh.category.ui.list
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,7 +24,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,16 +38,15 @@ import com.kazemieh.category.ui.add.AddCategoryBottomSheet
 import com.kazemieh.category.ui.delete.DeleteCategoryBottomSheet
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.bottomsheet.SelectableListBottomSheet
-import com.kazemieh.designsystem.component.glass.EntityItem
-import com.kazemieh.designsystem.component.glass.EntityList
-import com.kazemieh.designsystem.component.glass.FintrackBackgroundBlobs
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.ScreenHeader
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.ScreenHeader
 import com.kazemieh.designsystem.component.model.toCategory
 import com.kazemieh.designsystem.component.model.toItemUi
 import fintrack.core.designsystem.generated.resources.Res
@@ -80,7 +79,7 @@ fun CategoryPickerBottomSheet(
         )
     }
 
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var isEditMode by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -96,9 +95,10 @@ fun CategoryPickerBottomSheet(
     }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = {
             viewModel.onIntent(CategoryIntent.ResetFlags)
             onDismiss()
@@ -112,7 +112,6 @@ fun CategoryPickerBottomSheet(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            FintrackBackgroundBlobs()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -130,7 +129,7 @@ fun CategoryPickerBottomSheet(
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.Sort,
                                         contentDescription = null,
-                                        tint = if (state.isReorderShow) GlassGreen else LocalGlassColors.current.text2
+                                        tint = if (state.isReorderShow) FintrackGreen else LocalFintrackColors.current.text2
                                     )
                                 }
                                 TextButton(onClick = { isEditMode = !isEditMode }) {
@@ -240,7 +239,7 @@ fun CategoryManageBottomSheet(
         )
     }
 
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var isEditMode by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -253,9 +252,10 @@ fun CategoryManageBottomSheet(
     }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = { viewModel.onIntent(CategoryIntent.OnDismiss) },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -266,7 +266,6 @@ fun CategoryManageBottomSheet(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            FintrackBackgroundBlobs()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -279,7 +278,7 @@ fun CategoryManageBottomSheet(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Sort,
                                 contentDescription = null,
-                                tint = if (state.isReorderShow) GlassGreen else LocalGlassColors.current.text2
+                                tint = if (state.isReorderShow) FintrackGreen else LocalFintrackColors.current.text2
                             )
                         }
                     }
@@ -396,7 +395,7 @@ fun TypeSwitcher(
         TransactionType.INCOME to stringResource(Res.string.label_income)
     )
 
-    GlassCard(
+    FintrackCard(
         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         padding = 4.dp
     ) {
@@ -407,17 +406,17 @@ fun TypeSwitcher(
             types.forEach { (type, label) ->
                 val active =
                     if (selectedType == TransactionType.ALL) type == TransactionType.EXPENSE else type == selectedType
-                val color = if (type == TransactionType.INCOME) GlassGreen else GlassRed
+                val color = if (type == TransactionType.INCOME) FintrackGreen else FintrackRed
 
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .clip(CircleShape)
-                        .background(if (active) color.copy(alpha = 0.12f) else Color.Transparent)
+                        .background(if (active) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
                         .then(
                             if (active) Modifier.border(
                                 1.dp,
-                                color.copy(alpha = 0.33f),
+                                color,
                                 CircleShape
                             )
                             else Modifier
@@ -429,7 +428,7 @@ fun TypeSwitcher(
                     FintrackLabelMediumText(
                         text = label,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        color = if (active) color else LocalGlassColors.current.text3
+                        color = if (active) color else LocalFintrackColors.current.text3
                     )
                 }
             }
@@ -447,7 +446,7 @@ fun CategorySelectionBottomSheet(
     selectedTransactionType: TransactionType,
     onDismiss: () -> Unit
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
 
     LaunchedEffect(selectedTransactionType) {

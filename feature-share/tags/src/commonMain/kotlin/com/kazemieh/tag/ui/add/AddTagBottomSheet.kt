@@ -25,16 +25,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Tag
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.model.asString
-import com.kazemieh.designsystem.component.glass.AddFrame
-import com.kazemieh.designsystem.component.glass.ColorSwatches
-import com.kazemieh.designsystem.component.glass.Field
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.IconGrid
+import com.kazemieh.designsystem.component.surface.AddFrame
+import com.kazemieh.designsystem.component.surface.ColorSwatches
+import com.kazemieh.designsystem.component.surface.Field
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.IconGrid
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.Res
@@ -93,6 +93,7 @@ fun AddTagBottomSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = { viewModel.onIntent(AddTagIntent.OnDismiss) },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -136,7 +137,7 @@ fun AddTagContent(
         FinTrackIcons.icons.indexOfFirst { it.id == state.draft.iconId }.coerceAtLeast(0)
     }
 
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     AddFrame(
         feedbackText = state.saveError?.asString(),
         title = if (state.mode == AddTagMode.Add) stringResource(Res.string.title_new_tag) else stringResource(
@@ -184,7 +185,7 @@ fun AddTagContent(
                                     Res.string.hint_search_in,
                                     stringResource(Res.string.tags)
                                 ).replace(stringResource(Res.string.hint_search_in, ""), ""),
-                                color = glassColors.text3
+                                color = surfaceColors.text3
                             )
                         },
                         colors = TextFieldDefaults.colors(
@@ -192,10 +193,10 @@ fun AddTagContent(
                             unfocusedContainerColor = Color.Transparent,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = GlassGreen
+                            cursorColor = FintrackGreen
                         ),
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = glassColors.text,
+                            color = surfaceColors.text,
                             fontWeight = FontWeight.SemiBold
                         ),
                         modifier = Modifier.fillMaxWidth()
@@ -211,7 +212,7 @@ fun AddTagContent(
                         placeholder = {
                             FintrackBodyMediumText(
                                 text = stringResource(Res.string.hint_optional_note),
-                                color = glassColors.text3
+                                color = surfaceColors.text3
                             )
                         },
                         colors = TextFieldDefaults.colors(
@@ -219,16 +220,16 @@ fun AddTagContent(
                             unfocusedContainerColor = Color.Transparent,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = GlassGreen
+                            cursorColor = FintrackGreen
                         ),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = glassColors.text),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
 
             item {
-                com.kazemieh.designsystem.component.glass.CollapsibleColorIconPickers(
+                com.kazemieh.designsystem.component.surface.CollapsibleColorIconPickers(
                     colors = colors,
                     selectedColorIndex = selectedColorIndex,
                     onColorPick = {

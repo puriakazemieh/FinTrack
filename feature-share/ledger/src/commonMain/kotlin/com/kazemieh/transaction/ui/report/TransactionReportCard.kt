@@ -1,5 +1,12 @@
 package com.kazemieh.transaction.ui.report
 
+import com.kazemieh.designsystem.component.localizedInteger
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -39,18 +45,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassHairline
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackHairline
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FinTrackLeadingIcon
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.LeadingIconStyle
-import com.kazemieh.designsystem.component.glass.GlassCard
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.label_amount_with_unit
 import fintrack.core.designsystem.generated.resources.label_cashflow_calendar
@@ -68,12 +72,11 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SummaryCard(
-    viewModel: TransactionReportViewModel = koinViewModel()
+    state: TransactionReportState
 ) {
-    val glassColors = LocalGlassColors.current
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val surfaceColors = LocalFintrackColors.current
 
-    GlassCard(
+    FintrackCard(
         modifier = Modifier.fillMaxWidth(),
         padding = 16.dp
     ) {
@@ -83,26 +86,14 @@ fun SummaryCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FintrackLabelMediumText(
+                FintrackTitleLargeText(
                     text = stringResource(Res.string.label_summary_period),
-                    color = glassColors.text2
+                    modifier = Modifier.weight(1f)
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(glassColors.glass)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    FintrackLabelSmallText(
-                        text = stringResource(
-                            Res.string.label_amount_with_unit,
-                            state.items.size.toLong().toPersianDigits(),
-                            stringResource(Res.string.unit_transaction)
-                        ),
-                        fontSize = 10.sp,
-                        color = glassColors.text3
-                    )
-                }
+                FintrackLabelMediumText(
+                    text = com.kazemieh.designsystem.LocalCurrency.current.symbol,
+                    color = surfaceColors.accent
+                )
             }
 
             Spacer(Modifier.height(14.dp))
@@ -113,12 +104,20 @@ fun SummaryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    MiniDonut(
-                        income = state.totalIncome,
-                        expense = state.totalExpense,
-                        transfer = state.totalTransfer,
-                        modifier = Modifier.size(72.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        MiniDonut(
+                            income = state.totalIncome,
+                            expense = state.totalExpense,
+                            transfer = state.totalTransfer,
+                            modifier = Modifier.size(92.dp)
+                        )
+                        if (state.endReached) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                FintrackTitleLargeText(localizedInteger(state.items.size))
+                                FintrackLabelSmallText(stringResource(Res.string.unit_transaction))
+                            }
+                        }
+                    }
 
                     Column(
                         modifier = Modifier.weight(1f),
@@ -127,26 +126,26 @@ fun SummaryCard(
                         SummaryRow(
                             label = stringResource(Res.string.label_income),
                             value = state.totalIncome,
-                            color = GlassGreen
+                            color = surfaceColors.accent
                         )
                         SummaryRow(
                             label = stringResource(Res.string.label_expense),
                             value = state.totalExpense,
-                            color = GlassRed
+                            color = MaterialTheme.colorScheme.error
                         )
                         SummaryRow(
                             label = stringResource(Res.string.type_transfer),
                             value = state.totalTransfer,
-                            color = GlassBlue
+                            color = FintrackBlue
                         )
                         HorizontalDivider(
                             modifier = Modifier.padding(top = 4.dp),
-                            color = GlassHairline
+                            color = surfaceColors.divider
                         )
                         SummaryRow(
                             label = stringResource(Res.string.label_net),
-                            valueStr = state.balance + " " + com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                            color = if (state.isPositiveBalance) GlassGreen else GlassRed,
+                            valueStr = state.balance,
+                            color = if (state.isPositiveBalance) surfaceColors.accent else MaterialTheme.colorScheme.error,
                             isBold = true
                         )
                     }
@@ -156,22 +155,22 @@ fun SummaryCard(
                     TransactionType.INCOME.count -> Triple(
                         stringResource(Res.string.label_income),
                         state.totalIncome,
-                        GlassGreen
+                        surfaceColors.accent
                     )
 
                     TransactionType.EXPENSE.count -> Triple(
                         stringResource(Res.string.label_expense),
                         state.totalExpense,
-                        GlassRed
+                        MaterialTheme.colorScheme.error
                     )
 
                     TransactionType.TRANSFER.count -> Triple(
                         stringResource(Res.string.type_transfer),
                         state.totalTransfer,
-                        GlassBlue
+                        FintrackBlue
                     )
 
-                    else -> Triple("", 0L, glassColors.text)
+                    else -> Triple("", 0L, surfaceColors.text)
                 }
 
                 Row(
@@ -184,7 +183,7 @@ fun SummaryCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(color))
-                        FintrackTitleSmallText(text = label, color = glassColors.text)
+                        FintrackTitleSmallText(text = label, color = surfaceColors.text)
                     }
                     FintrackTitleLargeText(
                         text = stringResource(
@@ -209,7 +208,7 @@ private fun SummaryRow(
     color: Color,
     isBold: Boolean = false
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -217,14 +216,10 @@ private fun SummaryRow(
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
         FintrackLabelSmallText(
             text = label,
-            color = glassColors.text2,
+            color = surfaceColors.text2,
             modifier = Modifier.weight(1f)
         )
-        val text = valueStr ?: stringResource(
-            Res.string.label_amount_with_unit,
-            value.toPersianPrice(),
-            com.kazemieh.designsystem.LocalCurrency.current.symbol
-        )
+        val text = valueStr ?: value.toPersianPrice()
         FintrackTitleSmallText(
             text = text,
             fontSize = 13.sp,
@@ -236,16 +231,17 @@ private fun SummaryRow(
 
 @Composable
 private fun MiniDonut(income: Long, expense: Long, transfer: Long, modifier: Modifier = Modifier) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val total = (income + expense + transfer).coerceAtLeast(1)
     val incomePct = (income.toFloat() / total).coerceIn(0f, 1f)
     val expensePct = (expense.toFloat() / total).coerceIn(0f, 1f)
     val transferPct = (transfer.toFloat() / total).coerceIn(0f, 1f)
 
+    val expenseColor = MaterialTheme.colorScheme.error
     androidx.compose.foundation.Canvas(modifier = modifier) {
-        val strokeWidth = 12f
+        val strokeWidth = 10.dp.toPx()
         drawArc(
-            color = glassColors.glassHairline,
+            color = surfaceColors.divider,
             startAngle = 0f,
             sweepAngle = 360f,
             useCenter = false,
@@ -257,7 +253,7 @@ private fun MiniDonut(income: Long, expense: Long, transfer: Long, modifier: Mod
         // Income arc
         if (incomePct > 0) {
             drawArc(
-                color = GlassGreen,
+                color = surfaceColors.accent,
                 startAngle = currentAngle,
                 sweepAngle = incomePct * 360f * 0.95f,
                 useCenter = false,
@@ -269,7 +265,7 @@ private fun MiniDonut(income: Long, expense: Long, transfer: Long, modifier: Mod
         // Expense arc
         if (expensePct > 0) {
             drawArc(
-                color = GlassRed,
+                color = expenseColor,
                 startAngle = currentAngle,
                 sweepAngle = expensePct * 360f * 0.95f,
                 useCenter = false,
@@ -281,7 +277,7 @@ private fun MiniDonut(income: Long, expense: Long, transfer: Long, modifier: Mod
         // Transfer arc
         if (transferPct > 0) {
             drawArc(
-                color = GlassBlue,
+                color = FintrackBlue,
                 startAngle = currentAngle,
                 sweepAngle = transferPct * 360f * 0.95f,
                 useCenter = false,
@@ -293,25 +289,24 @@ private fun MiniDonut(income: Long, expense: Long, transfer: Long, modifier: Mod
 
 @Composable
 fun CategoryStrip(
-    viewModel: TransactionReportViewModel = koinViewModel()
+    state: TransactionReportState
 ) {
-    val glassColors = LocalGlassColors.current
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val surfaceColors = LocalFintrackColors.current
     val topCats = state.categorySums.sortedByDescending { it.totalAmount }
     if (topCats.isEmpty()) return
 
     val maxAmount = topCats.first().totalAmount.coerceAtLeast(1)
 
-    GlassCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp) {
+    FintrackCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             topCats.forEach { cat ->
                 val sign = if (cat.type == TransactionType.INCOME) "+" else "-"
                 val isIncome = cat.type == TransactionType.INCOME
                 val isTransfer = cat.type == TransactionType.TRANSFER
                 val amountColor = when {
-                    isIncome -> GlassGreen
-                    isTransfer -> GlassBlue
-                    else -> GlassRed
+                    isIncome -> surfaceColors.accent
+                    isTransfer -> FintrackBlue
+                    else -> MaterialTheme.colorScheme.error
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
@@ -328,7 +323,7 @@ fun CategoryStrip(
                         )
                         FintrackLabelSmallText(
                             text = cat.name,
-                            color = glassColors.text,
+                            color = surfaceColors.text,
                             modifier = Modifier.weight(1f)
                         )
                         FintrackLabelSmallText(
@@ -348,10 +343,10 @@ fun CategoryStrip(
                             .fillMaxWidth()
                             .height(4.dp)
                             .clip(CircleShape)
-                            .background(glassColors.glassHairline)
+                            .background(surfaceColors.divider)
                     ) {
                         val colors = com.kazemieh.designsystem.picker.FinTrackPickerColors.rainbow()
-                        val color = colors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen
+                        val color = colors.firstOrNull { it.id == cat.colorId }?.color ?: surfaceColors.accent
 
                         Box(
                             modifier = Modifier
@@ -359,12 +354,7 @@ fun CategoryStrip(
                                 .fillMaxHeight()
                                 .clip(CircleShape)
                                 .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            color,
-                                            color.copy(alpha = 0.4f)
-                                        )
-                                    )
+                                    color
                                 )
                         )
                     }
@@ -381,30 +371,36 @@ fun CategoryStrip(
  */
 @Composable
 fun MonthlyTrendCard(
-    viewModel: TransactionReportViewModel = koinViewModel()
+    state: TransactionReportState
 ) {
-    val glassColors = LocalGlassColors.current
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val surfaceColors = LocalFintrackColors.current
     val trend = state.monthlyTrend
     if (trend.isEmpty() || trend.all { it.income == 0L && it.expense == 0L }) return
 
     val maxValue = trend.maxOf { maxOf(it.income, it.expense) }.coerceAtLeast(1L)
 
-    GlassCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp) {
+    FintrackCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FintrackLabelMediumText(
                 text = stringResource(Res.string.label_monthly_trend),
-                color = glassColors.text2
+                color = surfaceColors.text2
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth().height(120.dp),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(154.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
                 trend.forEach { point ->
+                    val summary = listOf(
+                        point.label,
+                        stringResource(Res.string.label_income), point.income.toPersianPrice(),
+                        stringResource(Res.string.label_expense), point.expense.toPersianPrice()
+                    ).joinToString(" ")
                     Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier.width(44.dp).fillMaxHeight().semantics {
+                            contentDescription = summary
+                        },
                         verticalArrangement = Arrangement.Bottom,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -415,28 +411,28 @@ fun MonthlyTrendCard(
                         ) {
                             TrendBar(
                                 fraction = point.income.toFloat() / maxValue,
-                                color = GlassGreen,
+                                color = surfaceColors.accent,
                                 modifier = Modifier.weight(1f)
                             )
                             TrendBar(
                                 fraction = point.expense.toFloat() / maxValue,
-                                color = GlassRed,
+                                color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.weight(1f)
                             )
                         }
                         Spacer(Modifier.height(6.dp))
                         FintrackLabelSmallText(
                             text = point.label,
-                            fontSize = 10.sp,
-                            color = glassColors.text3
+                            fontSize = 12.sp,
+                            color = surfaceColors.text3
                         )
                     }
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                TrendLegend(color = GlassGreen, label = stringResource(Res.string.label_income))
-                TrendLegend(color = GlassRed, label = stringResource(Res.string.label_expense))
+                TrendLegend(color = surfaceColors.accent, label = stringResource(Res.string.label_income))
+                TrendLegend(color = MaterialTheme.colorScheme.error, label = stringResource(Res.string.label_expense))
             }
         }
     }
@@ -457,13 +453,13 @@ private fun TrendBar(fraction: Float, color: Color, modifier: Modifier = Modifie
 
 @Composable
 private fun TrendLegend(color: Color, label: String) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
-        FintrackLabelSmallText(text = label, fontSize = 11.sp, color = glassColors.text3)
+        FintrackLabelSmallText(text = label, fontSize = 12.sp, color = surfaceColors.text3)
     }
 }
 
@@ -473,10 +469,9 @@ private fun TrendLegend(color: Color, label: String) {
  */
 @Composable
 fun CashflowCalendarCard(
-    viewModel: TransactionReportViewModel = koinViewModel()
+    state: TransactionReportState
 ) {
-    val glassColors = LocalGlassColors.current
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val surfaceColors = LocalFintrackColors.current
     val cashflow = state.monthlyCashflow ?: return
     var expanded by remember(cashflow.year, cashflow.month) { mutableStateOf(false) }
 
@@ -485,7 +480,7 @@ fun CashflowCalendarCard(
     val totalCells = cashflow.firstWeekdayOffset + cashflow.daysInMonth
     val rows = ((totalCells + 6) / 7)
 
-    GlassCard(
+    FintrackCard(
         modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
         padding = 14.dp
     ) {
@@ -497,12 +492,12 @@ fun CashflowCalendarCard(
             ) {
                 FintrackLabelMediumText(
                     text = stringResource(Res.string.label_cashflow_calendar, cashflow.monthLabel),
-                    color = glassColors.text2
+                    color = surfaceColors.text2
                 )
                 Icon(
                     imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     contentDescription = null,
-                    tint = glassColors.text3
+                    tint = surfaceColors.text3
                 )
             }
 
@@ -511,8 +506,8 @@ fun CashflowCalendarCard(
                     weekdays.forEach { wd ->
                         FintrackLabelSmallText(
                             text = wd,
-                            fontSize = 10.sp,
-                            color = glassColors.text3,
+                            fontSize = 12.sp,
+                            color = surfaceColors.text3,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
                         )
@@ -546,22 +541,25 @@ fun CashflowCalendarCard(
 
 @Composable
 private fun CashflowDayCell(day: Int, net: Long?, modifier: Modifier = Modifier) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val (bg, fg) = when {
-        net == null || net == 0L -> glassColors.glassHairline.copy(alpha = 0.4f) to glassColors.text3
-        net > 0L -> GlassGreen.copy(alpha = 0.18f) to GlassGreen
-        else -> GlassRed.copy(alpha = 0.18f) to GlassRed
+        net == null || net == 0L -> surfaceColors.divider to surfaceColors.text3
+        net > 0L -> MaterialTheme.colorScheme.primaryContainer to surfaceColors.accent
+        else -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.error
     }
     Box(
         modifier = modifier
-            .height(34.dp)
+            .height(40.dp)
+            .semantics {
+                contentDescription = listOfNotNull(day.toString().toPersianDigits(), net?.toPersianPrice()).joinToString(" ")
+            }
             .clip(RoundedCornerShape(8.dp))
             .background(bg),
         contentAlignment = Alignment.Center
     ) {
         FintrackLabelSmallText(
             text = day.toString().toPersianDigits(),
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = fg
         )

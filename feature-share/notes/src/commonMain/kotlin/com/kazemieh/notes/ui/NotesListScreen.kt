@@ -1,5 +1,8 @@
 package com.kazemieh.notes.ui
 
+import androidx.compose.material3.MaterialTheme
+import com.kazemieh.designsystem.component.EmptyList
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -24,10 +27,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.IconButton
-import com.kazemieh.designsystem.GlassRed
+import com.kazemieh.designsystem.FintrackRed
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,15 +45,15 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import com.kazemieh.common.model.Note
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.Fab
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.SearchBar
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.Fab
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.SearchBar
 import com.kazemieh.notes.ui.NotesViewModel
 import com.kazemieh.notes.ui.NotesIntent
 import com.kazemieh.notes.ui.edit.MarkdownRenderer
@@ -73,7 +75,7 @@ fun NotesListScreen(
     onEditNote: (Long) -> Unit,
     onBack: () -> Unit
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var noteToDelete by remember { mutableStateOf<Note?>(null) }
 
     FintrackScreen(
@@ -93,7 +95,7 @@ fun NotesListScreen(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val glassColors = LocalGlassColors.current
+                    val surfaceColors = LocalFintrackColors.current
                     listOf(
                         NoteSortOrder.PINNED_RECENT to Res.string.note_sort_recent,
                         NoteSortOrder.TITLE to Res.string.note_sort_title,
@@ -102,12 +104,13 @@ fun NotesListScreen(
                         val selected = state.sortOrder == order
                         Chip(
                             active = selected,
+                            filledSelection = true,
                             onClick = { viewModel.onIntent(NotesIntent.OnChangeSortOrder(order)) },
                             modifier = Modifier.weight(1f)
                         ) {
                             FintrackLabelSmallText(
                                 text = stringResource(labelRes),
-                                color = if (selected) Color.White else glassColors.text2,
+                                color = if (selected) surfaceColors.onAction else surfaceColors.text2,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                             )
                         }
@@ -119,6 +122,7 @@ fun NotesListScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    if (state.filteredNotes.isEmpty()) item { EmptyList() }
                     items(state.filteredNotes, key = { it.id }) { note ->
                         NoteCard(
                             note = note,
@@ -165,7 +169,7 @@ private fun NoteCard(
     onToggleCheckbox: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     // Handling both ARGB (lower 32 bits) and Packed ULong (upper 32 bits) for backward compatibility
     val accentColor = if (note.color != 0L) {
         val colorULong = note.color.toULong()
@@ -175,18 +179,17 @@ private fun NoteCard(
             Color(colorULong)
         }
     } else {
-        glassColors.text3
+        surfaceColors.text3
     }
 
-    // Consistent with the app-wide dark glass surfaces: a low-alpha tint of the
-    // chosen accent over the dark background, with light glass text on top.
-    val onCardColor = glassColors.text
+    val onCardColor = surfaceColors.text
 
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(accentColor.copy(alpha = 0.14f))
-            .border(0.5.dp, accentColor.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .background(surfaceColors.cardSurface)
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .border(0.5.dp, accentColor, RoundedCornerShape(16.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(12.dp)
     ) {
@@ -195,20 +198,19 @@ private fun NoteCard(
             onClick = onLongClick, // Opens delete sheet
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .size(28.dp)
-                .offset(x = (-4).dp, y = (-4).dp)
+                .size(44.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Delete,
                 contentDescription = null,
-                tint = GlassRed.copy(alpha = 0.6f),
+                tint = FintrackRed,
                 modifier = Modifier.size(16.dp)
             )
         }
 
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 24.dp), // Space for delete button
+                modifier = Modifier.fillMaxWidth().padding(start = 48.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -229,7 +231,7 @@ private fun NoteCard(
                         Icon(
                             imageVector = Icons.Default.PushPin,
                             contentDescription = null,
-                            tint = onCardColor.copy(alpha = 0.6f),
+                            tint = onCardColor,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(Modifier.width(8.dp))
@@ -238,7 +240,7 @@ private fun NoteCard(
                         Icon(
                             imageVector = Icons.Default.Lock,
                             contentDescription = null,
-                            tint = onCardColor.copy(alpha = 0.6f),
+                            tint = onCardColor,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -250,7 +252,7 @@ private fun NoteCard(
             if (note.isLocked) {
                 FintrackBodyMediumText(
                     text = "••••••••",
-                    color = onCardColor.copy(alpha = 0.8f),
+                    color = onCardColor,
                     maxLines = 1
                 )
             } else {
@@ -259,7 +261,7 @@ private fun NoteCard(
                     text = note.content,
                     onToggleCheckbox = onToggleCheckbox,
                     interactive = true,
-                    textColor = onCardColor.copy(alpha = 0.85f)
+                    textColor = onCardColor
                 )
             }
 
@@ -270,12 +272,12 @@ private fun NoteCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(onCardColor.copy(alpha = 0.1f))
+                                .background(surfaceColors.cardSurface)
                                 .padding(horizontal = 4.dp, vertical = 2.dp)
                         ) {
                             FintrackLabelSmallText(
                                 text = "#${tag.name}",
-                                color = onCardColor.copy(alpha = 0.6f)
+                                color = onCardColor
                             )
                         }
                     }

@@ -9,7 +9,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -17,12 +16,12 @@ import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.SheetFrame
+import com.kazemieh.designsystem.component.surface.SheetFrame
 import fintrack.core.designsystem.generated.resources.*
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,7 +31,7 @@ fun FintrackTimePickerBottomSheet(
     onConfirm: (String) -> Unit
 ) {
     if (openSheet.value) {
-        val glassColors = LocalGlassColors.current
+        val surfaceColors = LocalFintrackColors.current
         val initialParts = initialTime.split(":")
         val initialHour = initialParts.getOrNull(0)?.toIntOrNull() ?: 0
         val initialMinute = initialParts.getOrNull(1)?.toIntOrNull() ?: 0
@@ -74,7 +73,7 @@ fun FintrackTimePickerBottomSheet(
                     Text(
                         text = ":",
                         style = MaterialTheme.typography.displaySmall,
-                        color = glassColors.text,
+                        color = surfaceColors.text,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp)
                     )
 
@@ -97,9 +96,9 @@ private fun TimeColumn(
     initialValue: Int,
     onValueChange: (Int) -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        FintrackTitleMediumText(text = label, color = glassColors.text3)
+        FintrackTitleMediumText(text = label, color = surfaceColors.text3)
         Spacer(modifier = Modifier.height(8.dp))
         
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialValue)
@@ -119,7 +118,7 @@ private fun TimeColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
-                    .background(glassColors.text.copy(alpha = 0.1f), MaterialTheme.shapes.medium)
+                    .background(surfaceColors.action, MaterialTheme.shapes.medium)
             )
 
             LazyColumn(
@@ -156,9 +155,9 @@ private fun TimeColumn(
                     ) {
                         FintrackTitleLargeText(
                             text = value.toString().padStart(2, '0').toPersianDigits(),
-                            color = if (isSelected) com.kazemieh.designsystem.GlassGreen else glassColors.text,
+                            color = if (isSelected) surfaceColors.onAction else surfaceColors.text,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = if (isSelected) 28.sp else 20.sp
+                            fontSize = if (isSelected) 26.sp else 20.sp
                         )
                     }
                 }

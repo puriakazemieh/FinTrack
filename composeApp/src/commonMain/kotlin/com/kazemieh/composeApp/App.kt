@@ -93,7 +93,7 @@ import shoppingModule
 import kotlin.time.Clock
 
 @Composable
-fun App() {
+fun App(versionName: String? = null) {
     val initializer = koinInject<DatabaseInitializer>()
     val preferenceUseCases = koinInject<PreferenceUseCases>()
     val notificationManager = koinInject<NotificationManager>()
@@ -102,9 +102,9 @@ fun App() {
     var isReady by remember { mutableStateOf(false) }
 
     val themeFlow = remember(preferenceUseCases) {
-        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_THEME, AppTheme.GLASS_DARK.name)
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_THEME, AppTheme.PLAIN_LIGHT.name)
     }
-    val currentTheme by themeFlow.collectAsState(AppTheme.GLASS_DARK.name)
+    val currentTheme by themeFlow.collectAsState(AppTheme.PLAIN_LIGHT.name)
 
     val themeModeFlow = remember(preferenceUseCases) {
         preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_THEME_MODE, ThemeMode.MANUAL.name)
@@ -171,12 +171,15 @@ fun App() {
 
     val isSystemDark = isSystemInDarkTheme()
 
-    val calculatedTheme = remember(currentTheme, themeMode, isSystemDark, themeStartTime, themeEndTime) {
-        val theme = try {
-            AppTheme.valueOf(currentTheme)
-        } catch (e: Exception) {
-            AppTheme.GLASS_DARK
+    LaunchedEffect(currentTheme) {
+        val normalized = AppTheme.fromPreference(currentTheme).name
+        if (normalized != currentTheme) {
+            preferenceUseCases.setStringPreference(FinTrackPreferences.PREF_THEME, normalized)
         }
+    }
+
+    val calculatedTheme = remember(currentTheme, themeMode, isSystemDark, themeStartTime, themeEndTime) {
+        val theme = AppTheme.fromPreference(currentTheme)
         val mode = try {
             ThemeMode.valueOf(themeMode)
         } catch (e: Exception) {
@@ -218,9 +221,9 @@ fun App() {
                 actionLabel = org.jetbrains.compose.resources.getString(fintrack.core.designsystem.generated.resources.Res.string.notif_quick_add_action)
             )
         }
-        
+
         val lastVersion = preferenceUseCases.getStringPreference("pref_last_app_version", "")
-        val currentVersion = "1.0.0" // we can hardcode for now or use buildconfig if available. Let's just track opened.
+        val currentVersion = versionName ?: "1.0.0"
         if (lastVersion.isEmpty()) {
             analytics.track(com.kazemieh.common.analytics.ProductEvent.AppInstalled)
             preferenceUseCases.setStringPreference("pref_last_app_version", currentVersion)
@@ -228,9 +231,9 @@ fun App() {
             analytics.track(com.kazemieh.common.analytics.ProductEvent.AppUpdated)
             preferenceUseCases.setStringPreference("pref_last_app_version", currentVersion)
         }
-        
+
         analytics.track(com.kazemieh.common.analytics.ProductEvent.AppOpened)
-        
+
         isReady = true
     }
 
@@ -245,6 +248,7 @@ fun App() {
     )
 
     CompositionLocalProvider(
+        com.kazemieh.settings.LocalAppVersion provides versionName,
         LocalCurrency provides Currency.valueOf(currentCurrency.ifEmpty { "IRT" }),
         LocalHideBalance provides hideBalance.toBoolean(),
         LocalTextFont provides TextFont.fromName(textFontName),
@@ -262,7 +266,6 @@ fun App() {
                     .fillMaxSize()
                     .background(androidx.compose.material3.MaterialTheme.colorScheme.background)
             ) {
-                com.kazemieh.designsystem.component.glass.FintrackBackgroundBlobs()
                 if (isReady) {
                     val isFirstRun = preferenceUseCases.getBooleanPreference(
                         com.kazemieh.domain.usecase.SeedDataUseCase.PREF_IS_FIRST_RUN,

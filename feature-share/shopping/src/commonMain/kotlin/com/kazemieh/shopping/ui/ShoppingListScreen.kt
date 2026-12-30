@@ -1,5 +1,7 @@
 package com.kazemieh.shopping.ui
 
+import com.kazemieh.designsystem.component.EmptyList
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.ui.draw.shadow
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.material.icons.filled.DragHandle
@@ -63,11 +64,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -86,9 +85,9 @@ import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
 import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
@@ -96,15 +95,15 @@ import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
-import com.kazemieh.designsystem.component.glass.AddFrame
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.Fab
-import com.kazemieh.designsystem.component.glass.Field
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.LargeAmountCard
-import com.kazemieh.designsystem.component.glass.SearchBar
-import com.kazemieh.designsystem.component.glass.SheetFrame
+import com.kazemieh.designsystem.component.surface.AddFrame
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.Fab
+import com.kazemieh.designsystem.component.surface.Field
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.LargeAmountCard
+import com.kazemieh.designsystem.component.surface.SearchBar
+import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
 import com.kazemieh.tag.ui.list.TagPickerBottomSheet
@@ -158,7 +157,7 @@ fun ShoppingListScreen(
     initialShoppingId: Long? = null
 ) {
     val state by viewModel.state.collectAsState()
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     var initialShoppingOpened by rememberSaveable(initialShoppingId) { mutableStateOf(false) }
 
     LaunchedEffect(initialShoppingId, state.items) {
@@ -182,7 +181,7 @@ fun ShoppingListScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -199,13 +198,13 @@ fun ShoppingListScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) GlassGreen.copy(alpha = 0.1f) else glassColors.glass)
-                        .border(1.dp, if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) GlassGreen else glassColors.glassEdge, RoundedCornerShape(12.dp))
+                        .background(if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface)
+                        .border(1.dp, if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) FintrackGreen else surfaceColors.border, RoundedCornerShape(12.dp))
                 ) {
                     Icon(
                         imageVector = Icons.Default.FilterList,
                         contentDescription = null,
-                        tint = if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) GlassGreen else glassColors.text2
+                        tint = if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) FintrackGreen else surfaceColors.text2
                     )
                 }
             }
@@ -214,7 +213,7 @@ fun ShoppingListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 4.dp),
+                    .padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(
@@ -231,7 +230,7 @@ fun ShoppingListScreen(
                     ) {
                         FintrackLabelSmallText(
                             text = stringResource(labelRes),
-                            color = if (selected) Color.White else glassColors.text2,
+                            color = if (selected) Color.White else surfaceColors.text2,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                         )
                     }
@@ -256,10 +255,10 @@ fun ShoppingListScreen(
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (active.isEmpty() && purchased.isEmpty()) item { EmptyList() }
                 items(active, key = { "a_${it.id}" }) { item ->
                     val index = active.indexOf(item)
                     ReorderableItem(reorderState, key = "a_${item.id}") { isDragging ->
-                        val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp)
                         ShoppingRow(
                             item = item,
                             canDrag = canReorder,
@@ -272,7 +271,7 @@ fun ShoppingListScreen(
                             onToggle = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) },
                             onEdit = { viewModel.onIntent(ShoppingIntent.OnEditItem(item)) },
                             onDelete = { viewModel.onIntent(ShoppingIntent.OnDeleteClick(item.id)) },
-                            modifier = Modifier.shadow(elevation, RoundedCornerShape(16.dp))
+                            modifier = Modifier
                         )
                     }
                 }
@@ -289,13 +288,13 @@ fun ShoppingListScreen(
                         ) {
                             FintrackLabelMediumText(
                                 text = stringResource(Res.string.shopping_purchased),
-                                color = glassColors.text3,
+                                color = surfaceColors.text3,
                                 modifier = Modifier.weight(1f)
                             )
                             Icon(
                                 imageVector = if (state.showPurchased) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                                 contentDescription = null,
-                                tint = glassColors.text3,
+                                tint = surfaceColors.text3,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -376,27 +375,27 @@ fun ShoppingListScreen(
 
 @Composable
 private fun CompactSummaryCard(total: Long) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(glassColors.glass)
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(surfaceColors.balanceSurface)
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(18.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FintrackLabelSmallText(text = stringResource(Res.string.total_sum), fontSize = 8.sp, color = glassColors.text3)
+            FintrackLabelSmallText(text = stringResource(Res.string.total_sum), fontSize = 12.sp, color = surfaceColors.onBalance)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FintrackLabelMediumText(
                     text = total.toPersianPrice(),
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = surfaceColors.highlight
                 )
                 FintrackLabelSmallText(
                     text = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                    fontSize = 8.sp,
-                    color = glassColors.text3,
+                    fontSize = 12.sp,
+                    color = surfaceColors.onBalance,
                     modifier = Modifier.padding(start = 2.dp)
                 )
             }
@@ -421,14 +420,13 @@ private fun ShoppingRow(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
-    val nameColor = if (item.isChecked) glassColors.text3 else glassColors.text
+    val surfaceColors = LocalFintrackColors.current
+    val nameColor = if (item.isChecked) surfaceColors.text3 else surfaceColors.text
 
-    val contentAlpha = if (isPurchased) 0.5f else 1f
 
-    GlassCard(
+    FintrackCard(
         padding = 10.dp,
-        modifier = modifier.alpha(contentAlpha)
+        modifier = modifier
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -453,10 +451,10 @@ private fun ShoppingRow(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(GlassRed.copy(alpha = 0.14f))
+                                .background(MaterialTheme.colorScheme.errorContainer)
                                 .padding(horizontal = 6.dp, vertical = 1.dp)
                         ) {
-                            FintrackLabelSmallText(text = "!", color = GlassRed, fontWeight = FontWeight.Bold)
+                            FintrackLabelSmallText(text = "!", color = FintrackRed, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -466,7 +464,7 @@ private fun ShoppingRow(
                         item.tags.forEach { tag ->
                             FintrackLabelSmallText(
                                 text = "#${tag.name}",
-                                color = GlassGreen,
+                                color = FintrackGreen,
                                 fontSize = 10.sp
                             )
                         }
@@ -477,12 +475,12 @@ private fun ShoppingRow(
                     FintrackBodySmallText(
                         text = item.estimatedPrice.toLong().toPersianPrice() + " " +
                             com.kazemieh.money.Currency.valueOf(item.currencyCode).symbol,
-                        color = glassColors.text3,
+                        color = surfaceColors.text3,
                         maxLines = 1
                     )
                 }
                 item.note?.takeIf { it.isNotBlank() }?.let {
-                    FintrackBodySmallText(text = it, color = glassColors.text3, maxLines = 1)
+                    FintrackBodySmallText(text = it, color = surfaceColors.text3, maxLines = 1)
                 }
             }
 
@@ -491,14 +489,14 @@ private fun ShoppingRow(
                     modifier = dragHandleModifier
                         .size(28.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(glassColors.glass)
-                        .border(1.dp, glassColors.glassEdge, RoundedCornerShape(8.dp)),
+                        .background(surfaceColors.cardSurface)
+                        .border(1.dp, surfaceColors.border, RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.DragHandle,
                         contentDescription = dragHandleContentDescription,
-                        tint = glassColors.text2,
+                        tint = surfaceColors.text2,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -512,7 +510,7 @@ private fun ShoppingRow(
                     Icon(
                         imageVector = Icons.Default.MoreVert,
                         contentDescription = stringResource(Res.string.entity_actions, item.name),
-                        tint = glassColors.text2
+                        tint = surfaceColors.text2
                     )
                 }
                 DropdownMenu(
@@ -541,8 +539,8 @@ private fun ShoppingRow(
                         )
                     }
                     DropdownMenuItem(
-                        text = { FintrackBodyMediumText(stringResource(Res.string.delete), color = GlassRed) },
-                        leadingIcon = { Icon(Icons.Default.Delete, null, tint = GlassRed) },
+                        text = { FintrackBodyMediumText(stringResource(Res.string.delete), color = FintrackRed) },
+                        leadingIcon = { Icon(Icons.Default.Delete, null, tint = FintrackRed) },
                         onClick = { menuExpanded = false; onDelete() }
                     )
                 }
@@ -553,13 +551,13 @@ private fun ShoppingRow(
 
 @Composable
 private fun CheckCircle(checked: Boolean, onClick: () -> Unit) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
             .size(20.dp)
             .clip(RoundedCornerShape(5.dp))
-            .background(if (checked) GlassGreen else Color.Transparent)
-            .border(1.5.dp, if (checked) GlassGreen else glassColors.glassEdge, RoundedCornerShape(5.dp))
+            .background(if (checked) FintrackGreen else Color.Transparent)
+            .border(1.5.dp, if (checked) FintrackGreen else surfaceColors.border, RoundedCornerShape(5.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -581,13 +579,13 @@ private fun RowActionIcon(
     contentDescription: String? = null,
     onClick: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
             .size(32.dp)
             .clip(RoundedCornerShape(9.dp))
-            .background(glassColors.glass)
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(9.dp))
+            .background(surfaceColors.cardSurface)
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(9.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -606,7 +604,7 @@ fun ShoppingItemSheet(
     onConfirm: (ShoppingItem) -> Unit,
     onSaveAndNext: ((ShoppingItem) -> Unit)? = null
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val initialName = item?.name ?: ""
     var nameValue by remember(item?.id) {
         mutableStateOf(TextFieldValue(text = initialName, selection = TextRange(initialName.length)))
@@ -652,6 +650,7 @@ fun ShoppingItemSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
@@ -727,12 +726,12 @@ fun ShoppingItemSheet(
                         onClick = { showTagPicker = true }
                     ) {
                         if (tags.isEmpty()) {
-                            FintrackBodyMediumText(text = stringResource(Res.string.tags), color = glassColors.text3)
+                            FintrackBodyMediumText(text = stringResource(Res.string.tags), color = surfaceColors.text3)
                         } else {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 tags.forEach { tag ->
-                                    Chip(color = GlassGreen, onClick = { showTagPicker = true }) {
-                                        FintrackLabelSmallText(text = tag.name, color = GlassGreen)
+                                    Chip(color = FintrackGreen, onClick = { showTagPicker = true }) {
+                                        FintrackLabelSmallText(text = tag.name, color = FintrackGreen)
                                     }
                                 }
                             }
@@ -759,7 +758,7 @@ fun ShoppingItemSheet(
                 }
 
                 item {
-                    GlassCard(padding = 14.dp) {
+                    FintrackCard(padding = 14.dp) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -767,12 +766,12 @@ fun ShoppingItemSheet(
                         ) {
                             Chip(
                                 active = priority == 1,
-                                color = GlassRed,
+                                color = FintrackRed,
                                 onClick = { priority = if (priority == 1) 0 else 1 }
                             ) {
                                 FintrackLabelSmallText(
                                     text = if (priority == 1) stringResource(Res.string.priority_high) else stringResource(Res.string.priority_normal),
-                                    color = if (priority == 1) Color.White else GlassRed
+                                    color = if (priority == 1) Color.White else FintrackRed
                                 )
                             }
                             Box(modifier = Modifier.weight(1f))
@@ -787,13 +786,13 @@ fun ShoppingItemSheet(
                                 Icon(
                                     imageVector = Icons.Default.Notifications,
                                     contentDescription = null,
-                                    tint = if (reminderTime != null) GlassGreen else glassColors.text2,
+                                    tint = if (reminderTime != null) FintrackGreen else surfaceColors.text2,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 FintrackLabelSmallText(
                                     text = reminderTime?.let { com.kazemieh.common.util.DateUtils.formatTimestamp(it) }
                                         ?: stringResource(Res.string.reminder),
-                                    color = if (reminderTime != null) GlassGreen else glassColors.text2
+                                    color = if (reminderTime != null) FintrackGreen else surfaceColors.text2
                                 )
                             }
                         }
@@ -883,7 +882,7 @@ private fun ShoppingFilterBottomSheet(
             TextButton(onClick = onReset) {
                 FintrackLabelMediumText(
                     text = stringResource(Res.string.btn_clear_all),
-                    color = GlassRed
+                    color = FintrackRed
                 )
             }
         }
@@ -926,7 +925,7 @@ private fun FilterSection(
     title: String,
     content: @Composable () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -939,11 +938,11 @@ private fun FilterSection(
                 modifier = Modifier
                     .size(6.dp)
                     .clip(CircleShape)
-                    .background(GlassGreen)
+                    .background(FintrackGreen)
             )
             FintrackLabelMediumText(
                 text = title,
-                color = glassColors.text,
+                color = surfaceColors.text,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -970,8 +969,8 @@ private fun MostUsedCategoryChips(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             items.take(3).forEach { category ->
-                Chip(color = GlassGreen, onClick = { onItemClick(category) }) {
-                    FintrackLabelSmallText(text = category.name, color = GlassGreen, fontSize = 10.sp)
+                Chip(color = FintrackGreen, onClick = { onItemClick(category) }) {
+                    FintrackLabelSmallText(text = category.name, color = FintrackGreen, fontSize = 10.sp)
                 }
             }
         }
@@ -997,8 +996,8 @@ private fun MostUsedTagChips(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             items.take(3).forEach { tag ->
-                Chip(color = GlassGreen, onClick = { onItemClick(tag) }) {
-                    FintrackLabelSmallText(text = tag.name, color = GlassGreen, fontSize = 10.sp)
+                Chip(color = FintrackGreen, onClick = { onItemClick(tag) }) {
+                    FintrackLabelSmallText(text = tag.name, color = FintrackGreen, fontSize = 10.sp)
                 }
             }
         }
@@ -1015,23 +1014,23 @@ private fun TitledTextFieldValueInput(
     keyboardType: KeyboardType = KeyboardType.Text,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
-    GlassCard(padding = 14.dp, modifier = modifier) {
+    val surfaceColors = LocalFintrackColors.current
+    FintrackCard(padding = 14.dp, modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FintrackLabelSmallText(text = label, color = glassColors.text3)
+            FintrackLabelSmallText(text = label, color = surfaceColors.text3)
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = singleLine,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = glassColors.text),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
                 keyboardOptions = KeyboardOptions(imeAction = if (singleLine) ImeAction.Next else ImeAction.Default, keyboardType = keyboardType),
                 keyboardActions = KeyboardActions.Default,
-                cursorBrush = Brush.verticalGradient(listOf(GlassGreen, GlassGreen)),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { innerTextField ->
                     Box {
                         if (value.text.isEmpty()) {
-                            FintrackBodyMediumText(text = placeholder, color = glassColors.text3)
+                            FintrackBodyMediumText(text = placeholder, color = surfaceColors.text3)
                         }
                         innerTextField()
                     }
@@ -1051,23 +1050,23 @@ private fun TitledInput(
     keyboardType: KeyboardType = KeyboardType.Text,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
-    GlassCard(padding = 14.dp, modifier = modifier) {
+    val surfaceColors = LocalFintrackColors.current
+    FintrackCard(padding = 14.dp, modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FintrackLabelSmallText(text = label, color = glassColors.text3)
+            FintrackLabelSmallText(text = label, color = surfaceColors.text3)
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = singleLine,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = glassColors.text),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
                 keyboardOptions = KeyboardOptions(imeAction = if (singleLine) ImeAction.Next else ImeAction.Default, keyboardType = keyboardType),
                 keyboardActions = KeyboardActions.Default,
-                cursorBrush = Brush.verticalGradient(listOf(GlassGreen, GlassGreen)),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { innerTextField ->
                     Box {
                         if (value.isEmpty()) {
-                            FintrackBodyMediumText(text = placeholder, color = glassColors.text3)
+                            FintrackBodyMediumText(text = placeholder, color = surfaceColors.text3)
                         }
                         innerTextField()
                     }

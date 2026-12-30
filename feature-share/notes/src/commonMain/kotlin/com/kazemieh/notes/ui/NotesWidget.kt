@@ -19,14 +19,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.Note
-import com.kazemieh.designsystem.GlassRed
+import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
-import com.kazemieh.designsystem.component.glass.WidgetCard
-import com.kazemieh.designsystem.component.glass.WidgetEmptyState
+import com.kazemieh.designsystem.component.surface.WidgetCard
+import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import com.kazemieh.notes.ui.edit.MarkdownRenderer
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.notes

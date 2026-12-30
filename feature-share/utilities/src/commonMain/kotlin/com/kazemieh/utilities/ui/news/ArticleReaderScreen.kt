@@ -1,5 +1,13 @@
 package com.kazemieh.utilities.ui.news
 
+import com.kazemieh.common.model.NewsItem
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.formatCalendarDate
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import com.kazemieh.designsystem.component.FintrackHeadlineMediumText
+import com.kazemieh.designsystem.component.FintrackBodyLargeText
+import com.kazemieh.designsystem.component.EmptyList
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +28,7 @@ import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
-import com.kazemieh.designsystem.component.glass.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackScreen
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -33,50 +41,45 @@ fun ArticleReaderScreen(
     onBackClick: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val space = LocalSpacing.current
-
     LaunchedEffect(articleId) {
         viewModel.onIntent(NewsIntent.SelectArticle(articleId))
     }
 
-    val article = state.selectedArticle
+    ArticleReaderContent(state.selectedArticle?.takeIf { it.id == articleId }, onBackClick)
+}
 
-    FintrackScreen(
-        title = article?.let { stringResource(NewsStringMapper.getCategory(it.category)) } ?: stringResource(Res.string.label_article),
-        onBack = onBackClick
-    ) {
-        if (article != null) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(space.medium)
-            ) {
-                FintrackTitleLargeText(
-                    text = article.title,
-                    fontWeight = FontWeight.Black,
-//                    lineHeight = MaterialTheme.typography.titleLarge.lineHeight * 1.2
-                )
-                
-                Row(modifier = Modifier.padding(vertical = space.medium)) {
-                    FintrackLabelMediumText(
-                        text = stringResource(NewsStringMapper.getSource(article.source)),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+@Composable
+fun ArticleReaderContent(article: NewsItem?, onBackClick: () -> Unit) {
+    val space = LocalSpacing.current
+    Box(Modifier.fillMaxSize()) {
+        FintrackScreen(
+            title = stringResource(Res.string.label_article),
+            onBack = onBackClick
+        ) {
+            if (article == null) {
+                EmptyList()
+            } else {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .padding(horizontal = space.pageInset, vertical = space.large),
+                    verticalArrangement = Arrangement.spacedBy(space.large)
+                ) {
+                    FintrackHeadlineMediumText(
+                        text = article.title,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.weight(1f))
                     FintrackLabelMediumText(
-                        text = stringResource(Res.string.label_read_time, article.readTimeMinutes),
+                        text = listOf(
+                            stringResource(NewsStringMapper.getSource(article.source)),
+                            formatCalendarDate(article.date.toEpochMilliseconds(), LocalCalendarSystem.current),
+                            stringResource(Res.string.label_read_time, article.readTimeMinutes)
+                        ).joinToString(" • "),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    FintrackBodyLargeText(article.content.ifBlank { article.summary })
+                    Spacer(Modifier.height(space.extraLarge))
                 }
-
-                FintrackBodyMediumText(
-                    text = article.content,
-//                    lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.5
-                )
-                
-                Spacer(modifier = Modifier.height(space.extraLarge))
             }
         }
     }

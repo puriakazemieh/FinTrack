@@ -39,8 +39,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
@@ -48,12 +48,12 @@ import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.Fab
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
-import com.kazemieh.designsystem.component.glass.PhotoDrop
-import com.kazemieh.designsystem.component.glass.WidgetCard
+import com.kazemieh.designsystem.component.surface.Fab
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.PhotoDrop
+import com.kazemieh.designsystem.component.surface.WidgetCard
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.jalali.JalaliCalendar
 import fintrack.core.designsystem.generated.resources.Res
@@ -132,7 +132,7 @@ fun ProfileEditScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = space.large),
+                .padding(horizontal = space.pageInset),
             verticalArrangement = Arrangement.spacedBy(space.medium)
         ) {
             item {
@@ -266,12 +266,12 @@ fun GenderSelector(
     onGenderSelected: (String) -> Unit
 ) {
     val space = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     
     Column(modifier = Modifier.padding(vertical = space.small)) {
         FintrackLabelSmallText(
             text = stringResource(Res.string.label_gender),
-            color = glassColors.text2
+            color = surfaceColors.text2
         )
         Row(
             modifier = Modifier
@@ -330,7 +330,7 @@ fun ProfileField(
     isOptional: Boolean = true,
     onClick: () -> Unit = {}
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
     Column(modifier = Modifier.padding(vertical = space.small)) {
         TextField(
@@ -340,7 +340,7 @@ fun ProfileField(
             placeholder = {
                 FintrackBodyMediumText(
                     text = placeholder,
-                    color = glassColors.text3
+                    color = surfaceColors.text3
                 )
             },
             label = {
@@ -348,7 +348,7 @@ fun ProfileField(
                     FintrackLabelSmallText(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = glassColors.text2
+                        color = surfaceColors.text2
                     )
                     if (isOptional) {
                         FintrackLabelSmallText(
@@ -357,7 +357,7 @@ fun ProfileField(
                                 stringResource(Res.string.label_optional_fa)
                             ),
                             style = MaterialTheme.typography.labelSmall,
-                            color = glassColors.text2,
+                            color = surfaceColors.text2,
                             modifier = Modifier.padding(start = 4.dp)
                         )
                     }
@@ -371,10 +371,10 @@ fun ProfileField(
                 focusedContainerColor = Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,
                 disabledContainerColor = Color.Transparent,
-                focusedIndicatorColor = glassColors.text2.copy(alpha = 0.5f),
-                unfocusedIndicatorColor = glassColors.text2.copy(alpha = 0.2f),
-                disabledIndicatorColor = glassColors.text2.copy(alpha = 0.2f),
-                cursorColor = GlassGreen
+                focusedIndicatorColor = surfaceColors.text2,
+                unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                cursorColor = FintrackGreen
             ),
         )
     }
@@ -382,11 +382,11 @@ fun ProfileField(
 
 @Composable
 fun CompletionCard(percentage: Float) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
-    GlassCard(
+    FintrackCard(
         modifier = Modifier.fillMaxWidth(),
-        tone = GlassTone.Strong
+        tone = CardTone.Strong
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -396,12 +396,12 @@ fun CompletionCard(percentage: Float) {
                 Column(modifier = Modifier.weight(1f)) {
                     FintrackTitleMediumText(
                         text = stringResource(Res.string.profile_completion),
-                        color = glassColors.text,
+                        color = surfaceColors.text,
                         fontWeight = FontWeight.Bold
                     )
                     FintrackBodySmallText(
                         text = stringResource(Res.string.profile_completion_desc),
-                        color = glassColors.text2
+                        color = surfaceColors.text2
                     )
                 }
                 Spacer(modifier = Modifier.width(space.medium))
@@ -411,13 +411,13 @@ fun CompletionCard(percentage: Float) {
                         modifier = Modifier.size(60.dp),
                         strokeWidth = 6.dp,
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = glassColors.glass
+                        trackColor = surfaceColors.cardSurface
                     )
                     FintrackLabelMediumText(
                         text = stringResource(
                             Res.string.percentage_format,
                             (percentage * 100).toInt().toString().toPersianDigits()
-                        ), color = glassColors.text,
+                        ), color = surfaceColors.text,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -425,7 +425,7 @@ fun CompletionCard(percentage: Float) {
             Spacer(modifier = Modifier.height(space.medium))
             FintrackBodySmallText(
                 text = stringResource(Res.string.profile_completion_tip),
-                color = glassColors.text3
+                color = surfaceColors.text3
             )
         }
     }

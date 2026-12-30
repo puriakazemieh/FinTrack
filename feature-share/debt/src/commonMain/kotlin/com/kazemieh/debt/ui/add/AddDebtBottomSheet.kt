@@ -36,15 +36,15 @@ import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.persiandatetime.extensions.toDateString
 import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassGreenDark
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackGreenDark
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.jalali.DatePickerField
 import com.kazemieh.designsystem.picker.FinTrackIcons
@@ -71,7 +71,7 @@ fun AddDebtBottomSheet(
     viewModel: AddDebtViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val coroutineScope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -118,6 +118,7 @@ fun AddDebtBottomSheet(
     val colors = FinTrackPickerColors.rainbow()
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -138,7 +139,7 @@ fun AddDebtBottomSheet(
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 100.dp)
+                contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
             ) {
                 item {
                     DebtTypeSelector(
@@ -169,7 +170,7 @@ fun AddDebtBottomSheet(
 
                 item {
                     Field(label = stringResource(Res.string.category), onClick = { showCategoryPicker = true }) {
-                        val color = colors.firstOrNull { it.id == state.category?.colorId }?.color ?: GlassGreen
+                        val color = colors.firstOrNull { it.id == state.category?.colorId }?.color ?: FintrackGreen
                         PickerValue(
                             label = state.category?.name ?: stringResource(Res.string.select_category),
                             color = color,
@@ -183,7 +184,7 @@ fun AddDebtBottomSheet(
                     Field(label = stringResource(Res.string.source), onClick = { showSourcePicker = true }) {
                         PickerValue(
                             label = state.source?.name ?: stringResource(Res.string.select_source),
-                            color = GlassBlue,
+                            color = FintrackBlue,
                             icon = FinTrackIcons.findIcon(state.source?.iconId).resource
                         )
                     }
@@ -198,7 +199,7 @@ fun AddDebtBottomSheet(
                         addLabel = stringResource(Res.string.btn_add_tag)
                     ) {
                         state.tags.forEach { tag ->
-                            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+                            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
                             RemovableChip(
                                 label = stringResource(Res.string.label_tag_prefix, tag.name),
                                 color = color,
@@ -217,15 +218,15 @@ fun AddDebtBottomSheet(
                     Field(label = stringResource(Res.string.date), required = true, onClick = { showDatePicker = true }) {
                         val dateStr = Instant.fromEpochMilliseconds(state.date)
                             .toPersianDateTime(TimeZone.currentSystemDefault()).toDateString()
-                        PickerValue(label = dateStr, color = glassColors.text, icon = Icons.Default.CalendarMonth)
+                        PickerValue(label = dateStr, color = surfaceColors.text, icon = Icons.Default.CalendarMonth)
                     }
                 }
 
                 item {
-                    GlassCard(padding = 14.dp) {
+                    FintrackCard(padding = 14.dp) {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(Icons.Default.Notifications, null, tint = GlassGreen, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.Notifications, null, tint = FintrackGreen, modifier = Modifier.size(20.dp))
                                 FintrackBodyLargeText(text = stringResource(Res.string.reminder), fontWeight = FontWeight.SemiBold)
                             }
                             Switch(on = state.reminderEnabled, onToggle = { viewModel.onIntent(AddDebtIntent.SetReminderEnabled(it)) })
@@ -237,13 +238,13 @@ fun AddDebtBottomSheet(
                     item {
                         Field(label = stringResource(Res.string.label_time), onClick = { showTimePicker = true }) {
                             val timeStr = com.kazemieh.common.util.DateUtils.formatTime(state.dueDate ?: state.date)
-                            PickerValue(label = timeStr.toPersianDigits(), color = glassColors.text, icon = Icons.Default.Schedule)
+                            PickerValue(label = timeStr.toPersianDigits(), color = surfaceColors.text, icon = Icons.Default.Schedule)
                         }
                     }
                 }
 
                 item {
-                    GlassCard(padding = 14.dp) {
+                    FintrackCard(padding = 14.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 FintrackLabelSmallText(text = stringResource(Res.string.label_note))
@@ -252,9 +253,9 @@ fun AddDebtBottomSheet(
                             BasicTextField(
                                 value = state.description,
                                 onValueChange = { if (it.length <= 250) viewModel.onIntent(AddDebtIntent.SetDescription(it)) },
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = glassColors.text),
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                                cursorBrush = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(GlassGreen, GlassGreen)),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = @Composable { innerTextField ->
                                     Box {
@@ -331,7 +332,7 @@ private fun DebtTypeSelector(
     selected: DebtType,
     onSelect: (DebtType) -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val types = listOf(
         DebtType.OWED_BY_ME to stringResource(Res.string.debt_owed_by_me),
         DebtType.OWED_TO_ME to stringResource(Res.string.debt_owed_to_me)
@@ -340,16 +341,16 @@ private fun DebtTypeSelector(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(glassColors.glass, RoundedCornerShape(14.dp))
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(14.dp))
+            .background(surfaceColors.cardSurface, RoundedCornerShape(14.dp))
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(14.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         types.forEach { (type, label) ->
             val active = type == selected
             val color = when (type) {
-                DebtType.OWED_TO_ME -> GlassGreen
-                else -> GlassRed
+                DebtType.OWED_TO_ME -> FintrackGreen
+                else -> FintrackRed
             }
 
             Box(
@@ -358,8 +359,8 @@ private fun DebtTypeSelector(
                     .clip(RoundedCornerShape(10.dp))
                     .then(
                         if (active) Modifier
-                            .background(color.copy(alpha = 0.14f))
-                            .border(1.dp, color.copy(alpha = 0.33f), RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(1.dp, color, RoundedCornerShape(10.dp))
                         else Modifier
                     )
                     .clickable { onSelect(type) }
@@ -368,7 +369,7 @@ private fun DebtTypeSelector(
             ) {
                 FintrackBodyMediumText(
                     text = label,
-                    color = if (active) color else glassColors.text3
+                    color = if (active) color else surfaceColors.text3
                 )
             }
         }
@@ -378,10 +379,10 @@ private fun DebtTypeSelector(
 @Composable
 private fun PickerValue(
     label: String,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     icon: Any? = null
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -396,7 +397,7 @@ private fun PickerValue(
                 Icon(
                     painter = org.jetbrains.compose.resources.painterResource(icon),
                     contentDescription = null,
-                    tint = glassColors.text3,
+                    tint = surfaceColors.text3,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -405,7 +406,7 @@ private fun PickerValue(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = glassColors.text3,
+                    tint = surfaceColors.text3,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -414,7 +415,7 @@ private fun PickerValue(
                 Icon(
                     painter = org.jetbrains.compose.resources.painterResource(Res.drawable.ic_1),
                     contentDescription = null,
-                    tint = glassColors.text3,
+                    tint = surfaceColors.text3,
                     modifier = Modifier.size(13.dp)
                 )
             }
@@ -431,7 +432,7 @@ private fun MostUsedCategoryChips(items: List<com.kazemieh.common.model.Category
         FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
         FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items.take(3).forEach { category ->
-                val color = colors.firstOrNull { it.id == category.colorId }?.color ?: GlassGreen
+                val color = colors.firstOrNull { it.id == category.colorId }?.color ?: FintrackGreen
                 Chip(color = color, onClick = { onItemClick(category) }) {
                     FintrackLabelSmallText(text = category.name, color = color, fontSize = 10.sp)
                 }
@@ -448,8 +449,8 @@ private fun MostUsedSourceChips(items: List<com.kazemieh.common.model.Source>, o
         FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
         FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items.take(3).forEach { source ->
-                Chip(color = GlassBlue, onClick = { onItemClick(source) }) {
-                    FintrackLabelSmallText(text = source.name, color = GlassBlue, fontSize = 10.sp)
+                Chip(color = FintrackBlue, onClick = { onItemClick(source) }) {
+                    FintrackLabelSmallText(text = source.name, color = FintrackBlue, fontSize = 10.sp)
                 }
             }
         }
@@ -466,7 +467,7 @@ private fun MostUsedTagChips(items: List<com.kazemieh.common.model.Tag>, selecte
         FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items.take(3).forEach { tag ->
                 val active = selectedItems.contains(tag)
-                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
                 Chip(color = color, active = active, onClick = { onItemClick(tag) }) {
                     FintrackLabelSmallText(text = "#${tag.name}", color = if (active) Color.White else color, fontSize = 10.sp)
                 }
@@ -484,8 +485,8 @@ private fun MostUsedPersonChips(items: List<com.kazemieh.common.model.Person>, s
         FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items.take(3).forEach { person ->
                 val active = selectedItem?.id == person.id
-                Chip(color = GlassGreen, active = active, onClick = { onItemClick(person) }) {
-                    FintrackLabelSmallText(text = person.name, color = if (active) Color.White else GlassGreen, fontSize = 10.sp)
+                Chip(color = FintrackGreen, active = active, onClick = { onItemClick(person) }) {
+                    FintrackLabelSmallText(text = person.name, color = if (active) Color.White else FintrackGreen, fontSize = 10.sp)
                 }
             }
         }

@@ -12,13 +12,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.Tag
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.Chip
+import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.tag.ui.add.AddTagBottomSheet
 import com.kazemieh.tag.ui.delete.DeleteTagBottomSheet
 import fintrack.core.designsystem.generated.resources.*
@@ -35,7 +34,7 @@ fun TagFilterSelectionContent(
     LaunchedEffect(Unit) {
         viewModel.onIntent(TagIntent.GetAllTag)
     }
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     val state by viewModel.state.collectAsState()
 
@@ -48,7 +47,7 @@ fun TagFilterSelectionContent(
 
             FintrackLabelSmallText(
                 text = stringResource(Res.string.all),
-                color = if (isAllSelected) GlassGreen else glassColors.text,
+                color = if (isAllSelected) FintrackGreen else surfaceColors.text,
                 modifier = Modifier.clickable {
                     val all = state.tags.toSet()
                     onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
@@ -57,7 +56,7 @@ fun TagFilterSelectionContent(
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = null,
-                tint = GlassAmber,
+                tint = FintrackAmber,
                 modifier = Modifier
                     .size(16.dp)
                     .clickable { viewModel.onIntent(TagIntent.ShowAddTag) }
@@ -73,7 +72,7 @@ fun TagFilterSelectionContent(
                 val active = isAllSelected || selectedTags.contains(tag)
                 Chip(
                     active = active,
-                    color = GlassAmber,
+                    color = FintrackAmber,
                     onClick = {
                         val fullSet = state.tags.toSet()
                         val currentSelected = if (isAllSelected) fullSet else selectedTags
@@ -92,7 +91,7 @@ fun TagFilterSelectionContent(
                 ) {
                     FintrackLabelSmallText(
                         text = tag.name + if (active) " ✓" else "",
-                        color = if (active) glassColors.text3 else glassColors.text
+                        color = if (active) surfaceColors.text3 else surfaceColors.text
                     )
                 }
             }

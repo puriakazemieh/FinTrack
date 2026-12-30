@@ -1,5 +1,9 @@
 package com.kazemieh.goals.presentation
 
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.common.separateWithCommas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -23,23 +26,23 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FAB
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
-import com.kazemieh.designsystem.component.glass.SearchBar
-import com.kazemieh.designsystem.GlassGold
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.SearchBar
+import com.kazemieh.designsystem.FintrackGold
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
-import com.kazemieh.designsystem.component.glass.SheetFrame
+import com.kazemieh.designsystem.component.surface.SheetFrame
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -56,7 +59,7 @@ fun GoalScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val space = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val haptics = LocalHapticFeedback.current
 
     var showAddAmountDialog by remember { mutableStateOf(false) }
@@ -76,7 +79,7 @@ fun GoalScreen(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(space.medium),
+                contentPadding = PaddingValues(horizontal = space.pageInset, vertical = space.mediumLarge),
                 verticalArrangement = Arrangement.spacedBy(space.medium)
             ) {
                 when (state.currentTab) {
@@ -173,7 +176,7 @@ fun GoalScreen(
 
 @Composable
 private fun RoundUpSummaryCard(state: GoalState, onClick: () -> Unit) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val goalName = state.goals.find { it.id == state.roundUpGoalId }?.name
     val subtitle = when {
         !state.isRoundUpEnabled -> stringResource(Res.string.label_roundup_off)
@@ -181,7 +184,7 @@ private fun RoundUpSummaryCard(state: GoalState, onClick: () -> Unit) {
         else -> stringResource(Res.string.label_roundup_no_goal)
     }
 
-    GlassCard(onClick = onClick) {
+    FintrackCard(onClick = onClick) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -189,12 +192,12 @@ private fun RoundUpSummaryCard(state: GoalState, onClick: () -> Unit) {
             Icon(
                 imageVector = Icons.Default.Savings,
                 contentDescription = null,
-                tint = if (state.isRoundUpEnabled) GlassGreen else glassColors.text3
+                tint = if (state.isRoundUpEnabled) FintrackGreen else surfaceColors.text3
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 FintrackTitleMediumText(text = stringResource(Res.string.label_roundup_title))
-                FintrackBodyMediumText(text = subtitle, color = glassColors.text3)
+                FintrackBodyMediumText(text = subtitle, color = surfaceColors.text3)
             }
         }
     }
@@ -209,18 +212,19 @@ private fun RoundUpSettingsSheet(
     onSelectGoal: (Long) -> Unit,
     onSelectUnit: (Long) -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
     val units = listOf(1_000L, 5_000L, 10_000L)
 
     androidx.compose.material3.ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
-        containerColor = glassColors.bg0
+        containerColor = surfaceColors.bg0
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = space.large)
+                .padding(horizontal = space.pageInset)
                 .padding(bottom = space.large)
         ) {
             Row(
@@ -229,9 +233,9 @@ private fun RoundUpSettingsSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     FintrackTitleMediumText(text = stringResource(Res.string.label_roundup_title), fontWeight = FontWeight.Bold)
-                    FintrackBodyMediumText(text = stringResource(Res.string.label_roundup_desc), color = glassColors.text3)
+                    FintrackBodyMediumText(text = stringResource(Res.string.label_roundup_desc), color = surfaceColors.text3)
                 }
-                com.kazemieh.designsystem.component.glass.Switch(on = state.isRoundUpEnabled, onToggle = { onToggleEnabled() })
+                com.kazemieh.designsystem.component.surface.Switch(on = state.isRoundUpEnabled, onToggle = { onToggleEnabled() })
             }
 
             if (state.isRoundUpEnabled) {
@@ -239,7 +243,7 @@ private fun RoundUpSettingsSheet(
                 FintrackTitleMediumText(text = stringResource(Res.string.label_roundup_target_goal), fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 if (state.goals.isEmpty()) {
-                    FintrackBodyMediumText(text = stringResource(Res.string.label_roundup_no_goals_yet), color = glassColors.text3)
+                    FintrackBodyMediumText(text = stringResource(Res.string.label_roundup_no_goals_yet), color = surfaceColors.text3)
                 } else {
                     state.goals.forEach { goal ->
                         Row(
@@ -253,7 +257,7 @@ private fun RoundUpSettingsSheet(
                             RadioButton(
                                 selected = state.roundUpGoalId == goal.id,
                                 onClick = { onSelectGoal(goal.id) },
-                                colors = RadioButtonDefaults.colors(selectedColor = GlassGreen)
+                                colors = RadioButtonDefaults.colors(selectedColor = FintrackGreen)
                             )
                             FintrackBodyMediumText(text = goal.name)
                         }
@@ -269,10 +273,10 @@ private fun RoundUpSettingsSheet(
                         Box(
                             modifier = Modifier
                                 .clip(MaterialTheme.shapes.medium)
-                                .background(if (selected) GlassGreen.copy(alpha = 0.16f) else glassColors.glass)
+                                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface)
                                 .border(
                                     1.dp,
-                                    if (selected) GlassGreen else glassColors.glassEdge,
+                                    if (selected) FintrackGreen else surfaceColors.border,
                                     MaterialTheme.shapes.medium
                                 )
                                 .clickable { onSelectUnit(unit) }
@@ -280,7 +284,7 @@ private fun RoundUpSettingsSheet(
                         ) {
                             FintrackBodyMediumText(
                                 text = stringResource(Res.string.label_roundup_unit_amount, unit.toString().toPersianDigits()),
-                                color = if (selected) GlassGreen else glassColors.text2
+                                color = if (selected) FintrackGreen else surfaceColors.text2
                             )
                         }
                     }
@@ -296,8 +300,8 @@ private fun GoalTabs(
     onSelect: (GoalTab) -> Unit
 ) {
     val space = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
-    
+    val surfaceColors = LocalFintrackColors.current
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -332,14 +336,14 @@ private fun GoalTabItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else glassColors.glass)
+            .background(if (selected) surfaceColors.action else surfaceColors.cardSurface)
             .border(
                 1.dp,
-                if (selected) MaterialTheme.colorScheme.primary else glassColors.glassEdge,
+                if (selected) MaterialTheme.colorScheme.primary else surfaceColors.border,
                 RoundedCornerShape(12.dp)
             )
             .clickable { onClick() }
@@ -348,7 +352,7 @@ private fun GoalTabItem(
     ) {
         FintrackLabelMediumText(
             text = label,
-            color = if (selected) MaterialTheme.colorScheme.primary else glassColors.text2,
+            color = if (selected) surfaceColors.onAction else surfaceColors.text2,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
         )
     }
@@ -356,9 +360,9 @@ private fun GoalTabItem(
 
 @Composable
 private fun FreedomRoadmap(state: GoalState) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
-    
+
     val stages = listOf(
         Res.string.freedom_stage_1,
         Res.string.freedom_stage_2,
@@ -374,12 +378,12 @@ private fun FreedomRoadmap(state: GoalState) {
             text = stringResource(Res.string.label_roadmap),
             fontWeight = FontWeight.Bold
         )
-        
+
         stages.forEachIndexed { index, stageRes ->
             val level = index + 1
             val isCompleted = state.freedomStage.level > level
             val isCurrent = state.freedomStage.level == level
-            
+
             RoadmapStageCard(
                 stage = stringResource(stageRes),
                 step = level,
@@ -397,15 +401,15 @@ private fun RoadmapStageCard(
     isCompleted: Boolean,
     isCurrent: Boolean
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val color = when {
-        isCompleted -> GlassGreen
+        isCompleted -> FintrackGreen
         isCurrent -> MaterialTheme.colorScheme.primary
-        else -> glassColors.text3
+        else -> surfaceColors.text3
     }
 
-    GlassCard(
-        tone = if (isCurrent) GlassTone.Strong else GlassTone.Default
+    FintrackCard(
+        tone = if (isCurrent) CardTone.Strong else CardTone.Default
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -415,7 +419,7 @@ private fun RoadmapStageCard(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(color.copy(alpha = 0.1f))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .border(1.dp, color, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -425,14 +429,14 @@ private fun RoadmapStageCard(
             FintrackBodyMediumText(
                 text = stage,
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                color = if (isCurrent) glassColors.text else glassColors.text2
+                color = if (isCurrent) surfaceColors.text else surfaceColors.text2
             )
             Spacer(modifier = Modifier.weight(1f))
             if (isCompleted) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = GlassGreen,
+                    tint = FintrackGreen,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -448,9 +452,9 @@ private fun FinancialBasketView(
     onDeleteBasket: (Long) -> Unit
 ) {
     val space = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     var showManageBaskets by remember { mutableStateOf(false) }
-    
+
     Column(verticalArrangement = Arrangement.spacedBy(space.medium)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -462,20 +466,20 @@ private fun FinancialBasketView(
                 fontWeight = FontWeight.Bold
             )
             IconButton(onClick = { showManageBaskets = true }) {
-                Icon(Icons.Default.Settings, null, tint = glassColors.text3)
+                Icon(Icons.Default.Settings, null, tint = surfaceColors.text3)
             }
         }
-        
+
         state.basketItems.forEach { item ->
             BasketCard(
                 title = item.name,
                 amount = item.amount,
                 percent = item.percent,
                 color = when(item.colorId) {
-                    1 -> GlassGreen
+                    1 -> FintrackGreen
                     2 -> MaterialTheme.colorScheme.primary
-                    3 -> GlassGold
-                    else -> glassColors.text3
+                    3 -> FintrackGold
+                    else -> surfaceColors.text3
                 }
             )
         }
@@ -505,7 +509,7 @@ private fun ManageBasketsBottomSheet(
     var editingBasket by remember { mutableStateOf<com.kazemieh.common.model.GoalBasket?>(null) }
     var name by remember { mutableStateOf("") }
 
-    com.kazemieh.designsystem.component.glass.SheetFrame(
+    com.kazemieh.designsystem.component.surface.SheetFrame(
         title = stringResource(Res.string.label_financial_basket),
         onDismiss = onDismiss,
         primaryButtonText = stringResource(Res.string.add_new_item),
@@ -524,7 +528,7 @@ private fun ManageBasketsBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(LocalGlassColors.current.glass)
+                        .background(LocalFintrackColors.current.cardSurface)
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -534,7 +538,7 @@ private fun ManageBasketsBottomSheet(
                         name = basket.name
                         showAddDialog = true
                     }) {
-                        Icon(Icons.Default.Edit, null, tint = LocalGlassColors.current.text3, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Edit, null, tint = LocalFintrackColors.current.text3, modifier = Modifier.size(20.dp))
                     }
                     IconButton(onClick = { onDelete(basket.id) }) {
                         Icon(Icons.Default.Delete, null, tint = Color.Red, modifier = Modifier.size(20.dp))
@@ -586,20 +590,20 @@ private fun BasketCard(
     percent: Int,
     color: Color
 ) {
-    val glassColors = LocalGlassColors.current
-    GlassCard {
+    val surfaceColors = LocalFintrackColors.current
+    FintrackCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 FintrackBodyMediumText(text = title, fontWeight = FontWeight.Bold)
                 FintrackLabelMediumText(text = "${percent}%".toPersianDigits(), color = color, fontWeight = FontWeight.Bold)
             }
-            
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(glassColors.glassHairline)
+                    .background(surfaceColors.divider)
             ) {
                 Box(
                     modifier = Modifier
@@ -609,7 +613,7 @@ private fun BasketCard(
                         .background(color)
                 )
             }
-            
+
             FintrackTitleMediumText(text = amount.toPersianPrice(), fontWeight = FontWeight.Black)
         }
     }
@@ -617,48 +621,21 @@ private fun BasketCard(
 
 @Composable
 private fun GoalSummaryHero(state: GoalState) {
-    val glassColors = LocalGlassColors.current
-    val color = MaterialTheme.colorScheme.primary
-
-    GlassCard(
-        tone = GlassTone.Strong,
-        padding = 0.dp
+    val hidden = LocalHideBalance.current
+    FinancialSummaryCard(
+        title = stringResource(Res.string.label_total_saved),
+        value = if (hidden) "••••••" else localizedDigits(state.totalSavedAmount.separateWithCommas())
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.radialGradient(
-                        0f to color.copy(alpha = 0.16f),
-                        0.7f to Color.Transparent
-                    )
+        FintrackBodyMediumText(
+            text = localizedDigits(
+                stringResource(
+                    Res.string.label_goal_summary,
+                    if (hidden) "••••••" else state.totalTargetAmount.separateWithCommas(),
+                    state.totalPercent
                 )
-                .padding(16.dp)
-        ) {
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = stringResource(Res.string.label_total_saved),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = glassColors.text3
-                )
-                Text(
-                    text = state.totalSavedAmount.toPersianPrice(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = glassColors.text
-                )
-                Text(
-                    text = stringResource(
-                        Res.string.label_goal_summary,
-                        state.totalTargetAmount.toPersianPrice(),
-                        state.totalPercent
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = glassColors.text3,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-        }
+            ),
+            color = LocalFintrackColors.current.onBalance
+        )
     }
 }
 
@@ -668,9 +645,9 @@ private fun GoalCard(
     onAddAmount: () -> Unit,
     onEdit: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
-    GlassCard(
+    FintrackCard(
         padding = 14.dp,
         onClick = onEdit
     ) {
@@ -685,7 +662,7 @@ private fun GoalCard(
                         text = goal.name,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = glassColors.text
+                        color = surfaceColors.text
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         FintrackLabelSmallText(
@@ -694,9 +671,9 @@ private fun GoalCard(
                                 com.kazemieh.common.model.GoalCategory.MID_TERM -> stringResource(Res.string.category_mid)
                                 com.kazemieh.common.model.GoalCategory.LONG_TERM -> stringResource(Res.string.category_long)
                             },
-                            color = glassColors.text3
+                            color = surfaceColors.text3
                         )
-                        FintrackLabelSmallText(text = "·", color = glassColors.text3)
+                        FintrackLabelSmallText(text = "·", color = surfaceColors.text3)
                         FintrackLabelSmallText(
                             text = when(goal.priority) {
                                 com.kazemieh.common.model.GoalPriority.LOW -> stringResource(Res.string.priority_low)
@@ -705,7 +682,7 @@ private fun GoalCard(
                             },
                             color = when(goal.priority) {
                                 com.kazemieh.common.model.GoalPriority.HIGH -> Color.Red
-                                else -> glassColors.text3
+                                else -> surfaceColors.text3
                             }
                         )
                     }
@@ -723,7 +700,7 @@ private fun GoalCard(
                 Text(
                     text = goal.description,
                     style = MaterialTheme.typography.labelSmall,
-                    color = glassColors.text3,
+                    color = surfaceColors.text3,
                     maxLines = 1,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -737,7 +714,7 @@ private fun GoalCard(
                     .fillMaxWidth()
                     .height(7.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(glassColors.glassHairline)
+                    .background(surfaceColors.divider)
             ) {
                 Box(
                     modifier = Modifier
@@ -745,9 +722,7 @@ private fun GoalCard(
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(4.dp))
                         .background(
-                            Brush.linearGradient(
-                                listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-                            )
+                            MaterialTheme.colorScheme.primary
                         )
                 )
             }
@@ -767,7 +742,7 @@ private fun GoalCard(
                 Text(
                     text = goal.targetAmount.toPersianPrice() + " " + com.kazemieh.designsystem.LocalCurrency.current.symbol,
                     style = MaterialTheme.typography.labelSmall,
-                    color = glassColors.text3
+                    color = surfaceColors.text3
                 )
             }
 
@@ -777,7 +752,7 @@ private fun GoalCard(
                 onClick = onAddAmount,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.primary
                 ),
                 shape = RoundedCornerShape(10.dp),
@@ -801,12 +776,13 @@ private fun AddAmountDialog(
     amountValue: String,
     onAmountChange: (String) -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = glassColors.bg0,
+        containerColor = surfaceColors.bg0,
         dragHandle = null
     ) {
         Column(
@@ -818,7 +794,7 @@ private fun AddAmountDialog(
             FintrackTitleMediumText(
                 text = stringResource(Res.string.label_add_to_goal),
                 fontWeight = FontWeight.Bold,
-                color = glassColors.text
+                color = surfaceColors.text
             )
 
             TextField(
@@ -827,7 +803,7 @@ private fun AddAmountDialog(
                 placeholder = {
                     FintrackBodyMediumText(
                         text = stringResource(Res.string.amount),
-                        color = glassColors.text3
+                        color = surfaceColors.text3
                     )
                 },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
@@ -838,17 +814,17 @@ private fun AddAmountDialog(
                     unfocusedContainerColor = Color.Transparent,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
-                    cursorColor = GlassGreen
+                    cursorColor = FintrackGreen
                 ),
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    color = glassColors.text,
+                    color = surfaceColors.text,
                     fontWeight = FontWeight.SemiBold
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(glassColors.bg1)
-                    .border(1.dp, glassColors.glassEdge, RoundedCornerShape(10.dp))
+                    .background(surfaceColors.bg1)
+                    .border(1.dp, surfaceColors.border, RoundedCornerShape(10.dp))
             )
 
             Row(
@@ -859,8 +835,8 @@ private fun AddAmountDialog(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = glassColors.glass,
-                        contentColor = glassColors.text
+                        containerColor = surfaceColors.cardSurface,
+                        contentColor = surfaceColors.text
                     ),
                     shape = RoundedCornerShape(12.dp)
                 ) {

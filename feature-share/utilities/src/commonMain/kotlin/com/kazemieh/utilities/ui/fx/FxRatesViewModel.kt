@@ -1,5 +1,7 @@
 package com.kazemieh.utilities.ui.fx
 
+import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.analytics.RefreshTrigger
@@ -21,7 +23,7 @@ class FxRatesViewModel(
     private val _state = MutableStateFlow(FxRatesState())
     val state = _state.asStateFlow()
 
-    private val _effect = Channel<FxRatesEffect>()
+    private val _effect = Channel<FxRatesEffect>(Channel.CONFLATED)
     val effect = _effect.receiveAsFlow()
 
     init {
@@ -79,21 +81,29 @@ class FxRatesViewModel(
     }
 
     private fun refresh(trigger: RefreshTrigger) {
+        if (_state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             analytics.track(com.kazemieh.common.analytics.ProductEvent.FxRatesRefreshRequested(trigger))
             try {
+                // Providers stamp fresh quotes locally. The repository can also return
+                // the previous snapshot when every provider is unreachable.
+                val started = Clock.System.now()
                 val rates = assetRepository.syncRates()
-                if (rates.isEmpty()) {
-                    _state.update { it.copy(error = "empty") }
-                    _effect.send(FxRatesEffect.ShowError("empty"))
+                if (rates.none { it.lastUpdate >= started }) {
+                    val reason = if (rates.isEmpty()) "empty" else "stale"
+                    _state.update { it.copy(error = reason) }
+                    _effect.trySend(FxRatesEffect.ShowError(reason))
                     analytics.track(com.kazemieh.common.analytics.ProductEvent.FxRatesRefreshFailed(trigger))
                 } else {
                     analytics.track(com.kazemieh.common.analytics.ProductEvent.FxRatesRefreshCompleted(rates.size, trigger))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.message) }
-                _effect.send(FxRatesEffect.ShowError(e.message ?: "Unknown error"))
+                val reason = e.message ?: "unavailable"
+                _state.update { it.copy(error = reason) }
+                _effect.trySend(FxRatesEffect.ShowError(reason))
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FxRatesRefreshFailed(trigger))
             } finally {
                 _state.update { it.copy(isLoading = false) }

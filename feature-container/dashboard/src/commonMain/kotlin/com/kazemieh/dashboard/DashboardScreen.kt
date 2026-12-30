@@ -2,6 +2,22 @@
 
 package com.kazemieh.dashboard
 
+import com.kazemieh.designsystem.component.FintrackButton
+import com.kazemieh.designsystem.component.FintrackTitleLargeText
+import fintrack.core.designsystem.generated.resources.first_source_heading
+import fintrack.core.designsystem.generated.resources.first_source_hint
+import fintrack.core.designsystem.generated.resources.add_source
+import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import com.kazemieh.designsystem.component.TxRowMinimal
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
+import fintrack.core.designsystem.generated.resources.sms_duplicate_title
+import fintrack.core.designsystem.generated.resources.sms_duplicate_review
+import fintrack.core.designsystem.generated.resources.sms_duplicate_reason
+import fintrack.core.designsystem.generated.resources.sms_duplicate_ignore
+import kotlin.time.Clock
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.formatCalendarDate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -58,16 +74,17 @@ import com.kazemieh.check.ui.add.AddCheckBottomSheet
 import com.kazemieh.check.ui.widget.CheckWidget
 import com.kazemieh.common.MoneyPrivacy
 import com.kazemieh.common.toPersianDigits
+import com.kazemieh.dashboard.component.QuickActions
 import com.kazemieh.dashboard.component.RecentTransactionsWidget
-import com.kazemieh.designsystem.GlassGreenDark
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreenDark
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.SheetFrame
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.financialsource.ui.add.AddSourceBottomSheet
 import com.kazemieh.fixed_expense.ui.detail.AddFixedExpenseBottomSheet
 import com.kazemieh.fixed_expense.ui.widget.FixedExpenseWidget
@@ -184,8 +201,7 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 100.dp) // Space for NavigationBar
             ) {
-                // todo disable
-                /*item {
+                item {
                     DashboardHeader(
                         userName = state.userName,
                         userInitial = state.userInitial,
@@ -195,11 +211,11 @@ fun DashboardScreen(
                         onProfileClick = onNavigateToProfileEdit,
                         onCustomizeClick = { viewModel.onIntent(DashboardIntent.ToggleCustomizeSheet) },
                         modifier = Modifier.padding(
-                            horizontal = space.large,
+                            horizontal = space.pageInset,
                             vertical = space.mediumSmall
                         )
                     )
-                }*/
+                }
 
                 item {
                     BalanceHero(
@@ -209,8 +225,14 @@ fun DashboardScreen(
                         onSourceClick = { source ->
                             viewModel.onIntent(DashboardIntent.ShowAddSource(source))
                         },
-                        modifier = Modifier.padding(horizontal = space.large)
+                        modifier = Modifier.padding(horizontal = space.pageInset)
                     )
+                }
+
+                if (state.sourcesLoaded && state.sources.isEmpty()) {
+                    item {
+                        FirstSourcePrompt { viewModel.onIntent(DashboardIntent.ShowAddSource()) }
+                    }
                 }
 
                 if (state.smsDrafts.isNotEmpty()) {
@@ -221,7 +243,7 @@ fun DashboardScreen(
                             count = state.smsDrafts.size,
                             onClick = { viewModel.onIntent(DashboardIntent.ToggleSmsDetectionSheet) },
                             modifier = Modifier.padding(
-                                horizontal = space.large,
+                                horizontal = space.pageInset,
                                 vertical = space.small
                             )
                         )
@@ -232,7 +254,7 @@ fun DashboardScreen(
                     item {
                         androidx.compose.material3.OutlinedButton(
                             onClick = { viewModel.onIntent(DashboardIntent.SelectSmsList(ignored = true, open = true)) },
-                            modifier = Modifier.padding(horizontal = space.large).fillMaxWidth().heightIn(min = 48.dp)
+                            modifier = Modifier.padding(horizontal = space.pageInset).fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             com.kazemieh.designsystem.component.FintrackLabelMediumText(
                                 stringResource(Res.string.sms_ignored_list, localizedInteger(state.ignoredSmsDrafts.size)))
@@ -240,21 +262,15 @@ fun DashboardScreen(
                     }
                 }
 
-//            item { Spacer(Modifier.height(space.large)) }
-
-//            item {
-//                QuickActions(
-//                    onActionClick = {
-//                        viewModel.onIntent(
-//                            DashboardIntent.ShowTransactionBottomSheet(type = it)
-//                        )
-//                    },
-//                    onSearchClick = onNavigateToSearch,
-//                    modifier = Modifier.padding(horizontal = space.large)
-//                )
-//            }
-
-                item { Spacer(Modifier.height(space.mediumSmall)) }
+                item(key = "quick-actions") {
+                    QuickActions(
+                        onActionClick = { type ->
+                            viewModel.onIntent(DashboardIntent.ShowTransactionBottomSheet(type = type))
+                        },
+                        onSearchClick = onNavigateToSearch,
+                        modifier = Modifier.padding(horizontal = space.pageInset, vertical = space.medium)
+                    )
+                }
 
                 state.dashboardWidgets.forEach { cfg ->
                     if (!cfg.visible) return@forEach
@@ -263,6 +279,7 @@ fun DashboardScreen(
                     ) return@forEach
                     item(key = cfg.widget.name) {
                         DashboardWidgetContent(
+                            onAddSource = { viewModel.onIntent(DashboardIntent.ShowAddSource()) },
                             widget = cfg.widget,
                             state = state,
                             onEditTransaction = { twr ->
@@ -322,7 +339,7 @@ fun DashboardScreen(
                             onNavigateToAchievements = onNavigateToAchievements,
                             onMenu = { viewModel.onIntent(DashboardIntent.ShowWidgetMenu(cfg.widget)) }
                         )
-                        Spacer(Modifier.height(space.large))
+                        Spacer(Modifier.height(space.sectionGap))
                     }
                 }
             }
@@ -373,6 +390,34 @@ fun DashboardScreen(
                     onUpdateDraft = { viewModel.onIntent(DashboardIntent.UpdateSmsDraft(it)) },
                     onDismiss = { viewModel.onIntent(DashboardIntent.ToggleSmsDetectionSheet) }
                 )
+            }
+
+            state.smsMatch?.let { match ->
+                val dismiss = { viewModel.onIntent(DashboardIntent.DismissSmsMatch) }
+                val review = {
+                    dismiss()
+                    viewModel.onIntent(DashboardIntent.ToggleSmsDetectionSheet)
+                    viewModel.onIntent(DashboardIntent.ShowTransactionBottomSheet(match.previous))
+                }
+                SheetFrame(
+                    title = stringResource(Res.string.sms_duplicate_title),
+                    onDismiss = dismiss,
+                    primaryButtonText = stringResource(Res.string.sms_duplicate_review),
+                    onPrimaryClick = review,
+                    secondaryButtonText = stringResource(Res.string.sms_duplicate_ignore),
+                    onSecondaryClick = {
+                        dismiss()
+                        viewModel.onIntent(DashboardIntent.ShowDeleteSmsConfirmation(true, match.draft))
+                    }
+                ) {
+                    FintrackCard(tone = CardTone.Error, padding = 14.dp) {
+                        FintrackBodyMediumText(
+                            stringResource(Res.string.sms_duplicate_reason),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    TxRowMinimal(item = match.previous, onClick = review)
+                }
             }
 
             if (state.showDeleteSmsConfirmation && state.smsDraftToDelete != null) {
@@ -632,6 +677,7 @@ fun DashboardScreen(
 
 @Composable
 private fun DashboardWidgetContent(
+    onAddSource: () -> Unit,
     widget: DashboardWidget,
     state: DashboardState,
     onEditTransaction: (com.kazemieh.common.model.TransactionWithRelations) -> Unit,
@@ -655,9 +701,10 @@ private fun DashboardWidgetContent(
     onNavigateToAchievements: () -> Unit,
     onMenu: () -> Unit
 ) {
-    val padding = Modifier.padding(horizontal = LocalSpacing.current.large)
+    val padding = Modifier.padding(horizontal = LocalSpacing.current.pageInset)
     when (widget) {
         DashboardWidget.RECENT_TRANSACTIONS -> RecentTransactionsWidget(
+            onAddSource = onAddSource,
             onMore = { onNavigateToTransactions(true) },
             onMenu = onMenu,
             onAdd = { onAdd(DashboardWidget.RECENT_TRANSACTIONS) },
@@ -877,7 +924,7 @@ private fun DashboardHeader(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.clickable(
+            modifier = Modifier.weight(1f).clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onProfileClick
@@ -885,14 +932,14 @@ private fun DashboardHeader(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(MaterialTheme.shapes.medium)
-                    .background(GlassGreenDark.copy(alpha = 0.1f)),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 FintrackLabelMediumText(
                     text = userInitial,
-                    color = GlassGreenDark,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
@@ -916,18 +963,18 @@ private fun DashboardHeader(
                 }
             }
             Column {
-                FintrackLabelSmallText(
-                    text = stringResource(Res.string.msg_hello)
-                )
                 FintrackTitleMediumText(
-                    text = userName,
-                    fontWeight = FontWeight.SemiBold
+                    text = listOf(stringResource(Res.string.msg_hello), userName).joinToString(" "),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                FintrackLabelSmallText(
+                    text = formatCalendarDate(Clock.System.now().toEpochMilliseconds(), LocalCalendarSystem.current),
+                    fontSize = 13.sp
                 )
             }
         }
 
-        // Search lives in the Quick Actions row and notifications in Settings, so the header
-        // keeps only the dashboard-customize button.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeaderIconButton(icon = Icons.Default.Tune, onClick = onCustomizeClick)
         }
@@ -939,20 +986,42 @@ private fun HeaderIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp)
             .clip(MaterialTheme.shapes.medium)
-            .background(glassColors.glass)
+            .background(surfaceColors.cardSurface)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp)
+            contentDescription = stringResource(Res.string.dashboard_customize_title),
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp)
         )
     }
 }
 
+
+@Composable
+fun FirstSourcePrompt(onCreate: () -> Unit) {
+    val space = LocalSpacing.current
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(space.pageInset),
+        verticalArrangement = Arrangement.spacedBy(space.large),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        FintrackTitleLargeText(stringResource(Res.string.first_source_heading))
+        FintrackBodyMediumText(
+            text = stringResource(Res.string.first_source_hint),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        FintrackButton(
+            text = stringResource(Res.string.add_source),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onCreate
+        )
+    }
+}

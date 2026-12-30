@@ -1,5 +1,8 @@
 package com.kazemieh.budget.ui.list
 
+import com.kazemieh.designsystem.component.EmptyList
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -7,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -17,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +43,7 @@ import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.*
@@ -83,6 +86,27 @@ fun BudgetScreen(
         }
     }
 
+    val listState = rememberLazyListState()
+    state.detailId?.let { id ->
+        val item = (state.dailyBudgets + state.weeklyBudgets + state.monthlyBudgets + state.yearlyBudgets)
+            .firstOrNull { it.budget.id == id }
+        if (item != null) {
+            val close = { viewModel.onIntent(BudgetIntent.ShowDetail(null)) }
+            BudgetDetailScreen(
+                item = item,
+                expenses = state.recentExpenses,
+                failed = state.expenseLoadFailed,
+                onDismiss = close,
+                onEdit = { close(); viewModel.onIntent(BudgetIntent.ShowAddBudget(item)) },
+                onRetry = { viewModel.onIntent(BudgetIntent.ShowDetail(item)) },
+                onAll = onNavigateToTransactions?.let { navigate ->
+                    item.category?.let { category -> { close(); navigate(category) } }
+                }
+            )
+            return
+        }
+    }
+
     val totalBudget = (state.dailyBudgets + state.weeklyBudgets + state.monthlyBudgets + state.yearlyBudgets).sumOf { it.budget.amount }
     val totalSpent = (state.dailyBudgets + state.weeklyBudgets + state.monthlyBudgets + state.yearlyBudgets).sumOf { it.spentAmount }
     val totalRemaining = (totalBudget - totalSpent).coerceAtLeast(0)
@@ -122,7 +146,7 @@ fun BudgetScreen(
                 onPeriodSelected = { viewModel.onIntent(BudgetIntent.ChangeFilterType(it)) },
                 onPrevClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.PREVIOUS)) },
                 onNextClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.NEXT)) },
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
                 excludeCustomRange = true
             )
 
@@ -136,15 +160,20 @@ fun BudgetScreen(
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(BudgetIntent.UpdateSearchQuery(it)) },
                 placeholder = stringResource(Res.string.hint_search_in, stringResource(Res.string.title_my_budgets)),
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
             )
 
             LazyColumn(
+                state = listState,
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 // DAILY SECTION
+                if (state.dailyBudgets.isEmpty() && state.weeklyBudgets.isEmpty() &&
+                    state.monthlyBudgets.isEmpty() && state.yearlyBudgets.isEmpty() &&
+                    !state.canCloneDaily && !state.canCloneWeekly && !state.canCloneMonthly && !state.canCloneYearly
+                ) item { EmptyList() }
                 if (state.dailyBudgets.isNotEmpty() || state.canCloneDaily) {
                     stickyHeader(key = "header_daily") {
                         SectionHeader(
@@ -252,7 +281,7 @@ fun BudgetScreen(
                         FintrackLabelMediumText(
                             text = stringResource(Res.string.budget_delete_scope_hint),
                             fontWeight = FontWeight.SemiBold,
-                            color = LocalGlassColors.current.text2
+                            color = LocalFintrackColors.current.text2
                         )
                         BudgetDeleteScopeOption(
                             title = stringResource(Res.string.budget_delete_single_period),
@@ -272,7 +301,7 @@ fun BudgetScreen(
         }
 
         state.cloneCandidates?.let { candidates ->
-            val glassColors = LocalGlassColors.current
+            val surfaceColors = LocalFintrackColors.current
             SheetFrame(
                 title = stringResource(Res.string.budget_clone_dialog_title),
                 sub = stringResource(Res.string.budget_clone_dialog_message),
@@ -290,7 +319,7 @@ fun BudgetScreen(
                             state.selectedCloneBudgetIds.size.toLong().toPersianDigits()
                         ),
                         fontWeight = FontWeight.SemiBold,
-                        color = glassColors.text2
+                        color = surfaceColors.text2
                     )
 
                     Column(
@@ -306,10 +335,10 @@ fun BudgetScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(glassColors.glass)
+                                    .background(surfaceColors.cardSurface)
                                     .border(
                                         1.dp,
-                                        if (isSelected) GlassGreen else glassColors.glassEdge,
+                                        if (isSelected) FintrackGreen else surfaceColors.border,
                                         RoundedCornerShape(12.dp)
                                     )
                                     .clickable {
@@ -390,15 +419,15 @@ private fun SectionHeader(
     cloneLabel: String? = null,
     onClone: () -> Unit = {}
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         modifier = Modifier
             .stickyHeaderSurface()
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = LocalSpacing.current.pageInset, vertical = 9.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FintrackBodyLargeText(text = title, fontWeight = FontWeight.Bold, color = glassColors.text)
+        FintrackBodyLargeText(text = title, fontWeight = FontWeight.Bold, color = surfaceColors.text)
         if (cloneLabel != null) {
             CloneChip(label = cloneLabel, onClick = onClone)
         }
@@ -410,7 +439,7 @@ private fun CloneChip(label: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(GlassGreen.copy(alpha = 0.12f))
+            .background(MaterialTheme.colorScheme.primaryContainer)
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -419,12 +448,12 @@ private fun CloneChip(label: String, onClick: () -> Unit) {
         androidx.compose.material3.Icon(
             imageVector = Icons.Default.ContentCopy,
             contentDescription = null,
-            tint = GlassGreen,
+            tint = FintrackGreen,
             modifier = Modifier.size(13.dp)
         )
         FintrackLabelSmallText(
             text = label,
-            color = GlassGreen,
+            color = FintrackGreen,
             fontWeight = FontWeight.Bold
         )
     }
@@ -437,17 +466,18 @@ private fun BudgetRow(
     onNavigateToTransactions: ((Category) -> Unit)?
 ) {
     val isDark = androidx.compose.foundation.isSystemInDarkTheme()
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val color = FinTrackPickerColors.getColorById(item.category?.colorId ?: 1, isDark)
     val icon = FinTrackIcons.findIcon(item.category?.iconId ?: 1).resource
     val progress = (item.spentAmount.toFloat() / item.budget.amount).coerceIn(0f, 1f)
     val isOver = item.progress > 1f
 
-    GlassCard(
+    FintrackCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 2.dp),
-        padding = 8.dp
+            .padding(horizontal = LocalSpacing.current.pageInset, vertical = 5.dp),
+        padding = 16.dp,
+        onClick = { viewModel.onIntent(BudgetIntent.ShowDetail(item)) }
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // Row 1: Icon + Name ... Spent of Total
@@ -459,8 +489,8 @@ private fun BudgetRow(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(MaterialTheme.shapes.small)
-                        .background(color.copy(alpha = 0.15f))
-                        .border(0.5.dp, color.copy(alpha = 0.25f), MaterialTheme.shapes.small),
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(0.5.dp, color, MaterialTheme.shapes.small),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -483,8 +513,8 @@ private fun BudgetRow(
                         item.spentAmount.toPersianPrice(),
                         item.budget.amount.toPersianPrice()
                     ),
-                    color = if (isOver) GlassRed else LocalGlassColors.current.text3,
-                    fontSize = 11.sp
+                    color = if (isOver) FintrackRed else LocalFintrackColors.current.text3,
+                    fontSize = 13.sp
                 )
             }
 
@@ -496,16 +526,16 @@ private fun BudgetRow(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(7.dp)
+                        .height(8.dp)
                         .clip(CircleShape)
-                        .background(LocalGlassColors.current.text.copy(alpha = 0.08f))
+                        .background(MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(progress)
                             .fillMaxHeight()
                             .clip(CircleShape)
-                            .background(Brush.horizontalGradient(listOf(color, color.copy(alpha = 0.6f))))
+                            .background(color)
                     )
                 }
 
@@ -515,8 +545,8 @@ private fun BudgetRow(
                         item.exactPercentage().toLong().toPersianDigits()
                     ),
                     fontWeight = FontWeight.Bold,
-                    color = if (isOver) GlassRed else LocalGlassColors.current.text,
-                    fontSize = 11.sp
+                    color = if (isOver) FintrackRed else LocalFintrackColors.current.text,
+                    fontSize = 13.sp
                 )
             }
 
@@ -532,8 +562,8 @@ private fun BudgetRow(
                         modifier = Modifier
                             .heightIn(min = 32.dp)
                             .clip(RoundedCornerShape(9.dp))
-                            .background(GlassGreen.copy(alpha = 0.12f))
-                            .border(1.dp, GlassGreen.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .border(1.dp, FintrackGreen, RoundedCornerShape(9.dp))
                             .clickable(enabled = enabled) { item.category?.let { callback(it) } }
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -542,12 +572,12 @@ private fun BudgetRow(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
                             contentDescription = null,
-                            tint = GlassGreen,
+                            tint = FintrackGreen,
                             modifier = Modifier.size(14.dp)
                         )
                         FintrackLabelSmallText(
                             text = stringResource(Res.string.navigation_transactions),
-                            color = GlassGreen,
+                            color = FintrackGreen,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1
                         )
@@ -560,7 +590,7 @@ private fun BudgetRow(
                     icon = Icons.Default.Edit,
                     contentDescription = stringResource(Res.string.edit),
                     onClick = { viewModel.onIntent(BudgetIntent.ShowAddBudget(item)) },
-                    color = glassColors.text2
+                    color = surfaceColors.text2
                 )
                 ActionIcon(
                     icon = Icons.Default.Delete,
@@ -575,30 +605,18 @@ private fun BudgetRow(
 
 @Composable
 private fun SummaryHeader(totalBudget: Long, totalSpent: Long, totalRemaining: Long) {
-    GlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        tone = GlassTone.Strong,
-        padding = 14.dp
+    FinancialSummaryCard(
+        title = stringResource(Res.string.label_remaining),
+        value = totalRemaining.toPersianPrice(),
+        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceAround
-        ) {
-            SummaryItem(stringResource(Res.string.title_my_budgets), totalBudget.toPersianPrice())
-            SummaryItem(stringResource(Res.string.label_budget_consumed), totalSpent.toPersianPrice(), GlassGreen)
-            SummaryItem(stringResource(Res.string.label_remaining), totalRemaining.toPersianPrice(), MaterialTheme.colorScheme.primary)
-        }
-    }
-}
-
-@Composable
-private fun SummaryItem(label: String, value: String, color: androidx.compose.ui.graphics.Color? = null) {
-    val glassColors = LocalGlassColors.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        FintrackLabelSmallText(text = label, color = glassColors.text3)
-        FintrackBodyLargeText(text = value, fontWeight = FontWeight.Bold, color = color ?: glassColors.text)
+        FintrackLabelSmallText(
+            text = listOf(
+                stringResource(Res.string.label_budget_consumed), totalSpent.toPersianPrice(),
+                stringResource(Res.string.title_my_budgets), totalBudget.toPersianPrice()
+            ).joinToString(" "),
+            color = LocalFintrackColors.current.onBalance
+        )
     }
 }
 
@@ -609,13 +627,13 @@ private fun ActionIcon(
     onClick: () -> Unit,
     color: androidx.compose.ui.graphics.Color
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
             .size(32.dp)
             .clip(RoundedCornerShape(9.dp))
-            .background(glassColors.glass)
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(9.dp))
+            .background(surfaceColors.cardSurface)
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(9.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -635,9 +653,9 @@ private fun BudgetDeleteScopeOption(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
-    val borderColor = if (selected) MaterialTheme.colorScheme.error else glassColors.glassEdge
-    val containerColor = if (selected) MaterialTheme.colorScheme.error.copy(alpha = 0.08f) else glassColors.glass
+    val surfaceColors = LocalFintrackColors.current
+    val borderColor = if (selected) MaterialTheme.colorScheme.error else surfaceColors.border
+    val containerColor = if (selected) MaterialTheme.colorScheme.errorContainer else surfaceColors.cardSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -657,11 +675,11 @@ private fun BudgetDeleteScopeOption(
             FintrackBodyLargeText(
                 text = title,
                 fontWeight = FontWeight.SemiBold,
-                color = glassColors.text
+                color = surfaceColors.text
             )
             FintrackLabelSmallText(
                 text = description,
-                color = glassColors.text3
+                color = surfaceColors.text3
             )
         }
     }

@@ -1,12 +1,12 @@
 package com.kazemieh.transaction.ui.main
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -16,25 +16,29 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Source
+import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.withLRM
-import com.kazemieh.money.MoneyFormatter
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
+import com.kazemieh.designsystem.LocalCurrency
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackDisplayLargeText
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
+import com.kazemieh.designsystem.component.surface.BalanceTrend
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.financialsource.ui.list.SourceHorizontalList
+import com.kazemieh.money.MoneyFormatter
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.balance_total
-import fintrack.core.designsystem.generated.resources.currency_toman
+import fintrack.core.designsystem.generated.resources.setting_hide_balance
+import fintrack.core.designsystem.generated.resources.show_balance_action
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -47,72 +51,97 @@ fun BalanceHero(
     onSourceClick: (Source) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val space = LocalSpacing.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.onIntent(TransactionIntent.Init) }
+    BalanceHeroContent(state, isBalanceVisible, onToggleVisibility, modifier) {
+        SourceHorizontalList(onAddSourceClick = onAddSourceClick, onSourceClick = onSourceClick)
+    }
+}
+
+@Composable
+fun BalanceHeroContent(
+    state: TransactionState,
+    isBalanceVisible: Boolean,
+    onToggleVisibility: () -> Unit,
+    modifier: Modifier = Modifier,
+    sources: @Composable () -> Unit
+) {
+    val space = LocalSpacing.current
     val balance = state.balanceAmount
-    val color = when {
-        !isBalanceVisible -> MaterialTheme.colorScheme.onSurfaceVariant
-        balance != null && balance < 0L -> GlassRed
-        balance != null && balance > 0L -> GlassGreen
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    LaunchedEffect(Unit) {
-        viewModel.onIntent(TransactionIntent.Init)
-    }
+    val colors = LocalFintrackColors.current
 
-    GlassCard(
-        modifier = modifier.fillMaxWidth(),
-        padding = 16.dp
+    Column(
+        modifier.fillMaxWidth().background(colors.balanceSurface, MaterialTheme.shapes.large)
+            .padding(space.pageInset)
     ) {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FintrackTitleLargeText(
-                        text = stringResource(Res.string.balance_total),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.width(space.medium))
-                    FintrackDisplayLargeText(
-                        text = when {
-                            !isBalanceVisible -> "••••••"
-                            balance == null -> "—"
-                            else -> MoneyFormatter.format(
-                                balance,
-                                includeSymbol = false,
-                                showPositiveSign = true
-                            ).withLRM()
-                        },
-                        color = color,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.width(space.small))
-                    FintrackTitleLargeText(
-                        text = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                IconButton(onClick = onToggleVisibility) {
-                    Icon(
-                        imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(space.large))
-
-            SourceHorizontalList(
-                onAddSourceClick = onAddSourceClick,
-                onSourceClick = onSourceClick
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            FintrackTitleLargeText(
+                text = stringResource(Res.string.balance_total) + " " + LocalCurrency.current.symbol,
+                modifier = Modifier.weight(1f),
+                fontSize = 14.sp,
+                color = colors.onBalance
             )
+            IconButton(onClick = onToggleVisibility) {
+                Icon(
+                    imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                    contentDescription = stringResource(
+                        if (isBalanceVisible) Res.string.setting_hide_balance else Res.string.show_balance_action
+                    ),
+                    tint = colors.onBalance
+                )
+            }
+        }
+        FintrackDisplayLargeText(
+            text = when {
+                !isBalanceVisible -> "••••••"
+                balance == null -> "—"
+                else -> MoneyFormatter.format(balance, includeSymbol = false).withLRM()
+            },
+            color = colors.onBalance,
+            fontWeight = FontWeight.Bold
+        )
+        if (isBalanceVisible && balance != null && state.items.isNotEmpty()) {
+            val changes = remember(state.items) { state.recentChanges() }
+            BalanceTrend(changes)
+        }
+        Spacer(Modifier.height(space.mediumLarge))
+        androidx.compose.runtime.CompositionLocalProvider(LocalHideBalance provides !isBalanceVisible) {
+            sources()
+        }
+    }
+}
+
+private fun TransactionState.recentChanges() =
+    items.map { it.transaction }.sortedBy { it.timeStamp }.takeLast(20)
+        .runningFold(0L) { net, tx ->
+            when (tx.type) {
+                TransactionType.INCOME -> net + tx.amount
+                TransactionType.EXPENSE -> net - tx.amount
+                TransactionType.TRANSFER -> net - tx.amountTransfer
+                TransactionType.ALL -> net
+            }
+        }
+
+@Composable
+fun BalancePreview(title: String, viewModel: TransactionViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.onIntent(TransactionIntent.Init) }
+    val hidden = LocalHideBalance.current
+    val amount = state.balanceAmount
+    FinancialSummaryCard(
+        title = title,
+        titleIcon = {
+            Icon(if (hidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                null, tint = LocalFintrackColors.current.onBalance)
+        },
+        value = when {
+            hidden -> "••••••"
+            amount == null -> "—"
+            else -> MoneyFormatter.format(amount, includeSymbol = false).withLRM()
+        }
+    ) {
+        if (!hidden && amount != null && state.items.isNotEmpty()) {
+            BalanceTrend(remember(state.items) { state.recentChanges() })
         }
     }
 }

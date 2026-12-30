@@ -45,18 +45,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackButton
 import com.kazemieh.designsystem.component.FintrackLabelLargeText
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
-import com.kazemieh.designsystem.component.glass.Switch
-import com.kazemieh.designsystem.component.glass.WidgetCard
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.Switch
+import com.kazemieh.designsystem.component.surface.WidgetCard
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.cancell_
@@ -140,8 +140,8 @@ fun NotificationSettingsScreen(
         onBack = onBack
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = space.large),
-            verticalArrangement = Arrangement.spacedBy(space.medium),
+            modifier = Modifier.fillMaxSize().padding(horizontal = space.pageInset),
+            verticalArrangement = Arrangement.spacedBy(space.large),
             contentPadding = PaddingValues(bottom = 100.dp) // Matching profile content padding
         ) {
             if (state.showPermissionRationale) {
@@ -346,7 +346,7 @@ fun TimePickerItem(
         )
         FintrackBodyLargeText(
             text = time.toPersianDigits(),
-            color = LocalGlassColors.current.text,
+            color = LocalFintrackColors.current.text,
             fontWeight = FontWeight.Bold
         )
     }
@@ -358,9 +358,9 @@ fun PermissionRationaleCard(
     onDismiss: () -> Unit
 ) {
     val space = LocalSpacing.current
-    GlassCard(
+    FintrackCard(
         modifier = Modifier.fillMaxWidth(),
-        tone = GlassTone.Strong
+        tone = CardTone.Strong
     ) {
         Column(modifier = Modifier.padding(space.medium)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -1,5 +1,8 @@
 package com.kazemieh.dashboard
 
+import com.kazemieh.common.model.TransactionFilterParams
+import com.kazemieh.common.model.PageRequest
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import com.kazemieh.domain.usecase.resolveSmsSource
 import androidx.lifecycle.viewModelScope
@@ -113,29 +116,6 @@ class DashboardViewModel(
     }
 
     private fun observeDisabledTools() {
-        // todo disable feature toggle -> remove or change setStringPreference
-        preferenceUseCases.setStringPreference(
-            FinTrackPreferences.PREF_DISABLED_TOOLS,
-            ToolFeature.serializeDisabled(
-                ToolFeature.entries.toSet() -
-                        setOf(
-                            ToolFeature.SOURCES,
-                            ToolFeature.CATEGORIES,
-                            ToolFeature.PERSONS,
-                            ToolFeature.TAGS,
-                            ToolFeature.BUDGETS,
-                            ToolFeature.FIXED_EXPENSE,
-                            ToolFeature.SHOPPING,
-                            ToolFeature.NOTES,
-                            ToolFeature.INSTALLMENT,
-                            ToolFeature.DEBT,
-                            ToolFeature.CHECK,
-                            ToolFeature.ASSETS,
-                            ToolFeature.FX_RATES,
-                            ToolFeature.CONVERTER,
-                        )
-            )
-        )
         preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_DISABLED_TOOLS, "")
             .onEach { csv ->
                 _state.update { it.copy(disabledTools = ToolFeature.parseDisabled(csv)) }
@@ -174,7 +154,7 @@ class DashboardViewModel(
             .onEach { snapshot ->
                 _state.update { it.copy(smsDrafts = snapshot.drafts.filter { draft -> draft.ignoredAt == null },
                     ignoredSmsDrafts = snapshot.drafts.filter { draft -> draft.ignoredAt != null }.sortedByDescending { draft -> draft.ignoredAt }, categories = snapshot.categories,
-                    sources = snapshot.sources, currency = snapshot.currency, readySmsDraftIds = snapshot.ready) }
+                    sources = snapshot.sources, sourcesLoaded = true, currency = snapshot.currency, readySmsDraftIds = snapshot.ready) }
             }.launchIn(viewModelScope)
     }
 
@@ -197,6 +177,25 @@ class DashboardViewModel(
         return UiText.StringResourceText(resource)
     }
 
+    private suspend fun findPreviousTransaction(
+        draft: SmsDraft,
+        snapshot: DashboardState
+    ): TransactionWithRelations? {
+        val prepared = prepareSmsDraftTransaction(draft, snapshot.categories, snapshot.sources, snapshot.currency)
+        val candidate = (prepared as? SmsDraftPreparation.Ready)?.transaction ?: return null
+        val params = TransactionFilterParams(
+            type = candidate.type.count,
+            sources = snapshot.sources.filter { it.id == candidate.sourceId }.toSet(),
+            isAllSources = false,
+            minAmount = candidate.amount,
+            maxAmount = candidate.amount,
+            fromTimestamp = candidate.timeStamp,
+            toTimestamp = candidate.timeStamp + 1
+        )
+        return transactionUseCaseGroup.observeTransactionsUseCase(params, PageRequest(1, 0))
+            .first().items.firstOrNull { it.transaction.currencyCode == candidate.currencyCode }
+    }
+
     private fun registerSms(id: Long? = null) {
         val current = _state.value
         if (current.isSmsRegistering || current.isSmsDeleting) return
@@ -207,6 +206,14 @@ class DashboardViewModel(
             smsGeneralError = null, smsDeletedCount = null) }
         viewModelScope.launch {
             try {
+                for (draft in current.currentSmsDrafts) {
+                    if (id != null && id != draft.id) continue
+                    val previous = findPreviousTransaction(draft, current) ?: continue
+                    _state.update {
+                        if (it.showSmsDetection) it.copy(smsMatch = SmsMatch(draft, previous)) else it
+                    }
+                    return@launch
+                }
                 if (id == null) {
                     registerSmsDrafts(ids, current.currency) { progress ->
                         val errors = progress.results.mapNotNull { result ->
@@ -329,8 +336,9 @@ class DashboardViewModel(
                 } else it
             }
 
+            DashboardIntent.DismissSmsMatch -> _state.update { it.copy(smsMatch = null) }
             DashboardIntent.ToggleSmsDetectionSheet -> _state.update {
-                it.copy(showSmsDetection = !it.showSmsDetection, showIgnoredSms = false)
+                it.copy(showSmsDetection = !it.showSmsDetection, showIgnoredSms = false, smsMatch = null)
             }
 
             is DashboardIntent.SelectSmsList -> _state.update {
@@ -514,7 +522,11 @@ class DashboardViewModel(
     }
 }
 
+data class SmsMatch(val draft: SmsDraft, val previous: TransactionWithRelations)
+
 data class DashboardState(
+    val sourcesLoaded: Boolean = false,
+    val smsMatch: SmsMatch? = null,
     val showAddTransaction: Boolean = false,
     val showDeleteTransaction: Boolean = false,
     val showAddSource: Boolean = false,
@@ -583,6 +595,7 @@ data class DashboardState(
 
 
 sealed interface DashboardIntent {
+    data object DismissSmsMatch : DashboardIntent
     data class ShowTransactionBottomSheet(
         val transactionWithRelations: TransactionWithRelations? = null,
         val type: TransactionType? = null,

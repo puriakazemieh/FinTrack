@@ -9,12 +9,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.Achievement
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.GlassCard
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import androidx.compose.ui.draw.clip
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -27,11 +27,11 @@ fun AchievementWidget(
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val unlockedCount = achievements.count { it.isUnlocked }
     val totalCount = achievements.size
 
-    GlassCard(
+    FintrackCard(
         modifier = modifier.fillMaxWidth(),
         onClick = onMore
     ) {
@@ -50,8 +50,8 @@ fun AchievementWidget(
                     // Level Badge
                     Surface(
                         shape = MaterialTheme.shapes.extraSmall,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary)
                     ) {
                         Text(
                             text = stringResource(Res.string.label_level_n, streak.level.toString().toPersianDigits()),
@@ -78,7 +78,7 @@ fun AchievementWidget(
                     unlockedCount.toString().toPersianDigits(),
                     totalCount.toString().toPersianDigits()
                 ),
-                color = glassColors.text2
+                color = surfaceColors.text2
             )
 
             Spacer(modifier = Modifier.height(spacing.mediumSmall))
@@ -91,13 +91,13 @@ fun AchievementWidget(
                 Icon(
                     painter = org.jetbrains.compose.resources.painterResource(Res.drawable.ic_94), // trophy icon
                     contentDescription = null,
-                    tint = com.kazemieh.designsystem.GlassAmber,
+                    tint = com.kazemieh.designsystem.FintrackAmber,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
                     text = stringResource(Res.string.streak_days_label, streak.currentStreak.toString().toPersianDigits()) + " " + stringResource(Res.string.streak_desc),
                     style = MaterialTheme.typography.labelMedium,
-                    color = glassColors.text
+                    color = surfaceColors.text
                 )
             }
 
@@ -111,7 +111,7 @@ fun AchievementWidget(
                     .height(8.dp)
                     .clip(MaterialTheme.shapes.small),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = glassColors.glassEdge
+                trackColor = surfaceColors.border
             )
         }
     }

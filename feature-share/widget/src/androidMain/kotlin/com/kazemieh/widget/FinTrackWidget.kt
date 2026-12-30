@@ -6,14 +6,13 @@ import android.content.res.Configuration
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.Button
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
-import androidx.glance.ImageProvider
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -41,6 +40,8 @@ import com.kazemieh.common.persiandatetime.domain.PersianDateTime
 import com.kazemieh.common.persiandatetime.extensions.nowPersianDate
 import com.kazemieh.common.persiandatetime.extensions.toEpochMilliseconds
 import com.kazemieh.common.toPersianPrice
+import com.kazemieh.designsystem.FintrackDarkScheme
+import com.kazemieh.designsystem.FintrackLightScheme
 import com.kazemieh.designsystem.AppTheme
 import com.kazemieh.designsystem.ThemeMode
 import com.kazemieh.domain.repository.TransactionRepository
@@ -103,7 +104,7 @@ class FinTrackWidget : GlanceAppWidget(), KoinComponent {
     private fun getWidgetColors(context: Context): GlanceColorProviders {
         val currentThemeName = preferenceUseCases.getStringPreference(
             FinTrackPreferences.PREF_THEME,
-            AppTheme.GLASS_DARK.name
+            AppTheme.PLAIN_LIGHT.name
         )
         val themeModeName = preferenceUseCases.getStringPreference(
             FinTrackPreferences.PREF_THEME_MODE,
@@ -120,7 +121,7 @@ class FinTrackWidget : GlanceAppWidget(), KoinComponent {
 
         val isSystemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-        val theme = try { AppTheme.valueOf(currentThemeName) } catch (e: Exception) { AppTheme.GLASS_DARK }
+        val theme = AppTheme.fromPreference(currentThemeName)
         val mode = try { ThemeMode.valueOf(themeModeName) } catch (e: Exception) { ThemeMode.MANUAL }
 
         val calculatedTheme = if (mode == ThemeMode.MANUAL) {
@@ -136,8 +137,6 @@ class FinTrackWidget : GlanceAppWidget(), KoinComponent {
         }
 
         return when (calculatedTheme) {
-            AppTheme.GLASS_DARK -> WidgetColorPalette.GlassDark
-            AppTheme.GLASS_LIGHT -> WidgetColorPalette.GlassLight
             AppTheme.PLAIN_DARK -> WidgetColorPalette.PlainDark
             AppTheme.PLAIN_LIGHT -> WidgetColorPalette.PlainLight
         }
@@ -165,7 +164,6 @@ class FinTrackWidget : GlanceAppWidget(), KoinComponent {
 
     @Composable
     private fun WidgetContent(context: Context, income: Long, expense: Long) {
-        val bgId = getResId(context, "widget_background", "drawable")
         val todaySummaryId = getResId(context, "today_summary", "string", "com.kazemieh.designsystem")
         val incomeId = getResId(context, "income_widget", "string", "com.kazemieh.designsystem")
         val expenseId = getResId(context, "expense_widget", "string", "com.kazemieh.designsystem")
@@ -174,7 +172,8 @@ class FinTrackWidget : GlanceAppWidget(), KoinComponent {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(ImageProvider(bgId))
+                .background(GlanceTheme.colors.background)
+                .cornerRadius(22.dp)
                 .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalAlignment = Alignment.CenterVertically
@@ -239,13 +238,11 @@ class FinTrackWidget : GlanceAppWidget(), KoinComponent {
 
     @Composable
     private fun SummaryItem(label: String, amount: Long, color: ColorProvider) {
-        val context = androidx.glance.LocalContext.current
-        val itemBgId = getResId(context, "widget_item_background", "drawable")
-        
         Column(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .background(ImageProvider(itemBgId))
+                .background(GlanceTheme.colors.surface)
+                .cornerRadius(12.dp)
                 .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -270,61 +267,9 @@ class FinTrackWidget : GlanceAppWidget(), KoinComponent {
 }
 
 object WidgetColorPalette {
-    val GlassDark = ColorProviders(
-        light = darkColorScheme(), // Not used for GlassDark
-        dark = darkColorScheme(
-            primary = Color(0xFF22C55E),
-            onPrimary = Color(0xFF06281A),
-            background = Color(0xFF06100E),
-            onBackground = Color(0xFFF3F5F4),
-            surface = Color(0xFF0C1D18),
-            onSurface = Color(0xFFF3F5F4),
-            onSurfaceVariant = Color(0xA6F3F5F4),
-            error = Color(0xFFEF4444)
-        )
-    )
-
-    val GlassLight = ColorProviders(
-        light = lightColorScheme(
-            primary = Color(0xFF16A34A),
-            onPrimary = Color.White,
-            background = Color(0xFFF0F4F3),
-            onBackground = Color(0xFF06100E),
-            surface = Color.White,
-            onSurface = Color(0xFF06100E),
-            onSurfaceVariant = Color(0xFF6B7280),
-            error = Color(0xFFEF4444)
-        ),
-        dark = lightColorScheme() // Not used for GlassLight
-    )
-
-    val PlainDark = ColorProviders(
-        light = darkColorScheme(),
-        dark = darkColorScheme(
-            primary = Color(0xFF7CDB76),
-            onPrimary = Color(0xFF00390A),
-            background = Color(0xFF222622),
-            onBackground = Color(0xFFE8E9E3),
-            surface = Color(0xFF404438),
-            onSurface = Color(0xFFE8E9E3),
-            onSurfaceVariant = Color(0xFFB5D1AE),
-            error = Color(0xFFFFB4AB)
-        )
-    )
-
-    val PlainLight = ColorProviders(
-        light = lightColorScheme(
-            primary = Color(0xFF006E1C),
-            onPrimary = Color.White,
-            background = Color(0xFFFCFDF6),
-            onBackground = Color(0xFF1A1C18),
-            surface = Color(0xFFFCFDF6),
-            onSurface = Color(0xFF1A1C18),
-            onSurfaceVariant = Color(0xFF52634F),
-            error = Color(0xFFBA1A1A)
-        ),
-        dark = lightColorScheme()
-    )
+    // Both slots follow the app mode, including manual and scheduled overrides.
+    val PlainDark = ColorProviders(light = FintrackDarkScheme, dark = FintrackDarkScheme)
+    val PlainLight = ColorProviders(light = FintrackLightScheme, dark = FintrackLightScheme)
 }
 
 class RefreshAction : androidx.glance.appwidget.action.ActionCallback {

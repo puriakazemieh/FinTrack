@@ -1,5 +1,8 @@
 package com.kazemieh.sync.ui
 
+import com.kazemieh.designsystem.component.surface.SheetFrame
+import com.kazemieh.designsystem.component.localizedInteger
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -26,24 +29,26 @@ import androidx.compose.ui.unit.sp
 import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.SnackbarController
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
-import com.kazemieh.designsystem.component.glass.ScreenHeader
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.ScreenHeader
 import com.kazemieh.designsystem.component.model.UiText
 import fintrack.core.designsystem.generated.resources.*
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackupRestoreScreen(
     viewModel: SyncViewModel = koinViewModel(),
     onBackClick: () -> Unit,
     exportSheet: @Composable (onDismiss: () -> Unit) -> Unit = {}
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val spacing = LocalSpacing.current
-    val colors = LocalGlassColors.current
+    val colors = LocalFintrackColors.current
+    var pendingRestore by remember { mutableStateOf<Long?>(null) }
     var showExport by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -70,7 +75,7 @@ fun BackupRestoreScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = spacing.medium),
+                .padding(horizontal = spacing.pageInset),
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {
             item { Spacer(modifier = Modifier.height(spacing.extraSmall)) }
@@ -97,7 +102,7 @@ fun BackupRestoreScreen(
                         title = stringResource(Res.string.backup_drive_title),
                         subtitle = stringResource(Res.string.backup_drive_desc),
                         icon = Icons.Default.Language,
-                        color = GlassGreen,
+                        color = FintrackGreen,
                         isActive = state.isGoogleDriveEnabled,
                         onToggle = { viewModel.onIntent(SyncIntent.ToggleGoogleDrive(it)) }
                     )
@@ -105,7 +110,7 @@ fun BackupRestoreScreen(
                         title = stringResource(Res.string.backup_server_title),
                         subtitle = stringResource(Res.string.backup_server_desc),
                         icon = Icons.Outlined.Cloud,
-                        color = GlassBlue,
+                        color = FintrackBlue,
                         isActive = state.isServerSyncEnabled,
                         onToggle = { viewModel.onIntent(SyncIntent.ToggleServerSettings) }
                     )
@@ -113,9 +118,9 @@ fun BackupRestoreScreen(
                         title = stringResource(Res.string.backup_local_title),
                         subtitle = stringResource(Res.string.backup_local_desc),
                         icon = Icons.Outlined.Description,
-                        color = GlassAmber,
+                        color = FintrackAmber,
                         isActive = false,
-                        onToggle = { }
+                        onToggle = null
                     )
                 }
             }
@@ -135,7 +140,7 @@ fun BackupRestoreScreen(
                         inserted = historyItem.insertedCount,
                         updated = historyItem.updatedCount
                     ),
-                    onRestore = { viewModel.onIntent(SyncIntent.RestoreBackup(historyItem.timestamp)) }
+                    onRestore = { pendingRestore = historyItem.timestamp }
                 )
             }
             
@@ -151,19 +156,63 @@ fun BackupRestoreScreen(
                         onClick = { showExport = true }
                     )
                     ManualActionButton(
-                        text = stringResource(Res.string.backup_import_file),
+                        text = stringResource(Res.string.restore_server_action),
                         icon = Icons.Outlined.Restore,
                         modifier = Modifier.weight(1f),
-                        onClick = { 
-                            // In a real app, trigger File Picker. 
-                            // For now, we simulate a small import check.
-                            viewModel.onIntent(SyncIntent.RestoreBackup(0L))
-                        }
+                        onClick = { pendingRestore = 0L }
                     )
                 }
             }
             
             item { Spacer(modifier = Modifier.height(spacing.large)) }
+        }
+    }
+
+    pendingRestore?.let { timestamp ->
+        SheetFrame(
+            title = stringResource(Res.string.restore_server_action),
+            onDismiss = { pendingRestore = null }
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing.medium)
+            ) {
+                FintrackCard(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+                        Text(
+                            stringResource(Res.string.backup_last_time, state.lastBackup),
+                            color = colors.text
+                        )
+                        state.stats?.let { stats ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(stringResource(Res.string.backup_stats_transactions), color = colors.text3)
+                                Text(localizedInteger(stats.transactionCount), color = colors.text)
+                            }
+                        }
+                    }
+                }
+                FintrackCard(Modifier.fillMaxWidth(), tone = CardTone.Error) {
+                    Text(
+                        stringResource(Res.string.restore_server_warning),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                OutlinedButton(
+                    onClick = { pendingRestore = null },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
+                ) { Text(stringResource(Res.string.dp_cancel)) }
+                Button(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    enabled = !state.isLoading,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    onClick = {
+                        if (pendingRestore != null) {
+                            pendingRestore = null
+                            viewModel.onIntent(SyncIntent.RestoreBackup(timestamp))
+                        }
+                    }
+                ) { Text(stringResource(Res.string.backup_restore_btn)) }
+            }
         }
     }
 
@@ -193,15 +242,16 @@ private fun ServerConfigSheet(
     onSave: (String, String, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalGlassColors.current
+    val colors = LocalFintrackColors.current
     var url by remember { mutableStateOf(initialUrl) }
     var token by remember { mutableStateOf(initialToken) }
     var enabled by remember { mutableStateOf(initialEnabled) }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         containerColor = colors.bg0,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.glassHairline) }
+        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
         Column(
             modifier = Modifier
@@ -269,71 +319,37 @@ fun ActiveStatusCard(
     assetCount: Int,
     onBackupNow: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     
-    GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        tone = GlassTone.Strong
+    Column(
+        Modifier.fillMaxWidth().background(surfaceColors.balanceSurface, MaterialTheme.shapes.large)
+            .padding(LocalSpacing.current.pageInset),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(GlassGreenSoft, RoundedCornerShape(14.dp))
-                        .border(1.dp, GlassGreen.copy(alpha = 0.2f), RoundedCornerShape(14.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Outlined.Shield, null, tint = GlassGreen, modifier = Modifier.size(20.dp))
+        Text(stringResource(Res.string.backup_last_time, lastBackup),
+            style = MaterialTheme.typography.titleLarge, color = surfaceColors.onBalance)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                txCount to Res.string.backup_stats_transactions,
+                sourceCount to Res.string.backup_stats_sources,
+                assetCount to Res.string.backup_stats_assets
+            ).forEach { (count, label) ->
+                Column(Modifier.weight(1f)) {
+                    Text(localizedInteger(count), style = MaterialTheme.typography.headlineMedium,
+                        color = surfaceColors.onBalance)
+                    Text(stringResource(label), style = MaterialTheme.typography.bodySmall,
+                        color = surfaceColors.onBalance)
                 }
-                
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(Res.string.backup_active_protection), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text(
-                        stringResource(Res.string.backup_last_time, lastBackup),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = glassColors.text3,
-                        fontSize = 10.5.sp
-                    )
-                }
-                
-                Button(
-                    onClick = onBackupNow,
-                    colors = ButtonDefaults.buttonColors(containerColor = GlassGreen, contentColor = GlassGreenDark),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Text(stringResource(Res.string.backup_now), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                }
-            }
-            
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 14.dp),
-                color = glassColors.glassHairline,
-                thickness = 1.dp
-            )
-            
-            Row(modifier = Modifier.fillMaxWidth()) {
-                StatItem(label = stringResource(Res.string.backup_stats_transactions), value = txCount.toString(), modifier = Modifier.weight(1f))
-                Box(modifier = Modifier.width(1.dp).height(30.dp).background(glassColors.glassHairline).align(Alignment.CenterVertically))
-                StatItem(label = stringResource(Res.string.backup_stats_sources), value = sourceCount.toString(), modifier = Modifier.weight(1f))
-                Box(modifier = Modifier.width(1.dp).height(30.dp).background(glassColors.glassHairline).align(Alignment.CenterVertically))
-                StatItem(label = stringResource(Res.string.backup_stats_assets), value = assetCount.toString(), modifier = Modifier.weight(1f))
             }
         }
-    }
-}
-
-@Composable
-fun StatItem(label: String, value: String, modifier: Modifier = Modifier) {
-    val glassColors = LocalGlassColors.current
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = glassColors.text3, fontSize = 10.sp)
+        Button(
+            onClick = onBackupNow,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = surfaceColors.highlight, contentColor = surfaceColors.balanceSurface
+            ),
+            shape = MaterialTheme.shapes.medium
+        ) { Text(stringResource(Res.string.backup_now)) }
     }
 }
 
@@ -344,10 +360,10 @@ fun BackupDestinationItem(
     icon: ImageVector,
     color: Color,
     isActive: Boolean,
-    onToggle: (Boolean) -> Unit
+    onToggle: ((Boolean) -> Unit)?
 ) {
-    val glassColors = LocalGlassColors.current
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
+    val surfaceColors = LocalFintrackColors.current
+    FintrackCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -356,8 +372,8 @@ fun BackupDestinationItem(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .background(color.copy(alpha = 0.12f), RoundedCornerShape(11.dp))
-                    .border(1.dp, color.copy(alpha = 0.2f), RoundedCornerShape(11.dp)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(icon, null, tint = color, modifier = Modifier.size(15.dp))
@@ -367,20 +383,20 @@ fun BackupDestinationItem(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     if (isActive) {
-                        Box(modifier = Modifier.size(6.dp).background(GlassGreen, RoundedCornerShape(99.dp)))
+                        Box(modifier = Modifier.size(6.dp).background(FintrackGreen, RoundedCornerShape(99.dp)))
                     }
                 }
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = glassColors.text3, fontSize = 10.5.sp)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = surfaceColors.text3, fontSize = 13.sp)
             }
             
-            Switch(
+            if (onToggle != null) Switch(
                 checked = isActive,
                 onCheckedChange = onToggle,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = GlassGreen,
-                    uncheckedThumbColor = glassColors.text2,
-                    uncheckedTrackColor = Color.White.copy(alpha = 0.1f)
+                    checkedThumbColor = surfaceColors.onAction,
+                    checkedTrackColor = surfaceColors.action,
+                    uncheckedThumbColor = surfaceColors.text2,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
                 ),
                 modifier = Modifier.scale(0.8f)
             )
@@ -390,13 +406,13 @@ fun BackupDestinationItem(
 
 @Composable
 fun SavedBackupItem(data: BackupItemData, onRestore: () -> Unit) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .background(glassColors.glass, RoundedCornerShape(11.dp))
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(11.dp))
+            .background(surfaceColors.cardSurface, RoundedCornerShape(11.dp))
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(11.dp))
             .padding(10.dp, 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -404,11 +420,11 @@ fun SavedBackupItem(data: BackupItemData, onRestore: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(30.dp)
-                .background(glassColors.glass, RoundedCornerShape(10.dp))
-                .border(1.dp, GlassGreen.copy(alpha = 0.2f), RoundedCornerShape(10.dp)),
+                .background(surfaceColors.cardSurface, RoundedCornerShape(10.dp))
+                .border(1.dp, MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Backup, null, tint = GlassGreen, modifier = Modifier.size(13.dp))
+            Icon(Icons.Default.Backup, null, tint = FintrackGreen, modifier = Modifier.size(13.dp))
         }
         
         Column(modifier = Modifier.weight(1f)) {
@@ -416,16 +432,16 @@ fun SavedBackupItem(data: BackupItemData, onRestore: () -> Unit) {
             Text(
                 "${data.type} · ${data.size} · " + stringResource(Res.string.backup_records_count, data.records, data.inserted, data.updated),
                 style = MaterialTheme.typography.bodySmall,
-                color = glassColors.text3,
-                fontSize = 10.sp
+                color = surfaceColors.text3,
+                fontSize = 12.sp
             )
         }
         
         TextButton(
             onClick = onRestore,
-            modifier = Modifier.height(32.dp),
+            modifier = Modifier.heightIn(min = 48.dp),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-            colors = ButtonDefaults.textButtonColors(contentColor = glassColors.text)
+            colors = ButtonDefaults.textButtonColors(contentColor = surfaceColors.text)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(Icons.Outlined.Restore, null, modifier = Modifier.size(11.dp))
@@ -437,12 +453,12 @@ fun SavedBackupItem(data: BackupItemData, onRestore: () -> Unit) {
 
 @Composable
 fun ManualActionButton(text: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Button(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = glassColors.glass, contentColor = glassColors.text),
-        border = androidx.compose.foundation.BorderStroke(1.dp, glassColors.glassEdgeStrong),
+        modifier = modifier.heightIn(min = 48.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = surfaceColors.cardSurface, contentColor = surfaceColors.text),
+        border = androidx.compose.foundation.BorderStroke(1.dp, surfaceColors.strongBorder),
         shape = RoundedCornerShape(13.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -454,12 +470,12 @@ fun ManualActionButton(text: String, icon: ImageVector, modifier: Modifier = Mod
 
 @Composable
 fun SectionHeader(text: String) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
-        color = glassColors.text2,
+        color = surfaceColors.text2,
         modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
     )
 }

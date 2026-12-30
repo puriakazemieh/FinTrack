@@ -199,7 +199,7 @@ class AIAdvisorViewModel(
                     body = Res.string.ai_suggestion_overspend_body,
                     detail = Res.string.ai_suggestion_overspend_detail,
                     icon = Res.drawable.ic_cat_shopping,
-                    colorHex = 0xFFEF4444, // GlassRed
+                    colorHex = 0xFFEF4444, // FintrackRed
                     risk = RiskLevel.High,
                     returnRate = Res.string.label_zero
                 )
@@ -219,7 +219,7 @@ class AIAdvisorViewModel(
                     ),
                     detail = Res.string.ai_suggestion_gold_detail, // Fallback detail
                     icon = Res.drawable.ic_cat_shopping,
-                    colorHex = 0xFFEF4444, // GlassRed
+                    colorHex = 0xFFEF4444, // FintrackRed
                     risk = RiskLevel.Low,
                     returnRate = Res.string.label_zero // Not applicable
                 )
@@ -239,7 +239,7 @@ class AIAdvisorViewModel(
                     ),
                     detail = Res.string.ai_suggestion_concentration_detail,
                     icon = Res.drawable.ic_cat_shopping,
-                    colorHex = 0xFFF59E0B, // GlassAmber
+                    colorHex = 0xFFF59E0B, // FintrackAmber
                     risk = RiskLevel.Medium,
                     returnRate = Res.string.label_zero
                 )
@@ -254,7 +254,7 @@ class AIAdvisorViewModel(
                     body = Res.string.ai_suggestion_gold_body,
                     detail = Res.string.ai_suggestion_gold_detail,
                     icon = Res.drawable.ic_cat_investment,
-                    colorHex = 0xFFF59E0B, // GlassAmber
+                    colorHex = 0xFFF59E0B, // FintrackAmber
                     risk = RiskLevel.Low,
                     returnRate = Res.string.ai_suggestion_gold_return
                 )
@@ -269,7 +269,7 @@ class AIAdvisorViewModel(
                     body = Res.string.ai_suggestion_emergency_body,
                     detail = Res.string.ai_suggestion_emergency_detail,
                     icon = Res.drawable.ic_cat_bank,
-                    colorHex = 0xFF22C55E, // GlassGreen
+                    colorHex = 0xFF22C55E, // FintrackGreen
                     risk = RiskLevel.Low,
                     returnRate = Res.string.ai_suggestion_fund_return
                 )
@@ -284,7 +284,7 @@ class AIAdvisorViewModel(
                     body = Res.string.ai_suggestion_bank_body,
                     detail = Res.string.ai_suggestion_bank_detail,
                     icon = Res.drawable.ic_cat_bank,
-                    colorHex = 0xFF22C55E, // GlassGreen
+                    colorHex = 0xFF22C55E, // FintrackGreen
                     risk = RiskLevel.Low,
                     returnRate = Res.string.ai_suggestion_bank_return
                 )

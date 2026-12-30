@@ -14,19 +14,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import com.kazemieh.designsystem.currentFontFamily
 
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 
 @Composable
 fun FintrackBodyMediumText(
     text: AnnotatedString,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.bodyMedium.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.bodyMedium.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.bodyMedium.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -46,13 +46,13 @@ fun FintrackBodyMediumText(
 fun FintrackDisplayLargeText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.displayLarge.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.displayLarge.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.displayLarge.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -72,13 +72,13 @@ fun FintrackDisplayLargeText(
 fun FintrackDisplayMediumText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.displayMedium.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.displayMedium.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.displayMedium.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -98,13 +98,13 @@ fun FintrackDisplayMediumText(
 fun FintrackDisplaySmallText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.displaySmall.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.displaySmall.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.displaySmall.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -124,13 +124,13 @@ fun FintrackDisplaySmallText(
 fun FintrackHeadlineLargeText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.headlineLarge.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.headlineLarge.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.headlineLarge.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -150,13 +150,13 @@ fun FintrackHeadlineLargeText(
 fun FintrackHeadlineMediumText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.headlineMedium.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.headlineMedium.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.headlineMedium.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -176,13 +176,13 @@ fun FintrackHeadlineMediumText(
 fun FintrackHeadlineSmallText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.headlineSmall.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.headlineSmall.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.headlineSmall.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -202,13 +202,13 @@ fun FintrackHeadlineSmallText(
 fun FintrackTitleLargeText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.titleLarge.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.titleLarge.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.titleLarge.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -228,13 +228,13 @@ fun FintrackTitleLargeText(
 fun FintrackTitleMediumText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.titleMedium.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.titleMedium.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.titleMedium.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -254,13 +254,13 @@ fun FintrackTitleMediumText(
 fun FintrackTitleSmallText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.titleSmall.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.titleSmall.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.titleSmall.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -280,13 +280,13 @@ fun FintrackTitleSmallText(
 fun FintrackBodyLargeText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.bodyLarge.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.bodyLarge.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.bodyLarge.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -306,13 +306,13 @@ fun FintrackBodyLargeText(
 fun FintrackBodyMediumText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.bodyMedium.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.bodyMedium.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.bodyMedium.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -332,13 +332,13 @@ fun FintrackBodyMediumText(
 fun FintrackBodySmallText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text2,
+    color: Color = LocalFintrackColors.current.text2,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.bodySmall.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.bodySmall.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.bodySmall.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -358,13 +358,13 @@ fun FintrackBodySmallText(
 fun FintrackLabelLargeText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text,
+    color: Color = LocalFintrackColors.current.text,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.labelLarge.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.labelLarge.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.labelLarge.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -384,13 +384,13 @@ fun FintrackLabelLargeText(
 fun FintrackLabelMediumText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text2,
+    color: Color = LocalFintrackColors.current.text2,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.labelMedium.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.labelMedium.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.labelMedium.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,
@@ -410,13 +410,13 @@ fun FintrackLabelMediumText(
 fun FintrackLabelSmallText(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalGlassColors.current.text3,
+    color: Color = LocalFintrackColors.current.text3,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     style: TextStyle = MaterialTheme.typography.labelSmall.copy(
         color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+        fontSize = fontSize.takeUnless { it == TextUnit.Unspecified } ?: MaterialTheme.typography.labelSmall.fontSize,
+        fontWeight = fontWeight ?: MaterialTheme.typography.labelSmall.fontWeight,
         fontFamily = currentFontFamily()
     ),
     textAlign: TextAlign = TextAlign.Start,

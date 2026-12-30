@@ -1,5 +1,8 @@
 package com.kazemieh.asset.ui.component
 
+import androidx.compose.foundation.background
+import com.kazemieh.designsystem.LocalSpacing
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +20,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,7 +36,7 @@ import com.kazemieh.common.model.Asset
 import com.kazemieh.common.toSignedPersianPrice
 import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.glass.SheetFrame
+import com.kazemieh.designsystem.component.surface.SheetFrame
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.a11y_asset_history_chart
 import fintrack.core.designsystem.generated.resources.label_asset_profit_loss
@@ -50,7 +52,7 @@ fun AssetHistorySheet(
     onDismiss: () -> Unit,
     viewModel: AssetViewModel = koinViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(asset.id) {
         asset.id?.let {
@@ -63,34 +65,28 @@ fun AssetHistorySheet(
         onDismiss = onDismiss,
         isFullScreen = false
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            AssetProfitLossChart(asset = asset, history = state.history)
-            Spacer(modifier = Modifier.height(16.dp))
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(360.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(state.history) { historyItem ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        FintrackBodyMediumText(DateUtils.formatTimestamp(historyItem.date.toEpochMilliseconds()))
-                        FintrackBodyMediumText(historyItem.price.toSignedPersianPrice())
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset),
+            verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.mediumSmall)
+        ) {
+            item { AssetProfitLossChart(asset = asset, history = state.history) }
+            items(state.history) { historyItem ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    FintrackBodyMediumText(DateUtils.formatTimestamp(historyItem.date.toEpochMilliseconds()))
+                    FintrackBodyMediumText(historyItem.price.toSignedPersianPrice())
                 }
+            }
 
-                if (state.history.isEmpty()) {
-                    item {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            FintrackBodyMediumText(stringResource(Res.string.msg_empty_list))
-                        }
+            if (state.history.isEmpty()) {
+                item {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        FintrackBodyMediumText(stringResource(Res.string.msg_empty_list))
                     }
                 }
             }
@@ -143,7 +139,7 @@ private fun AssetProfitLossChart(asset: Asset, history: List<com.kazemieh.common
             fun y(value: Long) = size.height - ((value - min) / range) * size.height
             val baselineY = y(0)
             drawLine(
-                color = Color.Gray.copy(alpha = 0.35f),
+                color = Color.Gray,
                 start = Offset(0f, baselineY),
                 end = Offset(size.width, baselineY),
                 strokeWidth = 1.dp.toPx()

@@ -1,11 +1,13 @@
 package com.kazemieh.check.ui.widget
 
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.formatCalendarDate
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -15,8 +17,8 @@ import com.kazemieh.common.model.CheckStatus
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
-import com.kazemieh.designsystem.component.glass.WidgetCard
-import com.kazemieh.designsystem.component.glass.WidgetEmptyState
+import com.kazemieh.designsystem.component.surface.WidgetCard
+import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -29,7 +31,7 @@ fun CheckWidget(
     modifier: Modifier = Modifier,
     viewModel: CheckListViewModel = koinViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingChecks = state.checks.filter { it.status == CheckStatus.PENDING }
 
     WidgetCard(
@@ -53,7 +55,7 @@ fun CheckWidget(
                             fontWeight = FontWeight.SemiBold
                         )
                         FintrackBodyMediumText(
-                            text = stringResource(Res.string.label_toman_date_summary, check.amount.toPersianPrice(), check.dueDate)
+                            text = stringResource(Res.string.label_toman_date_summary, check.amount.toPersianPrice(), formatCalendarDate(check.dueDate, LocalCalendarSystem.current))
                         )
                     }
                 }

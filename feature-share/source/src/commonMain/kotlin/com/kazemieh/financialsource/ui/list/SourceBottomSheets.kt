@@ -1,5 +1,7 @@
 package com.kazemieh.financialsource.ui.list
 
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +28,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,8 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FinTrackLeadingIcon
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
@@ -45,10 +46,9 @@ import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.LeadingIconStyle
 import com.kazemieh.designsystem.component.bottomsheet.SelectableListBottomSheet
-import com.kazemieh.designsystem.component.glass.EntityItem
-import com.kazemieh.designsystem.component.glass.EntityList
-import com.kazemieh.designsystem.component.glass.FintrackBackgroundBlobs
-import com.kazemieh.designsystem.component.glass.ScreenHeader
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.ScreenHeader
 import com.kazemieh.designsystem.component.model.toItemUi
 import com.kazemieh.designsystem.component.model.toSource
 import com.kazemieh.financialsource.ui.add.AddSourceBottomSheet
@@ -82,7 +82,7 @@ private fun SourceBottomSheetCore(
     val viewModel: SourceViewModel = koinViewModel(key = keyViewmodel)
 
     LaunchedEffect(Unit) { viewModel.onIntent(SourceIntent.LoadAllSource) }
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var isEditMode by remember { mutableStateOf(isEditShow) }
 
     LaunchedEffect(Unit) {
@@ -97,6 +97,7 @@ private fun SourceBottomSheetCore(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = {
             viewModel.onIntent(SourceIntent.ResetFlags)
             onDismiss()
@@ -110,7 +111,6 @@ private fun SourceBottomSheetCore(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            FintrackBackgroundBlobs()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -128,7 +128,7 @@ private fun SourceBottomSheetCore(
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.Sort,
                                         contentDescription = null,
-                                        tint = if (state.isReorderShow) GlassGreen else LocalGlassColors.current.text2
+                                        tint = if (state.isReorderShow) FintrackGreen else LocalFintrackColors.current.text2
                                     )
                                 }
                                 TextButton(onClick = { isEditMode = !isEditMode }) {
@@ -277,7 +277,7 @@ fun SourceSelectionBottomSheet(
     onConfirmPairs: (Set<Source>, isAllSelected: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.onIntent(SourceIntent.LoadAllSource)
@@ -313,7 +313,7 @@ fun SourceList(
         viewModel.onIntent(SourceIntent.LoadAllSource)
     }
 
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     Column {
         Row(
             verticalAlignment = Alignment.CenterVertically
@@ -345,7 +345,7 @@ fun SourceList(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
                     shape = MaterialTheme.shapes.medium,
-                    elevation = CardDefaults.cardElevation(defaultElevation = space.one)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(space.large)

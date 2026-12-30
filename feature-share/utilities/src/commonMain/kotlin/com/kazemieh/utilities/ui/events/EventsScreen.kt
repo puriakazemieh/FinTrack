@@ -26,8 +26,8 @@ import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.GlassCard
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.common.model.FinancialEvent
 import com.kazemieh.jalali.JalaliCalendar
 import fintrack.core.designsystem.generated.resources.Res
@@ -51,7 +51,7 @@ fun EventsScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(space.medium),
+            contentPadding = PaddingValues(horizontal = space.pageInset, vertical = space.large),
             verticalArrangement = Arrangement.spacedBy(space.medium)
         ) {
             items(state.events) { event ->
@@ -75,7 +75,7 @@ private fun EventCard(
     date: String
 ) {
     val space = LocalSpacing.current
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
+    FintrackCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(space.medium),
             verticalAlignment = Alignment.CenterVertically,

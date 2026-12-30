@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.jalali
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -21,9 +22,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.Dialog
 import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.formatCalendarDate
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackOutlinedTextField
@@ -75,10 +76,10 @@ fun JalaliDatePickerDialog(
 ) {
     val space = LocalSpacing.current
     if (openDialog.value) {
-        val glassColors = LocalGlassColors.current
+        val surfaceColors = LocalFintrackColors.current
         Dialog(
             onDismissRequest = { openDialog.value = false },
-//            properties = DialogProperties(usePlatformDefaultWidth = true)
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = true)
         ) {
 
             Box(
@@ -98,8 +99,8 @@ fun JalaliDatePickerDialog(
                         .wrapContentWidth()
                         .wrapContentHeight(),
                     shape = MaterialTheme.shapes.large,
-                    tonalElevation = AlertDialogDefaults.TonalElevation,
-                    color = glassColors.glass
+                    tonalElevation = 0.dp,
+                    color = surfaceColors.cardSurface
                 ) {
                     JalaliCalendarView(
                         openDialog = openDialog,
@@ -111,16 +112,16 @@ fun JalaliDatePickerDialog(
                             onConfirm(it)
                         },
                         backgroundColor = Color.Transparent,
-                        dayOfWeekLabelColor = glassColors.text3,
-                        dropDownColor = glassColors.text,
-                        selectedIconColor = GlassGreen,
-                        textColorHighlight = GlassGreen,
-                        textColor = glassColors.text,
-                        textDisabledColor = glassColors.text3.copy(alpha = 0.38f),
-                        cancelBtnColor = GlassRed,
-                        confirmBtnColor = GlassGreen,
-                        todayBtnColor = GlassGreen,
-                        nextPreviousBtnColor = glassColors.text
+                        dayOfWeekLabelColor = surfaceColors.text3,
+                        dropDownColor = surfaceColors.text,
+                        selectedIconColor = FintrackGreen,
+                        textColorHighlight = FintrackGreen,
+                        textColor = surfaceColors.text,
+                        textDisabledColor = surfaceColors.text3,
+                        cancelBtnColor = FintrackRed,
+                        confirmBtnColor = FintrackGreen,
+                        todayBtnColor = FintrackGreen,
+                        nextPreviousBtnColor = surfaceColors.text
                     )
                 }
             }

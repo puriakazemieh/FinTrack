@@ -98,6 +98,11 @@ class AddTransactionViewModel(
 
     fun onIntent(intent: AddTransactionIntent) {
         when (intent) {
+            AddTransactionIntent.Review -> _state.update {
+                val valid = (it.amount.toLongOrNull() ?: 0L) > 0L && it.smsAmountReview == null
+                it.copy(isReviewing = valid, isAmountError = !valid)
+            }
+            AddTransactionIntent.ReturnToAmount -> _state.update { it.copy(isReviewing = false) }
             is AddTransactionIntent.SetAmount -> _state.update {
                 it.copy(
                     amount = intent.amount,
@@ -165,7 +170,6 @@ class AddTransactionViewModel(
                     _state.update {
                         if (it.source?.id == intent.source?.id) it.copy(relatedSmsDrafts = matchingDrafts) else it
                     }
-                    // if (matchingDrafts.isNotEmpty()) { // We will show a banner or sheet }
                 }
             }
 
@@ -585,6 +589,7 @@ data class AddTransactionState(
     val persons: Set<Person>? = emptySet(),
     val photoBytes: ByteArray? = null,
     val isPhotoChanged: Boolean = false,
+    val isReviewing: Boolean = false,
     val isAmountError: Boolean = false,
     val isCategoryError: Boolean = false,
     val isSourceError: Boolean = false,
@@ -606,6 +611,8 @@ val AddTransactionState.topSheet: AddTransactionSheet?
     get() = sheetStack.lastOrNull()
 
 sealed interface AddTransactionIntent {
+    data object Review : AddTransactionIntent
+    data object ReturnToAmount : AddTransactionIntent
     data object UseSuggestedSmsAmount : AddTransactionIntent
     data object ConfirmEnteredSmsAmount : AddTransactionIntent
     data class SetAmount(val amount: String) : AddTransactionIntent

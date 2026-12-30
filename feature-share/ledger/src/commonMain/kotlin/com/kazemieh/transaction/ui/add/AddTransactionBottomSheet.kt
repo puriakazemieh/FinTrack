@@ -1,5 +1,7 @@
 package com.kazemieh.transaction.ui.add
 
+import fintrack.core.designsystem.generated.resources.transaction_review
+import fintrack.core.designsystem.generated.resources.onboarding_previous
 import com.kazemieh.designsystem.component.model.asString
 
 import androidx.compose.foundation.background
@@ -33,6 +35,13 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Check
+import fintrack.core.designsystem.generated.resources.review_expense_title
+import fintrack.core.designsystem.generated.resources.review_expense_submit
+import fintrack.core.designsystem.generated.resources.review_expense_options
+import fintrack.core.designsystem.generated.resources.label_done
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ModalBottomSheet
@@ -48,7 +57,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
@@ -72,29 +80,25 @@ import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.model.TransactionWithRelations
-import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassBlueSoft
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassGreenDark
-import com.kazemieh.designsystem.GlassGreenSoft
-import com.kazemieh.designsystem.GlassRedSoft
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackGreenDark
+import com.kazemieh.designsystem.FintrackRedSoft
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
-import com.kazemieh.designsystem.component.glass.AddFrame
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.EntityPickerField
-import com.kazemieh.designsystem.component.glass.Field
-import com.kazemieh.designsystem.component.glass.FrequentChipItem
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.LargeAmountCard
-import com.kazemieh.designsystem.component.glass.SectionContainer
-import com.kazemieh.designsystem.component.glass.RemovableChip
-import com.kazemieh.designsystem.component.glass.AddChip
-import com.kazemieh.designsystem.component.glass.PhotoDrop
+import com.kazemieh.designsystem.component.surface.AddFrame
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.EntityPickerField
+import com.kazemieh.designsystem.component.surface.Field
+import com.kazemieh.designsystem.component.surface.FrequentChipItem
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.LargeAmountCard
+import com.kazemieh.designsystem.component.surface.SectionContainer
+import com.kazemieh.designsystem.component.surface.RemovableChip
+import com.kazemieh.designsystem.component.surface.AddChip
+import com.kazemieh.designsystem.component.surface.PhotoDrop
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
@@ -207,7 +211,11 @@ fun AddTransactionBottomSheet(
         }
     }
 
-    BottomSheetContent(state, viewModel::onIntent, sheetState)
+    BottomSheetContent(
+        state, viewModel::onIntent, sheetState,
+        useKeypad = transactionWithRelations == null && template == null && smsDraft == null &&
+            initialAmount == null && initialDescription == null
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -216,19 +224,14 @@ private fun BottomSheetContent(
     state: AddTransactionState,
     onIntent: (intent: AddTransactionIntent) -> Unit,
     sheetState: SheetState,
+    useKeypad: Boolean
 ) {
+    val enteringAmount = useKeypad && !state.isReviewing
 
-    val glassColors = LocalGlassColors.current
-
-    val backgroundBrush = remember(state.transactionType, glassColors) {
-        val topColor: Color = when (state.transactionType) {
-            TransactionType.EXPENSE -> GlassRedSoft
-            TransactionType.INCOME -> GlassGreenSoft
-            TransactionType.TRANSFER -> GlassBlueSoft
-            else -> glassColors.bg1
-        }
-        Brush.verticalGradient(listOf(topColor, glassColors.bg1, glassColors.bg0))
-    }
+    val reviewingExpense = useKeypad && state.isReviewing &&
+        state.transactionType == TransactionType.EXPENSE
+    val editingDetails = remember(reviewingExpense) { mutableStateOf(false) }
+    val compactReview = reviewingExpense && !editingDetails.value
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -241,6 +244,7 @@ private fun BottomSheetContent(
     }
 
     ModalBottomSheet(
+        scrimColor = MaterialTheme.colorScheme.background,
         onDismissRequest = {
             focusManager.clearFocus()
             keyboardController?.hide()
@@ -251,33 +255,58 @@ private fun BottomSheetContent(
         dragHandle = null
     ) {
         AddFrame(
-            title = if (state.oldTransaction == null) stringResource(Res.string.title_new_transaction) else stringResource(
+            title = if (compactReview) stringResource(Res.string.review_expense_title)
+            else if (state.oldTransaction == null) stringResource(Res.string.title_new_transaction) else stringResource(
                 Res.string.edit
             ) + " " + stringResource(Res.string.transaction),
-            sub = stringResource(Res.string.title_transaction_management),
-            primaryLabel = if (state.oldTransaction == null) stringResource(Res.string.btn_save_transaction) else stringResource(
+            backInsteadOfClose = compactReview,
+            trailingContent = {
+                if (reviewingExpense) {
+                    IconButton(enabled = !state.isLoading, onClick = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        editingDetails.value = !editingDetails.value
+                    }) {
+                        Icon(
+                            if (compactReview) Icons.Default.MoreHoriz else Icons.Default.Check,
+                            stringResource(if (compactReview) Res.string.review_expense_options else Res.string.label_done)
+                        )
+                    }
+                }
+            },
+            primaryLabel = if (compactReview) stringResource(Res.string.review_expense_submit)
+            else if (enteringAmount) stringResource(Res.string.transaction_review)
+            else if (state.oldTransaction == null) stringResource(Res.string.btn_save_transaction) else stringResource(
                 Res.string.btn_edit_transaction
             ),
             onPrimaryClick = {
                 focusManager.clearFocus()
                 keyboardController?.hide()
-                onIntent(AddTransactionIntent.Submit)
+                onIntent(if (enteringAmount) AddTransactionIntent.Review else AddTransactionIntent.Submit)
             },
-            secondaryLabel = if (state.oldTransaction != null) stringResource(Res.string.delete) else null,
+            secondaryLabel = when {
+                state.oldTransaction != null -> stringResource(Res.string.delete)
+                useKeypad && state.isReviewing && !compactReview -> stringResource(Res.string.onboarding_previous)
+                else -> null
+            },
             onSecondaryClick = {
-                onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.DeleteConfirmation))
+                if (state.oldTransaction != null) {
+                    onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.DeleteConfirmation))
+                } else onIntent(AddTransactionIntent.ReturnToAmount)
             },
             onClose = {
                 focusManager.clearFocus()
                 keyboardController?.hide()
-                onIntent(AddTransactionIntent.OnDismiss)
+                onIntent(if (compactReview) AddTransactionIntent.ReturnToAmount else AddTransactionIntent.OnDismiss)
             },
             showHero = false,
-            backgroundBrush = backgroundBrush,
             feedbackText = state.submissionError?.asString(),
             isLoading = state.isLoading
         ) {
-            AddTransactionContent(
+            if (compactReview) {
+                ExpenseReview(state, onIntent)
+            } else AddTransactionContent(
+                enteringAmount = enteringAmount,
                 state = state,
                 onIntent = onIntent,
                 keyboardActions = KeyboardActions(onDone = {
@@ -415,7 +444,8 @@ private fun BottomSheetContent(
 fun ColumnScope.AddTransactionContent(
     state: AddTransactionState,
     onIntent: (AddTransactionIntent) -> Unit,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    enteringAmount: Boolean = false
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -424,7 +454,7 @@ fun ColumnScope.AddTransactionContent(
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth().weight(1f),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 100.dp)
     ) {
         state.smsDraft?.let { draft ->
@@ -456,7 +486,7 @@ fun ColumnScope.AddTransactionContent(
         }
 
         item {
-            GlassSegmentedSelector(
+            FintrackSegmentedSelector(
                 selectedType = state.transactionType,
                 onTypeSelected = {
                     focusManager.clearFocus()
@@ -467,11 +497,13 @@ fun ColumnScope.AddTransactionContent(
         }
 
         item(key = "amount") {
-            LargeAmountCard(
+            if (enteringAmount) {
+                AmountReadout(state, onIntent)
+            } else LargeAmountCard(
                 amount = state.amount,
                 onAmountChange = { onIntent(AddTransactionIntent.SetAmount(it)) },
                 onCalcClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.Calculator)) },
-                autoFocus = state.oldTransaction == null,
+                autoFocus = state.oldTransaction == null && !state.isReviewing,
                 isError = state.isAmountError,
                 enabled = !state.isLoading,
                 keyboardActions = keyboardActions
@@ -487,13 +519,13 @@ fun ColumnScope.AddTransactionContent(
                     error = state.isSourceError,
                     selectedIconRes = state.source?.let { FinTrackIcons.findIcon(it.iconId).resource },
                     selectedIconTint = state.source?.let { src ->
-                        colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue
-                    } ?: LocalGlassColors.current.text,
+                        colors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue
+                    } ?: LocalFintrackColors.current.text,
                     frequentItems = state.mostUsedSources.take(3).map { src ->
                         FrequentChipItem(
                             value = src,
                             label = src.name,
-                            color = colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue,
+                            color = colors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue,
                             isSelected = src.id == state.source?.id
                         )
                     },
@@ -512,7 +544,7 @@ fun ColumnScope.AddTransactionContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(state.relatedSmsDrafts) { draft ->
-                            com.kazemieh.designsystem.component.glass.GlassCard(
+                            com.kazemieh.designsystem.component.surface.FintrackCard(
                                 onClick = { onIntent(AddTransactionIntent.ApplySmsDraft(draft)) }
                             ) {
                                 Column(modifier = Modifier.padding(8.dp)) {
@@ -534,13 +566,13 @@ fun ColumnScope.AddTransactionContent(
                     error = state.isSourceEndError,
                     selectedIconRes = state.sourceEnd?.let { FinTrackIcons.findIcon(it.iconId).resource },
                     selectedIconTint = state.sourceEnd?.let { src ->
-                        colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue
-                    } ?: LocalGlassColors.current.text,
+                        colors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue
+                    } ?: LocalFintrackColors.current.text,
                     frequentItems = state.mostUsedSources.take(3).map { src ->
                         FrequentChipItem(
                             value = src,
                             label = src.name,
-                            color = colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue,
+                            color = colors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue,
                             isSelected = src.id == state.sourceEnd?.id
                         )
                     },
@@ -561,13 +593,13 @@ fun ColumnScope.AddTransactionContent(
                     error = state.isCategoryError,
                     selectedIconRes = state.category?.let { FinTrackIcons.findIcon(it.iconId).resource },
                     selectedIconTint = state.category?.let { cat ->
-                        colors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen
-                    } ?: LocalGlassColors.current.text,
+                        colors.firstOrNull { it.id == cat.colorId }?.color ?: FintrackGreen
+                    } ?: LocalFintrackColors.current.text,
                     frequentItems = state.mostUsedCategories.take(3).map { cat ->
                         FrequentChipItem(
                             value = cat,
                             label = cat.name,
-                            color = colors.firstOrNull { it.id == cat.colorId }?.color ?: GlassGreen,
+                            color = colors.firstOrNull { it.id == cat.colorId }?.color ?: FintrackGreen,
                             isSelected = cat.id == state.category?.id
                         )
                     },
@@ -587,13 +619,13 @@ fun ColumnScope.AddTransactionContent(
                     error = state.isSourceError,
                     selectedIconRes = state.source?.let { FinTrackIcons.findIcon(it.iconId).resource },
                     selectedIconTint = state.source?.let { src ->
-                        colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue
-                    } ?: LocalGlassColors.current.text,
+                        colors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue
+                    } ?: LocalFintrackColors.current.text,
                     frequentItems = state.mostUsedSources.take(3).map { src ->
                         FrequentChipItem(
                             value = src,
                             label = src.name,
-                            color = colors.firstOrNull { it.id == src.colorId }?.color ?: GlassBlue,
+                            color = colors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue,
                             isSelected = src.id == state.source?.id
                         )
                     },
@@ -612,7 +644,7 @@ fun ColumnScope.AddTransactionContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(state.relatedSmsDrafts) { draft ->
-                            com.kazemieh.designsystem.component.glass.GlassCard(
+                            com.kazemieh.designsystem.component.surface.FintrackCard(
                                 onClick = { onIntent(AddTransactionIntent.ApplySmsDraft(draft)) }
                             ) {
                                 Column(modifier = Modifier.padding(8.dp)) {
@@ -653,6 +685,11 @@ fun ColumnScope.AddTransactionContent(
             }
         }
 
+        if (enteringAmount) {
+            item { AmountKeypad(state.amount, !state.isLoading, onIntent) }
+            return@LazyColumn
+        }
+
         item {
             SectionContainer(
                 title = stringResource(Res.string.label_related_persons),
@@ -663,7 +700,7 @@ fun ColumnScope.AddTransactionContent(
                 state.persons?.forEach { person ->
                     RemovableChip(
                         label = person.name,
-                        color = GlassGreen,
+                        color = FintrackGreen,
                         onRemove = {
                             val newSet = state.persons.filter { it.id != person.id }.toSet()
                             onIntent(AddTransactionIntent.SetPerson(newSet))
@@ -673,13 +710,13 @@ fun ColumnScope.AddTransactionContent(
                                 modifier = Modifier
                                     .size(18.dp)
                                     .clip(CircleShape)
-                                    .background(GlassGreen),
+                                    .background(FintrackGreen),
                                 contentAlignment = Alignment.Center
                             ) {
                                 FintrackLabelSmallText(
                                     text = person.name.take(1),
                                     fontWeight = FontWeight.Bold,
-                                    color = GlassGreenDark
+                                    color = FintrackGreenDark
                                 )
                             }
                         }
@@ -709,7 +746,7 @@ fun ColumnScope.AddTransactionContent(
                 addLabel = stringResource(Res.string.btn_add_tag)
             ) {
                 state.tags?.forEach { tag ->
-                    val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+                    val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
                     RemovableChip(
                         label = stringResource(Res.string.label_tag_prefix, tag.name),
                         color = color,
@@ -737,7 +774,7 @@ fun ColumnScope.AddTransactionContent(
         }
 
         item {
-            GlassCard(padding = 14.dp) {
+            FintrackCard(padding = 14.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ComposeRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -762,9 +799,9 @@ fun ColumnScope.AddTransactionContent(
                             )
                         },
                         enabled = !state.isLoading,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalGlassColors.current.text),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalFintrackColors.current.text),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                        cursorBrush = Brush.verticalGradient(listOf(GlassGreen, GlassGreen)),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth(),
                         decorationBox = @Composable { innerTextField ->
                             Box {
@@ -850,7 +887,7 @@ private fun MostUsedCategoryChips(
     ) {
         FintrackLabelSmallText(
             text = stringResource(Res.string.label_most_used),
-            fontSize = 9.sp
+            fontSize = 12.sp
         )
         FlowRow(
             modifier = Modifier.weight(1f),
@@ -858,7 +895,7 @@ private fun MostUsedCategoryChips(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             items.take(3).forEach { category ->
-                val color = colors.firstOrNull { it.id == category.colorId }?.color ?: GlassGreen
+                val color = colors.firstOrNull { it.id == category.colorId }?.color ?: FintrackGreen
                 Chip(
                     color = color,
                     onClick = { onItemClick(category) }
@@ -866,7 +903,7 @@ private fun MostUsedCategoryChips(
                     FintrackLabelSmallText(
                         text = category.name,
                         color = color,
-                        fontSize = 10.sp
+                        fontSize = 13.sp
                     )
                 }
             }
@@ -888,7 +925,7 @@ private fun MostUsedSourceChips(
     ) {
         FintrackLabelSmallText(
             text = stringResource(Res.string.label_most_used),
-            fontSize = 9.sp
+            fontSize = 12.sp
         )
         FlowRow(
             modifier = Modifier.weight(1f),
@@ -897,13 +934,13 @@ private fun MostUsedSourceChips(
         ) {
             items.take(3).forEach { source ->
                 Chip(
-                    color = GlassBlue,
+                    color = FintrackBlue,
                     onClick = { onItemClick(source) }
                 ) {
                     FintrackLabelSmallText(
                         text = source.name,
-                        color = GlassBlue,
-                        fontSize = 10.sp
+                        color = FintrackBlue,
+                        fontSize = 13.sp
                     )
                 }
             }
@@ -927,7 +964,7 @@ private fun MostUsedTagChips(
     ) {
         FintrackLabelSmallText(
             text = stringResource(Res.string.label_most_used),
-            fontSize = 9.sp
+            fontSize = 12.sp
         )
         FlowRow(
             modifier = Modifier.weight(1f),
@@ -936,7 +973,7 @@ private fun MostUsedTagChips(
         ) {
             items.take(3).forEach { tag ->
                 val active = selectedItems.contains(tag)
-                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
                 Chip(
                     color = color,
                     active = active,
@@ -946,7 +983,7 @@ private fun MostUsedTagChips(
                         text = stringResource(Res.string.label_tag_prefix, tag.name),
                         color = color,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 10.sp
+                        fontSize = 13.sp
                     )
                 }
             }
@@ -969,7 +1006,7 @@ private fun MostUsedPersonChips(
     ) {
         FintrackLabelSmallText(
             text = stringResource(Res.string.label_most_used),
-            fontSize = 9.sp
+            fontSize = 12.sp
         )
         FlowRow(
             modifier = Modifier.weight(1f),
@@ -979,15 +1016,15 @@ private fun MostUsedPersonChips(
             items.take(3).forEach { person ->
                 val active = selectedItems.contains(person)
                 Chip(
-                    color = GlassGreen,
+                    color = FintrackGreen,
                     active = active,
                     onClick = { onItemClick(person) }
                 ) {
                     FintrackLabelSmallText(
                         text = person.name,
-                        color = GlassGreen,
+                        color = FintrackGreen,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 10.sp
+                        fontSize = 13.sp
                     )
                 }
             }

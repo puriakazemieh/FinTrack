@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.calculator
 
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,14 +44,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.util.CalculatorParser
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.FintrackBackgroundBlobs
+import com.kazemieh.designsystem.component.surface.Chip
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -80,8 +80,9 @@ fun CalculatorBottomSheet(
         }
     }
 
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -92,7 +93,6 @@ fun CalculatorBottomSheet(
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            FintrackBackgroundBlobs()
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column(
                     modifier = Modifier
@@ -108,26 +108,26 @@ fun CalculatorBottomSheet(
                     ) {
                         FintrackHeadlineSmallText(
                             text = expression.toPersianDigits().ifEmpty { "۰" },
-                            color = glassColors.text,
+                            color = surfaceColors.text,
                             textAlign = TextAlign.End,
                             maxLines = 1
                         )
                         FintrackBodyMediumText(
                             text = if (resultPreview.isNotEmpty() && resultPreview != expression)
                                 resultPreview.toPersianDigits() else "",
-                            color = glassColors.text3,
+                            color = surfaceColors.text3,
                             textAlign = TextAlign.End,
                             modifier = Modifier.padding(top = 8.dp)
                         )
                     }
 
-                    HorizontalDivider(color = glassColors.glassEdge, thickness = 0.5.dp)
+                    HorizontalDivider(color = surfaceColors.border, thickness = 0.5.dp)
 
                     // Percentage Helpers
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 16.dp),
+                            .padding(horizontal = LocalSpacing.current.pageInset, vertical = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         val helpers = listOf(
@@ -138,7 +138,7 @@ fun CalculatorBottomSheet(
                         )
                         helpers.forEach { (value, label) ->
                             Chip(
-                                color = if (value.startsWith("+")) GlassGreen else if (value.startsWith("-")) GlassRed else glassColors.text2,
+                                color = if (value.startsWith("+")) FintrackGreen else if (value.startsWith("-")) FintrackRed else surfaceColors.text2,
                                 onClick = {
                                     if (expression.isNotEmpty() && expression.last().isDigit()) {
                                         val op = value.take(1).replace("*", "×").replace("/", "÷")
@@ -150,7 +150,7 @@ fun CalculatorBottomSheet(
                             ) {
                                 FintrackLabelMediumText(
                                     text = label.toPersianDigits(),
-                                    color = if (value.startsWith("+")) GlassGreen else if (value.startsWith("-")) GlassRed else glassColors.text2
+                                    color = if (value.startsWith("+")) FintrackGreen else if (value.startsWith("-")) FintrackRed else surfaceColors.text2
                                 )
                             }
                         }
@@ -205,7 +205,7 @@ fun CalculatorBottomSheet(
                                             val lastChar = expression.lastOrNull()
                                             val isOperator = key in listOf("+", "-", "×", "÷", "%")
                                             val lastIsOperator = lastChar in listOf('+', '-', '×', '÷', '%')
-                                            
+
                                             if (isOperator && (expression.isEmpty() || lastIsOperator)) {
                                                 // Don't allow starting with operator or consecutive operators
                                                 if (key == "-" && expression.isEmpty()) {
@@ -232,21 +232,21 @@ fun KeyButton(
     key: String,
     onClick: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val isAction = key in listOf("C", "⌫", "OK", "=")
     val isOperator = key in listOf("+", "-", "×", "÷", "%")
-    
+
     val containerColor = when {
-        key == "OK" -> GlassGreen.copy(alpha = 0.9f)
-        isAction || isOperator -> glassColors.glass
-        else -> Color.Transparent
+        key == "OK" -> surfaceColors.action
+        isAction || isOperator -> surfaceColors.cardSurface
+        else -> surfaceColors.cardSurface
     }
-    
+
     val textColor = when {
-        key == "OK" -> Color.White
-        key == "C" || key == "⌫" -> GlassRed
-        isOperator -> GlassGreen
-        else -> glassColors.text
+        key == "OK" -> surfaceColors.onAction
+        key == "C" || key == "⌫" -> MaterialTheme.colorScheme.error
+        isOperator -> surfaceColors.accent
+        else -> surfaceColors.text
     }
 
     Box(
@@ -255,7 +255,7 @@ fun KeyButton(
             .clip(RoundedCornerShape(16.dp))
             .background(containerColor)
             .then(
-                if (!isAction && !isOperator) Modifier.border(1.dp, glassColors.glassEdge, RoundedCornerShape(16.dp))
+                if (!isAction && !isOperator) Modifier.border(1.dp, surfaceColors.border, RoundedCornerShape(16.dp))
                 else Modifier
             )
             .clickable(onClick = onClick),

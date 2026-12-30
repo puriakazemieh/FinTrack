@@ -1,5 +1,7 @@
 package com.kazemieh.installment.ui.list
 
+import com.kazemieh.money.Currency
+import com.kazemieh.designsystem.component.EmptyList
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,10 +29,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
 import com.kazemieh.common.model.*
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -42,7 +44,7 @@ import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.installment.ui.InstallmentIntent
 import com.kazemieh.installment.ui.InstallmentViewModel
@@ -66,9 +68,10 @@ fun InstallmentsScreen(
     onBack: () -> Unit,
     initialInstallmentId: Long? = null
 ) {
+    var payment by remember { mutableStateOf<InstallmentIntent.MarkAsPaid?>(null) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val space = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     var selectedTabIndex by remember { mutableStateOf(0) }
     var showContractsView by rememberSaveable { mutableStateOf(false) }
@@ -111,7 +114,7 @@ fun InstallmentsScreen(
         ) {
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -130,12 +133,12 @@ fun InstallmentsScreen(
                         .clip(RoundedCornerShape(12.dp))
                         .background(
                             if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                GlassGreen.copy(alpha = 0.1f) else glassColors.glass
+                                MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface
                         )
                         .border(
                             1.dp,
                             if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                GlassGreen else glassColors.glassEdge,
+                                FintrackGreen else surfaceColors.border,
                             RoundedCornerShape(12.dp)
                         )
                 ) {
@@ -143,7 +146,7 @@ fun InstallmentsScreen(
                         imageVector = Icons.Default.FilterList,
                         contentDescription = null,
                         tint = if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                            GlassGreen else glassColors.text2
+                            FintrackGreen else surfaceColors.text2
                     )
                 }
             }
@@ -151,7 +154,7 @@ fun InstallmentsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 4.dp),
+                    .padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ViewModePill(
@@ -178,18 +181,17 @@ fun InstallmentsScreen(
                     contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 100.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (contracts.isEmpty()) item { EmptyList() }
                     items(contracts.size) { index ->
                         InstallmentContractCard(
                             installment = contracts[index].installmentWithRelations.installment,
                             onShowSchedule = { scheduleInstallment = it },
                             onPay = { inst, paymentDesc, reminderTitle, reminderMsg ->
-                                viewModel.onIntent(
-                                    InstallmentIntent.MarkAsPaid(
-                                        installmentId = inst.id,
-                                        transactionDescription = paymentDesc,
-                                        reminderTitle = reminderTitle,
-                                        reminderMessage = reminderMsg
-                                    )
+                                payment = InstallmentIntent.MarkAsPaid(
+                                    installmentId = inst.id,
+                                    transactionDescription = paymentDesc,
+                                    reminderTitle = reminderTitle,
+                                    reminderMessage = reminderMsg
                                 )
                             },
                             onEdit = { selectedInstallmentId = it; showAddInstallment = true },
@@ -202,7 +204,7 @@ fun InstallmentsScreen(
                     tabs = tabs,
                     active = selectedTabIndex,
                     onChange = { selectedTabIndex = it },
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
                     counts = listOf(
                         state.filteredUpcomingMonth.size,
                         state.filteredFuture.size,
@@ -231,12 +233,13 @@ fun InstallmentsScreen(
                     contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 100.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (groupedItems.isEmpty()) item { EmptyList() }
                     groupedItems.forEach { (monthYear, monthItems) ->
                         stickyHeader { SectionHeader(title = monthYear) }
                         items(monthItems.size) { index ->
                             InstallmentItemRow(
                                 monthItems[index],
-                                viewModel,
+                                onPay = { payment = it },
                                 onShowSchedule = { scheduleInstallment = it },
                                 onEdit = { selectedInstallmentId = it; showAddInstallment = true },
                                 onDelete = { installmentToDelete = it }
@@ -280,6 +283,34 @@ fun InstallmentsScreen(
             )
         }
 
+        payment?.let { request ->
+            val item = (state.upcomingMonth + state.future + state.overdue)
+                .firstOrNull { it.installmentWithRelations.installment.id == request.installmentId && it.isPayable }
+            if (item != null) {
+                val loan = item.installmentWithRelations.installment
+                PaymentReviewSheet(
+                    title = stringResource(
+                        Res.string.installment_number_of_total,
+                        item.installmentNumber.toString().toPersianDigits(),
+                        loan.totalInstallments.toString().toPersianDigits()
+                    ),
+                    name = loan.title,
+                    amount = loan.installmentAmount,
+                    currency = Currency.valueOf(loan.currencyCode),
+                    dueDate = item.dueDate,
+                    source = item.installmentWithRelations.source?.name,
+                    action = stringResource(Res.string.review_pay),
+                    remaining = (loan.totalAmount - item.installmentNumber.toLong() * loan.installmentAmount)
+                        .coerceAtLeast(0L),
+                    onDismiss = { payment = null },
+                    onConfirm = {
+                        payment = null
+                        viewModel.onIntent(request)
+                    }
+                )
+            }
+        }
+
         if (state.showFilterSheet) {
             InstallmentFilterBottomSheet(
                 selectedCategories = state.filterCategories,
@@ -298,10 +329,10 @@ fun InstallmentsScreen(
 
 @Composable
 private fun SectionHeader(title: String) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     FintrackLabelMediumText(
         text = title,
-        color = glassColors.text,
+        color = surfaceColors.text,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
             .stickyHeaderSurface()
@@ -316,10 +347,10 @@ private fun ViewModePill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
-    val bg = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else glassColors.glass
-    val border = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else glassColors.glassEdge
-    val textColor = if (selected) MaterialTheme.colorScheme.primary else glassColors.text2
+    val surfaceColors = LocalFintrackColors.current
+    val bg = if (selected) MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface
+    val border = if (selected) MaterialTheme.colorScheme.primary else surfaceColors.border
+    val textColor = if (selected) MaterialTheme.colorScheme.primary else surfaceColors.text2
     Box(
         modifier = modifier
             .heightIn(min = 36.dp)
@@ -342,12 +373,12 @@ private fun ViewModePill(
 @Composable
 private fun InstallmentItemRow(
     scheduledInstallment: ScheduledInstallment,
-    viewModel: InstallmentViewModel,
+    onPay: (InstallmentIntent.MarkAsPaid) -> Unit,
     onShowSchedule: (Installment) -> Unit,
     onEdit: (Long) -> Unit,
     onDelete: (Installment) -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val item = scheduledInstallment.installmentWithRelations
     val installment = item.installment
     val displayInfo = installment.toDisplayInfo()
@@ -361,7 +392,7 @@ private fun InstallmentItemRow(
     val paymentDesc = stringResource(Res.string.payment_for, installment.title)
     val reminderTitle = stringResource(Res.string.notif_installment_title)
     val reminderMsg = stringResource(Res.string.notif_installment_desc, installment.title)
-    val mainColor = if (installment.isCompleted) GlassGreen else MaterialTheme.colorScheme.primary
+    val mainColor = if (installment.isCompleted) FintrackGreen else MaterialTheme.colorScheme.primary
 
     EntityRow(
         item = EntityItem(
@@ -384,15 +415,15 @@ private fun InstallmentItemRow(
                         modifier = Modifier
                             .heightIn(min = 32.dp)
                             .clip(RoundedCornerShape(9.dp))
-                            .background(glassColors.glass)
-                            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(9.dp))
+                            .background(surfaceColors.cardSurface)
+                            .border(1.dp, surfaceColors.border, RoundedCornerShape(9.dp))
                             .clickable { onShowSchedule(installment) }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         FintrackLabelSmallText(
                             text = stringResource(Res.string.installment_schedule_action),
-                            color = glassColors.text2,
+                            color = surfaceColors.text2,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1
                         )
@@ -402,10 +433,10 @@ private fun InstallmentItemRow(
                             modifier = Modifier
                                 .heightIn(min = 32.dp)
                                 .clip(RoundedCornerShape(9.dp))
-                                .background(GlassGreen.copy(alpha = 0.14f))
-                                .border(1.dp, GlassGreen.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .border(1.dp, FintrackGreen, RoundedCornerShape(9.dp))
                                 .clickable {
-                                    viewModel.onIntent(InstallmentIntent.MarkAsPaid(
+                                    onPay(InstallmentIntent.MarkAsPaid(
                                         installmentId = installment.id,
                                         transactionDescription = paymentDesc,
                                         reminderTitle = reminderTitle,
@@ -417,7 +448,7 @@ private fun InstallmentItemRow(
                         ) {
                             FintrackLabelSmallText(
                                 text = stringResource(Res.string.installment_action_pay),
-                                color = GlassGreen,
+                                color = FintrackGreen,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1
                             )
@@ -442,9 +473,9 @@ private fun InstallmentContractCard(
     onEdit: (Long) -> Unit,
     onDelete: (Installment) -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val displayInfo = installment.toDisplayInfo()
-    val mainColor = if (installment.isCompleted) GlassGreen else MaterialTheme.colorScheme.primary
+    val mainColor = if (installment.isCompleted) FintrackGreen else MaterialTheme.colorScheme.primary
     val paymentDesc = stringResource(Res.string.payment_for, installment.title)
     val reminderTitle = stringResource(Res.string.notif_installment_title)
     val reminderMsg = stringResource(Res.string.notif_installment_desc, installment.title)
@@ -452,7 +483,7 @@ private fun InstallmentContractCard(
     val progressFraction = (displayInfo.percentage / 100f).coerceIn(0f, 1f)
     var menuExpanded by remember(installment.id) { mutableStateOf(false) }
 
-    GlassCard(
+    FintrackCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onShowSchedule(installment) },
@@ -472,13 +503,13 @@ private fun InstallmentContractCard(
                     FintrackTitleSmallText(
                         text = installment.title,
                         fontWeight = FontWeight.Bold,
-                        color = glassColors.text,
+                        color = surfaceColors.text,
                         maxLines = 1
                     )
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(mainColor.copy(alpha = 0.14f))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         FintrackLabelSmallText(
@@ -496,7 +527,7 @@ private fun InstallmentContractCard(
                         Icon(
                             imageVector = Icons.Default.MoreVert,
                             contentDescription = stringResource(Res.string.entity_actions, installment.title),
-                            tint = glassColors.text2
+                            tint = surfaceColors.text2
                         )
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
@@ -505,7 +536,7 @@ private fun InstallmentContractCard(
                             onClick = { menuExpanded = false; onEdit(installment.id) }
                         )
                         DropdownMenuItem(
-                            text = { FintrackBodyMediumText(stringResource(Res.string.delete), color = GlassRed) },
+                            text = { FintrackBodyMediumText(stringResource(Res.string.delete), color = FintrackRed) },
                             onClick = { menuExpanded = false; onDelete(installment) }
                         )
                     }
@@ -536,7 +567,7 @@ private fun InstallmentContractCard(
                         installment.totalInstallments.toString().toPersianDigits()
                     ),
                     value = "${remainingAmount.toPersianPrice()} ${displayInfo.currencySymbol}",
-                    valueColor = if (remainingAmount > 0L) mainColor else GlassGreen
+                    valueColor = if (remainingAmount > 0L) mainColor else FintrackGreen
                 )
             }
 
@@ -547,7 +578,7 @@ private fun InstallmentContractCard(
                     .height(6.dp)
                     .clip(RoundedCornerShape(99.dp)),
                 color = mainColor,
-                trackColor = glassColors.glassEdge.copy(alpha = 0.45f)
+                trackColor = surfaceColors.border
             )
 
             Row(
@@ -560,15 +591,15 @@ private fun InstallmentContractCard(
                         .weight(1f)
                         .heightIn(min = 38.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(glassColors.glass)
-                        .border(1.dp, glassColors.glassEdge, RoundedCornerShape(10.dp))
+                        .background(surfaceColors.cardSurface)
+                        .border(1.dp, surfaceColors.border, RoundedCornerShape(10.dp))
                         .clickable { onShowSchedule(installment) }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     FintrackLabelMediumText(
                         text = stringResource(Res.string.installment_schedule_action),
-                        color = glassColors.text,
+                        color = surfaceColors.text,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
                     )
@@ -578,15 +609,15 @@ private fun InstallmentContractCard(
                         modifier = Modifier
                             .heightIn(min = 38.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(GlassGreen.copy(alpha = 0.16f))
-                            .border(1.dp, GlassGreen.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .border(1.dp, FintrackGreen, RoundedCornerShape(10.dp))
                             .clickable { onPay(installment, paymentDesc, reminderTitle, reminderMsg) }
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         FintrackLabelMediumText(
                             text = stringResource(Res.string.installment_action_pay),
-                            color = GlassGreen,
+                            color = FintrackGreen,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
                         )
@@ -601,15 +632,15 @@ private fun InstallmentContractCard(
 private fun FacilityInfoRow(
     label: String,
     value: String,
-    valueColor: Color = LocalGlassColors.current.text
+    valueColor: Color = LocalFintrackColors.current.text
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FintrackLabelSmallText(text = label, color = glassColors.text3)
+        FintrackLabelSmallText(text = label, color = surfaceColors.text3)
         FintrackLabelSmallText(text = value, color = valueColor, fontWeight = FontWeight.SemiBold)
     }
 }
@@ -620,7 +651,7 @@ private fun InstallmentScheduleBottomSheet(
     installment: Installment,
     onDismiss: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val displayInfo = installment.toDisplayInfo()
     val rows = remember(installment) { buildFullInstallmentSchedule(installment) }
 
@@ -640,16 +671,16 @@ private fun InstallmentScheduleBottomSheet(
         ) {
             rows.forEach { row ->
                 val (statusText, statusColor) = when (row.status) {
-                    ScheduleRowStatus.PAID -> Res.string.installment_status_paid to GlassGreen
-                    ScheduleRowStatus.PAYABLE -> Res.string.installment_status_due to GlassBlue
-                    ScheduleRowStatus.UPCOMING -> Res.string.installment_status_pending to glassColors.text3
+                    ScheduleRowStatus.PAID -> Res.string.installment_status_paid to FintrackGreen
+                    ScheduleRowStatus.PAYABLE -> Res.string.installment_status_due to FintrackBlue
+                    ScheduleRowStatus.UPCOMING -> Res.string.installment_status_pending to surfaceColors.text3
                 }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(statusColor.copy(alpha = 0.08f))
-                        .border(1.dp, statusColor.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(1.dp, statusColor, RoundedCornerShape(10.dp))
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -662,11 +693,11 @@ private fun InstallmentScheduleBottomSheet(
                                 installment.totalInstallments.toString().toPersianDigits()
                             ),
                             fontWeight = FontWeight.SemiBold,
-                            color = glassColors.text
+                            color = surfaceColors.text
                         )
                         FintrackLabelSmallText(
                             text = DateUtils.formatDate(row.dueDate),
-                            color = glassColors.text2
+                            color = surfaceColors.text2
                         )
                     }
                     Column(
@@ -676,7 +707,7 @@ private fun InstallmentScheduleBottomSheet(
                         FintrackLabelMediumText(
                             text = "${row.amount.toPersianPrice()} ${displayInfo.currencySymbol}",
                             fontWeight = FontWeight.Bold,
-                            color = glassColors.text
+                            color = surfaceColors.text
                         )
                         FintrackLabelSmallText(
                             text = stringResource(statusText),
@@ -693,33 +724,33 @@ private fun InstallmentScheduleBottomSheet(
 
 @Composable
 private fun CompactSummaryCard(totals: List<InstallmentCurrencyTotal>) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val fallbackSymbol = com.kazemieh.designsystem.LocalCurrency.current.symbol
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(glassColors.glass)
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(surfaceColors.balanceSurface)
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(18.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             FintrackLabelSmallText(
                 text = stringResource(Res.string.installments_total),
-                fontSize = 8.sp,
-                color = glassColors.text3
+                fontSize = 12.sp,
+                color = surfaceColors.onBalance
             )
             if (totals.isEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FintrackLabelMediumText(
                         text = 0L.toPersianPrice(),
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = surfaceColors.highlight
                     )
                     FintrackLabelSmallText(
                         text = fallbackSymbol,
-                        fontSize = 8.sp,
-                        color = glassColors.text3,
+                        fontSize = 12.sp,
+                        color = surfaceColors.onBalance,
                         modifier = Modifier.padding(start = 2.dp)
                     )
                 }
@@ -729,12 +760,12 @@ private fun CompactSummaryCard(totals: List<InstallmentCurrencyTotal>) {
                         FintrackLabelMediumText(
                             text = entry.formattedTotal(),
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = surfaceColors.highlight
                         )
                         FintrackLabelSmallText(
                             text = entry.currencySymbol,
-                            fontSize = 8.sp,
-                            color = glassColors.text3,
+                            fontSize = 12.sp,
+                            color = surfaceColors.onBalance,
                             modifier = Modifier.padding(start = 2.dp)
                         )
                     }
@@ -769,7 +800,7 @@ fun InstallmentFilterBottomSheet(
             TextButton(onClick = onReset) {
                 FintrackLabelMediumText(
                     text = stringResource(Res.string.btn_clear_all),
-                    color = GlassRed
+                    color = FintrackRed
                 )
             }
         },
@@ -836,7 +867,7 @@ private fun FilterSection(
     title: String,
     content: @Composable () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -849,11 +880,11 @@ private fun FilterSection(
                 modifier = Modifier
                     .size(6.dp)
                     .clip(CircleShape)
-                    .background(GlassGreen)
+                    .background(FintrackGreen)
             )
             FintrackLabelMediumText(
                 text = title,
-                color = glassColors.text,
+                color = surfaceColors.text,
                 fontWeight = FontWeight.Bold
             )
         }

@@ -22,11 +22,11 @@ import com.kazemieh.category.ui.add.AddCategoryBottomSheet
 import com.kazemieh.category.ui.delete.DeleteCategoryBottomSheet
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.glass.Chip
+import com.kazemieh.designsystem.component.surface.Chip
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.all
 import fintrack.core.designsystem.generated.resources.type_expense
@@ -44,7 +44,7 @@ fun CategoryFilterSelectionContent(
 ) {
     if (selectedTransactionType == TransactionType.TRANSFER) return
 
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     LaunchedEffect(Unit) {
         viewModel.onIntent(CategoryIntent.LoadCategoryByType(TransactionType.ALL))
@@ -70,7 +70,7 @@ fun CategoryFilterSelectionContent(
         ) {
             FintrackLabelSmallText(
                 text = stringResource(Res.string.all),
-                color = if (isAllSelected) GlassGreen else glassColors.text,
+                color = if (isAllSelected) FintrackGreen else surfaceColors.text,
                 modifier = Modifier.clickable {
                     val all = state.categories.toSet()
                     onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
@@ -79,7 +79,7 @@ fun CategoryFilterSelectionContent(
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = null,
-                tint = GlassGreen,
+                tint = FintrackGreen,
                 modifier = Modifier
                     .size(16.dp)
                     .clickable { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) }
@@ -97,7 +97,7 @@ fun CategoryFilterSelectionContent(
                     val active = isAllSelected || selectedCategories.contains(category)
                     Chip(
                         active = active,
-                        color = GlassGreen,
+                        color = FintrackGreen,
                         onClick = {
                             val fullSet = state.categories.toSet()
                             val currentSelected = if (isAllSelected) fullSet else selectedCategories
@@ -116,7 +116,7 @@ fun CategoryFilterSelectionContent(
                     ) {
                         FintrackLabelSmallText(
                             text = category.name + if (active) " ✓" else "",
-                            color = if (active) glassColors.text3 else glassColors.text
+                            color = if (active) surfaceColors.text3 else surfaceColors.text
                         )
                     }
                 }
@@ -134,7 +134,7 @@ fun CategoryFilterSelectionContent(
                     val active = isAllSelected || selectedCategories.contains(category)
                     Chip(
                         active = active,
-                        color = GlassRed,
+                        color = FintrackRed,
                         onClick = {
                             val fullSet = state.categories.toSet()
                             val currentSelected = if (isAllSelected) fullSet else selectedCategories
@@ -153,7 +153,7 @@ fun CategoryFilterSelectionContent(
                     ) {
                         FintrackLabelSmallText(
                             text = category.name + if (active) " ✓" else "",
-                            color = if (active) glassColors.text3 else glassColors.text
+                            color = if (active) surfaceColors.text3 else surfaceColors.text
                         )
                     }
                 }

@@ -17,8 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.ToolFeature
 import com.kazemieh.designsystem.LocalSpacing
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.WidgetCard
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.WidgetCard
 import com.kazemieh.designsystem.displayIcon
 import com.kazemieh.designsystem.displayLabel
 import com.kazemieh.notifications.ui.NotificationPermissionLauncher
@@ -65,7 +65,7 @@ fun ManageToolsScreen(
         onBack = onBack
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = space.large),
+            modifier = Modifier.fillMaxSize().padding(horizontal = space.pageInset),
             verticalArrangement = Arrangement.spacedBy(space.medium),
             contentPadding = PaddingValues(bottom = 100.dp)
         ) {
@@ -88,36 +88,19 @@ fun ManageToolsScreen(
 
             item {
                 WidgetCard(title = stringResource(Res.string.navigation_tools)) {
-                    // todo disable
-                    ToolFeature.entries - setOf(
-                        ToolFeature.SOURCES,
-                        ToolFeature.CATEGORIES,
-                        ToolFeature.PERSONS,
-                        ToolFeature.TAGS,
-                        ToolFeature.BUDGETS,
-                        ToolFeature.FIXED_EXPENSE,
-                        ToolFeature.SHOPPING,
-                        ToolFeature.NOTES,
-                        ToolFeature.INSTALLMENT,
-                        ToolFeature.DEBT,
-                        ToolFeature.CHECK,
-                        ToolFeature.ASSETS,
-                        ToolFeature.FX_RATES,
-                        ToolFeature.CONVERTER,
-                    )
-                        .forEach { feature ->
-                            SettingItem(
-                                title = feature.displayLabel(),
-                                icon = feature.displayIcon,
-                                on = feature !in state.disabledTools,
-                                onToggle = {
-                                    if (feature in state.disabledTools) {
-                                        requestNotifPermission = true
-                                    }
-                                    viewModel.onIntent(ManageToolsIntent.ToggleTool(feature))
+                    ToolFeature.entries.forEach { feature ->
+                        SettingItem(
+                            title = feature.displayLabel(),
+                            icon = feature.displayIcon,
+                            on = feature !in state.disabledTools,
+                            onToggle = {
+                                if (feature in state.disabledTools) {
+                                    requestNotifPermission = true
                                 }
-                            )
-                        }
+                                viewModel.onIntent(ManageToolsIntent.ToggleTool(feature))
+                            }
+                        )
+                    }
                 }
             }
         }

@@ -14,6 +14,9 @@ data class Dimensions(
     val mediumLarge: Dp = 12.dp,
     val large: Dp = 16.dp,
     val extraLarge: Dp = 32.dp,
+    val pageInset: Dp = 20.dp,
+    val sectionGap: Dp = 22.dp,
+    val rowGap: Dp = 10.dp,
     val huge: Dp = 64.dp,
 
     )

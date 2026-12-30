@@ -1,5 +1,8 @@
 package com.kazemieh.ai_insights.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -40,7 +43,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.font.FontWeight
@@ -58,16 +59,16 @@ import com.kazemieh.common.persiandatetime.domain.PersianDateTime
 import com.kazemieh.common.persiandatetime.extensions.toDateString
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.FAB
 import com.kazemieh.designsystem.component.PieChart
 import com.kazemieh.designsystem.component.PieChartItem
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
-import com.kazemieh.designsystem.component.glass.HeaderAction
-import com.kazemieh.designsystem.component.glass.ScreenHeader
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.HeaderAction
+import com.kazemieh.designsystem.component.surface.ScreenHeader
 import com.kazemieh.domain.usecase.DetectedSubscription
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.action_save
@@ -115,8 +116,8 @@ fun AIAdvisorScreen(
     onAddTransaction: () -> Unit = {},
     viewModel: AIAdvisorViewModel = koinViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
-    val glassColors = LocalGlassColors.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val surfaceColors = LocalFintrackColors.current
     var selectedSuggestion by remember { mutableStateOf<InvestmentSuggestion?>(null) }
 
     Scaffold(
@@ -160,15 +161,19 @@ fun AIAdvisorScreen(
                         .padding(padding),
                     contentPadding = PaddingValues(
                         bottom = 100.dp,
-                        start = 16.dp,
-                        end = 16.dp,
+                        start = LocalSpacing.current.pageInset,
+                        end = LocalSpacing.current.pageInset,
                         top = 16.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     item {
-                        AnalysisCard(state)
+                        FinancialSummaryCard(
+                            title = stringResource(Res.string.label_net),
+                            value = (state.monthIncome - state.monthExpense).toPersianPrice()
+                        )
                     }
+                    item { AnalysisCard(state) }
 
                     if (state.monthIncome > 0 || state.monthExpense > 0) {
                         item {
@@ -187,7 +192,7 @@ fun AIAdvisorScreen(
                             Text(
                                 text = stringResource(Res.string.ai_subscriptions_label) + " · " + state.subscriptions.size.toPersianDigits(),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = glassColors.text2,
+                                color = surfaceColors.text2,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                             )
                         }
@@ -201,7 +206,7 @@ fun AIAdvisorScreen(
                         Text(
                             text = stringResource(Res.string.ai_active_suggestions_label) + " · " + state.suggestions.size.toPersianDigits(),
                             style = MaterialTheme.typography.labelMedium,
-                            color = glassColors.text2,
+                            color = surfaceColors.text2,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                         )
                     }
@@ -247,7 +252,7 @@ private fun AiSettingsSheet(
     onSave: (com.kazemieh.domain.repository.AiConfig) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     var enabled by remember { mutableStateOf(config.enabled) }
     var baseUrl by remember { mutableStateOf(config.baseUrl) }
     var apiKey by remember { mutableStateOf(config.apiKey) }
@@ -255,9 +260,9 @@ private fun AiSettingsSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = glassColors.bg0,
-        scrimColor = Color.Black.copy(alpha = 0.32f),
-        dragHandle = { BottomSheetDefaults.DragHandle(color = glassColors.glassHairline) }
+        containerColor = surfaceColors.bg0,
+        scrimColor = Color.Transparent,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = surfaceColors.divider) }
     ) {
         Column(
             modifier = Modifier
@@ -270,12 +275,12 @@ private fun AiSettingsSheet(
                 text = stringResource(Res.string.ai_settings_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = glassColors.text
+                color = surfaceColors.text
             )
             Text(
                 text = stringResource(Res.string.ai_settings_hint),
                 style = MaterialTheme.typography.labelSmall,
-                color = glassColors.text2
+                color = surfaceColors.text2
             )
 
             Row(
@@ -286,7 +291,7 @@ private fun AiSettingsSheet(
                 Text(
                     text = stringResource(Res.string.ai_settings_enable),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = glassColors.text
+                    color = surfaceColors.text
                 )
                 Switch(checked = enabled, onCheckedChange = { enabled = it })
             }
@@ -339,7 +344,7 @@ private fun AiSettingsSheet(
 
 @Composable
 private fun AnalysisCard(state: AIAdvisorState) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     val animatedPercentage = remember { Animatable(0f) }
     LaunchedEffect(state.savingPotentialPercentage) {
@@ -349,19 +354,13 @@ private fun AnalysisCard(state: AIAdvisorState) {
         )
     }
 
-    GlassCard(
-        tone = GlassTone.Strong,
+    FintrackCard(
+        tone = CardTone.Strong,
         padding = 0.dp
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        0f to MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f),
-                        0.7f to Color.Transparent
-                    )
-                )
                 .padding(16.dp)
         ) {
             Column {
@@ -374,12 +373,7 @@ private fun AnalysisCard(state: AIAdvisorState) {
                             .size(46.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(
-                                Brush.linearGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.tertiary,
-                                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.8f)
-                                    )
-                                )
+                                MaterialTheme.colorScheme.tertiary
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -396,7 +390,7 @@ private fun AnalysisCard(state: AIAdvisorState) {
                             text = stringResource(Res.string.ai_analysis_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = glassColors.text
+                            color = surfaceColors.text
                         )
                         Text(
                             text = stringResource(
@@ -404,7 +398,7 @@ private fun AnalysisCard(state: AIAdvisorState) {
                                 state.activeDays.toPersianDigits()
                             ),
                             style = MaterialTheme.typography.labelSmall,
-                            color = glassColors.text2
+                            color = surfaceColors.text2
                         )
                     }
 
@@ -420,7 +414,7 @@ private fun AnalysisCard(state: AIAdvisorState) {
                                 PieChartItem(
                                     label = "",
                                     value = (100 - state.savingPotentialPercentage).toLong(),
-                                    color = glassColors.glassHairline
+                                    color = surfaceColors.divider
                                 )
                             ),
                             radiusOuter = 24.dp,
@@ -453,7 +447,7 @@ private fun AnalysisCard(state: AIAdvisorState) {
                         state.savingPotentialAmount.toPersianPrice()
                     ),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = glassColors.text
+                    color = surfaceColors.text
                 )
             }
         }
@@ -462,8 +456,8 @@ private fun AnalysisCard(state: AIAdvisorState) {
 
 @Composable
 private fun CloudInsightCard(state: AIAdvisorState) {
-    val glassColors = LocalGlassColors.current
-    GlassCard(padding = 16.dp) {
+    val surfaceColors = LocalFintrackColors.current
+    FintrackCard(padding = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -479,7 +473,7 @@ private fun CloudInsightCard(state: AIAdvisorState) {
                     text = stringResource(Res.string.ai_cloud_insight_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = glassColors.text
+                    color = surfaceColors.text
                 )
             }
             if (state.cloudInsightLoading) {
@@ -495,7 +489,7 @@ private fun CloudInsightCard(state: AIAdvisorState) {
                     Text(
                         text = stringResource(Res.string.ai_cloud_insight_loading),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = glassColors.text2
+                        color = surfaceColors.text2
                     )
                 }
             } else {
@@ -503,7 +497,7 @@ private fun CloudInsightCard(state: AIAdvisorState) {
                     Text(
                         text = insight,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = glassColors.text
+                        color = surfaceColors.text
                     )
                 }
             }
@@ -513,34 +507,34 @@ private fun CloudInsightCard(state: AIAdvisorState) {
 
 @Composable
 private fun MonthSummaryCard(state: AIAdvisorState) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val net = state.monthIncome - state.monthExpense
     val tomanShort = com.kazemieh.designsystem.LocalCurrency.current.symbol
 
-    GlassCard(padding = 16.dp) {
+    FintrackCard(padding = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = stringResource(Res.string.ai_month_summary_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = glassColors.text
+                color = surfaceColors.text
             )
 
             MonthSummaryRow(
                 label = stringResource(Res.string.label_income),
                 amount = "${state.monthIncome.toPersianPrice()} $tomanShort",
-                color = com.kazemieh.designsystem.GlassGreen
+                color = com.kazemieh.designsystem.FintrackGreen
             )
             MonthSummaryRow(
                 label = stringResource(Res.string.label_expense),
                 amount = "${state.monthExpense.toPersianPrice()} $tomanShort",
-                color = com.kazemieh.designsystem.GlassRed
+                color = com.kazemieh.designsystem.FintrackRed
             )
-            HorizontalDivider(color = glassColors.glassHairline)
+            HorizontalDivider(color = surfaceColors.divider)
             MonthSummaryRow(
                 label = stringResource(Res.string.label_net),
                 amount = "${net.toPersianPrice()} $tomanShort",
-                color = if (net >= 0) com.kazemieh.designsystem.GlassGreen else com.kazemieh.designsystem.GlassRed,
+                color = if (net >= 0) com.kazemieh.designsystem.FintrackGreen else com.kazemieh.designsystem.FintrackRed,
                 isBold = true
             )
 
@@ -548,7 +542,7 @@ private fun MonthSummaryCard(state: AIAdvisorState) {
                 Text(
                     text = stringResource(Res.string.ai_month_top_category, category),
                     style = MaterialTheme.typography.labelSmall,
-                    color = glassColors.text2
+                    color = surfaceColors.text2
                 )
             }
         }
@@ -562,7 +556,7 @@ private fun MonthSummaryRow(
     color: Color,
     isBold: Boolean = false
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -571,7 +565,7 @@ private fun MonthSummaryRow(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = glassColors.text2,
+            color = surfaceColors.text2,
             modifier = Modifier.weight(1f)
         )
         Text(
@@ -585,12 +579,12 @@ private fun MonthSummaryRow(
 
 @Composable
 private fun SubscriptionCard(subscription: DetectedSubscription) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val nextDate = remember(subscription.nextEstimatedTimestamp) {
         PersianDateTime.parse(subscription.nextEstimatedTimestamp).toDateString()
     }
 
-    GlassCard(padding = 0.dp) {
+    FintrackCard(padding = 0.dp) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -602,13 +596,13 @@ private fun SubscriptionCard(subscription: DetectedSubscription) {
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(11.dp))
-                    .background(GlassBlue.copy(alpha = 0.15f)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Autorenew,
                     contentDescription = null,
-                    tint = GlassBlue,
+                    tint = FintrackBlue,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -618,7 +612,7 @@ private fun SubscriptionCard(subscription: DetectedSubscription) {
                     text = subscription.categoryName,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
-                    color = glassColors.text
+                    color = surfaceColors.text
                 )
                 Text(
                     text = stringResource(
@@ -626,7 +620,7 @@ private fun SubscriptionCard(subscription: DetectedSubscription) {
                         nextDate.toPersianDigits()
                     ),
                     style = MaterialTheme.typography.labelSmall,
-                    color = glassColors.text2
+                    color = surfaceColors.text2
                 )
                 Text(
                     text = stringResource(
@@ -634,7 +628,7 @@ private fun SubscriptionCard(subscription: DetectedSubscription) {
                         subscription.occurrences
                     ),
                     style = MaterialTheme.typography.labelSmall,
-                    color = glassColors.text3
+                    color = surfaceColors.text3
                 )
             }
 
@@ -642,7 +636,7 @@ private fun SubscriptionCard(subscription: DetectedSubscription) {
                 text = subscription.amount.toPersianPrice(),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
-                color = GlassBlue
+                color = FintrackBlue
             )
         }
     }
@@ -653,33 +647,21 @@ private fun SuggestionCard(
     suggestion: InvestmentSuggestion,
     onClick: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val color = Color(suggestion.colorHex)
 
-    GlassCard(
+    FintrackCard(
         padding = 0.dp,
         modifier = Modifier.clickable(onClick = onClick)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            // Background radial glow equivalent
-            Box(
-                modifier = Modifier
-                    .offset(x = (-30).dp, y = (-30).dp)
-                    .size(100.dp)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(color.copy(alpha = 0.2f), Color.Transparent)
-                        )
-                    )
-            )
-
             Column(modifier = Modifier.padding(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(RoundedCornerShape(11.dp))
-                            .background(color.copy(alpha = 0.15f)),
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -698,7 +680,7 @@ private fun SuggestionCard(
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
-                            color = glassColors.text
+                            color = surfaceColors.text
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -707,20 +689,20 @@ private fun SuggestionCard(
                                 *suggestion.bodyArgs.toTypedArray()
                             ),
                             style = MaterialTheme.typography.labelSmall,
-                            color = glassColors.text2
+                            color = surfaceColors.text2
                         )
                     }
 
                     Icon(
                         imageVector = Icons.Filled.Info,
                         contentDescription = null,
-                        tint = glassColors.text3,
+                        tint = surfaceColors.text3,
                         modifier = Modifier.size(16.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(color = glassColors.glassHairline)
+                HorizontalDivider(color = surfaceColors.divider)
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -750,14 +732,14 @@ private fun DetailBottomSheet(
     suggestion: InvestmentSuggestion,
     onDismiss: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val color = Color(suggestion.colorHex)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = glassColors.bg0,
-        scrimColor = Color.Black.copy(alpha = 0.32f),
-        dragHandle = { BottomSheetDefaults.DragHandle(color = glassColors.glassHairline) }
+        containerColor = surfaceColors.bg0,
+        scrimColor = Color.Transparent,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = surfaceColors.divider) }
     ) {
         Column(
             modifier = Modifier
@@ -771,7 +753,7 @@ private fun DetailBottomSheet(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(color.copy(alpha = 0.1f)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -786,7 +768,7 @@ private fun DetailBottomSheet(
                 text = stringResource(suggestion.title, *suggestion.titleArgs.toTypedArray()),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = glassColors.text
+                color = surfaceColors.text
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -806,12 +788,12 @@ private fun DetailBottomSheet(
                 )
             }
 
-            HorizontalDivider(color = glassColors.glassHairline)
+            HorizontalDivider(color = surfaceColors.divider)
 
             Text(
                 text = stringResource(suggestion.detail),
                 style = MaterialTheme.typography.bodyLarge,
-                color = glassColors.text,
+                color = surfaceColors.text,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -836,7 +818,7 @@ private fun DetailBottomSheet(
 private fun InfoChip(label: String, color: Color) {
     Box(
         modifier = Modifier
-            .background(color.copy(alpha = 0.1f), RoundedCornerShape(6.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
         Text(

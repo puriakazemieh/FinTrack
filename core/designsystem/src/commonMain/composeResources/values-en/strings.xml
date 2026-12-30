@@ -512,9 +512,9 @@
     <string name="profile_settings">Profile settings</string>
     <string name="profile_sync_title">Synchronization of data</string>
     <string name="profile_sync_desc">Last sync: %1$s</string>
-    <string name="profile_premium_title">Special subscription (premium)</string>
+    <string name="profile_premium_title">Advanced features</string>
     <string name="profile_premium_desc">Access to all state-of-the-art facilities</string>
-    <string name="premium_all_features_free">All facilities are free for you</string>
+    <string name="premium_all_features_free">All features are free</string>
     <string name="section_display">Display</string>
     <string name="section_security">Security</string>
     <string name="section_data">Data</string>
@@ -524,8 +524,8 @@
     <string name="setting_backup">Automatic backup</string>
     <string name="setting_push_notifications">Instant Push notifications</string>
     <string name="setting_transaction_alerts">Suspicious transactions alert</string>
-    <string name="action_logout">Withdrawal from account</string>
-    <string name="user_name_default">The Treaty of kazimiyah</string>
+    <string name="action_logout">Sign out of the server</string>
+    <string name="user_name_default">User</string>
     <string name="user_email_default">p.kazemieh@gmail.com</string>
 
     <string name="setting_theme_currency">Theme and currency</string>
@@ -538,10 +538,8 @@
     <string name="theme_mode_custom_time">Desired timing</string>
     <string name="label_theme_dark_time">Dark theme Time</string>
     <string name="label_currency">Currency</string>
-    <string name="theme_glass_dark">Dark glass</string>
-    <string name="theme_glass_light">Bright glass</string>
-    <string name="theme_plain_dark">Simple dark</string>
-    <string name="theme_plain_light">Clear simple</string>
+    <string name="theme_plain_dark">Dark</string>
+    <string name="theme_plain_light">Light</string>
 
     <!-- Accent palette -->
     <string name="label_accent_color">Accent color</string>
@@ -618,14 +616,14 @@
     <string name="onboarding_skip">Refusal</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_previous">Previous</string>
-    <string name="onboarding_start">Start</string>
+    <string name="onboarding_start">Open FinTrack</string>
     <string name="onboarding_welcome_title">Welcome to FinTrack</string>
-    <string name="onboarding_welcome_desc">Management of costs and revenues you to the simplest form possible.</string>
-    <string name="onboarding_language_desc">Choose your preferred language for setup and using the app.</string>
+    <string name="onboarding_welcome_desc">Track income and expenses, set category limits and see upcoming payments.</string>
+    <string name="onboarding_language_desc">You can change the language later.</string>
     <string name="onboarding_permissions_title">Permissions</string>
-    <string name="onboarding_permissions_desc">For a better experience, FinTrack needs some permissions, such as notifications for transaction reminders.</string>
+    <string name="onboarding_permissions_desc">You can also enter transactions manually without these permissions.</string>
     <string name="onboarding_permissions_btn">Granting access</string>
-    <string name="onboarding_setup_title">The settings of the source of funding</string>
+    <string name="onboarding_setup_title">Account setup</string>
     <string name="onboarding_setup_desc">You can First Source Financial define your own, or from default values to use.</string>
     <string name="onboarding_setup_source_name">The name of the source (for example, cash or Bank National)</string>
     <string name="onboarding_setup_balance">Initial balance</string>
@@ -634,7 +632,7 @@
     <string name="onboarding_loading">In the preparation of the data initial...</string>
     <string name="onboarding_feature_sms_title">Auto read SMS banking</string>
     <string name="onboarding_feature_budget_title">Budgeting and reminders</string>
-    <string name="onboarding_feature_sync_title">Cloud sink on all devices</string>
+    <string name="onboarding_feature_sync_title">Back up and sync with your own server</string>
     <string name="onboarding_perm_sms_title">Reading the bank text.</string>
     <string name="onboarding_perm_sms_desc">Bank transactions are automatically drafted.</string>
     <string name="onboarding_perm_notif_title">Announcements and reminders</string>
@@ -652,15 +650,15 @@
 
     <string name="seed_source_cash">Cash</string>
     <string name="seed_source_cash_desc">Wallet or cash</string>
-    <string name="seed_cat_salary">Rights</string>
+    <string name="seed_cat_salary">Salary</string>
     <string name="seed_cat_bonus">Bonus</string>
-    <string name="seed_cat_interest">Bank profits</string>
+    <string name="seed_cat_interest">Interest</string>
     <string name="seed_cat_gift">Gift</string>
     <string name="seed_cat_other_income">Other income</string>
-    <string name="seed_cat_food">Feed</string>
+    <string name="seed_cat_food">Food</string>
     <string name="seed_cat_transport">Transportation</string>
     <string name="seed_cat_rent">Rent / loan</string>
-    <string name="seed_cat_bills">The basket.</string>
+    <string name="seed_cat_bills">Bills</string>
     <string name="seed_cat_shopping">Shopping</string>
     <string name="seed_cat_health">Health</string>
     <string name="seed_cat_education">Education</string>
@@ -671,7 +669,7 @@
     <string name="seed_tag_work">Work</string>
     <string name="seed_tag_fun">Leisure</string>
     <string name="seed_tag_shopping">Shopping</string>
-    <string name="seed_tag_food">Feed</string>
+    <string name="seed_tag_food">Food</string>
     <string name="seed_tag_travel">Travel</string>
     <string name="seed_tag_health">Health</string>
     <string name="seed_tag_education">Education</string>
@@ -1469,7 +1467,7 @@
     <string name="news_src_app">Fintrak</string>
 
     <string name="faq_q_1">How do I sync my transactions?</string>
-    <string name="faq_a_1">In the Settings section, enable the cloud sync option. Your data is automatically stored on Google Drive.</string>
+    <string name="faq_a_1">Open Backup and restore in Settings. Enter the server URL and access token, then enable server sync.</string>
     <string name="faq_cat_gen">Public</string>
     <string name="faq_q_2">Does fintrak have access to a bank account?</string>
     <string name="faq_a_2">No, fintrak only records transactions by reading Bank texts (with your permission) or manually entering them.</string>
@@ -1599,10 +1597,8 @@
     <!-- Onboarding: Theme Selection -->
     <string name="onboarding_theme_title">Choose Theme</string>
     <string name="onboarding_theme_desc">Select your preferred appearance</string>
-    <string name="onboarding_theme_glass_dark">Glass Dark</string>
-    <string name="onboarding_theme_glass_light">Glass Light</string>
-    <string name="onboarding_theme_plain_dark">Plain Dark</string>
-    <string name="onboarding_theme_plain_light">Plain Light</string>
+    <string name="onboarding_theme_plain_dark">Dark</string>
+    <string name="onboarding_theme_plain_light">Light</string>
 
     <!-- Default badge -->
     <string name="msg_cannot_delete_default">This is a default item and cannot be deleted</string>
@@ -1682,4 +1678,65 @@
     <string name="error_budget_select_category">Please select a category.</string>
     <string name="error_source_move_invalid">Cannot move transactions to the selected source.</string>
     <string name="error_category_move_invalid">Cannot move transactions to the selected category.</string>
+    <string name="show_balance_action">Show balance</string>
+    <string name="recent_balance_trend">Recent transaction trend, net change %1$s</string>
+    <string name="restore_server_action">Restore from server</string>
+    <string name="restore_server_warning">Current server data may add or update records on this device. History entries do not select an older version. Back up your data before continuing.</string>
+    <string name="filter_date_order_error">The end date must be on or after the start date.</string>
+    <string name="transaction_review">Continue to review</string>
+    <string name="export_total_count">Total transactions • %1$d</string>
+    <string name="export_create_file">Create file</string>
+    <string name="sms_duplicate_title">Possible duplicate</string>
+    <string name="sms_duplicate_review">Review previous transaction</string>
+    <string name="sms_duplicate_reason">This account already has a transaction with the same amount and time.</string>
+    <string name="sms_duplicate_ignore">Ignore draft</string>
+    <string name="review_fixed">Record recurring expense</string>
+    <string name="review_record">Confirm and record</string>
+    <string name="review_pay">Record payment</string>
+    <string name="review_balance">Balance after payment</string>
+    <string name="review_monthly">Monthly target</string>
+    <string name="settings_more">More settings</string>
+    <string name="settings_locked">App lock is on</string>
+    <string name="settings_unlocked">App lock is off</string>
+    <string name="rates_update_failed">Update failed</string>
+    <string name="first_source_heading">No transactions yet</string>
+    <string name="first_source_hint">Add an account and enter its opening balance to start.</string>
+    <string name="tools_results">Search results</string>
+    <string name="theme_balance_preview">Balance preview</string>
+    <string name="theme_system_short">System</string>
+    <string name="theme_apply">Apply changes</string>
+    <string name="review_expense_title">Review expense</string>
+    <string name="review_expense_submit">Save expense</string>
+    <string name="review_expense_options">Edit details and attachments</string>
+    <string name="review_expense_from">Withdrawal from %1$s</string>
+    <string name="review_expense_after">%1$s balance after saving: %2$s</string>
+    <string name="review_expense_description">Description</string>
+    <string name="review_expense_category">Category</string>
+    <string name="review_expense_person">Person</string>
+    <string name="review_expense_tag">Tag</string>
+    <string name="review_expense_person_hint">Choose a person</string>
+    <string name="review_expense_time">Time</string>
+    <string name="budget_detail_title">%1$s budget</string>
+    <string name="budget_detail_through">Remaining through %1$s</string>
+    <string name="budget_detail_spent">%1$s of %2$s</string>
+    <string name="budget_detail_left">%1$s%2$s remaining</string>
+    <string name="budget_detail_daily">You have %1$s per day for %2$s until the period ends.</string>
+    <string name="budget_detail_latest">Latest expenses</string>
+    <string name="budget_detail_percent">%1$s%2$s</string>
+    <string name="onboarding_language_title">App language</string>
+    <string name="onboarding_not_now">Not now</string>
+    <string name="onboarding_question">Where does your money go?</string>
+    <string name="onboarding_permission_question">Which features do you want?</string>
+    <string name="onboarding_iran">Iran</string>
+    <string name="onboarding_us">United States</string>
+    <string name="onboarding_germany">Deutschland</string>
+    <string name="settings_features_description">Recording transactions, setting budgets and viewing reports require no purchase or renewal. Choose your tools in Manage tools.</string>
+    <string name="settings_usage_description">FinTrack helps you track personal finances. Check the amount, currency and account before saving. Keep a backup to restore your data on another device.</string>
+    <string name="settings_privacy_description">Transactions are stored on this device. SMS access lets FinTrack detect transactions and create drafts. Server backup requires your server address and token. Use privacy settings to manage the app lock, balance visibility and analytics.</string>
+    <string name="server_logout_description">This stops server sync and removes the access token from this device. Transactions, your local profile and app lock are kept. You will need a token to reconnect.</string>
+    <string name="server_local_description">There is no saved server token on this device. To connect, open server settings in Backup and restore.</string>
+    <string name="server_local_title">Local mode</string>
+    <string name="server_signed_out">Signed out of the server.</string>
+    <string name="server_logout_failed">Sign-out was incomplete. Check your server settings.</string>
+    <string name="link_open_failed">Could not open the link.</string>
 </resources>

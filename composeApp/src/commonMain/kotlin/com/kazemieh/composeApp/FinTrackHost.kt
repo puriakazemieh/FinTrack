@@ -3,8 +3,6 @@ package com.kazemieh.composeApp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
@@ -93,19 +91,18 @@ fun FinTrackHost(
             AppNavHost(
                 navController = navController,
                 modifier = Modifier.fillMaxSize(),
-                startDestination = startDestination
+                startDestination = startDestination,
+                onCustomizeBar = { showBottomBarCustomize = true }
             )
             BindIncomingDeepLinks(navController)
 
             AnimatedVisibility(
                 visible = showBottomBar && !showGlobalAddTransaction && !showBottomBarCustomize,
-                enter = fadeIn(animationSpec = tween(400)) +
-                        slideInVertically(
+                enter = slideInVertically(
                             animationSpec = tween(400, easing = FastOutSlowInEasing),
                             initialOffsetY = { it }
                         ),
-                exit = fadeOut(animationSpec = tween(400)) +
-                        slideOutVertically(
+                exit = slideOutVertically(
                             animationSpec = tween(400, easing = FastOutSlowInEasing),
                             targetOffsetY = { it }
                         ),

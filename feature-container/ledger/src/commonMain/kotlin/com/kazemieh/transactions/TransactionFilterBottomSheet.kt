@@ -1,6 +1,11 @@
 package com.kazemieh.transactions
 
-import androidx.compose.foundation.background
+import fintrack.core.designsystem.generated.resources.entity_view_transactions
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.MaterialTheme
+import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.FintrackTitleLargeText
+import fintrack.core.designsystem.generated.resources.label_transactions_plural
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,16 +31,15 @@ import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
 import com.kazemieh.common.DateFilterType
 import com.kazemieh.common.model.ToolFeature
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassRangeSlider
-import com.kazemieh.designsystem.component.glass.SheetFrame
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.FintrackRangeSlider
+import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
@@ -71,15 +75,17 @@ fun TransactionFilterBottomSheet(
     onDismiss: () -> Unit,
 ) {
     SheetFrame(
-        title = stringResource(Res.string.report),
+        title = stringResource(Res.string.label_transactions_plural),
         sub = stringResource(Res.string.msg_filters_combined),
         onDismiss = onDismiss,
-        horizontalPadding = 20.dp,
+        isFullScreen = true,
+        primaryButtonText = stringResource(Res.string.entity_view_transactions),
+        onPrimaryClick = onDismiss,
         trailingContent = {
             TextButton(onClick = { onIntent(TransactionsIntent.ResetFilters) }) {
                 FintrackLabelMediumText(
                     text = stringResource(Res.string.btn_clear_all),
-                    color = GlassRed
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }
@@ -88,9 +94,10 @@ fun TransactionFilterBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
                 .verticalScroll(scrollState)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.large)
         ) {
             // Period Section
             FilterSection(title = stringResource(Res.string.date)) {
@@ -107,24 +114,24 @@ fun TransactionFilterBottomSheet(
                             val active = state.dateFilterType == type
                             Chip(
                                 active = active,
-                                color = GlassGreen,
+                                filledSelection = true,
                                 onClick = { onIntent(TransactionsIntent.OnDateRange(type)) }
                             ) {
                                 FintrackLabelMediumText(
                                     text = label,
-                                    color = if (active) LocalGlassColors.current.bg0 else LocalGlassColors.current.text
+                                    color = if (active) LocalFintrackColors.current.onAction else LocalFintrackColors.current.text
                                 )
                             }
                         }
                         item {
                             Chip(
                                 active = state.dateFilterType == DateFilterType.CUSTOM_RANGE,
-                                color = GlassGreen,
+                                filledSelection = true,
                                 onClick = { onIntent(TransactionsIntent.OnToggleCustomDateSheet) }
                             ) {
                                 FintrackLabelMediumText(
                                     text = stringResource(Res.string.custom_range),
-                                    color = if (state.dateFilterType == DateFilterType.CUSTOM_RANGE) LocalGlassColors.current.bg0 else LocalGlassColors.current.text
+                                    color = if (state.dateFilterType == DateFilterType.CUSTOM_RANGE) LocalFintrackColors.current.onAction else LocalFintrackColors.current.text
                                 )
                             }
                         }
@@ -142,7 +149,7 @@ fun TransactionFilterBottomSheet(
                             state.textPeriodRange.asString()
                         }
 
-                        GlassCard(
+                        FintrackCard(
                             modifier = Modifier.fillMaxWidth(),
                             padding = 10.dp
                         ) {
@@ -153,7 +160,7 @@ fun TransactionFilterBottomSheet(
                             ) {
                                 FintrackLabelSmallText(
                                     text = label,
-                                    color = LocalGlassColors.current.text,
+                                    color = LocalFintrackColors.current.text,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -174,20 +181,14 @@ fun TransactionFilterBottomSheet(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(types) { (type, label) ->
                         val active = state.selectedTransactionType == type
-                        val color = when (type) {
-                            TransactionType.INCOME -> GlassGreen
-                            TransactionType.EXPENSE -> GlassRed
-                            TransactionType.TRANSFER -> GlassBlue
-                            else -> LocalGlassColors.current.text
-                        }
                         Chip(
                             active = active,
-                            color = color,
+                            filledSelection = true,
                             onClick = { onIntent(TransactionsIntent.OnTransactionTypeSelected(type)) }
                         ) {
                             FintrackLabelMediumText(
                                 text = label,
-                                color = if (active) LocalGlassColors.current.bg0 else LocalGlassColors.current.text
+                                color = if (active) LocalFintrackColors.current.onAction else LocalFintrackColors.current.text
                             )
                         }
                     }
@@ -196,7 +197,7 @@ fun TransactionFilterBottomSheet(
 
             FilterSection(title = stringResource(Res.string.amount)) {
                 // Amount Range Section
-                GlassRangeSlider(
+                FintrackRangeSlider(
                     value = state.selectedMinAmount..state.selectedMaxAmount,
                     onValueChange = { range ->
                         onIntent(
@@ -268,30 +269,13 @@ private fun FilterSection(
     title: String,
     content: @Composable () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
-    // A light, flat section (accent dot + title + content) matching the app's section
-    // style, instead of wrapping every filter in its own heavy glass card.
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+    FintrackCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.rowGap)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(GlassGreen)
-            )
-            FintrackLabelMediumText(
-                text = title,
-                color = glassColors.text,
-                fontWeight = FontWeight.Bold
-            )
+            FintrackTitleLargeText(text = title, fontWeight = FontWeight.Bold)
+            content()
         }
-        content()
     }
 }
-

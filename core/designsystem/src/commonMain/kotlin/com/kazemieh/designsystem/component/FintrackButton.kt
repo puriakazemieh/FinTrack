@@ -1,5 +1,9 @@
 package com.kazemieh.designsystem.component
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ButtonDefaults
+import com.kazemieh.designsystem.LocalFintrackColors
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -19,13 +23,14 @@ fun FintrackButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
-        shape = MaterialTheme.shapes.large
+        colors = ButtonDefaults.buttonColors(containerColor = LocalFintrackColors.current.action),
+        shape = MaterialTheme.shapes.medium
     ) {
         FintrackBodyLargeText(
             text = text,
-            color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (enabled) LocalFintrackColors.current.onAction else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -40,13 +45,13 @@ fun FilterButton(
     val space = LocalSpacing.current
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(space.mediumLarge)
     ) {
         FintrackBodyLargeText(
             text = text,
             textAlign = textAlign,
-            color = MaterialTheme.colorScheme.onPrimary
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }

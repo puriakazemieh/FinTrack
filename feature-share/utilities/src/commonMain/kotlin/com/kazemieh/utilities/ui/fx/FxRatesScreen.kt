@@ -1,5 +1,8 @@
 package com.kazemieh.utilities.ui.fx
 
+import com.kazemieh.designsystem.component.surface.SheetFrame
+import com.kazemieh.designsystem.component.surface.CardTone
+import fintrack.core.designsystem.generated.resources.rates_update_failed
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,15 +49,15 @@ import com.kazemieh.common.model.AssetType
 import com.kazemieh.common.model.MarketRateHistory
 import com.kazemieh.common.toSignedPersianPrice
 import com.kazemieh.common.util.DateUtils
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackButton
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.GlassCard
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.action_refresh
 import fintrack.core.designsystem.generated.resources.btn_add_rate_as_asset
@@ -75,6 +78,7 @@ import fintrack.core.designsystem.generated.resources.title_rate_history
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FxRatesScreen(
     viewModel: FxRatesViewModel = koinViewModel(),
@@ -83,9 +87,9 @@ fun FxRatesScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val space = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
-    var selectedTab by remember { mutableStateOf(AssetType.CRYPTO) }
+    var selectedTab by remember { mutableStateOf(AssetType.FX) }
 
     FintrackScreen(
         title = stringResource(Res.string.title_fx_rates),
@@ -117,15 +121,15 @@ fun FxRatesScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(space.medium)
-                            .background(glassColors.glass, RoundedCornerShape(14.dp))
+                            .padding(horizontal = space.pageInset, vertical = space.large)
+                            .background(surfaceColors.cardSurface, RoundedCornerShape(14.dp))
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         val tabs = listOf(
-                            AssetType.CRYPTO to stringResource(Res.string.tab_crypto_currency),
                             AssetType.FX to stringResource(Res.string.tab_physical_currency),
-                            AssetType.GOLD to stringResource(Res.string.tab_gold_and_silver)
+                            AssetType.GOLD to stringResource(Res.string.tab_gold_and_silver),
+                            AssetType.CRYPTO to stringResource(Res.string.tab_crypto_currency)
                         )
                         tabs.forEach { (type, label) ->
                             val isActive = selectedTab == type
@@ -135,9 +139,7 @@ fun FxRatesScreen(
                                     .clip(RoundedCornerShape(10.dp))
                                     .then(
                                         if (isActive) Modifier.background(
-                                            MaterialTheme.colorScheme.primary.copy(
-                                                alpha = 0.14f
-                                            )
+                                            MaterialTheme.colorScheme.primaryContainer
                                         ) else Modifier
                                     )
                                     .clickable {
@@ -149,7 +151,7 @@ fun FxRatesScreen(
                             ) {
                                 FintrackBodyMediumText(
                                     text = label,
-                                    color = if (isActive) MaterialTheme.colorScheme.primary else glassColors.text3,
+                                    color = if (isActive) MaterialTheme.colorScheme.primary else surfaceColors.text3,
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal
                                 )
                             }
@@ -199,7 +201,7 @@ fun FxRatesScreen(
                                 ) {
                                     FintrackBodyMediumText(
                                         stringResource(Res.string.msg_no_rate_results),
-                                        color = glassColors.text3
+                                        color = surfaceColors.text3
                                     )
                                 }
                             }
@@ -214,6 +216,21 @@ fun FxRatesScreen(
         }
     }
 
+    var dismissed by remember(state.error) { mutableStateOf(false) }
+    if (state.error != null && !state.isLoading && !dismissed && state.selectedRate == null) {
+        SheetFrame(
+            title = stringResource(Res.string.rates_update_failed),
+            onDismiss = { dismissed = true },
+            primaryButtonText = stringResource(Res.string.label_retry),
+            onPrimaryClick = {
+                dismissed = false
+                viewModel.onIntent(FxRatesIntent.RefreshRates(RefreshTrigger.MANUAL))
+            }
+        ) {
+            RateFailureNotice(state.lastUpdate?.toEpochMilliseconds())
+        }
+    }
+
     state.selectedRate?.let { selectedRate ->
         RateDetailBottomSheet(
             rate = selectedRate,
@@ -225,6 +242,24 @@ fun FxRatesScreen(
                 viewModel.onIntent(FxRatesIntent.DismissRateDetails)
             }
         )
+    }
+}
+
+@Composable
+fun RateFailureNotice(lastUpdated: Long?) {
+    FintrackCard(Modifier.fillMaxWidth(), tone = CardTone.Error) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FintrackBodyMediumText(
+                text = stringResource(if (lastUpdated == null) Res.string.msg_rates_unavailable else Res.string.msg_rates_stale),
+                color = MaterialTheme.colorScheme.error
+            )
+            lastUpdated?.let {
+                FintrackLabelMediumText(
+                    text = stringResource(Res.string.label_last_update, DateUtils.formatTimestamp(it)),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
     }
 }
 
@@ -254,7 +289,7 @@ private fun RatesUnavailable(onRetry: () -> Unit) {
 @Composable
 private fun RateItem(rate: AssetRate, onClick: () -> Unit) {
     val space = LocalSpacing.current
-    GlassCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+    FintrackCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -296,11 +331,12 @@ private fun RateDetailBottomSheet(
     onDismiss: () -> Unit,
     onAddAsset: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-        containerColor = glassColors.bg0,
+        containerColor = surfaceColors.bg0,
         dragHandle = null
     ) {
         Column(
@@ -311,19 +347,19 @@ private fun RateDetailBottomSheet(
                 stringResource(Res.string.title_rate_history, rate.name),
                 fontWeight = FontWeight.Bold
             )
-            FintrackLabelMediumText(rate.code.uppercase(), color = glassColors.text3)
+            FintrackLabelMediumText(rate.code.uppercase(), color = surfaceColors.text3)
 
             Spacer(Modifier.height(24.dp))
 
-            GlassCard(
+            FintrackCard(
                 modifier = Modifier.fillMaxWidth().height(150.dp),
-                tone = com.kazemieh.designsystem.component.glass.GlassTone.Strong
+                tone = com.kazemieh.designsystem.component.surface.CardTone.Strong
             ) {
                 if (history.size < 2) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         FintrackBodyMediumText(
                             stringResource(Res.string.msg_rate_history_unavailable),
-                            color = glassColors.text3
+                            color = surfaceColors.text3
                         )
                     }
                 } else {
@@ -361,7 +397,7 @@ private fun RateDetailBottomSheet(
 
 @Composable
 private fun RateHistoryChart(history: List<MarketRateHistory>, modifier: Modifier = Modifier) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val lineColor = MaterialTheme.colorScheme.primary
     Canvas(modifier = modifier) {
         val values = history.map { it.price.toDouble() }
@@ -376,7 +412,7 @@ private fun RateHistoryChart(history: List<MarketRateHistory>, modifier: Modifie
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         drawLine(
-            color = glassColors.glassEdge,
+            color = surfaceColors.border,
             start = Offset(0f, size.height),
             end = Offset(size.width, size.height),
             strokeWidth = 1.dp.toPx()

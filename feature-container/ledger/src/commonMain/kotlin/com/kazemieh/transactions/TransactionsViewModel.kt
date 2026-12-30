@@ -110,14 +110,17 @@ class TransactionsViewModel(
                 _state.update {
                     it.copy(
                         selectedTransactionType = intent.type,
-                        selectedCategories = emptySet(),
-                        isAllCategorySelected = true,
+                        selectedCategories = if (intent.type == TransactionType.ALL) it.selectedCategories else emptySet(),
+                        isAllCategorySelected = intent.type != TransactionType.ALL || it.isAllCategorySelected,
                         enableAnimationChart = !_state.value.enableAnimationChart
                     )
                 }
             }
 
             is TransactionsIntent.OnAmountRangeChanged -> _state.update {
+                if (!intent.min.isFinite() || !intent.max.isFinite() ||
+                    intent.min < it.minAmountLimit || intent.max > it.maxAmountLimit || intent.min > intent.max
+                ) return@update it
                 it.copy(
                     selectedMinAmount = intent.min,
                     selectedMaxAmount = intent.max,
@@ -173,7 +176,6 @@ class TransactionsViewModel(
                     selectedCategories = intent.categories,
                     isCategorySheetVisible = false,
                     isAllCategorySelected = intent.isAllCategorySelected,
-                    selectedTransactionType = if (intent.isAllCategorySelected) TransactionType.ALL else it.selectedTransactionType,
                     enableAnimationChart = !_state.value.enableAnimationChart
                 )
             }
@@ -210,7 +212,8 @@ class TransactionsViewModel(
 
             is TransactionsIntent.OnDateSheetSubmit -> {
                 if (intent.endTimeStamp != null && intent.startTimeStamp != null &&
-                    intent.endDate != null && intent.startDate != null
+                    intent.endDate != null && intent.startDate != null &&
+                    intent.startTimeStamp <= intent.endTimeStamp
                 ) {
                     val result = getRangeAsUiText(
                         DateFilterType.CUSTOM_RANGE,
@@ -320,7 +323,12 @@ class TransactionsViewModel(
 
             TransactionsIntent.ResetFilters -> {
                 _state.update {
-                    TransactionsState().copy(
+                    TransactionsState(
+                        disabledTools = it.disabledTools,
+                        minAmountLimit = it.minAmountLimit,
+                        maxAmountLimit = it.maxAmountLimit,
+                        selectedMinAmount = it.minAmountLimit,
+                        selectedMaxAmount = it.maxAmountLimit,
                         resetFiltersHandled = true,
                         enableAnimationChart = !it.enableAnimationChart
                     )

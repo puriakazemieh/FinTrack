@@ -9,7 +9,7 @@ import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
-import com.kazemieh.designsystem.component.glass.MoneyText
+import com.kazemieh.designsystem.component.surface.MoneyText
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.domain.usecase.FixedExpensePostingStatus

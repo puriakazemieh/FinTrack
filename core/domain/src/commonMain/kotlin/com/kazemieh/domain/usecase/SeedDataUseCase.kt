@@ -25,6 +25,7 @@ class SeedDataUseCase(
         val sourceToSave = customSource ?: Source(
             name = localizedNames["source_cash"] ?: "نقد",
             description = localizedNames["source_cash_desc"] ?: "کیف پول یا پول نقد",
+            currencyCode = preferenceRepository.getString("pref_currency", "IRT"),
             type = 1,
             balance = 0,
             colorId = 34, // Blue
@@ -99,16 +100,13 @@ class SeedDataUseCase(
             )
         }
 
-        // 4. Seed Theme and Currency
-        preferenceRepository.putString("pref_currency", "TOMAN")
-
-        // 5. Seed Security Details
+        // 4. Seed Security Details
         if (!securityQuestion.isNullOrBlank() && !securityAnswer.isNullOrBlank()) {
             preferenceRepository.putString("pref_security_question", securityQuestion)
             preferenceRepository.putString("pref_security_answer", hashPin(securityAnswer))
         }
 
-        // 6. Mark as not first run
+        // 5. Mark as not first run
         preferenceRepository.putBoolean(PREF_IS_FIRST_RUN, false)
     }
 

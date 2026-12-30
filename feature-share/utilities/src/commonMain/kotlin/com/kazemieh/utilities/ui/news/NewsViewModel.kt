@@ -1,5 +1,7 @@
 package com.kazemieh.utilities.ui.news
 
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.catch
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.domain.repository.UtilitiesRepository
@@ -28,10 +30,13 @@ class NewsViewModel(
         }
     }
 
+    private var newsJob: Job? = null
+
     private fun loadNews() {
-        viewModelScope.launch {
+        newsJob?.cancel()
+        newsJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
-            utilitiesRepository.observeNews().collect { news ->
+            utilitiesRepository.observeNews().catch { emit(emptyList()) }.collect { news ->
                 _state.update { it.copy(news = news, isLoading = false) }
             }
         }

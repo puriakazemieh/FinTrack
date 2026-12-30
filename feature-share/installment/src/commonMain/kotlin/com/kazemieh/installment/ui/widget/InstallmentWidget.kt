@@ -15,11 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kazemieh.designsystem.LocalGlassColors
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.glass.WidgetCard
-import com.kazemieh.designsystem.component.glass.WidgetEmptyState
+import com.kazemieh.designsystem.component.surface.WidgetCard
+import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import com.kazemieh.installment.ui.InstallmentIntent
 import com.kazemieh.installment.ui.ScheduledInstallment
 import com.kazemieh.installment.ui.InstallmentViewModel

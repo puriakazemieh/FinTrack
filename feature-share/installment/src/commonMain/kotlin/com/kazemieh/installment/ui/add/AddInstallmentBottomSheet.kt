@@ -1,5 +1,6 @@
 package com.kazemieh.installment.ui.add
 
+import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,13 +28,13 @@ import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toSignedPersianPrice
 import com.kazemieh.common.util.DateUtils
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassGreenDark
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackGreenDark
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
 import com.kazemieh.designsystem.picker.FinTrackIcons
@@ -60,7 +61,7 @@ fun AddInstallmentBottomSheet(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(installmentId) {
@@ -89,6 +90,7 @@ fun AddInstallmentBottomSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -117,7 +119,7 @@ fun AddInstallmentBottomSheet(
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 100.dp)
+                contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
             ) {
                 item {
                     TitledInput(
@@ -159,13 +161,13 @@ fun AddInstallmentBottomSheet(
                             BasicTextField(
                                 value = state.totalInstallments,
                                 onValueChange = { viewModel.onIntent(AddInstallmentIntent.SetTotalInstallments(it.filter { c -> c.isDigit() })) },
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = glassColors.text, fontWeight = FontWeight.SemiBold),
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = surfaceColors.text, fontWeight = FontWeight.SemiBold),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 visualTransformation = PersianNumberTransformation(),
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = @Composable { innerTextField ->
                                     Box {
-                                        if (state.totalInstallments.isEmpty()) FintrackBodyMediumText(text = "۰".toPersianDigits(), color = glassColors.text3)
+                                        if (state.totalInstallments.isEmpty()) FintrackBodyMediumText(text = "۰".toPersianDigits(), color = surfaceColors.text3)
                                         innerTextField()
                                     }
                                 }
@@ -186,13 +188,13 @@ fun AddInstallmentBottomSheet(
                         BasicTextField(
                             value = state.totalAmount,
                             onValueChange = { viewModel.onIntent(AddInstallmentIntent.SetTotalAmount(it.filter { c -> c.isDigit() })) },
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = glassColors.text, fontWeight = FontWeight.SemiBold),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = surfaceColors.text, fontWeight = FontWeight.SemiBold),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             visualTransformation = NumberCommaTransformation(),
                             modifier = Modifier.fillMaxWidth(),
                             decorationBox = @Composable { innerTextField ->
                                 Box {
-                                    if (state.totalAmount.isEmpty()) FintrackBodyMediumText(text = "۰".toPersianDigits(), color = glassColors.text3)
+                                    if (state.totalAmount.isEmpty()) FintrackBodyMediumText(text = "۰".toPersianDigits(), color = surfaceColors.text3)
                                     innerTextField()
                                 }
                             }
@@ -202,7 +204,7 @@ fun AddInstallmentBottomSheet(
 
                 item {
                     Field(label = stringResource(Res.string.category), required = true, onClick = { showCategoryPicker = true }) {
-                        val color = colors.firstOrNull { it.id == state.category?.colorId }?.color ?: GlassGreen
+                        val color = colors.firstOrNull { it.id == state.category?.colorId }?.color ?: FintrackGreen
                         PickerValue(label = state.category?.name ?: stringResource(Res.string.select_category), color = color, icon = FinTrackIcons.findIcon(state.category?.iconId).resource)
                     }
                     MostUsedCategoryChips(items = state.mostUsedCategories, onItemClick = { viewModel.onIntent(AddInstallmentIntent.SetCategory(it)) })
@@ -210,7 +212,7 @@ fun AddInstallmentBottomSheet(
 
                 item {
                     Field(label = stringResource(Res.string.source), required = true, onClick = { showSourcePicker = true }) {
-                        PickerValue(label = state.source?.name ?: stringResource(Res.string.select_source), color = GlassBlue, icon = FinTrackIcons.findIcon(state.source?.iconId).resource)
+                        PickerValue(label = state.source?.name ?: stringResource(Res.string.select_source), color = FintrackBlue, icon = FinTrackIcons.findIcon(state.source?.iconId).resource)
                     }
                     MostUsedSourceChips(items = state.mostUsedSources, onItemClick = { viewModel.onIntent(AddInstallmentIntent.SetSource(it)) })
                 }
@@ -222,7 +224,7 @@ fun AddInstallmentBottomSheet(
                         addLabel = stringResource(Res.string.btn_add_tag)
                     ) {
                         state.tags.forEach { tag ->
-                            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+                            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
                             RemovableChip(
                                 label = stringResource(Res.string.label_tag_prefix, tag.name),
                                 color = color,
@@ -246,7 +248,7 @@ fun AddInstallmentBottomSheet(
                         state.persons.forEach { person ->
                             RemovableChip(
                                 label = person.name,
-                                color = GlassGreen,
+                                color = FintrackGreen,
                                 onRemove = { viewModel.onIntent(AddInstallmentIntent.SetPersons(state.persons - person)) }
                             )
                         }
@@ -266,18 +268,18 @@ fun AddInstallmentBottomSheet(
                     Field(label = stringResource(Res.string.date), required = true, onClick = { showDatePicker = true }) {
                         val jalali = JalaliCalendar.fromTimestamp(state.startDate)
                         val dateStr = "${jalali.day.toPersianDigits()} / ${jalali.monthString} / ${jalali.year.toPersianDigits()}"
-                        PickerValue(label = dateStr, color = glassColors.text, icon = Icons.Default.CalendarMonth)
+                        PickerValue(label = dateStr, color = surfaceColors.text, icon = Icons.Default.CalendarMonth)
                     }
                 }
 
                 item {
                     Field(label = stringResource(Res.string.label_time), onClick = { showTimePicker = true }) {
-                        PickerValue(label = DateUtils.formatTime(state.startDate).toPersianDigits(), color = glassColors.text, icon = Icons.Default.Schedule)
+                        PickerValue(label = DateUtils.formatTime(state.startDate).toPersianDigits(), color = surfaceColors.text, icon = Icons.Default.Schedule)
                     }
                 }
 
                 item {
-                    GlassCard(padding = 14.dp) {
+                    FintrackCard(padding = 14.dp) {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             FintrackBodyLargeText(text = stringResource(Res.string.label_post_as_transaction), fontWeight = FontWeight.SemiBold)
                             Switch(on = state.postAsTransaction, onToggle = { viewModel.onIntent(AddInstallmentIntent.SetPostAsTransaction(it)) })
@@ -286,10 +288,10 @@ fun AddInstallmentBottomSheet(
                 }
 
                 item {
-                    GlassCard(padding = 14.dp) {
+                    FintrackCard(padding = 14.dp) {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(Icons.Default.Notifications, null, tint = GlassGreen, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.Notifications, null, tint = FintrackGreen, modifier = Modifier.size(20.dp))
                                 FintrackBodyLargeText(text = stringResource(Res.string.reminder), fontWeight = FontWeight.SemiBold)
                             }
                             Switch(on = state.reminderEnabled, onToggle = { viewModel.onIntent(AddInstallmentIntent.SetReminderEnabled(it)) })
@@ -298,7 +300,7 @@ fun AddInstallmentBottomSheet(
                 }
 
                 item {
-                    GlassCard(padding = 14.dp) {
+                    FintrackCard(padding = 14.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 FintrackLabelSmallText(text = stringResource(Res.string.label_note))
@@ -307,9 +309,9 @@ fun AddInstallmentBottomSheet(
                             BasicTextField(
                                 value = state.description,
                                 onValueChange = { if (it.length <= 250) viewModel.onIntent(AddInstallmentIntent.SetDescription(it)) },
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = glassColors.text),
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                                cursorBrush = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(GlassGreen, GlassGreen)),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = @Composable { innerTextField ->
                                     Box {
@@ -396,7 +398,7 @@ private fun RecurrenceSelector(selected: InstallmentFrequency, onSelect: (Instal
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FintrackLabelMediumText(text = stringResource(Res.string.installment_frequency), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        GlassCard(padding = 10.dp) {
+        FintrackCard(padding = 10.dp) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 types.forEach { (type, labelRes) ->
                     Chip(active = selected == type, onClick = { onSelect(type) }, modifier = Modifier.weight(1f)) {
@@ -417,7 +419,7 @@ private fun MostUsedCategoryChips(items: List<com.kazemieh.common.model.Category
         FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
         FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items.take(3).forEach { category ->
-                val color = colors.firstOrNull { it.id == category.colorId }?.color ?: GlassGreen
+                val color = colors.firstOrNull { it.id == category.colorId }?.color ?: FintrackGreen
                 Chip(color = color, onClick = { onItemClick(category) }) {
                     FintrackLabelSmallText(text = category.name, color = color, fontSize = 10.sp)
                 }
@@ -434,8 +436,8 @@ private fun MostUsedSourceChips(items: List<com.kazemieh.common.model.Source>, o
         FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
         FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items.take(3).forEach { source ->
-                Chip(color = GlassBlue, onClick = { onItemClick(source) }) {
-                    FintrackLabelSmallText(text = source.name, color = GlassBlue, fontSize = 10.sp)
+                Chip(color = FintrackBlue, onClick = { onItemClick(source) }) {
+                    FintrackLabelSmallText(text = source.name, color = FintrackBlue, fontSize = 10.sp)
                 }
             }
         }
@@ -452,7 +454,7 @@ private fun MostUsedTagChips(items: List<com.kazemieh.common.model.Tag>, selecte
         FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items.take(3).forEach { tag ->
                 val active = selectedItems.contains(tag)
-                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
                 Chip(color = color, active = active, onClick = { onItemClick(tag) }) {
                     FintrackLabelSmallText(text = "#${tag.name}", color = if (active) androidx.compose.ui.graphics.Color.White else color, fontSize = 10.sp)
                 }
@@ -470,8 +472,8 @@ private fun MostUsedPersonChips(items: List<com.kazemieh.common.model.Person>, s
         FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items.take(3).forEach { person ->
                 val active = selectedItems.contains(person)
-                Chip(color = GlassGreen, active = active, onClick = { onItemClick(person) }) {
-                    FintrackLabelSmallText(text = person.name, color = if (active) androidx.compose.ui.graphics.Color.White else GlassGreen, fontSize = 10.sp)
+                Chip(color = FintrackGreen, active = active, onClick = { onItemClick(person) }) {
+                    FintrackLabelSmallText(text = person.name, color = if (active) androidx.compose.ui.graphics.Color.White else FintrackGreen, fontSize = 10.sp)
                 }
             }
         }

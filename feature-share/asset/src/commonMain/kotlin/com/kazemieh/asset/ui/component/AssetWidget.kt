@@ -1,5 +1,6 @@
 package com.kazemieh.asset.ui.component
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -22,15 +23,14 @@ import com.kazemieh.common.model.Asset
 import com.kazemieh.common.model.AssetType
 import com.kazemieh.common.model.aggregateByMarket
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.GlassAmber
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassPurple
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackAmber
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackPurple
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
-import com.kazemieh.designsystem.component.glass.MoneyText
-import com.kazemieh.designsystem.component.glass.WidgetCard
+import com.kazemieh.designsystem.component.surface.MoneyText
+import com.kazemieh.designsystem.component.surface.WidgetCard
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -51,7 +51,7 @@ fun AssetWidget(
     val positions = state.aggregatedAssets
     val profitOrLoss = state.totalProfitOrLoss
     val profitOrLossPercentage = state.totalProfitOrLossPercentage
-    val performanceColor = if (profitOrLoss >= 0L) GlassGreen else com.kazemieh.designsystem.GlassRed
+    val performanceColor = if (profitOrLoss >= 0L) FintrackGreen else com.kazemieh.designsystem.FintrackRed
 
     WidgetCard(
         title = stringResource(Res.string.title_assets_management),
@@ -97,7 +97,7 @@ fun AssetWidget(
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(LocalGlassColors.current.text.copy(alpha = 0.05f))
+                    .background(MaterialTheme.colorScheme.outlineVariant)
             ) {
                 val gold = state.composition[AssetType.GOLD] ?: 0.0
                 val fx = state.composition[AssetType.FX] ?: 0.0
@@ -105,11 +105,11 @@ fun AssetWidget(
                 val crypto = state.composition[AssetType.CRYPTO] ?: 0.0
                 val custom = state.composition[AssetType.CUSTOM] ?: 0.0
 
-                if (gold > 0) Box(Modifier.weight(gold.toFloat()).fillMaxHeight().background(GlassAmber))
-                if (fx > 0) Box(Modifier.weight(fx.toFloat()).fillMaxHeight().background(GlassGreen))
-                if (crypto > 0) Box(Modifier.weight(crypto.toFloat()).fillMaxHeight().background(com.kazemieh.designsystem.GlassGold))
-                if (stock > 0) Box(Modifier.weight(stock.toFloat()).fillMaxHeight().background(GlassBlue))
-                if (custom > 0) Box(Modifier.weight(custom.toFloat()).fillMaxHeight().background(GlassPurple))
+                if (gold > 0) Box(Modifier.weight(gold.toFloat()).fillMaxHeight().background(FintrackAmber))
+                if (fx > 0) Box(Modifier.weight(fx.toFloat()).fillMaxHeight().background(FintrackGreen))
+                if (crypto > 0) Box(Modifier.weight(crypto.toFloat()).fillMaxHeight().background(com.kazemieh.designsystem.FintrackGold))
+                if (stock > 0) Box(Modifier.weight(stock.toFloat()).fillMaxHeight().background(FintrackBlue))
+                if (custom > 0) Box(Modifier.weight(custom.toFloat()).fillMaxHeight().background(FintrackPurple))
             }
 
             val topComposition = remember(state.composition) { state.composition.entries.toList().take(3) }
@@ -122,11 +122,11 @@ fun AssetWidget(
                     val percentage = entry.value
                     if (percentage > 0) {
                         val color = when (type) {
-                            AssetType.GOLD -> GlassAmber
-                            AssetType.FX -> GlassGreen
-                            AssetType.STOCK -> GlassBlue
-                            AssetType.CUSTOM -> GlassPurple
-                            AssetType.CRYPTO -> com.kazemieh.designsystem.GlassGold
+                            AssetType.GOLD -> FintrackAmber
+                            AssetType.FX -> FintrackGreen
+                            AssetType.STOCK -> FintrackBlue
+                            AssetType.CUSTOM -> FintrackPurple
+                            AssetType.CRYPTO -> com.kazemieh.designsystem.FintrackGold
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -164,7 +164,8 @@ private fun AssetType.dashboardLabel(): String = stringResource(
 @Composable
 private fun PortfolioProfitLossChart(assets: List<Asset>, color: Color) {
     val values = remember(assets) { assets.map { it.profitOrLoss }.take(8) }
-    val baselineColor = LocalGlassColors.current.text.copy(alpha = 0.2f)
+    val lossColor = MaterialTheme.colorScheme.error
+    val baselineColor = MaterialTheme.colorScheme.outlineVariant
     val chartDescription = stringResource(Res.string.a11y_asset_portfolio_chart)
 
     if (values.isEmpty()) {
@@ -191,7 +192,7 @@ private fun PortfolioProfitLossChart(assets: List<Asset>, color: Color) {
             val magnitude = (kotlin.math.abs(value.toDouble()).toFloat() / maxAbs) * (size.height / 2f - 2.dp.toPx())
             val top = if (value >= 0) baseline - magnitude else baseline
             drawRect(
-                color = if (value >= 0) color else com.kazemieh.designsystem.GlassRed,
+                color = if (value >= 0) color else lossColor,
                 topLeft = Offset(index * slotWidth + slotWidth * 0.2f, top),
                 size = androidx.compose.ui.geometry.Size(slotWidth * 0.6f, magnitude)
             )

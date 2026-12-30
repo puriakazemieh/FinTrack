@@ -29,8 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 
 /**
@@ -47,9 +47,9 @@ fun MarkdownRenderer(
     interactive: Boolean = true,
     textColor: Color? = null
 ) {
-    val glassColors = LocalGlassColors.current
-    val baseColor = textColor ?: glassColors.text
-    val mutedColor = textColor?.copy(alpha = 0.6f) ?: glassColors.text3
+    val surfaceColors = LocalFintrackColors.current
+    val baseColor = textColor ?: surfaceColors.text
+    val mutedColor = textColor ?: surfaceColors.text3
     val lines = text.split("\n")
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -119,13 +119,13 @@ private fun BulletLine(bullet: String, content: AnnotatedString, color: Color) {
 
 @Composable
 private fun CheckMark(checked: Boolean) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
             .size(20.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(if (checked) GlassGreen else Color.Transparent)
-            .border(1.5.dp, if (checked) GlassGreen else glassColors.glassEdge, RoundedCornerShape(6.dp)),
+            .background(if (checked) FintrackGreen else Color.Transparent)
+            .border(1.5.dp, if (checked) FintrackGreen else surfaceColors.border, RoundedCornerShape(6.dp)),
         contentAlignment = Alignment.Center
     ) {
         if (checked) {

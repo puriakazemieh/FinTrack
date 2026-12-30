@@ -1,6 +1,7 @@
 package com.kazemieh.asset.ui.list
 
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,15 +42,15 @@ import com.kazemieh.common.model.aggregateByMarket
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.common.toSignedPersianPrice
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.EntityItem
-import com.kazemieh.designsystem.component.glass.EntityList
-import com.kazemieh.designsystem.component.glass.EntitySummary
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.SheetFrame
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.EntitySummary
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
@@ -101,7 +101,7 @@ fun AssetsListScreen(
     onNavigateToTransactions: ((String) -> Unit)? = null,
     viewModel: AssetViewModel = koinViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedAssetForActions by remember { mutableStateOf<Asset?>(null) }
     var selectedAssetForHistory by remember { mutableStateOf<Asset?>(null) }
     var assetPendingDeletion by remember { mutableStateOf<Asset?>(null) }
@@ -130,7 +130,9 @@ fun AssetsListScreen(
             val totalProfitOrLoss = state.totalValue - totalPurchaseValue
             val totalValueStr = state.totalValue.toPersianPrice()
             val currencySymbol = com.kazemieh.designsystem.LocalCurrency.current.symbol
+            val resultColor = if (totalProfitOrLoss >= 0L) FintrackGreen else FintrackRed
             val totalSummary = remember(
+                resultColor,
                 state.totalValue,
                 totalProfitOrLoss,
                 currencySymbol
@@ -145,7 +147,7 @@ fun AssetsListScreen(
                         label = UiText.StringResourceText(Res.string.label_asset_profit_loss_short),
                         value = totalProfitOrLoss.toSignedPersianPrice(),
                         unit = currencySymbol,
-                        color = if (totalProfitOrLoss >= 0L) GlassGreen else GlassRed
+                        color = resultColor
                     )
                 )
             }
@@ -177,7 +179,7 @@ fun AssetsListScreen(
                             Res.string.label_percentage,
                             asset.profitOrLossPercentage.formatOneDecimal().toPersianDigits()
                         ),
-                        color = if (asset.profitOrLoss >= 0) GlassGreen else GlassRed,
+                        color = if (asset.profitOrLoss >= 0) FintrackGreen else FintrackRed,
                         sub2 = "${asset.totalCurrentValue.toPersianPrice()} $currencySymbol"
                     )
                 },
@@ -202,7 +204,7 @@ fun AssetsListScreen(
                         Icon(
                             imageVector = Icons.Default.FilterList,
                             contentDescription = stringResource(Res.string.title_quick_filters),
-                            tint = if (state.filter == AssetFilter()) MaterialTheme.colorScheme.onSurfaceVariant else GlassGreen
+                            tint = if (state.filter == AssetFilter()) MaterialTheme.colorScheme.onSurfaceVariant else FintrackGreen
                         )
                     }
                 },
@@ -306,7 +308,7 @@ private fun AssetFilterBottomSheet(
                 TextButton(onClick = { onFilterChanged(AssetFilter()) }) {
                     com.kazemieh.designsystem.component.FintrackLabelMediumText(
                         text = stringResource(Res.string.btn_clear_all),
-                        color = GlassRed
+                        color = FintrackRed
                     )
                 }
             }
@@ -329,7 +331,7 @@ private fun AssetFilterBottomSheet(
                         val active = filter.types.isEmpty() || type in filter.types
                         Chip(
                             active = active,
-                            color = GlassGreen,
+                            color = FintrackGreen,
                             onClick = {
                                 val current =
                                     if (filter.types.isEmpty()) AssetType.entries.toSet() else filter.types
@@ -340,7 +342,7 @@ private fun AssetFilterBottomSheet(
                         ) {
                             com.kazemieh.designsystem.component.FintrackLabelMediumText(
                                 text = type.getLabel(),
-                                color = if (active) GlassGreen else com.kazemieh.designsystem.LocalGlassColors.current.text
+                                color = if (active) FintrackGreen else com.kazemieh.designsystem.LocalFintrackColors.current.text
                             )
                         }
                     }

@@ -1,5 +1,8 @@
 package com.kazemieh.transaction.ui.component
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.formatCalendarDate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -7,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -72,15 +74,21 @@ fun LazyListScope.transactionListContent(
     }
 
     // ===== Items =====
-    items(
+    itemsIndexed(
         items = state.items,
-        key = { it.transaction.id }
-    ) { item ->
-        TransactionItem(
-            uiTransactionWithRelation = item,
-            onDelete = { onDelete(item) },
-            onEdit = { onEdit(item) }
-        )
+        key = { _, row -> row.transaction.id }
+    ) { index, row ->
+        val calendar = LocalCalendarSystem.current
+        val day = formatCalendarDate(row.transaction.timeStamp, calendar)
+        val previous = state.items.getOrNull(index - 1)
+        if (previous == null || formatCalendarDate(previous.transaction.timeStamp, calendar) != day) {
+            FintrackTitleMediumText(
+                text = localizedDigits(day),
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
+        }
+        SwipeableTxRow(item = row, onClick = onEdit, onEdit = onEdit, onDelete = onDelete)
+        Spacer(Modifier.height(8.dp))
     }
 
     // ===== Append Loading =====
@@ -107,7 +115,7 @@ fun LazyListScope.transactionListContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 FintrackBodyMediumText(text = stringResource(Res.string.label_error_with_msg, state.appendError.orEmpty()))
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 Button(onClick = onRetryAppend) { FintrackBodyMediumText(stringResource(Res.string.label_retry)) }
             }
         }

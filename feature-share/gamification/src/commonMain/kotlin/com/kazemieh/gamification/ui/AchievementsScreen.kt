@@ -22,17 +22,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Achievement
 import com.kazemieh.common.model.AchievementType
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.GlassAmber
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackAmber
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackLabelLargeText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
-import com.kazemieh.designsystem.component.glass.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.FintrackScreen
 import androidx.compose.material3.LinearProgressIndicator
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -52,7 +52,7 @@ fun AchievementsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = spacing.large)
+                .padding(horizontal = spacing.pageInset)
         ) {
             Spacer(modifier = Modifier.height(spacing.medium))
 
@@ -89,9 +89,9 @@ fun AchievementsScreen(
 @Composable
 private fun LevelHeader(streak: com.kazemieh.common.model.Streak) {
     val spacing = LocalSpacing.current
-    val colors = LocalGlassColors.current
+    val colors = LocalFintrackColors.current
 
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
+    FintrackCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(spacing.mediumLarge)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -115,7 +115,7 @@ private fun LevelHeader(streak: com.kazemieh.common.model.Streak) {
                     .height(10.dp)
                     .clip(MaterialTheme.shapes.small),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = colors.glassEdge
+                trackColor = colors.border
             )
         }
     }
@@ -124,13 +124,13 @@ private fun LevelHeader(streak: com.kazemieh.common.model.Streak) {
 @Composable
 private fun AchievementBadge(achievement: Achievement) {
     val spacing = LocalSpacing.current
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     val (labelRes, icon, color) = getAchievementDisplay(achievement.type)
 
-    GlassCard(
+    FintrackCard(
         modifier = Modifier.aspectRatio(0.8f),
-        tone = if (achievement.isUnlocked) GlassTone.Strong else GlassTone.Default
+        tone = if (achievement.isUnlocked) CardTone.Strong else CardTone.Default
     ) {
         Column(
             modifier = Modifier
@@ -144,7 +144,7 @@ private fun AchievementBadge(achievement: Achievement) {
                     .size(40.dp)
                     .clip(MaterialTheme.shapes.medium)
                     .background(
-                        if (achievement.isUnlocked) color.copy(alpha = 0.2f) else glassColors.glass
+                        if (achievement.isUnlocked) MaterialTheme.colorScheme.surfaceVariant else surfaceColors.cardSurface
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -152,7 +152,7 @@ private fun AchievementBadge(achievement: Achievement) {
                     imageVector = if (achievement.isUnlocked) icon else Icons.Default.Lock,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = if (achievement.isUnlocked) color else glassColors.text2
+                    tint = if (achievement.isUnlocked) color else surfaceColors.text2
                 )
             }
 
@@ -163,7 +163,7 @@ private fun AchievementBadge(achievement: Achievement) {
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 fontSize = 10.sp,
-                color = if (achievement.isUnlocked) glassColors.text else glassColors.text2
+                color = if (achievement.isUnlocked) surfaceColors.text else surfaceColors.text2
             )
 
             if (!achievement.isUnlocked && achievement.target > 1) {
@@ -171,24 +171,25 @@ private fun AchievementBadge(achievement: Achievement) {
                 LinearProgressIndicator(
                     progress = { achievement.progress.toFloat() / achievement.target },
                     modifier = Modifier.fillMaxWidth(0.8f).height(4.dp).clip(MaterialTheme.shapes.extraSmall),
-                    color = color.copy(alpha = 0.5f),
-                    trackColor = glassColors.glassEdge
+                    color = color,
+                    trackColor = surfaceColors.border
                 )
             }
         }
     }
 }
 
+@Composable
 private fun getAchievementDisplay(type: AchievementType): Triple<StringResource, androidx.compose.ui.graphics.vector.ImageVector, Color> {
     return when (type) {
-        AchievementType.FIRST_TRANSACTION -> Triple(Res.string.achievement_first_transaction, Icons.Default.Check, GlassGreen)
-        AchievementType.ONE_WEEK_STREAK -> Triple(Res.string.achievement_one_week_streak, Icons.Default.Flag, GlassGreen)
-        AchievementType.FIRST_BUDGET -> Triple(Res.string.achievement_first_budget, Icons.Default.AccountBalanceWallet, GlassGreen)
-        AchievementType.SAVER -> Triple(Res.string.achievement_saver, Icons.Default.AdsClick, GlassAmber)
-        AchievementType.HUNDRED_TRANSACTIONS -> Triple(Res.string.achievement_hundred_transactions, Icons.Default.EmojiEvents, GlassAmber)
-        AchievementType.NO_EXTRA_EXPENSE -> Triple(Res.string.achievement_no_extra_expense, Icons.Default.Shield, GlassBlue)
-        AchievementType.SIX_MONTHS_ACTIVE -> Triple(Res.string.achievement_six_months_active, Icons.Default.Star, GlassAmber)
-        AchievementType.ZERO_DEBT -> Triple(Res.string.achievement_zero_debt, Icons.Default.SentimentSatisfied, GlassGreen)
-        AchievementType.BUDGET_MASTER -> Triple(Res.string.achievement_budget_master, Icons.Default.MilitaryTech, GlassAmber)
+        AchievementType.FIRST_TRANSACTION -> Triple(Res.string.achievement_first_transaction, Icons.Default.Check, FintrackGreen)
+        AchievementType.ONE_WEEK_STREAK -> Triple(Res.string.achievement_one_week_streak, Icons.Default.Flag, FintrackGreen)
+        AchievementType.FIRST_BUDGET -> Triple(Res.string.achievement_first_budget, Icons.Default.AccountBalanceWallet, FintrackGreen)
+        AchievementType.SAVER -> Triple(Res.string.achievement_saver, Icons.Default.AdsClick, FintrackAmber)
+        AchievementType.HUNDRED_TRANSACTIONS -> Triple(Res.string.achievement_hundred_transactions, Icons.Default.EmojiEvents, FintrackAmber)
+        AchievementType.NO_EXTRA_EXPENSE -> Triple(Res.string.achievement_no_extra_expense, Icons.Default.Shield, FintrackBlue)
+        AchievementType.SIX_MONTHS_ACTIVE -> Triple(Res.string.achievement_six_months_active, Icons.Default.Star, FintrackAmber)
+        AchievementType.ZERO_DEBT -> Triple(Res.string.achievement_zero_debt, Icons.Default.SentimentSatisfied, FintrackGreen)
+        AchievementType.BUDGET_MASTER -> Triple(Res.string.achievement_budget_master, Icons.Default.MilitaryTech, FintrackAmber)
     }
 }

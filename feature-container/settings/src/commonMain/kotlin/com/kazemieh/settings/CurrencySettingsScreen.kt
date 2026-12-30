@@ -50,12 +50,12 @@ import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackOutlinedTextField
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import com.kazemieh.designsystem.component.model.asString
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.GlassTone
-import com.kazemieh.designsystem.component.glass.SheetFrame
-import com.kazemieh.designsystem.component.glass.Tabs
-import com.kazemieh.designsystem.component.glass.SearchBar
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.SheetFrame
+import com.kazemieh.designsystem.component.surface.Tabs
+import com.kazemieh.designsystem.component.surface.SearchBar
 import com.kazemieh.money.Currency
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -176,7 +176,7 @@ fun CurrencySettingsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Fetch rate from server button
-                GlassCard(
+                FintrackCard(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { viewModel.onIntent(CurrencySettingsIntent.FetchRateFromServer) },
                     enabled = !state.isFetchingRate
@@ -225,7 +225,7 @@ fun CurrencySettingsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = space.large)) {
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = space.pageInset)) {
             SearchBar(
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(CurrencySettingsIntent.UpdateSearchQuery(it)) },
@@ -274,10 +274,10 @@ fun CurrencySettingsScreen(
             } // End of else block for isLoading
 
             if (state.pendingCurrency != null && state.pendingCurrency != state.selectedCurrency) {
-                com.kazemieh.designsystem.component.glass.GlassCard(
+                com.kazemieh.designsystem.component.surface.FintrackCard(
                     modifier = Modifier.fillMaxWidth().padding(bottom = space.large, top = space.small),
                     onClick = { viewModel.onIntent(CurrencySettingsIntent.ConfirmSelection) },
-                    tone = com.kazemieh.designsystem.component.glass.GlassTone.Strong
+                    tone = com.kazemieh.designsystem.component.surface.CardTone.Strong
                 ) {
                     Box(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
                         FintrackBodyLargeText(
@@ -324,7 +324,7 @@ fun CurrencyListItem(
     val primaryColor = MaterialTheme.colorScheme.primary
     val displayName = getCurrencyDisplayName(currency)
 
-    GlassCard(
+    FintrackCard(
         modifier = Modifier
             .fillMaxWidth()
             .selectable(
@@ -342,7 +342,7 @@ fun CurrencyListItem(
             Surface(
                 modifier = Modifier.size(36.dp),
                 shape = MaterialTheme.shapes.medium,
-                color = if (isSelected) primaryColor else MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                color = if (isSelected) primaryColor else MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.secondary
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -585,7 +585,7 @@ fun getCurrencyDisplayName(currency: Currency): String {
 
 @Composable
 fun AutoConvertCard() {
-    GlassCard(
+    FintrackCard(
         modifier = Modifier.padding(top = 8.dp),
         padding = 14.dp
     ) {
@@ -597,7 +597,7 @@ fun AutoConvertCard() {
             Surface(
                 modifier = Modifier.size(28.dp),
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f)
+                color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(

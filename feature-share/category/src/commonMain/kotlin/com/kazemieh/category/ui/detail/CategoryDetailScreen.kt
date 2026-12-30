@@ -1,5 +1,9 @@
 package com.kazemieh.category.ui.detail
 
+import com.kazemieh.common.model.TransactionType
+import androidx.compose.foundation.layout.padding
+import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.surface.MonthlyActivityCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,20 +20,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.CheckStatus
 import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.TxRow
-import com.kazemieh.designsystem.component.glass.EntityItem
-import com.kazemieh.designsystem.component.glass.EntityList
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.ScrollableGlassTabs
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.ScrollableFintrackTabs
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -66,7 +69,12 @@ fun CategoryDetailScreen(
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            ScrollableGlassTabs(
+            MonthlyActivityCard(
+                items = state.transactions,
+                type = state.category?.type ?: TransactionType.EXPENSE,
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+            )
+            ScrollableFintrackTabs(
                 tabs = tabs,
                 active = selectedTabIndex,
                 onChange = { selectedTabIndex = it }
@@ -79,7 +87,7 @@ fun CategoryDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (state.transactions.isEmpty()) {
-                        item { EmptyList(stringResource(Res.string.msg_empty_list)) }
+                        item { EmptyList() }
                     } else {
                         items(state.transactions, key = { it.transaction.id }) { transaction ->
                             TxRow(item = transaction, onClick = onTransactionClick)
@@ -94,7 +102,7 @@ fun CategoryDetailScreen(
                             name = debt.debt.description ?: debt.person.name,
                             sub = debt.person.name,
                             badge = debt.debt.amount.toPersianPrice(),
-                            color = if (debt.debt.isSettled) LocalGlassColors.current.text3 else GlassGreen
+                            color = if (debt.debt.isSettled) LocalFintrackColors.current.text3 else FintrackGreen
                         )
                     },
                     onItemClick = { onDebtClick(it.id) }
@@ -107,7 +115,7 @@ fun CategoryDetailScreen(
                             name = installment.installment.title,
                             sub = installment.source?.name,
                             badge = installment.installment.installmentAmount.toPersianPrice(),
-                            color = if (installment.installment.isCompleted) LocalGlassColors.current.text3 else GlassGreen
+                            color = if (installment.installment.isCompleted) LocalFintrackColors.current.text3 else FintrackGreen
                         )
                     },
                     onItemClick = { onInstallmentClick(it.id) }
@@ -126,7 +134,7 @@ fun CategoryDetailScreen(
                             name = check.description ?: check.personName.orEmpty(),
                             sub = status,
                             badge = check.amount.toPersianPrice(),
-                            color = if (check.status == CheckStatus.REJECTED) MaterialTheme.colorScheme.error else GlassGreen
+                            color = if (check.status == CheckStatus.REJECTED) MaterialTheme.colorScheme.error else FintrackGreen
                         )
                     },
                     onItemClick = { onCheckClick(it.id) }
@@ -139,7 +147,7 @@ fun CategoryDetailScreen(
                             name = expense.title,
                             sub = expense.description ?: expense.sourceName,
                             badge = expense.amount.toPersianPrice(),
-                            color = if (expense.isActive) GlassGreen else LocalGlassColors.current.text3
+                            color = if (expense.isActive) FintrackGreen else LocalFintrackColors.current.text3
                         )
                     },
                     onItemClick = { onFixedExpenseClick(it.id) }
@@ -152,7 +160,7 @@ fun CategoryDetailScreen(
                             name = item.name,
                             sub = item.note,
                             badge = item.estimatedPrice.toLong().toPersianPrice(),
-                            color = if (item.isChecked) LocalGlassColors.current.text3 else GlassGreen
+                            color = if (item.isChecked) LocalFintrackColors.current.text3 else FintrackGreen
                         )
                     },
                     onItemClick = { onShoppingClick(it.id) }
@@ -164,7 +172,7 @@ fun CategoryDetailScreen(
                             id = budget.budget.id ?: 0L,
                             name = budget.category?.name ?: stringResource(Res.string.label_budgets),
                             badge = budget.budget.amount.toPersianPrice(),
-                            color = GlassGreen
+                            color = FintrackGreen
                         )
                     },
                     onItemClick = { item -> if (item.id > 0L) onBudgetClick(item.id) }

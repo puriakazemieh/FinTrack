@@ -1,5 +1,10 @@
 package com.kazemieh.dashboard.component
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
+import com.kazemieh.designsystem.component.FintrackButton
+import fintrack.core.designsystem.generated.resources.btn_retry
+import fintrack.core.designsystem.generated.resources.add_source
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -10,8 +15,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.designsystem.component.SwipeableTxRowMinimal
-import com.kazemieh.designsystem.component.glass.WidgetCard
-import com.kazemieh.designsystem.component.glass.WidgetEmptyState
+import com.kazemieh.designsystem.component.surface.WidgetCard
+import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import com.kazemieh.transaction.ui.main.TransactionIntent
 import com.kazemieh.transaction.ui.main.TransactionViewModel
 import fintrack.core.designsystem.generated.resources.Res
@@ -26,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 fun RecentTransactionsWidget(
     viewModel: TransactionViewModel = koinViewModel(),
     onMore: () -> Unit,
+    onAddSource: () -> Unit,
     onMenu: () -> Unit = {},
     onAdd: () -> Unit = {},
     onEdit: (TransactionWithRelations) -> Unit = {},
@@ -41,16 +47,27 @@ fun RecentTransactionsWidget(
 
     WidgetCard(
         title = stringResource(Res.string.recent_transactions),
-        onMore = onMore,
+        onMore = onMore.takeIf { state.items.isNotEmpty() },
         onMenu = onMenu,
         onAdd = onAdd,
         modifier = modifier
     ) {
         if (state.items.isEmpty()) {
-            WidgetEmptyState(
-                icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                text = stringResource(Res.string.msg_no_transaction_found)
-            )
+            when {
+                state.isRefreshing -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                state.refreshError != null -> FintrackButton(
+                    text = stringResource(Res.string.btn_retry),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { viewModel.onIntent(TransactionIntent.Refresh) }
+                )
+                else -> {
+                    WidgetEmptyState(
+                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                        text = stringResource(Res.string.msg_no_transaction_found)
+                    )
+                    FintrackButton(stringResource(Res.string.add_source), Modifier.fillMaxWidth(), onClick = onAddSource)
+                }
+            }
         } else {
             state.items.take(5).forEach { item ->
                 SwipeableTxRowMinimal(

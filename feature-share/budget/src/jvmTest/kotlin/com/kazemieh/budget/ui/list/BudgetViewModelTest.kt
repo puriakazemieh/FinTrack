@@ -80,8 +80,33 @@ class BudgetViewModelTest {
             addBudgetUseCase = AddBudgetUseCase(budgetRepository),
             hasAnyBudgetsUseCase = HasAnyBudgetsUseCase(budgetRepository),
             getBudgetWithProgressByIdUseCase = GetBudgetWithProgressByIdUseCase(budgetRepository),
+            observeExpenses = { kotlinx.coroutines.flow.flowOf(emptyList()) },
             preferenceUseCases = prefUseCases
         ).also { viewModels += it }
+    }
+
+    @Test
+    fun allowanceCountsCalendarDaysIncludingTodayAndExcludesTheEnd() {
+        val zone = kotlinx.datetime.TimeZone.UTC
+        val day = 86_400_000L
+        assertEquals(50_000L, dailyAllowance(600_000, 0, 12 * day, day - 1, zone))
+        assertEquals(600_000L, dailyAllowance(600_000, 0, 12 * day, 12 * day - 1, zone))
+        assertEquals(null, dailyAllowance(600_000, 0, 12 * day, 12 * day, zone))
+        assertEquals(null, dailyAllowance(-1, 0, day, 0, zone))
+        assertEquals(33L, dailyAllowance(100, day, 4 * day, 0, zone))
+    }
+
+    @Test
+    fun closingBudgetDetailClearsSelectionAndRecentExpenses() = runTest(dispatcher) {
+        val vm = createViewModel()
+        val budget = Budget(12, 1, 100, BudgetPeriod.MONTHLY, 0)
+        vm.onIntent(BudgetIntent.ShowDetail(BudgetWithProgress(budget, null, 0, 0f)))
+        runCurrent()
+        assertEquals(12L, vm.state.value.detailId)
+        assertTrue(vm.state.value.recentExpenses?.isEmpty() == true)
+        vm.onIntent(BudgetIntent.ShowDetail(null))
+        assertEquals(null, vm.state.value.detailId)
+        assertEquals(null, vm.state.value.recentExpenses)
     }
 
     @Test

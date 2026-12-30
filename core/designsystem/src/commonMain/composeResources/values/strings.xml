@@ -540,9 +540,9 @@
     <string name="profile_settings">تنظیمات پروفایل</string>
     <string name="profile_sync_title">همگام‌سازی داده‌ها</string>
     <string name="profile_sync_desc">آخرین همگام‌سازی: %1$s</string>
-    <string name="profile_premium_title">اشتراک ویژه (پرمیوم)</string>
+    <string name="profile_premium_title">امکانات ویژه</string>
     <string name="profile_premium_desc">دسترسی به تمام امکانات پیشرفته</string>
-    <string name="premium_all_features_free">همه امکانات برای شما رایگان است</string>
+    <string name="premium_all_features_free">همهٔ امکانات رایگان است</string>
     <string name="section_display">نمایش</string>
     <string name="section_security">امنیت</string>
     <string name="section_data">داده</string>
@@ -552,27 +552,25 @@
     <string name="setting_backup">پشتیبان‌گیری خودکار</string>
     <string name="setting_push_notifications">اعلان‌های آنی (Push)</string>
     <string name="setting_transaction_alerts">هشدار تراکنش‌های مشکوک</string>
-    <string name="action_logout">خروج از حساب</string>
-    <string name="user_name_default">پیمان کاظمیه</string>
+    <string name="action_logout">خروج از حساب سرور</string>
+    <string name="user_name_default">کاربر</string>
     <string name="user_email_default">p.kazemieh@gmail.com</string>
 
     <string name="setting_theme_currency">تم و واحد پول</string>
     <string name="title_theme_currency">تنظیمات ظاهر و واحد پول</string>
-    <string name="label_theme">انتخاب تم</string>
+    <string name="label_theme">ظاهر برنامه</string>
     <string name="label_theme_mode">حالت تغییر تم</string>
     <string name="theme_mode_manual">دستی</string>
     <string name="theme_mode_system">هماهنگ با سیستم</string>
     <string name="theme_mode_sunrise_sunset">طلوع و غروب خورشید</string>
     <string name="theme_mode_custom_time">زمان‌بندی دلخواه</string>
-    <string name="label_theme_dark_time">زمان تم تاریک</string>
+    <string name="label_theme_dark_time">زمان‌بندی حالت تیره</string>
     <string name="label_currency">واحد پول</string>
-    <string name="theme_glass_dark">شیشه‌ای تیره</string>
-    <string name="theme_glass_light">شیشه‌ای روشن</string>
-    <string name="theme_plain_dark">تیره ساده</string>
-    <string name="theme_plain_light">روشن ساده</string>
+    <string name="theme_plain_dark">تیره</string>
+    <string name="theme_plain_light">روشن</string>
 
     <!-- Accent palette -->
-    <string name="label_accent_color">رنگ لهجه</string>
+    <string name="label_accent_color">رنگ اصلی</string>
     <string name="accent_emerald">زمرد</string>
     <string name="accent_blue">آبی</string>
     <string name="accent_purple">بنفش</string>
@@ -644,16 +642,16 @@
 
     <!-- Onboarding -->
     <string name="onboarding_skip">رد کردن</string>
-    <string name="onboarding_next">بعدی</string>
+    <string name="onboarding_next">ادامه</string>
     <string name="onboarding_previous">قبلی</string>
-    <string name="onboarding_start">شروع</string>
-    <string name="onboarding_welcome_title">خوش آمدید به مدیریت مالی</string>
-    <string name="onboarding_welcome_desc">مدیریت هزینه‌ها و درآمدهای شما به ساده‌ترین شکل ممکن.</string>
-    <string name="onboarding_language_desc">زبان دلخواه خود را برای ادامهٔ تنظیمات و استفاده از برنامه انتخاب کنید.</string>
+    <string name="onboarding_start">ورود به فین‌ترک</string>
+    <string name="onboarding_welcome_title">به فین‌ترک خوش آمدید</string>
+    <string name="onboarding_welcome_desc">درآمد و هزینه را ثبت کنید، برای هر دسته سقف بگذارید و سررسیدها را ببینید.</string>
+    <string name="onboarding_language_desc">زبان انتخابی را بعداً هم می‌توانید تغییر دهید.</string>
     <string name="onboarding_permissions_title">دسترسی‌ها</string>
-    <string name="onboarding_permissions_desc">برای عملکرد بهتر، مدیریت مالی به برخی دسترسی‌ها نیاز دارد (مثل اعلان‌ها برای یادآوری ثبت تراکنش).</string>
+    <string name="onboarding_permissions_desc">بدون این مجوزها هم می‌توانید تراکنش‌ها را دستی ثبت کنید.</string>
     <string name="onboarding_permissions_btn">اعطای دسترسی</string>
-    <string name="onboarding_setup_title">تنظیمات منبع مالی</string>
+    <string name="onboarding_setup_title">راه‌اندازی حساب</string>
     <string name="onboarding_setup_desc">می‌توانید اولین منبع مالی خود را تعریف کنید یا از مقادیر پیش‌فرض استفاده کنید.</string>
     <string name="onboarding_setup_source_name">نام منبع (مثلاً نقدی یا بانک ملی)</string>
     <string name="onboarding_setup_balance">موجودی اولیه</string>
@@ -662,7 +660,7 @@
     <string name="onboarding_loading">در حال آماده‌سازی دیتای اولیه...</string>
     <string name="onboarding_feature_sms_title">خواندن خودکار پیامک بانکی</string>
     <string name="onboarding_feature_budget_title">بودجه‌بندی و یادآور</string>
-    <string name="onboarding_feature_sync_title">سینک ابری در همه‌ی دستگاه‌ها</string>
+    <string name="onboarding_feature_sync_title">پشتیبان‌گیری و همگام‌سازی با سرور دلخواه</string>
     <string name="onboarding_perm_sms_title">خواندن پیامک بانکی</string>
     <string name="onboarding_perm_sms_desc">تراکنش‌های بانکی به‌صورت خودکار پیش‌نویس می‌شوند.</string>
     <string name="onboarding_perm_notif_title">اعلان‌ها و یادآور</string>
@@ -1497,7 +1495,7 @@
     <string name="news_src_app">مدیریت مالی</string>
 
     <string name="faq_q_1">چگونه تراکنش‌های خود را همگام‌سازی کنم؟</string>
-    <string name="faq_a_1">در بخش تنظیمات، گزینه همگام‌سازی ابری را فعال کنید. داده‌های شما به صورت خودکار در Google Drive ذخیره می‌شوند.</string>
+    <string name="faq_a_1">در تنظیمات، پشتیبان‌گیری و بازیابی را باز کنید. آدرس سرور (Base URL) و توکن دسترسی را وارد و همگام‌سازی با سرور را فعال کنید.</string>
     <string name="faq_cat_gen">عمومی</string>
     <string name="faq_q_2">آیا مدیریت مالی دسترسی به حساب بانکی دارد؟</string>
     <string name="faq_a_2">خیر، مدیریت مالی فقط از طریق خواندن پیامک‌های بانکی (با اجازه شما) یا وارد کردن دستی، تراکنش‌ها را ثبت می‌کند.</string>
@@ -1625,12 +1623,10 @@
     <string name="notif_bank_receipt_label">دریافت‌های بانکی</string>
 
     <!-- Onboarding: Theme Selection -->
-    <string name="onboarding_theme_title">انتخاب تم</string>
+    <string name="onboarding_theme_title">انتخاب ظاهر</string>
     <string name="onboarding_theme_desc">ظاهر دلخواه خود را انتخاب کنید</string>
-    <string name="onboarding_theme_glass_dark">شیشه‌ای تیره</string>
-    <string name="onboarding_theme_glass_light">شیشه‌ای روشن</string>
-    <string name="onboarding_theme_plain_dark">ساده تیره</string>
-    <string name="onboarding_theme_plain_light">ساده روشن</string>
+    <string name="onboarding_theme_plain_dark">تیره</string>
+    <string name="onboarding_theme_plain_light">روشن</string>
 
     <!-- Default badge -->
     <string name="msg_cannot_delete_default">این مورد پیش‌فرض است و قابل حذف نیست</string>
@@ -1718,4 +1714,65 @@
     <string name="backup_restore_success">بازیابی با موفقیت انجام شد</string>
     <string name="backup_restore_failed">بازیابی ناموفق بود. دوباره تلاش کنید.</string>
     <string name="backup_export_failed">تهیهٔ خروجی %1$s ناموفق بود. دوباره تلاش کنید.</string>
+    <string name="show_balance_action">نمایش موجودی</string>
+    <string name="recent_balance_trend">روند آخرین تراکنش‌ها، تغییر خالص %1$s</string>
+    <string name="restore_server_action">بازیابی از سرور</string>
+    <string name="restore_server_warning">داده‌های فعلی سرور به اطلاعات دستگاه افزوده می‌شوند و ممکن است رکوردها تغییر کنند. تاریخچه برای انتخاب نسخهٔ قدیمی نیست. پیش از ادامه پشتیبان بگیرید.</string>
+    <string name="filter_date_order_error">تاریخ پایان باید برابر یا بعد از تاریخ شروع باشد.</string>
+    <string name="transaction_review">ادامه و بررسی</string>
+    <string name="export_total_count">کل تراکنش‌ها • %1$d</string>
+    <string name="export_create_file">ایجاد فایل</string>
+    <string name="sms_duplicate_title">احتمال ثبت تکراری</string>
+    <string name="sms_duplicate_review">بررسی تراکنش قبلی</string>
+    <string name="sms_duplicate_reason">برای همین حساب، تراکنشی با همین مبلغ و زمان ثبت شده است.</string>
+    <string name="sms_duplicate_ignore">نادیده گرفتن پیش‌نویس</string>
+    <string name="review_fixed">ثبت هزینه ثابت</string>
+    <string name="review_record">تأیید و ثبت</string>
+    <string name="review_pay">ثبت پرداخت</string>
+    <string name="review_balance">مانده پس از پرداخت</string>
+    <string name="review_monthly">هدف ماهانه</string>
+    <string name="settings_more">تنظیمات بیشتر</string>
+    <string name="settings_locked">قفل برنامه فعال است</string>
+    <string name="settings_unlocked">قفل برنامه خاموش است</string>
+    <string name="rates_update_failed">به‌روزرسانی ناموفق</string>
+    <string name="first_source_heading">هنوز تراکنشی ندارید</string>
+    <string name="first_source_hint">ابتدا یک منبع بسازید و موجودی اولیهٔ آن را وارد کنید.</string>
+    <string name="tools_results">نتایج جست‌وجو</string>
+    <string name="theme_balance_preview">پیش‌نمایش مانده</string>
+    <string name="theme_system_short">سیستم</string>
+    <string name="theme_apply">اعمال تغییرات</string>
+    <string name="review_expense_title">بررسی هزینه</string>
+    <string name="review_expense_submit">ثبت هزینه</string>
+    <string name="review_expense_options">ویرایش جزئیات و پیوست‌ها</string>
+    <string name="review_expense_from">برداشت از %1$s</string>
+    <string name="review_expense_after">موجودی %1$s پس از ثبت: %2$s</string>
+    <string name="review_expense_description">شرح</string>
+    <string name="review_expense_category">دسته</string>
+    <string name="review_expense_person">شخص</string>
+    <string name="review_expense_tag">برچسب</string>
+    <string name="review_expense_person_hint">انتخاب شخص</string>
+    <string name="review_expense_time">ساعت</string>
+    <string name="budget_detail_title">بودجهٔ %1$s</string>
+    <string name="budget_detail_through">مانده تا پایان %1$s</string>
+    <string name="budget_detail_spent">%1$s از %2$s</string>
+    <string name="budget_detail_left">%1$s٪ باقی مانده</string>
+    <string name="budget_detail_daily">تا پایان دوره، روزانه %1$s برای %2$s دارید.</string>
+    <string name="budget_detail_latest">آخرین هزینه‌ها</string>
+    <string name="budget_detail_percent">%1$s٪</string>
+    <string name="onboarding_language_title">زبان برنامه</string>
+    <string name="onboarding_not_now">فعلاً رد می‌کنم</string>
+    <string name="onboarding_question">پولتان کجا می‌رود؟</string>
+    <string name="onboarding_permission_question">کدام قابلیت‌ها را می‌خواهید؟</string>
+    <string name="onboarding_iran">ایران</string>
+    <string name="onboarding_us">United States</string>
+    <string name="onboarding_germany">Deutschland</string>
+    <string name="settings_features_description">برای ثبت تراکنش، بودجه‌بندی و استفاده از گزارش‌ها نیازی به خرید یا تمدید اشتراک ندارید. ابزارهای دلخواه را در تنظیمات مدیریت ابزارها انتخاب کنید.</string>
+    <string name="settings_usage_description">فین‌ترک برای ثبت و پیگیری مالی شخصی است. پیش از ثبت، مبلغ، واحد پول و منبع را بررسی کنید. برای بازیابی اطلاعات در دستگاه دیگر، یک نسخهٔ پشتیبان نگه دارید.</string>
+    <string name="settings_privacy_description">تراکنش‌ها روی دستگاه ذخیره می‌شوند. دسترسی پیامک برای تشخیص تراکنش‌ها و ساخت پیش‌نویس است. پشتیبان‌گیری روی سرور به آدرس و توکن شما نیاز دارد. قفل، نمایش مانده و ارسال آمار را در تنظیمات حریم خصوصی کنترل کنید.</string>
+    <string name="server_logout_description">همگام‌سازی با سرور متوقف و توکن دسترسی از این دستگاه حذف می‌شود. تراکنش‌ها، پروفایل محلی و قفل برنامه حفظ می‌شوند. برای اتصال دوباره به توکن نیاز دارید.</string>
+    <string name="server_local_description">روی این دستگاه توکن سرور ذخیره نشده است. برای اتصال، تنظیمات سرور را در پشتیبان‌گیری و بازیابی باز کنید.</string>
+    <string name="server_local_title">استفادهٔ محلی</string>
+    <string name="server_signed_out">اتصال به سرور قطع شد.</string>
+    <string name="server_logout_failed">خروج کامل نشد. تنظیمات سرور را بررسی کنید.</string>
+    <string name="link_open_failed">باز کردن پیوند ممکن نشد.</string>
 </resources>

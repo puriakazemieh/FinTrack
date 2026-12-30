@@ -1,5 +1,6 @@
 package com.kazemieh.category.ui.list
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
@@ -8,9 +9,9 @@ import androidx.compose.ui.Modifier
 import com.kazemieh.category.ui.add.AddCategoryBottomSheet
 import com.kazemieh.category.ui.delete.DeleteCategoryBottomSheet
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.designsystem.component.glass.EntityItem
-import com.kazemieh.designsystem.component.glass.EntityList
-import com.kazemieh.designsystem.component.glass.ReorderableEntityScaffold
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.ReorderableEntityScaffold
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.category
 import fintrack.core.designsystem.generated.resources.title_category_management
@@ -33,7 +34,7 @@ fun CategoriesScreen(
         )
     }
 
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var reorderedList by remember(state.categories) { mutableStateOf(state.categories) }
 
     ReorderableEntityScaffold(

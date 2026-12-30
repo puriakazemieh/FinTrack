@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -48,8 +47,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kazemieh.designsystem.GlassColors
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -60,7 +59,7 @@ fun MarkdownNoteField(
     placeholder: String,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val density = LocalDensity.current
     var fieldValue by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -117,8 +116,8 @@ fun MarkdownNoteField(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(glassColors.glass)
-            .border(1.dp, glassColors.glassEdge, MaterialTheme.shapes.medium)
+            .background(surfaceColors.cardSurface)
+            .border(1.dp, surfaceColors.border, MaterialTheme.shapes.medium)
     ) {
         // Toolbar
         FlowRow(
@@ -136,7 +135,7 @@ fun MarkdownNoteField(
             ToolbarButton(Icons.Default.FormatListNumbered) { prefixLine("1. ") }
         }
 
-        HorizontalDivider(color = glassColors.glassHairline, thickness = 1.dp)
+        HorizontalDivider(color = surfaceColors.divider, thickness = 1.dp)
 
         // Text Area
         Box(
@@ -173,12 +172,12 @@ fun MarkdownNoteField(
                 value = fieldValue,
                 onValueChange = { apply(it) },
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = glassColors.text,
+                    color = surfaceColors.text,
                     textAlign = TextAlign.Start // This is Right in RTL
                 ),
-                cursorBrush = Brush.verticalGradient(listOf(com.kazemieh.designsystem.GlassGreen, com.kazemieh.designsystem.GlassGreen)),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(com.kazemieh.designsystem.FintrackGreen),
                 onTextLayout = { layoutResult = it },
-                visualTransformation = MarkdownVisualTransformation(glassColors),
+                visualTransformation = MarkdownVisualTransformation(surfaceColors),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 42.dp, end = 12.dp, top = 12.dp, bottom = 12.dp) // Start is Right in RTL
@@ -186,7 +185,7 @@ fun MarkdownNoteField(
                 decorationBox = { innerTextField ->
                     Box {
                         if (fieldValue.text.isEmpty()) {
-                            FintrackBodyMediumText(text = placeholder, color = glassColors.text3)
+                            FintrackBodyMediumText(text = placeholder, color = surfaceColors.text3)
                         }
 
                         layoutResult?.let { layout ->
@@ -214,7 +213,7 @@ fun MarkdownNoteField(
                                             .size(24.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        FintrackBodyMediumText(text = "•", color = glassColors.text2)
+                                        FintrackBodyMediumText(text = "•", color = surfaceColors.text2)
                                     }
                                 }
                             }
@@ -229,13 +228,13 @@ fun MarkdownNoteField(
 
 @Composable
 private fun CheckMark(checked: Boolean) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
             .size(18.dp)
             .clip(RoundedCornerShape(5.dp))
-            .background(if (checked) com.kazemieh.designsystem.GlassGreen else Color.Transparent)
-            .border(1.2.dp, if (checked) com.kazemieh.designsystem.GlassGreen else glassColors.glassEdge, RoundedCornerShape(5.dp)),
+            .background(if (checked) com.kazemieh.designsystem.FintrackGreen else Color.Transparent)
+            .border(1.2.dp, if (checked) com.kazemieh.designsystem.FintrackGreen else surfaceColors.border, RoundedCornerShape(5.dp)),
         contentAlignment = Alignment.Center
     ) {
         if (checked) {
@@ -249,7 +248,7 @@ private fun CheckMark(checked: Boolean) {
     }
 }
 
-private class MarkdownVisualTransformation(private val glassColors: GlassColors) : VisualTransformation {
+private class MarkdownVisualTransformation(private val surfaceColors: FintrackColors) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val styled = buildAnnotatedString {
             val lines = text.text.split("\n")
@@ -286,7 +285,7 @@ private class MarkdownVisualTransformation(private val glassColors: GlassColors)
 @Composable
 private fun ToolbarButton(
     icon: ImageVector,
-    tint: Color = LocalGlassColors.current.text2,
+    tint: Color = LocalFintrackColors.current.text2,
     onClick: () -> Unit
 ) {
     IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {

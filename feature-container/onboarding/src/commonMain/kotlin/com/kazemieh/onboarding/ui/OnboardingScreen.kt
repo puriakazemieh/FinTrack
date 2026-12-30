@@ -1,5 +1,18 @@
 package com.kazemieh.onboarding.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.imePadding
+import com.kazemieh.designsystem.AppTheme
+import com.kazemieh.designsystem.ThemeMode
+import com.kazemieh.designsystem.AccentPalette
+import com.kazemieh.designsystem.component.surface.ThemeGrid
+import com.kazemieh.designsystem.component.surface.AccentPaletteSection
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -8,11 +21,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Notifications
@@ -36,14 +52,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.designsystem.AppLanguage
-import com.kazemieh.designsystem.GlassAmber
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackAmber
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.Switch
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.Switch
 import com.kazemieh.lock.rememberBiometricAuthenticator
 import com.kazemieh.notifications.ui.NotificationPermissionLauncher
 import com.kazemieh.notifications.ui.SmsPermissionLauncher
@@ -77,38 +92,41 @@ fun OnboardingScreen(
     FintrackScreen {
         Box(
             modifier = Modifier.fillMaxSize()
-                .padding(24.dp)
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+                .padding(horizontal = LocalSpacing.current.pageInset)
+                .imePadding(),
             contentAlignment = Alignment.Center
         ) {
             if (state.isLoading) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = GlassGreen)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.height(16.dp))
                     FintrackBodyLargeText(text = stringResource(Res.string.onboarding_loading))
                 }
             } else {
-                // Skip button at top right
-                TextButton(
-                    onClick = { viewModel.onIntent(OnboardingIntent.Skip) },
-                    modifier = Modifier.align(Alignment.TopEnd)
-                ) {
-                    FintrackLabelLargeText(
-                        text = stringResource(Res.string.onboarding_skip)
-                    )
+                val title = when (state.currentStep) {
+                    1 -> Res.string.onboarding_welcome_title
+                    2 -> Res.string.onboarding_language_title
+                    3 -> Res.string.onboarding_theme_title
+                    4 -> Res.string.onboarding_permissions_title
+                    else -> Res.string.onboarding_setup_title
                 }
-
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (state.currentStep > 1) {
+                            IconButton(onClick = { viewModel.onIntent(OnboardingIntent.PreviousStep) }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.a11y_back))
+                            }
+                        }
+                        FintrackHeadlineSmallText(stringResource(title), Modifier.weight(1f))
+                        TextButton(onClick = { viewModel.onIntent(OnboardingIntent.Skip) }) {
+                            FintrackLabelLargeText(stringResource(Res.string.onboarding_skip))
+                        }
+                    }
                     OnboardingProgress(
                         currentStep = state.currentStep,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp, bottom = 8.dp)
+                            .padding(top = 14.dp)
                     )
 
                     StepContent(
@@ -140,6 +158,7 @@ fun OnboardingScreen(
                         onSelectLanguage = { tag ->
                             viewModel.onIntent(OnboardingIntent.SelectLanguage(tag))
                         },
+                        onSystem = { viewModel.onIntent(OnboardingIntent.FollowSystem) },
                         onSelectTheme = { theme ->
                             viewModel.onIntent(OnboardingIntent.SelectTheme(theme))
                         },
@@ -150,13 +169,13 @@ fun OnboardingScreen(
                     )
 
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (state.currentStep > 1) {
+                        if (state.currentStep == 4) {
                             SecondaryPillButton(
-                                text = stringResource(Res.string.onboarding_previous),
-                                onClick = { viewModel.onIntent(OnboardingIntent.PreviousStep) },
+                                text = stringResource(Res.string.onboarding_not_now),
+                                onClick = { viewModel.onIntent(OnboardingIntent.NextStep) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -182,7 +201,7 @@ private fun OnboardingProgress(
     currentStep: Int,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -198,14 +217,14 @@ private fun OnboardingProgress(
                     .weight(1f)
                     .height(6.dp)
                     .clip(RoundedCornerShape(99.dp))
-                    .background(glassColors.glassHairline)
+                    .background(surfaceColors.divider)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(fraction)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(99.dp))
-                        .background(GlassGreen)
+                        .background(MaterialTheme.colorScheme.primary)
                 )
             }
         }
@@ -220,15 +239,15 @@ private fun PrimaryPillButton(
 ) {
     Box(
         modifier = modifier
-            .height(56.dp)
-            .clip(RoundedCornerShape(99.dp))
-            .background(MaterialTheme.colorScheme.primary)
+            .heightIn(min = 54.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(LocalFintrackColors.current.action)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         FintrackBodyLargeText(
             text = text,
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = LocalFintrackColors.current.onAction,
             fontWeight = FontWeight.Bold
         )
     }
@@ -240,19 +259,19 @@ private fun SecondaryPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = modifier
-            .height(56.dp)
-            .clip(RoundedCornerShape(99.dp))
-            .background(glassColors.glass)
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(99.dp))
+            .heightIn(min = 54.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(surfaceColors.cardSurface)
+            .border(1.dp, surfaceColors.border, MaterialTheme.shapes.medium)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         FintrackBodyLargeText(
             text = text,
-            color = glassColors.text,
+            color = surfaceColors.text,
             fontWeight = FontWeight.Bold
         )
     }
@@ -272,14 +291,16 @@ fun StepContent(
     onSelectTheme: (String) -> Unit,
     onSelectAccent: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onSmsReadingEnabledChange: (Boolean) -> Unit = onSmsReadingResult
+    onSmsReadingEnabledChange: (Boolean) -> Unit = onSmsReadingResult,
+    onSystem: () -> Unit = {}
 ) {
     AnimatedContent(targetState = state.currentStep, modifier = modifier) { currentStep ->
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Top
         ) {
+            Spacer(Modifier.height(16.dp))
             when (currentStep) {
                 1 -> WelcomeStep()
                 2 -> LanguageSelectionStep(
@@ -288,7 +309,12 @@ fun StepContent(
                 )
                 3 -> ThemeSelectionStep(
                     selectedTheme = state.selectedTheme,
-                    onSelectTheme = onSelectTheme
+                    onSelectTheme = onSelectTheme,
+                    mode = state.themeMode,
+                    onSystem = onSystem,
+                    selectedAccent = state.selectedAccent,
+                    onSelectAccent = onSelectAccent,
+                    balance = state.sourceBalance
                 )
                 4 -> PermissionsStep(
                     state = state,
@@ -315,26 +341,31 @@ fun StepContent(
 
 @Composable
 fun WelcomeStep() {
-    val glassColors = LocalGlassColors.current
-    Image(
-        painter = painterResource(Res.drawable.fintrack_logo),
-        contentDescription = stringResource(Res.string.app_name),
-        contentScale = ContentScale.Crop,
-        modifier = Modifier
-            .size(104.dp)
-            .clip(RoundedCornerShape(26.dp))
-    )
-    Spacer(modifier = Modifier.height(24.dp))
-
+    val surfaceColors = LocalFintrackColors.current
+    Column(
+        Modifier.fillMaxWidth().background(surfaceColors.balanceSurface, MaterialTheme.shapes.large)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Image(
+            painter = painterResource(Res.drawable.fintrack_logo),
+            contentDescription = stringResource(Res.string.app_name),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(76.dp).clip(RoundedCornerShape(24.dp))
+        )
+    }
+    Spacer(Modifier.height(20.dp))
     FintrackHeadlineMediumText(
-        text = stringResource(Res.string.onboarding_welcome_title),
-        textAlign = TextAlign.Center
+        text = stringResource(Res.string.onboarding_question),
+        modifier = Modifier.fillMaxWidth(),
+        color = surfaceColors.text
     )
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(Modifier.height(12.dp))
     FintrackBodyLargeText(
         text = stringResource(Res.string.onboarding_welcome_desc),
-        textAlign = TextAlign.Center,
-        color = glassColors.text3
+        textAlign = TextAlign.Start,
+        color = surfaceColors.text2
     )
 
     Spacer(modifier = Modifier.height(32.dp))
@@ -342,8 +373,7 @@ fun WelcomeStep() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FeatureItem(stringResource(Res.string.onboarding_feature_sms_title), Icons.Default.Sms)
         FeatureItem(stringResource(Res.string.onboarding_feature_budget_title), Icons.Default.Notifications)
-        // Sync is not available in this release.
-        // FeatureItem(stringResource(Res.string.onboarding_feature_sync_title), Icons.Default.Sync)
+        FeatureItem(stringResource(Res.string.onboarding_feature_sync_title), Icons.Default.Sync)
     }
 }
 
@@ -352,141 +382,79 @@ fun LanguageSelectionStep(
     selectedLanguageTag: String,
     onSelectLanguage: (String) -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
-    FintrackHeadlineMediumText(
-        text = stringResource(Res.string.title_language_settings),
-        textAlign = TextAlign.Center
-    )
-    Spacer(modifier = Modifier.height(8.dp))
-    FintrackBodyLargeText(
-        text = stringResource(Res.string.onboarding_language_desc),
-        textAlign = TextAlign.Center,
-        color = glassColors.text3
-    )
-    Spacer(modifier = Modifier.height(28.dp))
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        AppLanguage.entries.forEach { language ->
-            val isSelected = selectedLanguageTag == language.languageTag
-            val labelRes = when (language) {
-                AppLanguage.PERSIAN -> Res.string.label_persian
-                AppLanguage.ENGLISH -> Res.string.label_english
-                AppLanguage.GERMAN -> Res.string.label_german
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        if (isSelected) GlassGreen.copy(alpha = 0.14f) else glassColors.glass
-                    )
-                    .border(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) GlassGreen else glassColors.glassEdge,
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                    .clickable { onSelectLanguage(language.languageTag) }
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                FintrackBodyLargeText(
-                    text = stringResource(labelRes),
-                    color = if (isSelected) GlassGreen else glassColors.text,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                )
-                if (isSelected) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = GlassGreen,
-                        modifier = Modifier.size(22.dp)
-                    )
+    val colors = LocalFintrackColors.current
+    FintrackCard(Modifier.fillMaxWidth(), padding = 0.dp) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 7.dp).selectableGroup()) {
+            AppLanguage.entries.forEach { language ->
+                val selected = selectedLanguageTag == language.languageTag
+                val (label, region) = when (language) {
+                    AppLanguage.PERSIAN -> Res.string.label_persian to Res.string.onboarding_iran
+                    AppLanguage.ENGLISH -> Res.string.label_english to Res.string.onboarding_us
+                    AppLanguage.GERMAN -> Res.string.label_german to Res.string.onboarding_germany
+                }
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 62.dp)
+                        .selectable(selected, role = Role.RadioButton) { onSelectLanguage(language.languageTag) },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Default.Language, null,
+                        Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer,
+                            RoundedCornerShape(17.dp)).padding(10.dp),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Column(Modifier.weight(1f)) {
+                        FintrackBodyMediumText(stringResource(label), fontWeight = FontWeight.Medium)
+                        FintrackLabelSmallText(stringResource(region), color = colors.text2)
+                    }
+                    if (selected) Icon(Icons.Default.Check, null, Modifier.size(18.dp), tint = colors.action)
                 }
             }
         }
     }
+    SetupHint(stringResource(Res.string.onboarding_language_desc))
+}
+
+@Composable
+private fun SetupHint(text: String) {
+    Spacer(Modifier.height(16.dp))
+    FintrackBodyMediumText(
+        text, modifier = Modifier.fillMaxWidth().background(
+            MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large
+        ).padding(14.dp),
+        color = MaterialTheme.colorScheme.onPrimaryContainer
+    )
 }
 
 @Composable
 fun ThemeSelectionStep(
     selectedTheme: String,
-    onSelectTheme: (String) -> Unit
+    onSelectTheme: (String) -> Unit,
+    mode: ThemeMode,
+    onSystem: () -> Unit,
+    selectedAccent: String,
+    onSelectAccent: (String) -> Unit,
+    balance: String
 ) {
-    val glassColors = LocalGlassColors.current
-
-    FintrackHeadlineMediumText(
-        text = stringResource(Res.string.onboarding_theme_title),
-        textAlign = TextAlign.Center
-    )
-    Spacer(modifier = Modifier.height(8.dp))
-    FintrackBodyLargeText(
-        text = stringResource(Res.string.onboarding_theme_desc),
-        textAlign = TextAlign.Center,
-        color = glassColors.text3
-    )
-
-    Spacer(modifier = Modifier.height(24.dp))
-
-    // Theme cards - 2x2 grid
-    val themes = listOf(
-        "GLASS_DARK" to Res.string.onboarding_theme_glass_dark,
-        "GLASS_LIGHT" to Res.string.onboarding_theme_glass_light,
-        "PLAIN_DARK" to Res.string.onboarding_theme_plain_dark,
-        "PLAIN_LIGHT" to Res.string.onboarding_theme_plain_light
-    )
-
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        themes.chunked(2).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                row.forEach { (themeKey, labelRes) ->
-                    val isSelected = selectedTheme == themeKey
-                    val isDark = themeKey.contains("DARK")
-                    val bgColor = if (isDark) Color(0xFF0D1117) else Color(0xFFF0F4F3)
-                    val textColor = if (isDark) Color.White else Color(0xFF06100E)
-                    val borderColor = if (isSelected) GlassGreen else glassColors.glassHairline
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(80.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(bgColor)
-                            .border(
-                                width = if (isSelected) 2.dp else 1.dp,
-                                color = borderColor,
-                                shape = RoundedCornerShape(16.dp)
-                            )
-                            .clickable { onSelectTheme(themeKey) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            FintrackBodyMediumText(
-                                text = stringResource(labelRes),
-                                color = textColor,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                            )
-                            if (isSelected) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(GlassGreen)
-                                )
-                            }
-                        }
-                    }
-                }
+    var expanded by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        FinancialSummaryCard(
+            title = stringResource(Res.string.theme_balance_preview),
+            value = if (com.kazemieh.designsystem.LocalHideBalance.current) "••••••"
+                else balance.takeIf { it.isNotBlank() } ?: "—",
+            modifier = Modifier.heightIn(min = 204.dp)
+        )
+        ThemeGrid(AppTheme.fromPreference(selectedTheme), { onSelectTheme(it.name) }, mode, onSystem)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            FintrackBodyLargeText(
+                text = stringResource(Res.string.label_accent_color),
+                modifier = Modifier.weight(1f),
+                fontWeight = FontWeight.Bold
+            )
+            IconButton(onClick = { expanded = !expanded }) {
+                Icon(Icons.Default.MoreHoriz, stringResource(Res.string.more_details))
             }
         }
+        AccentPaletteSection(AccentPalette.fromName(selectedAccent), expanded) { onSelectAccent(it.name) }
     }
 }
 
@@ -500,7 +468,7 @@ fun FeatureItem(text: String, icon: ImageVector) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = GlassGreen,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp)
         )
         FintrackBodyLargeText(text = text, fontWeight = FontWeight.Medium)
@@ -516,7 +484,7 @@ fun PermissionsStep(
     state: OnboardingState = OnboardingState(),
     onSmsReadingEnabledChange: (Boolean) -> Unit = onSmsReadingResult
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val biometricAuthenticator = rememberBiometricAuthenticator()
     val biometricAvailable = remember(biometricAuthenticator) {
         biometricAuthenticator.isBiometricAvailable()
@@ -544,25 +512,18 @@ fun PermissionsStep(
         }
     )
 
-    FintrackHeadlineMediumText(
-        text = stringResource(Res.string.onboarding_permissions_title),
-        textAlign = TextAlign.Center
+    FintrackTitleLargeText(
+        text = stringResource(Res.string.onboarding_permission_question),
+        modifier = Modifier.fillMaxWidth()
     )
-    Spacer(modifier = Modifier.height(8.dp))
-    FintrackBodyLargeText(
-        text = stringResource(Res.string.onboarding_permissions_desc),
-        textAlign = TextAlign.Center,
-        color = glassColors.text3
-    )
-
-    Spacer(modifier = Modifier.height(32.dp))
-
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Spacer(Modifier.height(16.dp))
+    Column(Modifier.fillMaxWidth().background(surfaceColors.cardSurface, MaterialTheme.shapes.large)
+        .padding(horizontal = 6.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PermissionToggleItem(
             title = stringResource(Res.string.onboarding_perm_sms_title),
             desc = stringResource(Res.string.onboarding_perm_sms_desc),
             icon = Icons.Default.Sms,
-            color = GlassGreen,
+            color = MaterialTheme.colorScheme.primary,
             checked = state.smsPermissionGranted && state.smsReadingEnabled,
             onToggle = { enabled ->
                 if (enabled) triggerSmsPermission = true else {
@@ -575,7 +536,7 @@ fun PermissionsStep(
                 title = stringResource(Res.string.onboarding_perm_notif_title),
                 desc = stringResource(Res.string.onboarding_perm_notif_desc),
                 icon = Icons.Default.Notifications,
-                color = GlassAmber,
+                color = FintrackAmber,
                 checked = state.notificationsGranted,
                 enabled = !state.notificationsGranted,
                 onToggle = { enabled ->
@@ -588,7 +549,7 @@ fun PermissionsStep(
             if (!state.notificationsGranted) {
                 FintrackLabelSmallText(
                     text = stringResource(Res.string.notif_permission_rationale),
-                    color = glassColors.text3,
+                    color = surfaceColors.text3,
                     modifier = Modifier.padding(start = 62.dp, end = 8.dp)
                 )
             }
@@ -598,7 +559,7 @@ fun PermissionsStep(
                 title = stringResource(Res.string.onboarding_perm_biometric_title),
                 desc = stringResource(Res.string.onboarding_perm_biometric_desc),
                 icon = Icons.Default.Fingerprint,
-                color = GlassBlue,
+                color = FintrackBlue,
                 checked = state.biometricEnabled,
                 enabled = biometricAvailable || state.biometricEnabled,
                 onToggle = { enabled ->
@@ -626,6 +587,7 @@ fun PermissionsStep(
             }
         }
     }
+    SetupHint(stringResource(Res.string.onboarding_permissions_desc))
 }
 
 @Composable
@@ -638,7 +600,7 @@ fun PermissionToggleItem(
     onToggle: (Boolean) -> Unit = {},
     enabled: Boolean = true
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -648,8 +610,8 @@ fun PermissionToggleItem(
             modifier = Modifier
                 .size(42.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(color.copy(alpha = 0.1f))
-                .border(1.dp, color.copy(alpha = 0.2f), RoundedCornerShape(12.dp)),
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
@@ -657,7 +619,7 @@ fun PermissionToggleItem(
 
         Column(modifier = Modifier.weight(1f)) {
             FintrackBodyLargeText(text = title, fontWeight = FontWeight.Bold)
-            FintrackBodySmallText(text = desc, color = glassColors.text3)
+            FintrackBodySmallText(text = desc, color = surfaceColors.text3)
         }
 
         Switch(
@@ -684,7 +646,7 @@ fun SetupStep(
     onSelectCurrency: (String) -> Unit = {},
     onUpdateSecurity: (String, String) -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val currencyOptions = listOf(
         "IRT" to Res.string.currency_toman_full,
         "IRR" to Res.string.currency_rial_full,
@@ -697,11 +659,6 @@ fun SetupStep(
     )
     val effectiveSourceName = name.trim().ifBlank { stringResource(Res.string.seed_source_cash) }
 
-    FintrackHeadlineMediumText(
-        text = stringResource(Res.string.onboarding_setup_title),
-        textAlign = TextAlign.Center
-    )
-    Spacer(modifier = Modifier.height(8.dp))
     FintrackBodyLargeText(
         text = stringResource(Res.string.onboarding_setup_desc),
         textAlign = TextAlign.Center
@@ -718,7 +675,7 @@ fun SetupStep(
 
     FintrackLabelMediumText(
         text = stringResource(Res.string.onboarding_setup_currency),
-        color = glassColors.text3,
+        color = surfaceColors.text3,
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
     )
     Row(
@@ -733,11 +690,11 @@ fun SetupStep(
                     .height(44.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(
-                        if (selected) GlassGreen.copy(alpha = 0.16f) else glassColors.glass
+                        if (selected) MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface
                     )
                     .border(
                         width = if (selected) 1.5.dp else 1.dp,
-                        color = if (selected) GlassGreen else glassColors.glassEdge,
+                        color = if (selected) MaterialTheme.colorScheme.primary else surfaceColors.border,
                         shape = RoundedCornerShape(12.dp)
                     )
                     .clickable { onSelectCurrency(code) },
@@ -745,7 +702,7 @@ fun SetupStep(
             ) {
                 FintrackLabelMediumText(
                     text = stringResource(labelRes),
-                    color = if (selected) GlassGreen else glassColors.text,
+                    color = if (selected) MaterialTheme.colorScheme.primary else surfaceColors.text,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1
                 )
@@ -761,7 +718,7 @@ fun SetupStep(
         suffix = {
             FintrackLabelMediumText(
                 text = selectedCurrencyLabel,
-                color = glassColors.text3
+                color = surfaceColors.text3
             )
         },
         isPrice = true,
@@ -777,7 +734,7 @@ fun SetupStep(
             effectiveSourceName,
             selectedCurrencyLabel
         ),
-        color = glassColors.text3,
+        color = surfaceColors.text3,
         textAlign = TextAlign.Start,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
     )

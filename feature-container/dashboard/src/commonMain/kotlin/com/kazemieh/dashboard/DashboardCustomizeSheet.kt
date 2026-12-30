@@ -1,5 +1,8 @@
 package com.kazemieh.dashboard
 
+import fintrack.core.designsystem.generated.resources.label_done
+import fintrack.core.designsystem.generated.resources.shopping_move_up
+import fintrack.core.designsystem.generated.resources.shopping_move_down
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,10 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
-import com.kazemieh.designsystem.component.glass.SheetFrame
-import com.kazemieh.designsystem.component.glass.Switch
+import com.kazemieh.designsystem.component.surface.SheetFrame
+import com.kazemieh.designsystem.component.surface.Switch
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.dashboard_customize_hint
 import fintrack.core.designsystem.generated.resources.dashboard_customize_title
@@ -44,7 +47,7 @@ fun DashboardCustomizeSheet(
     onApply: (List<DashboardWidgetItem>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     var local by remember { mutableStateOf(items) }
 
     fun update(newList: List<DashboardWidgetItem>) {
@@ -65,6 +68,8 @@ fun DashboardCustomizeSheet(
         title = stringResource(Res.string.dashboard_customize_title),
         sub = stringResource(Res.string.dashboard_customize_hint),
         onDismiss = onDismiss,
+        primaryButtonText = stringResource(Res.string.label_done),
+        onPrimaryClick = onDismiss,
         isFullScreen = false,
         // Keep this as a compact, draggable sheet instead of expanding it to the full screen.
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -72,7 +77,7 @@ fun DashboardCustomizeSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 360.dp)
+                .heightIn(max = 560.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp)
         ) {
@@ -80,7 +85,7 @@ fun DashboardCustomizeSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp),
+                        .padding(vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -90,8 +95,8 @@ fun DashboardCustomizeSheet(
                     ) {
                         Icon(
                             Icons.Default.KeyboardArrowUp,
-                            contentDescription = null,
-                            tint = if (index > 0) glassColors.text2 else glassColors.text3.copy(alpha = 0.3f)
+                            contentDescription = stringResource(Res.string.shopping_move_up),
+                            tint = if (index > 0) surfaceColors.text2 else surfaceColors.text3
                         )
                     }
                     IconButton(
@@ -100,14 +105,14 @@ fun DashboardCustomizeSheet(
                     ) {
                         Icon(
                             Icons.Default.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = if (index < local.size - 1) glassColors.text2 else glassColors.text3.copy(alpha = 0.3f)
+                            contentDescription = stringResource(Res.string.shopping_move_down),
+                            tint = if (index < local.size - 1) surfaceColors.text2 else surfaceColors.text3
                         )
                     }
                     FintrackBodyLargeText(
                         text = stringResource(item.widget.label),
                         modifier = Modifier.weight(1f),
-                        color = if (item.visible) glassColors.text else glassColors.text3
+                        color = if (item.visible) surfaceColors.text else surfaceColors.text3
                     )
                     Switch(
                         on = item.visible,

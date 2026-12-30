@@ -1,5 +1,11 @@
 package com.kazemieh.financialsource.ui.detail
 
+import com.kazemieh.common.withLRM
+import fintrack.core.designsystem.generated.resources.label_balance
+import com.kazemieh.designsystem.LocalHideBalance
+import androidx.compose.foundation.layout.padding
+import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,20 +18,19 @@ import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.CheckStatus
 import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.TxRow
-import com.kazemieh.designsystem.component.glass.EntityItem
-import com.kazemieh.designsystem.component.glass.EntityList
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.ScrollableGlassTabs
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.ScrollableFintrackTabs
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -60,7 +65,15 @@ fun SourceDetailScreen(
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            ScrollableGlassTabs(
+            state.source?.let { source ->
+                FinancialSummaryCard(
+                    title = stringResource(Res.string.label_balance),
+                    value = if (LocalHideBalance.current) "••••••" else source.balance.toPersianPrice().withLRM(),
+                    unit = source.currencyCode,
+                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+                )
+            }
+            ScrollableFintrackTabs(
                 tabs = tabs,
                 active = selectedTabIndex,
                 onChange = { selectedTabIndex = it }
@@ -73,7 +86,7 @@ fun SourceDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (state.transactions.isEmpty()) {
-                        item { EmptyList(stringResource(Res.string.msg_empty_list)) }
+                        item { EmptyList() }
                     } else {
                         items(state.transactions, key = { it.transaction.id }) { transaction ->
                             TxRow(item = transaction, onClick = onTransactionClick)
@@ -88,7 +101,7 @@ fun SourceDetailScreen(
                             name = debt.debt.description ?: debt.person.name,
                             sub = debt.person.name,
                             badge = debt.debt.amount.toPersianPrice(),
-                            color = if (debt.debt.isSettled) LocalGlassColors.current.text3 else GlassGreen
+                            color = if (debt.debt.isSettled) LocalFintrackColors.current.text3 else FintrackGreen
                         )
                     },
                     onItemClick = { onDebtClick(it.id) }
@@ -101,7 +114,7 @@ fun SourceDetailScreen(
                             name = installment.installment.title,
                             sub = installment.category?.name,
                             badge = installment.installment.installmentAmount.toPersianPrice(),
-                            color = if (installment.installment.isCompleted) LocalGlassColors.current.text3 else GlassGreen
+                            color = if (installment.installment.isCompleted) LocalFintrackColors.current.text3 else FintrackGreen
                         )
                     },
                     onItemClick = { onInstallmentClick(it.id) }
@@ -120,7 +133,7 @@ fun SourceDetailScreen(
                             name = check.description ?: check.personName.orEmpty(),
                             sub = status,
                             badge = check.amount.toPersianPrice(),
-                            color = if (check.status == CheckStatus.REJECTED) MaterialTheme.colorScheme.error else GlassGreen
+                            color = if (check.status == CheckStatus.REJECTED) MaterialTheme.colorScheme.error else FintrackGreen
                         )
                     },
                     onItemClick = { onCheckClick(it.id) }
@@ -133,7 +146,7 @@ fun SourceDetailScreen(
                             name = expense.title,
                             sub = expense.description ?: expense.categoryName,
                             badge = expense.amount.toPersianPrice(),
-                            color = if (expense.isActive) GlassGreen else LocalGlassColors.current.text3
+                            color = if (expense.isActive) FintrackGreen else LocalFintrackColors.current.text3
                         )
                     },
                     onItemClick = { onFixedExpenseClick(it.id) }
@@ -145,7 +158,7 @@ fun SourceDetailScreen(
                             id = budget.budget.id ?: 0L,
                             name = budget.category?.name ?: stringResource(Res.string.label_budgets),
                             badge = budget.budget.amount.toPersianPrice(),
-                            color = GlassGreen
+                            color = FintrackGreen
                         )
                     },
                     onItemClick = { item -> if (item.id > 0L) onBudgetClick(item.id) }

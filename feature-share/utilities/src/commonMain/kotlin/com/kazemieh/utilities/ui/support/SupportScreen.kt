@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.GlassCard
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -60,7 +60,7 @@ fun SupportScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(space.medium),
+                .padding(horizontal = space.pageInset, vertical = space.large),
             verticalArrangement = Arrangement.spacedBy(space.medium)
         ) {
             FintrackBodyMediumText(
@@ -101,7 +101,7 @@ private fun SupportItem(
     onClick: () -> Unit
 ) {
     val space = LocalSpacing.current
-    GlassCard(
+    FintrackCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick
     ) {

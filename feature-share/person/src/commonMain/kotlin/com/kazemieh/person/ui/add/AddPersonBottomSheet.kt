@@ -25,12 +25,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Person
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.model.asString
-import com.kazemieh.designsystem.component.glass.AddFrame
-import com.kazemieh.designsystem.component.glass.Field
+import com.kazemieh.designsystem.component.surface.AddFrame
+import com.kazemieh.designsystem.component.surface.Field
 import com.kazemieh.designsystem.component.model.resolveString
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.btn_save_person
@@ -86,6 +86,7 @@ fun AddPersonBottomSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = { viewModel.onIntent(AddPersonIntent.OnDismiss) },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -120,7 +121,7 @@ fun AddPersonContent(
     onNavigateToTransactions: ((Person) -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     AddFrame(
         feedbackText = state.saveError?.asString(),
         title = if (state.mode == AddPersonMode.Add) stringResource(Res.string.title_new_person) else stringResource(
@@ -163,7 +164,7 @@ fun AddPersonContent(
                         placeholder = {
                             FintrackBodyMediumText(
                                 text = stringResource(Res.string.hint_enter_person_name),
-                                color = glassColors.text3
+                                color = surfaceColors.text3
                             )
                         },
                         colors = TextFieldDefaults.colors(
@@ -171,10 +172,10 @@ fun AddPersonContent(
                             unfocusedContainerColor = Color.Transparent,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = GlassGreen
+                            cursorColor = FintrackGreen
                         ),
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = glassColors.text,
+                            color = surfaceColors.text,
                             fontWeight = FontWeight.SemiBold
                         ),
                         modifier = Modifier.fillMaxWidth()
@@ -190,7 +191,7 @@ fun AddPersonContent(
                         placeholder = {
                             FintrackBodyMediumText(
                                 text = stringResource(Res.string.hint_optional_note),
-                                color = glassColors.text3
+                                color = surfaceColors.text3
                             )
                         },
                         colors = TextFieldDefaults.colors(
@@ -198,9 +199,9 @@ fun AddPersonContent(
                             unfocusedContainerColor = Color.Transparent,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = GlassGreen
+                            cursorColor = FintrackGreen
                         ),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = glassColors.text),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

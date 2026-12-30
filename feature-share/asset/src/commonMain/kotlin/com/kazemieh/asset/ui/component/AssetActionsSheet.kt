@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.kazemieh.asset.ui.list.getLabel
 import com.kazemieh.common.model.Asset
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
-import com.kazemieh.designsystem.component.glass.SheetFrame
+import com.kazemieh.designsystem.component.surface.SheetFrame
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.action_delete_asset
 import fintrack.core.designsystem.generated.resources.action_edit_asset

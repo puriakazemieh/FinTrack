@@ -9,10 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.glass.MoneyText
-import com.kazemieh.designsystem.component.glass.WidgetCard
+import com.kazemieh.designsystem.component.surface.MoneyText
+import com.kazemieh.designsystem.component.surface.WidgetCard
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -26,7 +26,7 @@ fun AIAdvisorWidget(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     WidgetCard(
         title = stringResource(Res.string.ai_advisor_title),
@@ -42,7 +42,7 @@ fun AIAdvisorWidget(
                 androidx.compose.material3.Text(
                     text = stringResource(Res.string.ai_empty_title),
                     style = MaterialTheme.typography.labelMedium,
-                    color = glassColors.text3
+                    color = surfaceColors.text3
                 )
             }
         } else {
@@ -54,7 +54,7 @@ fun AIAdvisorWidget(
                 Column {
                     FintrackLabelSmallText(
                         text = stringResource(Res.string.ai_saving_potential_label),
-                        color = glassColors.text2
+                        color = surfaceColors.text2
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     MoneyText(amount = state.savingPotentialAmount, size = 18)

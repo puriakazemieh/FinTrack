@@ -1,5 +1,6 @@
 package com.kazemieh.asset.ui.add
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +34,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,14 +60,14 @@ import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.common.toSignedPersianPrice
-import com.kazemieh.designsystem.GlassBlue
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassGreenDark
-import com.kazemieh.designsystem.GlassGreenSoft
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.GlassRedSoft
+import com.kazemieh.designsystem.FintrackBlue
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackGreenDark
+import com.kazemieh.designsystem.FintrackGreenSoft
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.FintrackRedSoft
 import com.kazemieh.designsystem.LocalCurrency
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
@@ -75,15 +75,15 @@ import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
-import com.kazemieh.designsystem.component.glass.AddFrame
-import com.kazemieh.designsystem.component.glass.Chip
-import com.kazemieh.designsystem.component.glass.Field
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.LargeAmountCard
-import com.kazemieh.designsystem.component.glass.RemovableChip
-import com.kazemieh.designsystem.component.glass.SectionContainer
-import com.kazemieh.designsystem.component.glass.Switch
-import com.kazemieh.designsystem.component.glassTextFieldColors
+import com.kazemieh.designsystem.component.surface.AddFrame
+import com.kazemieh.designsystem.component.surface.Chip
+import com.kazemieh.designsystem.component.surface.Field
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.LargeAmountCard
+import com.kazemieh.designsystem.component.surface.RemovableChip
+import com.kazemieh.designsystem.component.surface.SectionContainer
+import com.kazemieh.designsystem.component.surface.Switch
+import com.kazemieh.designsystem.component.fintrackTextFieldColors
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
@@ -138,11 +138,11 @@ fun AddAssetScreen(
     onRegisterTransaction: (Asset, String, TransactionType) -> Unit,
     viewModel: AssetViewModel = koinViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         viewModel.onIntent(AssetIntent.LoadFormData)
     }
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val isEdit = assetId != null && assetId != 0L
     val dismissForm = {
         viewModel.onIntent(AssetIntent.AssetFormDismissed(isEdit))
@@ -240,9 +240,10 @@ fun AddAssetScreen(
     val quantityUnit = type.quantityUnit(marketCode)
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = dismissForm,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color.Transparent,
+        containerColor = MaterialTheme.colorScheme.background,
         dragHandle = null
     ) {
         AddFrame(
@@ -292,7 +293,7 @@ fun AddAssetScreen(
                             .fillMaxWidth()
                             .height(48.dp)
                             .clip(MaterialTheme.shapes.medium)
-                            .background(if (isBuy) GlassRedSoft else GlassGreenSoft)
+                            .background(if (isBuy) FintrackRedSoft else FintrackGreenSoft)
                             .selectableGroup(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -302,7 +303,7 @@ fun AddAssetScreen(
                                 .fillMaxHeight()
                                 .padding(4.dp)
                                 .clip(MaterialTheme.shapes.small)
-                                .background(if (isBuy) GlassRed else Color.Transparent)
+                                .background(if (isBuy) FintrackRed else Color.Transparent)
                                 .selectable(selected = isBuy, role = Role.Tab, onClick = { isBuy = true }),
                             contentAlignment = Alignment.Center
                         ) {
@@ -317,7 +318,7 @@ fun AddAssetScreen(
                                 .fillMaxHeight()
                                 .padding(4.dp)
                                 .clip(MaterialTheme.shapes.small)
-                                .background(if (!isBuy) GlassGreen else Color.Transparent)
+                                .background(if (!isBuy) FintrackGreen else Color.Transparent)
                                 .selectable(selected = !isBuy, role = Role.Tab, onClick = { isBuy = false }),
                             contentAlignment = Alignment.Center
                         ) {
@@ -344,7 +345,7 @@ fun AddAssetScreen(
 
                 if (type != AssetType.CUSTOM) {
                     item {
-                        GlassCard(
+                        FintrackCard(
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 viewModel.onIntent(AssetIntent.MarketPickerOpened(type))
@@ -370,11 +371,11 @@ fun AddAssetScreen(
                 }
 
                 item {
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    FintrackCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             FintrackLabelMediumText(
                                 text = stringResource(Res.string.label_asset_name),
-                                color = glassColors.text3
+                                color = surfaceColors.text3
                             )
                             TextField(
                                 value = name,
@@ -384,12 +385,12 @@ fun AddAssetScreen(
                                 placeholder = {
                                     FintrackBodyMediumText(
                                         text = stringResource(Res.string.hint_asset_example_gold),
-                                        color = glassColors.text3
+                                        color = surfaceColors.text3
                                     )
                                 },
-                                colors = glassTextFieldColors(),
+                                colors = fintrackTextFieldColors(),
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    color = glassColors.text,
+                                    color = surfaceColors.text,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 modifier = Modifier.fillMaxWidth()
@@ -500,12 +501,12 @@ fun AddAssetScreen(
                                         val selected = selectedCategory?.id == cat.id
                                         Chip(
                                             active = selected,
-                                            color = GlassGreen,
+                                            color = FintrackGreen,
                                             onClick = { selectedCategory = cat }
                                         ) {
                                             FintrackBodyMediumText(
                                                 text = cat.name,
-                                                color = if (selected) GlassGreen else glassColors.text
+                                                color = if (selected) FintrackGreen else surfaceColors.text
                                             )
                                         }
                                     }
@@ -547,12 +548,12 @@ fun AddAssetScreen(
                                         val selected = selectedSource?.id == src.id
                                         Chip(
                                             active = selected,
-                                            color = GlassGreen,
+                                            color = FintrackGreen,
                                             onClick = { selectedSource = src }
                                         ) {
                                             FintrackBodyMediumText(
                                                 text = src.name,
-                                                color = if (selected) GlassGreen else glassColors.text
+                                                color = if (selected) FintrackGreen else surfaceColors.text
                                             )
                                         }
                                     }
@@ -570,7 +571,7 @@ fun AddAssetScreen(
                             ) {
                                 selectedPersons.forEach { person ->
                                     RemovableChip(
-                                        label = person.name, color = GlassGreen,
+                                        label = person.name, color = FintrackGreen,
                                         onRemove = {
                                             selectedPersons =
                                                 selectedPersons.filter { it.id != person.id }
@@ -579,13 +580,13 @@ fun AddAssetScreen(
                                         icon = {
                                             Box(
                                                 modifier = Modifier.size(18.dp).clip(CircleShape)
-                                                    .background(GlassGreen),
+                                                    .background(FintrackGreen),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 FintrackLabelSmallText(
                                                     text = person.name.take(1),
                                                     fontWeight = FontWeight.Bold,
-                                                    color = GlassGreenDark
+                                                    color = FintrackGreenDark
                                                 )
                                             }
                                         }
@@ -599,7 +600,7 @@ fun AddAssetScreen(
                                         val selected = selectedPersons.contains(p)
                                         Chip(
                                             active = selected,
-                                            color = GlassGreen,
+                                            color = FintrackGreen,
                                             onClick = {
                                                 selectedPersons =
                                                     if (selected) selectedPersons - p else selectedPersons + p
@@ -607,7 +608,7 @@ fun AddAssetScreen(
                                         ) {
                                             FintrackBodyMediumText(
                                                 text = p.name,
-                                                color = if (selected) GlassGreen else glassColors.text
+                                                color = if (selected) FintrackGreen else surfaceColors.text
                                             )
                                         }
                                     }
@@ -626,7 +627,7 @@ fun AddAssetScreen(
                                 val colors = FinTrackPickerColors.rainbow()
                                 selectedTags.forEach { tag ->
                                     val color = colors.firstOrNull { it.id == tag.colorId }?.color
-                                        ?: GlassBlue
+                                        ?: FintrackBlue
                                     RemovableChip(
                                         label = stringResource(
                                             Res.string.label_tag_prefix,
@@ -646,7 +647,7 @@ fun AddAssetScreen(
                                         val selected = selectedTags.contains(t)
                                         Chip(
                                             active = selected,
-                                            color = GlassGreen,
+                                            color = FintrackGreen,
                                             onClick = {
                                                 selectedTags =
                                                     if (selected) selectedTags - t else selectedTags + t
@@ -654,7 +655,7 @@ fun AddAssetScreen(
                                         ) {
                                             FintrackBodyMediumText(
                                                 text = t.name,
-                                                color = if (selected) GlassGreen else glassColors.text
+                                                color = if (selected) FintrackGreen else surfaceColors.text
                                             )
                                         }
                                     }
@@ -759,12 +760,13 @@ fun MarketRatePickerSheet(
     onDismiss: () -> Unit
 ) {
     val availableRates = rates.filter { it.type == type }
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = glassColors.bg0,
+        containerColor = surfaceColors.bg0,
         dragHandle = null
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -785,7 +787,7 @@ fun MarketRatePickerSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(availableRates, key = { it.code }) { rate ->
-                        GlassCard(
+                        FintrackCard(
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { onSelect(rate) }
                         ) {
@@ -799,7 +801,7 @@ fun MarketRatePickerSheet(
                                     FintrackBodyMediumText(rate.name, maxLines = 1)
                                     FintrackLabelMediumText(
                                         rate.code.uppercase(),
-                                        color = glassColors.text3,
+                                        color = surfaceColors.text3,
                                         maxLines = 1
                                     )
                                 }
@@ -886,18 +888,19 @@ fun AssetTypePickerBottomSheet(
     onSelect: (AssetType) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = glassColors.bg0,
+        containerColor = surfaceColors.bg0,
         dragHandle = null
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             FintrackTitleLargeText(stringResource(Res.string.label_asset_type))
             Spacer(Modifier.height(16.dp))
             AssetType.entries.filter { it != AssetType.STOCK }.forEach { t ->
-                GlassCard(
+                FintrackCard(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     onClick = { onSelect(t) }
                 ) {

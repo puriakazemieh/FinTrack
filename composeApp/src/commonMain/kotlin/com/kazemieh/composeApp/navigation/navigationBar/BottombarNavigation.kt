@@ -55,7 +55,7 @@ import com.kazemieh.utilities.ui.news.ArticleReaderScreen
 import com.kazemieh.utilities.ui.news.NewsListScreen
 import com.kazemieh.utilities.ui.support.SupportScreen
 
-fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
+fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustomizeBar: () -> Unit) {
     val navigateToTransactions: (Any?) -> Unit = { data ->
         navController.popBackStack()
         val route = when (data) {
@@ -124,6 +124,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
 
         composable<Screen.Tools> { backStackEntry ->
             ToolsScreen(
+                onNavigateToManageTools = { navController.navigate(Screen.ManageTools) },
                 onNavigateToBudget = { navController.navigate(Screen.Budget) },
                 onNavigateToGoal = { navController.navigate(Screen.Goal) },
                 onNavigateToInstallment = { navController.navigate(Screen.Installment) },
@@ -180,6 +181,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
 
         composable<Screen.FAQ> {
             FAQScreen(
+                onSupportClick = { navController.navigate(Screen.Support) },
                 onBackClick = { navController.popBackStack() }
             )
         }
@@ -528,6 +530,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
 
         composable<Screen.Profile> { backStackEntry ->
             SettingsScreen(
+                onCustomizeBar = onCustomizeBar,
                 onNavigateToThemeSettings = { navController.navigate(Screen.ThemeSettings) },
                 onNavigateToCurrencySettings = { navController.navigate(Screen.CurrencySettings) },
                 onNavigateToProfileEdit = { navController.navigate(Screen.EditProfile) },
@@ -536,12 +539,6 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController) {
                 onNavigateToSupport = { navController.navigate(Screen.Support) },
                 onNavigateToBackupRestore = { navController.navigate(Screen.BackupRestore) },
                 onNavigateToManageTools = { navController.navigate(Screen.ManageTools) },
-                onLoggedOut = {
-                    navController.navigate(Screen.Onboarding) {
-                        popUpTo(Screen.BottomBarGraph) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
             )
         }
 

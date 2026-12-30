@@ -28,7 +28,7 @@ class ThemeSettingsViewModel(
     }
 
     private fun loadSettings() {
-        val themeName = preferenceUseCases.getStringPreference(PREF_THEME, AppTheme.GLASS_DARK.name)
+        val themeName = preferenceUseCases.getStringPreference(PREF_THEME, AppTheme.PLAIN_LIGHT.name)
         val modeName = preferenceUseCases.getStringPreference(PREF_THEME_MODE, ThemeMode.MANUAL.name)
         val startTime = preferenceUseCases.getStringPreference(PREF_THEME_START_TIME, "20:00")
         val endTime = preferenceUseCases.getStringPreference(PREF_THEME_END_TIME, "07:00")
@@ -37,11 +37,7 @@ class ThemeSettingsViewModel(
 
         _state.update {
             it.copy(
-                selectedTheme = try {
-                    AppTheme.valueOf(themeName)
-                } catch (e: Exception) {
-                    AppTheme.GLASS_DARK
-                },
+                selectedTheme = AppTheme.fromPreference(themeName),
                 selectedAccent = AccentPalette.fromName(accentName),
                 selectedMode = try {
                     ThemeMode.valueOf(modeName)
@@ -59,7 +55,8 @@ class ThemeSettingsViewModel(
         when (intent) {
             is ThemeSettingsIntent.SelectTheme -> {
                 preferenceUseCases.setStringPreference(PREF_THEME, intent.theme.name)
-                _state.update { it.copy(selectedTheme = intent.theme) }
+                preferenceUseCases.setStringPreference(PREF_THEME_MODE, ThemeMode.MANUAL.name)
+                _state.update { it.copy(selectedTheme = intent.theme, selectedMode = ThemeMode.MANUAL) }
             }
 
             is ThemeSettingsIntent.SelectAccent -> {
@@ -92,7 +89,7 @@ class ThemeSettingsViewModel(
 }
 
 data class ThemeSettingsState(
-    val selectedTheme: AppTheme = AppTheme.GLASS_DARK,
+    val selectedTheme: AppTheme = AppTheme.PLAIN_LIGHT,
     val selectedAccent: AccentPalette = AccentPalette.Default,
     val selectedMode: ThemeMode = ThemeMode.MANUAL,
     val startTime: String = "20:00",

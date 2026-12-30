@@ -70,18 +70,16 @@ fun fintrackTypography(): Typography {
     val family = currentFontFamily()
     
     return Typography(
-        // Hero balance: 32 / 700 / -0.02em
         displayLarge = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.W700,
             fontSize = 32.sp,
-            letterSpacing = (-0.64).sp // 32 * -0.02
+            letterSpacing = 0.sp
         ),
-        // Screen title: 17-20 / 700 / -0.01em
         headlineMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.W700,
-            fontSize = 20.sp,
+            fontSize = 22.sp,
             letterSpacing = (-0.2).sp // 20 * -0.01
         ),
         headlineSmall = TextStyle(
@@ -90,49 +88,46 @@ fun fintrackTypography(): Typography {
             fontSize = 18.sp,
             letterSpacing = (-0.18).sp
         ),
-        // Card/section title: 13-15 / 600-700
         titleLarge = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.W700,
-            fontSize = 15.sp
+            fontSize = 17.sp
         ),
         titleMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.W600,
-            fontSize = 13.sp
+            fontSize = 15.sp
         ),
-        // Body: 12-13 / 500
+        titleSmall = TextStyle(fontFamily = family, fontWeight = FontWeight.W600, fontSize = 15.sp),
         bodyLarge = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.W500,
-            fontSize = 13.sp
+            fontSize = 16.sp
         ),
         bodyMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.W500,
-            fontSize = 12.sp
+            fontSize = 14.sp
         ),
-        // Sub / meta: 10-11 / 400-500
         bodySmall = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.W500,
-            fontSize = 11.sp
+            fontSize = 13.sp
         ),
         labelLarge = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.W400,
-            fontSize = 10.sp
+            fontSize = 14.sp
         ),
-        // Micro / chip: 9-10 / 500-700
         labelMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.W700,
-            fontSize = 10.sp
+            fontSize = 13.sp
         ),
         labelSmall = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.W500,
-            fontSize = 9.sp
+            fontSize = 12.sp
         )
     )
 }

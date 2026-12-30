@@ -1,5 +1,8 @@
 package com.kazemieh.designsystem.component
 
+import com.kazemieh.money.Currency
+import com.kazemieh.money.MoneyFormatter
+import com.kazemieh.common.withLRM
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -35,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -100,17 +102,15 @@ fun SwipeableTxRowMinimal(
 private fun TxSwipeBackground(progress: Float) {
     if (progress == 0f) return
     val isDelete = progress < 0
-    val absProgress = abs(progress)
 
-    val bgColor = if (isDelete) GlassRedSoft else GlassBlueSoft
-    val iconColor = if (isDelete) GlassRed else GlassBlue
+    val bgColor = if (isDelete) FintrackRedSoft else FintrackBlueSoft
+    val iconColor = if (isDelete) FintrackRed else FintrackBlue
     val alignment = if (isDelete) Alignment.CenterEnd else Alignment.CenterStart
     val icon = if (isDelete) Icons.Default.Delete else Icons.Default.Edit
 
     Box(
         Modifier
             .fillMaxSize()
-            .graphicsLayer { this.alpha = absProgress }
             .clip(MaterialTheme.shapes.medium)
             .background(bgColor)
             .padding(horizontal = 20.dp),
@@ -129,14 +129,14 @@ private fun TxSwipeBackground(progress: Float) {
 fun TxRowMinimal(item: TransactionWithRelations, onClick: () -> Unit, onLongClick: () -> Unit = {}) {
     val (color, bgColor) = getTransactionColors(item.transaction.type)
     val icon = FinTrackIcons.findIcon(item.category.iconId)
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val haptics = LocalHapticFeedback.current
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(glassColors.glass)
+            .background(surfaceColors.cardSurface)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -159,8 +159,9 @@ fun TxRowMinimal(item: TransactionWithRelations, onClick: () -> Unit, onLongClic
         }
 
         TransactionAmountAndDate(
-            amount = item.transaction.amount.toLong(),
+            type = item.transaction.type, amount = item.transaction.amount,
             timestamp = item.transaction.timeStamp,
+            currency = Currency.valueOf(item.transaction.currencyCode),
             color = color
         )
     }
@@ -181,7 +182,7 @@ fun TxRow(
     val (color, bgColor) = getTransactionColors(item.transaction.type)
     val icon = FinTrackIcons.findIcon(item.category.iconId)
     val isTransfer = item.transaction.type == TransactionType.TRANSFER
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val settlementLabel = item.transaction.relatedDebtId?.let {
         stringResource(
             if (item.transaction.type == TransactionType.INCOME) {
@@ -196,7 +197,7 @@ fun TxRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(glassColors.glass)
+            .background(surfaceColors.cardSurface)
             .clickable {
                 if (isExpandable) isExpanded = !isExpanded else onClick(item)
             }
@@ -231,7 +232,7 @@ fun TxRow(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = stringResource(Res.string.label_to),
-                            tint = LocalGlassColors.current.text3,
+                            tint = LocalFintrackColors.current.text3,
                             modifier = Modifier.size(12.dp)
                         )
                         Spacer(modifier = Modifier.width(2.dp))
@@ -241,8 +242,9 @@ fun TxRow(
             }
 
             TransactionAmountAndDate(
-                amount = item.transaction.amount.toLong(),
+                type = item.transaction.type, amount = item.transaction.amount,
                 timestamp = item.transaction.timeStamp,
+                currency = Currency.valueOf(item.transaction.currencyCode),
                 color = color
             )
         }
@@ -259,7 +261,7 @@ fun TxRow(
 private fun TransactionIconBox(iconRes: DrawableResource, color: Color, bgColor: Color) {
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(42.dp)
             .clip(MaterialTheme.shapes.small)
             .background(bgColor)
             .padding(8.dp),
@@ -269,28 +271,39 @@ private fun TransactionIconBox(iconRes: DrawableResource, color: Color, bgColor:
             painter = painterResource(iconRes),
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(17.dp)
+            modifier = Modifier.size(21.dp)
         )
     }
 }
 
 @Composable
-private fun TransactionAmountAndDate(amount: Long, timestamp: Long, color: Color) {
+private fun TransactionAmountAndDate(
+    type: TransactionType,
+    amount: Long,
+    timestamp: Long,
+    currency: Currency,
+    color: Color
+) {
     val hidden = LocalHideBalance.current
     val calendarSystem = com.kazemieh.designsystem.LocalCalendarSystem.current
     Column(horizontalAlignment = Alignment.End) {
         FintrackTitleSmallText(
             text = if (hidden) "••••••" else stringResource(
                 Res.string.label_amount_with_unit,
-                amount.toPersianPrice(),
-                com.kazemieh.designsystem.LocalCurrency.current.symbol
+                localizedDigits(MoneyFormatter.format(
+                    amount = if (type == TransactionType.EXPENSE && amount > 0) -amount else amount,
+                    currency = currency,
+                    includeSymbol = false,
+                    showPositiveSign = type == TransactionType.INCOME
+                )).withLRM(),
+                currency.symbol
             ),
             fontWeight = FontWeight.W700,
             color = color
         )
         FintrackLabelSmallText(
-            text = com.kazemieh.designsystem.formatCalendarDate(timestamp, calendarSystem),
-            fontSize = 10.sp,
+            text = localizedDigits(com.kazemieh.designsystem.formatCalendarDate(timestamp, calendarSystem)),
+            fontSize = 12.sp,
             modifier = Modifier.padding(top = 2.dp)
         )
     }
@@ -298,12 +311,12 @@ private fun TransactionAmountAndDate(amount: Long, timestamp: Long, color: Color
 
 @Composable
 private fun SourceIconAndName(iconId: Int, name: String) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val icon = FinTrackIcons.findIcon(iconId)
     Icon(
         painter = painterResource(icon.resource),
         contentDescription = null,
-        tint = glassColors.text3,
+        tint = surfaceColors.text3,
         modifier = Modifier.size(12.dp).padding(top = 2.dp)
     )
     Spacer(modifier = Modifier.width(4.dp))
@@ -329,7 +342,7 @@ private fun ExpandedContent(
                 Icon(
                     painter = painterResource(firstTagIcon.resource),
                     contentDescription = null,
-                    tint = LocalGlassColors.current.text3,
+                    tint = LocalFintrackColors.current.text3,
                     modifier = Modifier.size(12.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -344,7 +357,7 @@ private fun ExpandedContent(
                 Icon(
                     imageVector = Icons.Default.Person,
                     contentDescription = null,
-                    tint = LocalGlassColors.current.text3,
+                    tint = LocalFintrackColors.current.text3,
                     modifier = Modifier.size(12.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -390,14 +403,14 @@ private fun ExpandedContent(
                 modifier = Modifier
                     .weight(1f)
                     .clip(MaterialTheme.shapes.small)
-                    .background(GlassBlueSoft)
+                    .background(FintrackBlueSoft)
                     .clickable { onClick(item) }
                     .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 FintrackLabelSmallText(
                     text = stringResource(Res.string.title_edit_transaction),
-                    color = GlassBlue,
+                    color = FintrackBlue,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -405,14 +418,14 @@ private fun ExpandedContent(
                 modifier = Modifier
                     .weight(1f)
                     .clip(MaterialTheme.shapes.small)
-                    .background(GlassRedSoft)
+                    .background(FintrackRedSoft)
                     .clickable { onDelete(item) }
                     .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 FintrackLabelSmallText(
                     text = stringResource(Res.string.btn_delete_transaction),
-                    color = GlassRed,
+                    color = FintrackRed,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -423,7 +436,7 @@ private fun ExpandedContent(
 
 @Composable
 private fun CollapsedMetadata(item: TransactionWithRelations) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     if (item.tags.isNotEmpty() || item.persons.isNotEmpty()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -478,14 +491,14 @@ private fun MetadataItem(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = LocalGlassColors.current.text3,
+                tint = LocalFintrackColors.current.text3,
                 modifier = Modifier.size(12.dp)
             )
         } else if (iconVector != null) {
             Icon(
                 imageVector = iconVector,
                 contentDescription = null,
-                tint = LocalGlassColors.current.text3,
+                tint = LocalFintrackColors.current.text3,
                 modifier = Modifier.size(12.dp)
             )
         }
@@ -494,11 +507,12 @@ private fun MetadataItem(
     }
 }
 
+@Composable
 private fun getTransactionColors(type: TransactionType): Pair<Color, Color> {
     return when (type) {
-        TransactionType.INCOME -> GlassGreen to GlassGreenSoft
-        TransactionType.TRANSFER -> GlassBlue to GlassBlueSoft
-        TransactionType.EXPENSE -> GlassRed to GlassRedSoft
-        else -> GlassRed to GlassRedSoft
+        TransactionType.INCOME -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primaryContainer
+        TransactionType.TRANSFER -> FintrackBlue to FintrackBlueSoft
+        TransactionType.EXPENSE -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.errorContainer
+        else -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.errorContainer
     }
 }

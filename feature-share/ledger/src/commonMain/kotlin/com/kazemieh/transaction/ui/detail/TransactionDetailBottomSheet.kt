@@ -1,5 +1,6 @@
 package com.kazemieh.transaction.ui.detail
 
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,7 +30,7 @@ import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.*
@@ -46,10 +47,11 @@ fun TransactionDetailBottomSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val colors = FinTrackPickerColors.rainbow()
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -60,7 +62,6 @@ fun TransactionDetailBottomSheet(
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            FintrackBackgroundBlobs()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -72,17 +73,17 @@ fun TransactionDetailBottomSheet(
                     trailingContent = {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             IconButton(onClick = { onEdit(transactionWithRelations) }) {
-                                Icon(Icons.Default.Edit, contentDescription = null, tint = GlassBlue)
+                                Icon(Icons.Default.Edit, contentDescription = null, tint = FintrackBlue)
                             }
                             IconButton(onClick = { onDelete(transactionWithRelations) }) {
-                                Icon(Icons.Default.Delete, contentDescription = null, tint = GlassRed)
+                                Icon(Icons.Default.Delete, contentDescription = null, tint = FintrackRed)
                             }
                         }
                     }
                 )
 
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -127,12 +128,20 @@ fun TransactionDetailBottomSheet(
 private fun DetailAmountCard(item: TransactionWithRelations) {
     val (color, _) = getTransactionColors(item.transaction.type)
     val amount = item.transaction.amount.toLong()
-    
-    GlassCard(tone = GlassTone.Strong, padding = 20.dp) {
+
+    Box(Modifier.fillMaxWidth().padding(vertical = 20.dp)) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            val palette = LocalFintrackColors.current
+            Box(
+                Modifier.size(78.dp).background(palette.balanceSurface, RoundedCornerShape(30.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Check, null, Modifier.size(40.dp), tint = palette.highlight)
+            }
+            Spacer(Modifier.height(12.dp))
             FintrackHeadlineSmallText(
                 text = stringResource(
                     Res.string.label_amount_with_unit,
@@ -141,14 +150,14 @@ private fun DetailAmountCard(item: TransactionWithRelations) {
                 ),
                 color = color,
                 fontWeight = FontWeight.Bold,
-                fontSize = 28.sp
+                fontSize = 32.sp
             )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.CalendarToday,
                     contentDescription = null,
-                    tint = LocalGlassColors.current.text3,
+                    tint = LocalFintrackColors.current.text3,
                     modifier = Modifier.size(14.dp)
                 )
                 Spacer(Modifier.width(6.dp))
@@ -157,7 +166,7 @@ private fun DetailAmountCard(item: TransactionWithRelations) {
                         item.transaction.timeStamp,
                         com.kazemieh.designsystem.LocalCalendarSystem.current,
                     ),
-                    color = LocalGlassColors.current.text2
+                    color = LocalFintrackColors.current.text2
                 )
             }
         }
@@ -166,10 +175,10 @@ private fun DetailAmountCard(item: TransactionWithRelations) {
 
 @Composable
 private fun DetailMetadataSection(item: TransactionWithRelations) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val isTransfer = item.transaction.type == TransactionType.TRANSFER
-    
-    GlassCard(padding = 16.dp) {
+
+    FintrackCard(padding = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Category
             DetailInfoRow(
@@ -178,9 +187,9 @@ private fun DetailMetadataSection(item: TransactionWithRelations) {
                 iconId = item.category.iconId,
                 colorId = item.category.colorId
             )
-            
-            HorizontalDivider(color = glassColors.glassEdge, thickness = 0.5.dp)
-            
+
+            HorizontalDivider(color = surfaceColors.border, thickness = 0.5.dp)
+
             // Source(s)
             if (isTransfer && item.sourceEnd != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -197,7 +206,7 @@ private fun DetailMetadataSection(item: TransactionWithRelations) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = null,
-                            tint = glassColors.text3,
+                            tint = surfaceColors.text3,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -227,7 +236,7 @@ private fun DetailInfoRow(label: String, value: String, iconId: Int, colorId: In
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        FintrackLabelMediumText(text = label, color = LocalGlassColors.current.text3)
+        FintrackLabelMediumText(text = label, color = LocalFintrackColors.current.text3)
         Row(verticalAlignment = Alignment.CenterVertically) {
             FintrackBodyMediumText(text = value, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.width(8.dp))
@@ -245,9 +254,9 @@ private fun DetailInfoRow(label: String, value: String, iconId: Int, colorId: In
 
 @Composable
 private fun DetailDescriptionCard(description: String) {
-    GlassCard(padding = 16.dp) {
+    FintrackCard(padding = 16.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FintrackLabelMediumText(text = stringResource(Res.string.description), color = LocalGlassColors.current.text3)
+            FintrackLabelMediumText(text = stringResource(Res.string.description), color = LocalFintrackColors.current.text3)
             FintrackBodyMediumText(text = description)
         }
     }
@@ -257,10 +266,10 @@ private fun DetailDescriptionCard(description: String) {
 @Composable
 private fun DetailTagsSection(tags: List<com.kazemieh.common.model.Tag>, colors: List<com.kazemieh.designsystem.picker.PickableColor>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelMediumText(text = stringResource(Res.string.tags), color = LocalGlassColors.current.text3)
+        FintrackLabelMediumText(text = stringResource(Res.string.tags), color = LocalFintrackColors.current.text3)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             tags.forEach { tag ->
-                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: GlassBlue
+                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
                 Chip(color = color, onClick = {}) {
                     FintrackLabelSmallText(text = "#${tag.name}", color = color)
                 }
@@ -273,14 +282,14 @@ private fun DetailTagsSection(tags: List<com.kazemieh.common.model.Tag>, colors:
 @Composable
 private fun DetailPersonsSection(persons: List<com.kazemieh.common.model.Person>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelMediumText(text = stringResource(Res.string.persons), color = LocalGlassColors.current.text3)
+        FintrackLabelMediumText(text = stringResource(Res.string.persons), color = LocalFintrackColors.current.text3)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             persons.forEach { person ->
-                Chip(color = GlassGreen, onClick = {}) {
+                Chip(color = FintrackGreen, onClick = {}) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(12.dp), tint = GlassGreen)
+                        Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(12.dp), tint = FintrackGreen)
                         Spacer(Modifier.width(4.dp))
-                        FintrackLabelSmallText(text = person.name, color = GlassGreen)
+                        FintrackLabelSmallText(text = person.name, color = FintrackGreen)
                     }
                 }
             }
@@ -299,7 +308,7 @@ private fun DetailPhotoSection(path: String) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelMediumText(text = stringResource(Res.string.label_attachment), color = LocalGlassColors.current.text3)
+        FintrackLabelMediumText(text = stringResource(Res.string.label_attachment), color = LocalFintrackColors.current.text3)
         bitmap?.let {
             Image(
                 bitmap = it,
@@ -314,11 +323,12 @@ private fun DetailPhotoSection(path: String) {
     }
 }
 
+@Composable
 private fun getTransactionColors(type: TransactionType): Pair<Color, Color> {
     return when (type) {
-        TransactionType.INCOME -> GlassGreen to GlassGreenSoft
-        TransactionType.TRANSFER -> GlassBlue to GlassBlueSoft
-        TransactionType.EXPENSE -> GlassRed to GlassRedSoft
-        else -> GlassRed to GlassRedSoft
+        TransactionType.INCOME -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primaryContainer
+        TransactionType.TRANSFER -> FintrackBlue to FintrackBlueSoft
+        TransactionType.EXPENSE -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.errorContainer
+        else -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.errorContainer
     }
 }

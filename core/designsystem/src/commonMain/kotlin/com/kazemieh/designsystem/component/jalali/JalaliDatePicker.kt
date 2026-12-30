@@ -1,6 +1,7 @@
 package com.kazemieh.designsystem.component.jalali
 
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
@@ -44,7 +44,7 @@ import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.component.glass.SheetFrame
+import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.jalali.JalaliCalendar
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.action_select_date
@@ -75,7 +75,7 @@ import fintrack.core.designsystem.generated.resources.month_tir
 import org.jetbrains.compose.resources.stringResource
 
 
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.CalendarSystem
 import com.kazemieh.designsystem.LocalCalendarSystem
 
@@ -90,7 +90,7 @@ fun JalaliDatePickerBottomSheet(
     onConfirm: (JalaliCalendar) -> Unit,
 ) {
     if (openSheet.value) {
-        val glassColors = LocalGlassColors.current
+        val surfaceColors = LocalFintrackColors.current
         val calendarSystem = LocalCalendarSystem.current
         val initial = remember(initialDate) { initialDate ?: JalaliCalendar() }
         var tempSelectedDate by remember { mutableStateOf(initial) }
@@ -116,17 +116,17 @@ fun JalaliDatePickerBottomSheet(
                 onSelectDay = { tempSelectedDate = it },
                 onConfirm = { onConfirm(tempSelectedDate) },
                 backgroundColor = Color.Transparent,
-                dayOfWeekLabelColor = glassColors.text3,
-                dropDownColor = glassColors.text,
-                selectedIconColor = com.kazemieh.designsystem.GlassGreen,
-                textColorHighlight = com.kazemieh.designsystem.GlassGreen,
-                textColor = glassColors.text,
-                textDisabledColor = glassColors.text3.copy(alpha = 0.38f),
-                cancelBtnColor = com.kazemieh.designsystem.GlassRed,
-                confirmBtnColor = com.kazemieh.designsystem.GlassGreen,
-                todayBtnColor = com.kazemieh.designsystem.GlassGreen,
+                dayOfWeekLabelColor = surfaceColors.text3,
+                dropDownColor = surfaceColors.text,
+                selectedIconColor = surfaceColors.accent,
+                textColorHighlight = surfaceColors.accent,
+                textColor = surfaceColors.text,
+                textDisabledColor = surfaceColors.text3,
+                cancelBtnColor = MaterialTheme.colorScheme.error,
+                confirmBtnColor = surfaceColors.accent,
+                todayBtnColor = surfaceColors.accent,
                 todayBtnVisible = true,
-                nextPreviousBtnColor = glassColors.text
+                nextPreviousBtnColor = surfaceColors.text
             )
         }
     }
@@ -202,12 +202,7 @@ fun JalaliCalendarView(
                     )
                 }
             } else {
-                FilledIconButton(
-                    onClick = {}, Modifier.size(iconSize).alpha(0f),
-                    colors = IconButtonDefaults.filledIconButtonColors(Color.Transparent)
-                ) {
-                    FintrackLabelSmallText("")
-                }
+                androidx.compose.foundation.layout.Spacer(Modifier.size(iconSize))
             }
 
             TextButton(onClick = {
@@ -250,12 +245,7 @@ fun JalaliCalendarView(
                     )
                 }
             } else {
-                FilledIconButton(
-                    onClick = {}, Modifier.size(iconSize).alpha(0f),
-                    colors = IconButtonDefaults.filledIconButtonColors(Color.Transparent)
-                ) {
-                    FintrackLabelSmallText("")
-                }
+                androidx.compose.foundation.layout.Spacer(Modifier.size(iconSize))
             }
         }
 
@@ -322,13 +312,7 @@ fun JalaliCalendarView(
                                     )
                                 }
                             } else {
-                                FilledIconButton(
-                                    onClick = {},
-                                    Modifier.size(iconSize).alpha(0f),
-                                    colors = IconButtonDefaults.filledIconButtonColors(Color.Transparent)
-                                ) {
-                                    FintrackBodyMediumText("")
-                                }
+                                androidx.compose.foundation.layout.Spacer(Modifier.size(iconSize))
                             }
                         }
                     }

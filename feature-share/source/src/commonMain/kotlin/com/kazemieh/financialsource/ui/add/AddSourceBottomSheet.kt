@@ -1,7 +1,7 @@
 package com.kazemieh.financialsource.ui.add
 
+import com.kazemieh.designsystem.component.surface.FormTypeSelector
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -38,9 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.financialsource.ui.list.sourceCurrency
 import com.kazemieh.common.model.Source
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassGreenSoft
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.CardItem
 import com.kazemieh.designsystem.component.FinTrackLeadingIcon
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
@@ -49,12 +47,12 @@ import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FourDigitGroupingTransformation
 import com.kazemieh.designsystem.component.LeadingIconStyle
-import com.kazemieh.designsystem.component.glass.AddFrame
-import com.kazemieh.designsystem.component.glass.ColorSwatches
-import com.kazemieh.designsystem.component.glass.Field
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.designsystem.component.glass.IconGrid
-import com.kazemieh.designsystem.component.glassTextFieldColors
+import com.kazemieh.designsystem.component.surface.AddFrame
+import com.kazemieh.designsystem.component.surface.ColorSwatches
+import com.kazemieh.designsystem.component.surface.Field
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.IconGrid
+import com.kazemieh.designsystem.component.fintrackTextFieldColors
 import com.kazemieh.designsystem.component.model.ItemUi
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.designsystem.component.model.asString
@@ -135,6 +133,7 @@ fun AddSourceBottomSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = { viewModel.onIntent(AddSourceIntent.OnDismiss) },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -180,7 +179,7 @@ fun AddSourceContent(
             balanceInput = TextFieldValue(text, TextRange(text.length))
         }
     }
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val rainbowColors = FinTrackPickerColors.rainbow()
     val colors = rainbowColors.map { it.color }
     val selectedColorIndex = remember(state.draft.colorId, rainbowColors) {
@@ -248,7 +247,7 @@ fun AddSourceContent(
                         FintrackHeadlineLargeText(
                             text = state.draft.name,
                             fontWeight = FontWeight.Bold,
-                            color = glassColors.text
+                            color = surfaceColors.text
                         )
                     }
                 }
@@ -275,12 +274,12 @@ fun AddSourceContent(
                         placeholder = {
                             FintrackBodyMediumText(
                                 text = stringResource(Res.string.hint_source_name_placeholder),
-                                color = glassColors.text3
+                                color = surfaceColors.text3
                             )
                         },
-                        colors = glassTextFieldColors(),
+                        colors = fintrackTextFieldColors(),
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = glassColors.text,
+                            color = surfaceColors.text,
                             fontWeight = FontWeight.SemiBold
                         ),
                         modifier = Modifier.fillMaxWidth()
@@ -292,8 +291,8 @@ fun AddSourceContent(
                 Field(label = stringResource(Res.string.initial_balance_label)) {
                         val balanceColor = when {
                             state.draft.balance < 0L -> MaterialTheme.colorScheme.error
-                            state.draft.balance == 0L -> glassColors.text2
-                            else -> GlassGreen
+                            state.draft.balance == 0L -> surfaceColors.text2
+                            else -> FintrackGreen
                         }
                         TextField(
                             value = balanceInput,
@@ -307,7 +306,7 @@ fun AddSourceContent(
                             placeholder = {
                                 FintrackBodyMediumText(
                                     text = stringResource(Res.string.label_zero),
-                                    color = glassColors.text3
+                                    color = surfaceColors.text3
                                 )
                             },
                             colors = TextFieldDefaults.colors(
@@ -327,7 +326,7 @@ fun AddSourceContent(
                         suffix = {
                             FintrackLabelSmallText(
                                 text = sourceCurrency(state.draft.currencyCode).symbol,
-                                color = glassColors.text3
+                                color = surfaceColors.text3
                             )
                         }
                     )
@@ -336,13 +335,13 @@ fun AddSourceContent(
 
             if (state.draft.type == TypeSource.CREDIT) {
                 item {
-                    GlassCard(padding = 16.dp) {
+                    FintrackCard(padding = 16.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             FintrackLabelSmallText(
                                 text = stringResource(Res.string.label_card_info) + " (" + stringResource(
                                     Res.string.label_optional
                                 ) + ")",
-                                color = glassColors.text3
+                                color = surfaceColors.text3
                             )
 
                             TextField(
@@ -351,13 +350,13 @@ fun AddSourceContent(
                                 placeholder = {
                                     FintrackBodyMediumText(
                                         text = stringResource(Res.string.label_card_16_digits),
-                                        color = glassColors.text3
+                                        color = surfaceColors.text3
                                     )
                                 },
                                 visualTransformation = FourDigitGroupingTransformation(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = glassTextFieldColors()
+                                colors = fintrackTextFieldColors()
                             )
 
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -367,12 +366,12 @@ fun AddSourceContent(
                                     placeholder = {
                                         FintrackBodyMediumText(
                                             text = stringResource(Res.string.label_cvv2),
-                                            color = glassColors.text3
+                                            color = surfaceColors.text3
                                         )
                                     },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(1f),
-                                    colors = glassTextFieldColors()
+                                    colors = fintrackTextFieldColors()
                                 )
                                 TextField(
                                     value = state.draft.expirationMonth.orEmpty(),
@@ -386,12 +385,12 @@ fun AddSourceContent(
                                     placeholder = {
                                         FintrackBodyMediumText(
                                             text = stringResource(Res.string.label_exp_month),
-                                            color = glassColors.text3
+                                            color = surfaceColors.text3
                                         )
                                     },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(0.5f),
-                                    colors = glassTextFieldColors()
+                                    colors = fintrackTextFieldColors()
                                 )
                                 TextField(
                                     value = state.draft.expirationYear.orEmpty(),
@@ -405,12 +404,12 @@ fun AddSourceContent(
                                     placeholder = {
                                         FintrackBodyMediumText(
                                             text = stringResource(Res.string.label_exp_year),
-                                            color = glassColors.text3
+                                            color = surfaceColors.text3
                                         )
                                     },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(0.5f),
-                                    colors = glassTextFieldColors()
+                                    colors = fintrackTextFieldColors()
                                 )
                             }
                         }
@@ -418,13 +417,13 @@ fun AddSourceContent(
                 }
 
                 item {
-                    GlassCard(padding = 16.dp) {
+                    FintrackCard(padding = 16.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             FintrackLabelSmallText(
                                 text = stringResource(Res.string.label_account_shaba) + " (" + stringResource(
                                     Res.string.label_optional
                                 ) + ")",
-                                color = glassColors.text3
+                                color = surfaceColors.text3
                             )
                             TextField(
                                 value = state.draft.shabaNumber.orEmpty(),
@@ -432,13 +431,13 @@ fun AddSourceContent(
                                 placeholder = {
                                     FintrackBodyMediumText(
                                         text = stringResource(Res.string.label_shaba_no_ir),
-                                        color = glassColors.text3
+                                        color = surfaceColors.text3
                                     )
                                 },
                                 visualTransformation = FourDigitGroupingTransformation(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = glassTextFieldColors()
+                                colors = fintrackTextFieldColors()
                             )
                             TextField(
                                 value = state.draft.accountNumber.orEmpty(),
@@ -446,20 +445,20 @@ fun AddSourceContent(
                                 placeholder = {
                                     FintrackBodyMediumText(
                                         text = stringResource(Res.string.label_account_number),
-                                        color = glassColors.text3
+                                        color = surfaceColors.text3
                                     )
                                 },
                                 visualTransformation = FourDigitGroupingTransformation(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = glassTextFieldColors()
+                                colors = fintrackTextFieldColors()
                             )
                         }
                     }
                 }
 
                 item {
-                    GlassCard(padding = 16.dp) {
+                    FintrackCard(padding = 16.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             val bankSenders = listOf(
                                 "blubank" to stringResource(Res.string.bank_blu),
@@ -478,7 +477,7 @@ fun AddSourceContent(
                                 FintrackBodyMediumText(
                                     text = selectedBankParser?.second
                                         ?: stringResource(Res.string.label_auto_detect),
-                                    color = glassColors.text3
+                                    color = surfaceColors.text3
                                 )
                             }
 
@@ -486,7 +485,7 @@ fun AddSourceContent(
                                 text = stringResource(Res.string.label_branch) + " (" + stringResource(
                                     Res.string.label_optional
                                 ) + ")",
-                                color = glassColors.text3
+                                color = surfaceColors.text3
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextField(
@@ -495,12 +494,12 @@ fun AddSourceContent(
                                     placeholder = {
                                         FintrackBodyMediumText(
                                             text = stringResource(Res.string.label_branch_code),
-                                            color = glassColors.text3
+                                            color = surfaceColors.text3
                                         )
                                     },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(1f),
-                                    colors = glassTextFieldColors()
+                                    colors = fintrackTextFieldColors()
                                 )
                                 TextField(
                                     value = state.draft.branchName.orEmpty(),
@@ -508,11 +507,11 @@ fun AddSourceContent(
                                     placeholder = {
                                         FintrackBodyMediumText(
                                             text = stringResource(Res.string.label_branch_name),
-                                            color = glassColors.text3
+                                            color = surfaceColors.text3
                                         )
                                     },
                                     modifier = Modifier.weight(1f),
-                                    colors = glassTextFieldColors()
+                                    colors = fintrackTextFieldColors()
                                 )
                             }
                         }
@@ -523,7 +522,7 @@ fun AddSourceContent(
             item {
                 val isCredit = state.draft.type == TypeSource.CREDIT
                 val iconList = if (isCredit) FinTrackSourceIcons.icons else FinTrackIcons.icons
-                com.kazemieh.designsystem.component.glass.CollapsibleColorIconPickers(
+                com.kazemieh.designsystem.component.surface.CollapsibleColorIconPickers(
                     colors = colors,
                     selectedColorIndex = selectedColorIndex,
                     onColorPick = {
@@ -604,48 +603,9 @@ private fun SourceTypeSelector(
     selectedType: TypeSource,
     onTypeSelected: (TypeSource) -> Unit
 ) {
-    GlassCard(padding = 14.dp) {
-        val glassColors = LocalGlassColors.current
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FintrackLabelSmallText(
-                text = stringResource(Res.string.label_type),
-                color = glassColors.text3
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                TypeSource.entries.forEach { option ->
-                    val active = option == selectedType
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (active) GlassGreenSoft else Color.Transparent)
-                            .then(
-                                if (active) Modifier.border(
-                                    1.dp,
-                                    GlassGreen.copy(alpha = 0.33f),
-                                    RoundedCornerShape(10.dp)
-                                )
-                                else Modifier.border(
-                                    1.dp,
-                                    glassColors.glassEdge,
-                                    RoundedCornerShape(10.dp)
-                                )
-                            )
-                            .clickable { onTypeSelected(option) }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        FintrackBodyMediumText(
-                            text = option.value.asString(),
-                            color = if (active) GlassGreen else glassColors.text3
-                        )
-                    }
-                }
-            }
-        }
-    }
+    FormTypeSelector(
+        options = TypeSource.entries.map { it to it.value.asString() },
+        selected = selectedType,
+        onSelect = onTypeSelected
+    )
 }
-

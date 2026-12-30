@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,9 +24,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.glass.FintrackScreen
-import com.kazemieh.designsystem.component.glass.GlassCard
-import com.kazemieh.common.model.FAQItem
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import androidx.compose.ui.unit.em
+import com.kazemieh.designsystem.component.FintrackButton
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.SearchBar
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -36,6 +38,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun FAQScreen(
     viewModel: FAQViewModel = koinViewModel(),
+    onSupportClick: () -> Unit,
     onBackClick: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -43,25 +46,52 @@ fun FAQScreen(
 
     FintrackScreen(
         title = stringResource(Res.string.title_faq),
-        sub = stringResource(Res.string.sub_faq),
         onBack = onBackClick
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(space.medium),
+        val query = state.query.trim()
+        val results = state.faqs.map { faq ->
+            FAQContent(
+                faq.id,
+                stringResource(FAQStringMapper.getQuestion(faq.id)),
+                stringResource(FAQStringMapper.getAnswer(faq.id))
+            )
+        }.filter { it.question.contains(query, ignoreCase = true) || it.answer.contains(query, ignoreCase = true) }
+
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = space.pageInset, vertical = space.medium),
             verticalArrangement = Arrangement.spacedBy(space.medium)
         ) {
-            items(state.faqs) { faq ->
-                FAQCard(
-                    question = stringResource(FAQStringMapper.getQuestion(faq.id)),
-                    answer = stringResource(FAQStringMapper.getAnswer(faq.id)),
-                    isExpanded = state.expandedIds.contains(faq.id),
-                    onToggle = { viewModel.onIntent(FAQIntent.ToggleExpand(faq.id)) }
-                )
+            SearchBar(
+                query = state.query,
+                onQueryChange = { viewModel.onIntent(FAQIntent.Search(it)) },
+                placeholder = stringResource(Res.string.hint_search_in, stringResource(Res.string.title_faq))
+            )
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(space.small)
+            ) {
+                if (results.isEmpty() && !state.isLoading) {
+                    item { FintrackBodySmallText(text = stringResource(Res.string.msg_empty_list)) }
+                }
+                items(results, key = { it.id }) { faq ->
+                    FAQCard(
+                        question = faq.question,
+                        answer = faq.answer,
+                        isExpanded = faq.id in state.expandedIds,
+                        onToggle = { viewModel.onIntent(FAQIntent.ToggleExpand(faq.id)) }
+                    )
+                }
             }
+            FintrackButton(
+                text = stringResource(Res.string.label_contact_us),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onSupportClick
+            )
         }
     }
 }
+
+private data class FAQContent(val id: String, val question: String, val answer: String)
 
 @Composable
 private fun FAQCard(
@@ -71,15 +101,14 @@ private fun FAQCard(
     onToggle: () -> Unit
 ) {
     val space = LocalSpacing.current
-    val rotation by animateFloatAsState(if (isExpanded) -90f else 0f)
+    val rotation by animateFloatAsState(if (isExpanded) 90f else 0f)
 
-    GlassCard(
+    FintrackCard(
         modifier = Modifier.fillMaxWidth(),
+        tone = if (isExpanded) CardTone.Strong else CardTone.Default,
         onClick = onToggle
     ) {
-        Column(
-            modifier = Modifier.padding(space.medium)
-        ) {
+        Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -104,7 +133,9 @@ private fun FAQCard(
                         text = answer,
                         modifier = Modifier.padding(top = space.medium),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-//                        lineHeight = MaterialTheme.typography.bodySmall.lineHeight * 1.4
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            lineHeight = 1.4.em
+                        )
                     )
                 }
             }

@@ -26,9 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kazemieh.designsystem.GlassGreen
-import com.kazemieh.designsystem.GlassRed
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.gregorianMonthLength
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
@@ -63,7 +63,7 @@ internal fun GregorianCalendarView(
     disableAfterDate: JalaliCalendar?,
     onConfirm: (JalaliCalendar) -> Unit,
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val timeZone = TimeZone.currentSystemDefault()
     val initialGregorian = remember(initialDate) {
         initialDate?.toGregorian()?.let { LocalDate(it.first, it.second, it.third) }
@@ -86,14 +86,14 @@ internal fun GregorianCalendarView(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             IconButton(onClick = { displayedMonth = displayedMonth.plus(-1, DateTimeUnit.MONTH) }) {
-                Icon(Icons.Outlined.KeyboardArrowRight, null, tint = glassColors.text)
+                Icon(Icons.Outlined.KeyboardArrowRight, null, tint = surfaceColors.text)
             }
             FintrackTitleMediumText(
                 text = "${displayedMonth.year} / ${displayedMonth.monthNumber.toString().padStart(2, '0')}",
-                color = glassColors.text,
+                color = surfaceColors.text,
             )
             IconButton(onClick = { displayedMonth = displayedMonth.plus(1, DateTimeUnit.MONTH) }) {
-                Icon(Icons.Outlined.KeyboardArrowLeft, null, tint = glassColors.text)
+                Icon(Icons.Outlined.KeyboardArrowLeft, null, tint = surfaceColors.text)
             }
         }
 
@@ -102,7 +102,7 @@ internal fun GregorianCalendarView(
                 Res.string.dp_dow_sun, Res.string.dp_dow_mon, Res.string.dp_dow_tue,
                 Res.string.dp_dow_wed, Res.string.dp_dow_thu, Res.string.dp_dow_fri,
                 Res.string.dp_dow_sat,
-            ).forEach { label -> FintrackLabelSmallText(stringResource(label), color = glassColors.text3) }
+            ).forEach { label -> FintrackLabelSmallText(stringResource(label), color = surfaceColors.text3) }
         }
 
         val leadingBlanks = displayedMonth.dayOfWeek.isoDayNumber % 7
@@ -120,12 +120,12 @@ internal fun GregorianCalendarView(
                             enabled = isSelectable(date),
                             modifier = Modifier.size(40.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = if (selected) GlassGreen else Color.Transparent,
+                                containerColor = if (selected) FintrackGreen else Color.Transparent,
                             ),
                         ) {
                             FintrackBodyMediumText(
                                 text = dayNumber.toString(),
-                                color = if (selected) Color.White else glassColors.text,
+                                color = if (selected) Color.White else surfaceColors.text,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                             )
                         }
@@ -139,7 +139,7 @@ internal fun GregorianCalendarView(
 
         Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { openSheet.value = false }) {
-                FintrackBodyMediumText(stringResource(Res.string.dp_cancel), color = GlassRed)
+                FintrackBodyMediumText(stringResource(Res.string.dp_cancel), color = FintrackRed)
             }
             TextButton(
                 enabled = isSelectable(selectedDate),
@@ -148,7 +148,7 @@ internal fun GregorianCalendarView(
                     openSheet.value = false
                 },
             ) {
-                FintrackBodyMediumText(stringResource(Res.string.dp_confirm), color = GlassGreen)
+                FintrackBodyMediumText(stringResource(Res.string.dp_confirm), color = FintrackGreen)
             }
         }
     }

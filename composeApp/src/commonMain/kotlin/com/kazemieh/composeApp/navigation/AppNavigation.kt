@@ -16,6 +16,7 @@ import com.kazemieh.sync.ui.BackupRestoreScreen
 fun AppNavHost(
     navController: NavHostController,
     modifier: Modifier = Modifier,
+    onCustomizeBar: () -> Unit = {},
     startDestination: Screen = Screen.BottomBarGraph
 ) {
     NavHost(
@@ -38,6 +39,6 @@ fun AppNavHost(
                 exportSheet = { onDismiss -> ExportSheet(onClose = onDismiss) }
             )
         }
-        bottomBarNavGraph(navController)
+        bottomBarNavGraph(navController, onCustomizeBar)
     }
 }

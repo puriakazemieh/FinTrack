@@ -11,8 +11,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.goals.presentation.GoalViewModel
 import com.kazemieh.designsystem.component.CircularProgress
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.MoneyText
-import com.kazemieh.designsystem.component.glass.WidgetCard
+import com.kazemieh.designsystem.component.surface.MoneyText
+import com.kazemieh.designsystem.component.surface.WidgetCard
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel

@@ -19,12 +19,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.common.util.DateUtils
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
-import com.kazemieh.designsystem.component.glass.MoneyText
-import com.kazemieh.designsystem.component.glass.WidgetCard
-import com.kazemieh.designsystem.component.glass.WidgetEmptyState
+import com.kazemieh.designsystem.component.surface.MoneyText
+import com.kazemieh.designsystem.component.surface.WidgetCard
+import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import com.kazemieh.fixed_expense.ui.list.FixedExpenseListViewModel
 import com.kazemieh.fixed_expense.ui.list.FixedExpenseListIntent
 import com.kazemieh.fixed_expense.ui.list.FixedExpenseListEffect
@@ -46,7 +46,7 @@ fun FixedExpenseWidget(
     viewModel: FixedExpenseListViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     // A posted one-time expense remains visible so its explicit repeat action is reachable.
     val activeExpenses = state.expenses.filter { expense ->
         expense.isActive || state.postingStatuses[expense.id]?.let { status ->
@@ -90,8 +90,8 @@ fun FixedExpenseWidget(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(MaterialTheme.shapes.medium)
-                                .background(glassColors.glass)
-                                .border(1.dp, glassColors.glassEdge, MaterialTheme.shapes.medium)
+                                .background(surfaceColors.cardSurface)
+                                .border(1.dp, surfaceColors.border, MaterialTheme.shapes.medium)
                                 .clickable { onEdit(expense.id) }
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -112,7 +112,7 @@ fun FixedExpenseWidget(
                                     )
                                     FintrackLabelSmallText(
                                         text = stringResource(Res.string.label_next_due, DateUtils.formatDate(expense.nextDueDate)),
-                                        color = glassColors.text3,
+                                        color = surfaceColors.text3,
                                         fontSize = 9.sp
                                     )
                                 }

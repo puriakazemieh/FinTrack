@@ -1,5 +1,6 @@
 package com.kazemieh.budget.ui.component
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PieChart
@@ -16,11 +17,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.budget.ui.list.BudgetViewModel
-import com.kazemieh.designsystem.GlassRed
+import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.MoneyText
-import com.kazemieh.designsystem.component.glass.WidgetCard
-import com.kazemieh.designsystem.component.glass.WidgetEmptyState
+import com.kazemieh.designsystem.component.surface.MoneyText
+import com.kazemieh.designsystem.component.surface.WidgetCard
+import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -48,7 +49,7 @@ fun BudgetWidget(
     WidgetCard(
         title = stringResource(Res.string.label_budgets),
         count = budgets.size.takeIf { it > 0 },
-        accent = if (overCount > 0) GlassRed else null,
+        accent = if (overCount > 0) FintrackRed else null,
         badge = if (overCount > 0) stringResource(Res.string.label_over_count, overCount) else null,
         onMore = onMore,
         onMenu = onMenu,

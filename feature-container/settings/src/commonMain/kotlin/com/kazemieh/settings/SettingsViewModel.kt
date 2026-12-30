@@ -18,7 +18,10 @@ import com.kazemieh.money.Currency
 import com.kazemieh.preferences.FinTrackPreferences
 import com.kazemieh.preferences.FinTrackPreferences.Companion.PREF_CURRENCY
 import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.premium_all_features_free
+import com.kazemieh.domain.repository.SyncSessionRepository
+import fintrack.core.designsystem.generated.resources.server_signed_out
+import fintrack.core.designsystem.generated.resources.server_logout_failed
+import fintrack.core.designsystem.generated.resources.link_open_failed
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +39,7 @@ class SettingsViewModel(
     private val preferenceUseCases: PreferenceUseCases,
     private val transactionRepository: TransactionRepository,
     private val observeStreakUseCase: ObserveStreakUseCase,
+    private val session: SyncSessionRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsState())
@@ -108,13 +112,9 @@ class SettingsViewModel(
     private fun loadSettings() {
         val currentThemeName = preferenceUseCases.getStringPreference(
             FinTrackPreferences.PREF_THEME,
-            AppTheme.GLASS_DARK.name
+            AppTheme.PLAIN_LIGHT.name
         )
-        val currentTheme = try {
-            AppTheme.valueOf(currentThemeName)
-        } catch (e: Exception) {
-            AppTheme.GLASS_DARK
-        }
+        val currentTheme = AppTheme.fromPreference(currentThemeName)
 
         _state.update {
             it.copy(
@@ -201,13 +201,9 @@ class SettingsViewModel(
     }
 
     private fun observeThemeChanges() {
-        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_THEME, AppTheme.GLASS_DARK.name)
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_THEME, AppTheme.PLAIN_LIGHT.name)
             .onEach { themeName ->
-                val theme = try {
-                    AppTheme.valueOf(themeName)
-                } catch (e: Exception) {
-                    AppTheme.GLASS_DARK
-                }
+                val theme = AppTheme.fromPreference(themeName)
                 _state.update { it.copy(isDarkModeEnabled = theme.isDark) }
             }
             .launchIn(viewModelScope)
@@ -218,13 +214,9 @@ class SettingsViewModel(
             is SettingsIntent.ToggleDarkMode -> {
                 val currentThemeName = preferenceUseCases.getStringPreference(
                     FinTrackPreferences.PREF_THEME,
-                    AppTheme.GLASS_DARK.name
+                    AppTheme.PLAIN_LIGHT.name
                 )
-                val currentTheme = try {
-                    AppTheme.valueOf(currentThemeName)
-                } catch (e: Exception) {
-                    AppTheme.GLASS_DARK
-                }
+                val currentTheme = AppTheme.fromPreference(currentThemeName)
 
                 val currentModeName = preferenceUseCases.getStringPreference(
                     FinTrackPreferences.PREF_THEME_MODE,
@@ -325,10 +317,12 @@ class SettingsViewModel(
                 loadProfile()
             }
 
-            is SettingsIntent.ShowPremiumInfo -> {
-                viewModelScope.launch {
-                    SnackbarController.showMessage(UiText.StringResourceText(Res.string.premium_all_features_free))
-                }
+            SettingsIntent.ShowPremiumInfo -> _state.update { it.copy(panel = SettingsPanel.FEATURES) }
+            SettingsIntent.ShowTerms -> _state.update { it.copy(panel = SettingsPanel.TERMS) }
+            SettingsIntent.ShowPrivacyInfo -> _state.update { it.copy(panel = SettingsPanel.PRIVACY) }
+            SettingsIntent.DismissPanel -> _state.update { it.copy(panel = null) }
+            SettingsIntent.LinkFailed -> viewModelScope.launch {
+                SnackbarController.showMessage(UiText.StringResourceText(Res.string.link_open_failed))
             }
 
             is SettingsIntent.SetLockState -> {
@@ -406,16 +400,26 @@ class SettingsViewModel(
             }
 
             SettingsIntent.Logout -> {
-                preferenceUseCases.clearPreferences()
+                val panel = if (session.hasCredential()) SettingsPanel.LOGOUT else SettingsPanel.LOCAL
+                _state.update { it.copy(panel = panel) }
+            }
+            SettingsIntent.ConfirmLogout -> {
+                if (_state.value.panel != SettingsPanel.LOGOUT) return
+                val result = runCatching { session.signOut() }
+                _state.update { it.copy(panel = null, isSyncEnabled = false) }
                 viewModelScope.launch {
-                    _effect.send(SettingsEffect.NavigateToOnboarding)
+                    val message = if (result.isSuccess) Res.string.server_signed_out else Res.string.server_logout_failed
+                    SnackbarController.showMessage(UiText.StringResourceText(message))
                 }
             }
         }
     }
 }
 
+enum class SettingsPanel { FEATURES, TERMS, PRIVACY, LOGOUT, LOCAL }
+
 data class SettingsState(
+    val panel: SettingsPanel? = null,
     val firstName: String = "",
     val lastName: String = "",
     val nickname: String = "",
@@ -473,9 +477,13 @@ sealed interface SettingsIntent {
     data object ToggleLock : SettingsIntent
     data class SetLockState(val isEnabled: Boolean) : SettingsIntent
     data object Logout : SettingsIntent
+    data object ConfirmLogout : SettingsIntent
+    data object DismissPanel : SettingsIntent
+    data object ShowTerms : SettingsIntent
+    data object ShowPrivacyInfo : SettingsIntent
+    data object LinkFailed : SettingsIntent
 }
 
 sealed interface SettingsEffect {
     data class ShowLockPIN(val mode: LockMode, val triggerFingerprint: Boolean) : SettingsEffect
-    data object NavigateToOnboarding : SettingsEffect
 }

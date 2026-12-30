@@ -29,16 +29,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.designsystem.LocalGlassColors
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.glass.WidgetCard
-import com.kazemieh.designsystem.component.glass.WidgetEmptyState
+import com.kazemieh.designsystem.component.surface.WidgetCard
+import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.more_details
 import fintrack.core.designsystem.generated.resources.currency_toman
@@ -109,7 +108,7 @@ fun ShoppingWidget(
                                     Icon(
                                         imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                                         contentDescription = null,
-                                        tint = LocalGlassColors.current.text2,
+                                        tint = LocalFintrackColors.current.text2,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -118,14 +117,14 @@ fun ShoppingWidget(
                                 FintrackLabelSmallText(
                                     text = item.estimatedPrice.toLong().toPersianPrice() + " " +
                                         com.kazemieh.money.Currency.valueOf(item.currencyCode).symbol,
-                                    color = LocalGlassColors.current.text2
+                                    color = LocalFintrackColors.current.text2
                                 )
                             }
                         }
                         if (note != null && isExpanded) {
                             FintrackLabelSmallText(
                                 text = note,
-                                color = LocalGlassColors.current.text3,
+                                color = LocalFintrackColors.current.text3,
                                 modifier = Modifier.padding(start = 28.dp, bottom = 6.dp)
                             )
                         }
@@ -158,7 +157,7 @@ fun ShoppingWidget(
                         FintrackLabelSmallText(
                             text = stringResource(Res.string.total_sum) + ": ",
                             fontSize = 10.sp,
-                            color = LocalGlassColors.current.text3
+                            color = LocalFintrackColors.current.text3
                         )
                         FintrackLabelSmallText(
                             text = total.toLong().toPersianPrice(),
@@ -169,7 +168,7 @@ fun ShoppingWidget(
                         FintrackLabelSmallText(
                             text = " " + com.kazemieh.designsystem.LocalCurrency.current.symbol,
                             fontSize = 9.sp,
-                            color = LocalGlassColors.current.text3
+                            color = LocalFintrackColors.current.text3
                         )
                     }
                 }
@@ -180,12 +179,12 @@ fun ShoppingWidget(
 
 @Composable
 private fun CheckCircleSmall(onClick: () -> Unit) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
             .size(18.dp)
             .clip(RoundedCornerShape(5.dp))
-            .border(1.dp, glassColors.glassEdge, RoundedCornerShape(5.dp))
+            .border(1.dp, surfaceColors.border, RoundedCornerShape(5.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

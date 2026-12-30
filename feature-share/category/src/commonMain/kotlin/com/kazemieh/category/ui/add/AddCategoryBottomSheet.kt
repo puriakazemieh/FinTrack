@@ -1,5 +1,6 @@
 package com.kazemieh.category.ui.add
 
+import com.kazemieh.designsystem.component.surface.FormTypeSelector
 import com.kazemieh.designsystem.component.model.asString
 
 import androidx.compose.foundation.background
@@ -16,7 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -26,7 +26,7 @@ import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.glass.*
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.model.resolveString
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
@@ -73,6 +73,7 @@ fun AddCategoryBottomSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismissRequest = { viewModel.onIntent(AddCategoryIntent.OnDismiss) },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -108,7 +109,7 @@ fun AddCategoryContent(
     onNavigateToTransactions: ((Category) -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
     val rainbowColors = FinTrackPickerColors.rainbow()
     val colors = rainbowColors.map { it.color }
@@ -119,15 +120,6 @@ fun AddCategoryContent(
         FinTrackIcons.icons.indexOfFirst { it.id == state.draft.iconId }.coerceAtLeast(0)
     }
 
-    val backgroundBrush = remember(state.draft.type) {
-        val topColor: Color = when (state.draft.type) {
-            TransactionType.EXPENSE -> GlassRedSoft
-            TransactionType.INCOME -> GlassGreenSoft
-            TransactionType.TRANSFER -> GlassBlueSoft
-            else -> GlassBg1
-        }
-        Brush.verticalGradient(listOf(topColor, glassColors.bg1, glassColors.bg0))
-    }
 
     AddFrame(
         feedbackText = state.saveError?.asString(),
@@ -157,7 +149,6 @@ fun AddCategoryContent(
                 }
             }
         } else null,
-        backgroundBrush = backgroundBrush
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -176,9 +167,9 @@ fun AddCategoryContent(
                     TextField(
                         value = state.draft.name,
                         onValueChange = { onIntent(AddCategoryIntent.UpdateName(it)) },
-                        placeholder = { FintrackBodyMediumText(text = stringResource(Res.string.hint_enter_category_name), color = glassColors.text3) },
-                        colors = glassTextFieldColors(),
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = glassColors.text, fontWeight = FontWeight.SemiBold),
+                        placeholder = { FintrackBodyMediumText(text = stringResource(Res.string.hint_enter_category_name), color = surfaceColors.text3) },
+                        colors = fintrackTextFieldColors(),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = surfaceColors.text, fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -194,7 +185,7 @@ fun AddCategoryContent(
             }
 
             item {
-                com.kazemieh.designsystem.component.glass.CollapsibleColorIconPickers(
+                com.kazemieh.designsystem.component.surface.CollapsibleColorIconPickers(
                     colors = colors,
                     selectedColorIndex = selectedColorIndex,
                     onColorPick = { onIntent(AddCategoryIntent.SetColorIcon(rainbowColors[it].id, state.draft.iconId)) },
@@ -219,17 +210,17 @@ private fun ParentCategorySelector(
 
     val availableParents = parentCategories.filter { it.id != currentCategoryId }
 
-    val glassColors = LocalGlassColors.current
-    GlassCard(padding = 14.dp) {
+    val surfaceColors = LocalFintrackColors.current
+    FintrackCard(padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FintrackLabelSmallText(text = stringResource(Res.string.label_parent_category), color = glassColors.text3)
+            FintrackLabelSmallText(text = stringResource(Res.string.label_parent_category), color = surfaceColors.text3)
             
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(glassColors.bg1)
-                    .border(1.dp, glassColors.glassEdge, RoundedCornerShape(10.dp))
+                    .background(surfaceColors.bg1)
+                    .border(1.dp, surfaceColors.border, RoundedCornerShape(10.dp))
                     .clickable { expanded = !expanded }
                     .padding(12.dp)
             ) {
@@ -240,12 +231,12 @@ private fun ParentCategorySelector(
                 ) {
                     FintrackBodyMediumText(
                         text = selectedParent?.name ?: stringResource(Res.string.label_parent_category_optional),
-                        color = if (selectedParent != null) glassColors.text else glassColors.text3
+                        color = if (selectedParent != null) surfaceColors.text else surfaceColors.text3
                     )
                     Icon(
                         imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                         contentDescription = null,
-                        tint = glassColors.text3,
+                        tint = surfaceColors.text3,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -290,18 +281,18 @@ private fun ParentCategoryItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
+    val surfaceColors = LocalFintrackColors.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) GlassGreen.copy(alpha = 0.12f) else Color.Transparent)
+            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(10.dp)
     ) {
         FintrackBodyMediumText(
             text = name,
-            color = if (isSelected) GlassGreen else glassColors.text,
+            color = if (isSelected) FintrackGreen else surfaceColors.text,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
         )
     }
@@ -311,50 +302,14 @@ private fun TypeSelector(
     selectedType: TransactionType,
     onTypeSelected: (TransactionType) -> Unit
 ) {
-    val glassColors = LocalGlassColors.current
     val types = listOf(
         TransactionType.EXPENSE to stringResource(Res.string.label_expense),
         TransactionType.INCOME to stringResource(Res.string.label_income)
     )
 
-    GlassCard(padding = 14.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FintrackLabelSmallText(text = stringResource(Res.string.label_type), color = glassColors.text3)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                types.forEach { (type, label) ->
-                    val active = type == selectedType
-                    val color = if (type == TransactionType.INCOME) GlassGreen else GlassRed
-                    val bgColor = if (type == TransactionType.INCOME) GlassGreenSoft else GlassRedSoft
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (active) bgColor else Color.Transparent)
-                            .then(
-                                if (active) Modifier.border(
-                                    1.dp,
-                                    color.copy(alpha = 0.33f),
-                                    RoundedCornerShape(10.dp)
-                                )
-                                else Modifier.border(1.dp, glassColors.glassEdge, RoundedCornerShape(10.dp))
-                            )
-                            .clickable { onTypeSelected(type) }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        FintrackBodyMediumText(
-                            text = label,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            color = if (active) color else glassColors.text3
-                        )
-                    }
-                }
-            }
-        }
-    }
+    FormTypeSelector(
+        options = types,
+        selected = selectedType,
+        onSelect = onTypeSelected
+    )
 }
-
