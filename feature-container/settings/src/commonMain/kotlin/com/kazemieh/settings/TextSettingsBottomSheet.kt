@@ -1,5 +1,13 @@
 package com.kazemieh.settings
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import fintrack.core.designsystem.generated.resources.label_preview
+import fintrack.core.designsystem.generated.resources.number_digits
+import fintrack.core.designsystem.generated.resources.label_small
+import fintrack.core.designsystem.generated.resources.label_medium
+import fintrack.core.designsystem.generated.resources.label_large
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
@@ -34,9 +42,6 @@ import fintrack.core.designsystem.generated.resources.label_font_vazirmatn
 import fintrack.core.designsystem.generated.resources.label_text_size
 import fintrack.core.designsystem.generated.resources.text_scale_extra_large
 import fintrack.core.designsystem.generated.resources.text_scale_extra_small
-import fintrack.core.designsystem.generated.resources.text_scale_large
-import fintrack.core.designsystem.generated.resources.text_scale_medium
-import fintrack.core.designsystem.generated.resources.text_scale_small
 import fintrack.core.designsystem.generated.resources.title_text_settings
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,10 +64,17 @@ fun TextSettingsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             
+            FintrackCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    FintrackBodyMediumText(stringResource(Res.string.label_preview), modifier = Modifier.weight(1f))
+                    FintrackBodyMediumText(stringResource(Res.string.number_digits))
+                }
+            }
             FintrackBodyMediumText(text = stringResource(Res.string.label_text_size))
             FlowRow(
                 modifier = Modifier
@@ -73,13 +85,7 @@ fun TextSettingsBottomSheet(
             ) {
                 TextScale.entries.forEach { scale ->
                     val isSelected = scale == currentScale
-                    val label = when (scale) {
-                        TextScale.EXTRA_SMALL -> stringResource(Res.string.text_scale_extra_small)
-                        TextScale.SMALL -> stringResource(Res.string.text_scale_small)
-                        TextScale.MEDIUM -> stringResource(Res.string.text_scale_medium)
-                        TextScale.LARGE -> stringResource(Res.string.text_scale_large)
-                        TextScale.EXTRA_LARGE -> stringResource(Res.string.text_scale_extra_large)
-                    }
+                    val label = scale.settingsLabel()
                     FilterChip(
                         selected = isSelected,
                         onClick = { onScaleChanged(scale) },
@@ -129,4 +135,13 @@ fun TextSettingsBottomSheet(
             }
         }
     }
+}
+
+@Composable
+internal fun TextScale.settingsLabel(): String = when (this) {
+    TextScale.EXTRA_SMALL -> stringResource(Res.string.text_scale_extra_small)
+    TextScale.SMALL -> stringResource(Res.string.label_small)
+    TextScale.MEDIUM -> stringResource(Res.string.label_medium)
+    TextScale.LARGE -> stringResource(Res.string.label_large)
+    TextScale.EXTRA_LARGE -> stringResource(Res.string.text_scale_extra_large)
 }

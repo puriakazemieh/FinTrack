@@ -1747,4 +1747,22 @@
     <string name="list_create_fixed">Neue Fixkosten</string>
     <string name="list_create_item">Artikel hinzufügen</string>
     <string name="list_create_note">Neue Notiz</string>
+    <string name="settings_display_group">Anzeige und Personalisierung</string>
+    <string name="settings_security_group">Sicherheit und Datenschutz</string>
+    <string name="settings_tools_active">Aktive Werkzeuge: %1$s</string>
+    <string name="settings_backup_destinations">Sicherungsziele</string>
+    <string name="settings_backup_overview">Sicherungen verwalten und wiederherstellen</string>
+    <string name="settings_notification_summary">Erinnerungen und Banknachrichten</string>
+    <string name="tool_short_category">Kategorien</string>
+    <string name="tool_short_title_savings_goals">Ziele</string>
+    <string name="tool_short_title_fixed_expense_management">Fixkosten</string>
+    <string name="tool_short_title_check_management">Schecks</string>
+    <string name="tool_short_title_fx_rates">Kurse</string>
+    <string name="tool_short_title_currency_converter">Umrechner</string>
+    <string name="tool_short_title_news">Nachrichten</string>
+    <string name="tool_short_ai_advisor_title">Finanzberatung</string>
+    <string name="tool_short_title_events">Termine</string>
+    <string name="tool_short_title_faq">FAQ</string>
+    <string name="bottombar_save_order">Anordnung speichern</string>
+    <string name="bottombar_center_hint">Die Schaltfläche für neue Buchungen bleibt in der Mitte.</string>
 </resources>

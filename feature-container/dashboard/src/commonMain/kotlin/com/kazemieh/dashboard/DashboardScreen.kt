@@ -48,7 +48,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -58,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,7 +76,6 @@ import com.kazemieh.common.MoneyPrivacy
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.dashboard.component.QuickActions
 import com.kazemieh.dashboard.component.RecentTransactionsWidget
-import com.kazemieh.designsystem.FintrackGreenDark
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.LocalSpacing
@@ -110,12 +109,10 @@ import fintrack.core.designsystem.generated.resources.sms_ignored_list
 import fintrack.core.designsystem.generated.resources.sms_cancel
 import com.kazemieh.designsystem.component.localizedInteger
 import com.kazemieh.designsystem.component.model.asString
-import fintrack.core.designsystem.generated.resources.action_delete_all
 import fintrack.core.designsystem.generated.resources.add_new_item
 import fintrack.core.designsystem.generated.resources.dashboard_customize_hint
 import fintrack.core.designsystem.generated.resources.dashboard_customize_title
 import fintrack.core.designsystem.generated.resources.dashboard_widget_hide
-import fintrack.core.designsystem.generated.resources.more_details
 import fintrack.core.designsystem.generated.resources.msg_hello
 import fintrack.core.designsystem.generated.resources.view_all
 import org.jetbrains.compose.resources.stringResource
@@ -129,6 +126,7 @@ fun DashboardScreen(
     initialTransactionAmount: Long? = null,
     initialTransactionDescription: String? = null,
     initialTransactionType: String? = null,
+    customizeHome: Boolean = false,
     viewModel: DashboardViewModel = koinViewModel(),
     onNavigateToTransactions: (Any?) -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
@@ -158,6 +156,13 @@ fun DashboardScreen(
     DisposableEffect(state.isBalanceVisible) {
         MoneyPrivacy.maskAmounts = !state.isBalanceVisible
         onDispose { MoneyPrivacy.maskAmounts = globallyHidden }
+    }
+    var handledCustomize by rememberSaveable(customizeHome) { mutableStateOf(false) }
+    LaunchedEffect(customizeHome) {
+        if (customizeHome && !handledCustomize) {
+            handledCustomize = true
+            if (!state.showCustomizeSheet) viewModel.onIntent(DashboardIntent.ToggleCustomizeSheet)
+        }
     }
     val listState = rememberLazyListState()
     val assetWidgetVisible = remember(state.dashboardWidgets, state.disabledTools) {
@@ -341,6 +346,14 @@ fun DashboardScreen(
                         )
                         Spacer(Modifier.height(space.sectionGap))
                     }
+                }
+                item(key = "customize-dashboard") {
+                    FintrackButton(
+                        text = stringResource(Res.string.dashboard_customize_title),
+                        modifier = Modifier.padding(horizontal = space.pageInset)
+                            .fillMaxWidth().heightIn(min = 54.dp),
+                        onClick = { viewModel.onIntent(DashboardIntent.ToggleCustomizeSheet) }
+                    )
                 }
             }
 

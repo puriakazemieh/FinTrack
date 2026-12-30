@@ -13,7 +13,8 @@ sealed class Screen {
         /** Optional prefill used when recording the purchase of a newly created asset. */
         val initialTransactionAmount: Long? = null,
         val initialTransactionDescription: String? = null,
-        val initialTransactionType: String? = null
+        val initialTransactionType: String? = null,
+        val customizeHome: Boolean = false
     ) : Screen()
 
     @Serializable

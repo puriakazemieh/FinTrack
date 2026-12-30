@@ -9,7 +9,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val settingsModule = module {
-    viewModel { SettingsViewModel(get(), get(), get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { ThemeSettingsViewModel(get(), get()) }
     viewModel { CurrencySettingsViewModel(get(), get(), get(), get()) }
     viewModel { ProfileEditViewModel(get(), get()) }

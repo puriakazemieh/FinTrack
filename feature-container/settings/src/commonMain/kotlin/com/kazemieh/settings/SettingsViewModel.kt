@@ -2,26 +2,34 @@ package com.kazemieh.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kazemieh.designsystem.AppTheme
+import com.kazemieh.common.model.SyncResultStatus
+import com.kazemieh.common.model.ToolFeature
+import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.AppLanguage
+import com.kazemieh.designsystem.AppTheme
 import com.kazemieh.designsystem.CalendarSystem
-import com.kazemieh.designsystem.TextScale
 import com.kazemieh.designsystem.TextFont
+import com.kazemieh.designsystem.TextScale
 import com.kazemieh.designsystem.ThemeMode
 import com.kazemieh.designsystem.component.SnackbarController
 import com.kazemieh.designsystem.component.model.UiText
-import com.kazemieh.domain.usecase.PreferenceUseCases
-import com.kazemieh.domain.usecase.ObserveStreakUseCase
+import com.kazemieh.domain.repository.BackupRepository
+import com.kazemieh.domain.repository.SyncSessionRepository
 import com.kazemieh.domain.repository.TransactionRepository
+import com.kazemieh.domain.usecase.ObserveStreakUseCase
+import com.kazemieh.domain.usecase.PreferenceUseCases
 import com.kazemieh.lock.LockMode
 import com.kazemieh.money.Currency
 import com.kazemieh.preferences.FinTrackPreferences
 import com.kazemieh.preferences.FinTrackPreferences.Companion.PREF_CURRENCY
 import fintrack.core.designsystem.generated.resources.Res
-import com.kazemieh.domain.repository.SyncSessionRepository
-import fintrack.core.designsystem.generated.resources.server_signed_out
-import fintrack.core.designsystem.generated.resources.server_logout_failed
 import fintrack.core.designsystem.generated.resources.link_open_failed
+import fintrack.core.designsystem.generated.resources.server_logout_failed
+import fintrack.core.designsystem.generated.resources.server_signed_out
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,8 +39,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
 class SettingsViewModel(
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
@@ -40,6 +46,7 @@ class SettingsViewModel(
     private val transactionRepository: TransactionRepository,
     private val observeStreakUseCase: ObserveStreakUseCase,
     private val session: SyncSessionRepository,
+    private val backupRepository: BackupRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsState())
@@ -55,6 +62,12 @@ class SettingsViewModel(
         loadStats()
         observeThemeChanges()
         observeCurrencyChanges()
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_DISABLED_TOOLS, "")
+            .onEach { csv ->
+                val enabled = ToolFeature.entries.size - ToolFeature.parseDisabled(csv).size
+                _state.update { it.copy(toolCount = enabled) }
+            }
+            .launchIn(viewModelScope)
     }
 
     private fun loadStats() {
@@ -143,10 +156,6 @@ class SettingsViewModel(
                     FinTrackPreferences.PREF_ANALYTICS_CONSENT,
                     com.kazemieh.common.analytics.AnalyticsConsent.GRANTED.name
                 ) == com.kazemieh.common.analytics.AnalyticsConsent.GRANTED.name,
-                lastSyncTime = preferenceUseCases.getStringPreference(
-                    FinTrackPreferences.PREF_LAST_SYNC_TIME,
-                    "---"
-                ),
                 selectedCurrency = preferenceUseCases.getStringPreference(PREF_CURRENCY, "")
                     .let { json ->
                         if (json.isNotEmpty()) {
@@ -315,6 +324,19 @@ class SettingsViewModel(
 
             is SettingsIntent.Refresh -> {
                 loadProfile()
+                viewModelScope.launch {
+                    val latest = try {
+                        backupRepository.getSyncHistory()
+                            .filter { it.status == SyncResultStatus.SUCCESS }
+                            .maxOfOrNull { it.timestamp }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
+                    val relative = latest?.let { DateUtils.getRelativeTime(it, Clock.System.now().toEpochMilliseconds()) }
+                    _state.update { it.copy(lastSyncTime = relative) }
+                }
             }
 
             SettingsIntent.ShowPremiumInfo -> _state.update { it.copy(panel = SettingsPanel.FEATURES) }
@@ -434,7 +456,7 @@ data class SettingsState(
     val isSyncEnabled: Boolean = true,
     val isBalanceHidden: Boolean = false,
     val isAnalyticsEnabled: Boolean = false,
-    val lastSyncTime: String = "---",
+    val lastSyncTime: String? = null,
     val selectedCurrency: Currency = Currency.TOMAN,
     val textScale: TextScale = TextScale.MEDIUM,
     val textFont: TextFont = TextFont.VAZIRMATN,
@@ -445,14 +467,9 @@ data class SettingsState(
     val showCalendarSettingsSheet: Boolean = false,
     val transactionCount: Int = 0,
     val activeDays: Int = 0,
-    val toolCount: Int = TOOL_COUNT,
+    val toolCount: Int = ToolFeature.entries.size,
     val isLoading: Boolean = false
-) {
-    companion object {
-        // Number of tools exposed on the Tools screen (feature-container/tools/ToolsScreen).
-        const val TOOL_COUNT = 21
-    }
-}
+)
 
 sealed interface SettingsIntent {
     data object Refresh : SettingsIntent

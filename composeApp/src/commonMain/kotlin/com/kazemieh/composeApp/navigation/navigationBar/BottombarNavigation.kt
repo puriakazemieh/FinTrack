@@ -86,6 +86,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
         ) { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.Dashboard>()
             DashboardScreen(
+                customizeHome = args.customizeHome,
                 showAddTransaction = args.showAddTransaction,
                 smsDraftId = args.smsDraftId,
                 initialTransactionAmount = args.initialTransactionAmount,
@@ -530,6 +531,9 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
 
         composable<Screen.Profile> { backStackEntry ->
             SettingsScreen(
+                onCustomizeHome = {
+                    navController.navigate(Screen.Dashboard(customizeHome = true))
+                },
                 onCustomizeBar = onCustomizeBar,
                 onNavigateToThemeSettings = { navController.navigate(Screen.ThemeSettings) },
                 onNavigateToCurrencySettings = { navController.navigate(Screen.CurrencySettings) },

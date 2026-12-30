@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.horizontalScroll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,16 +40,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.ToolFeature
-import com.kazemieh.designsystem.FintrackAmber
-import com.kazemieh.designsystem.FintrackBlue
-import com.kazemieh.designsystem.FintrackGold
-import com.kazemieh.designsystem.FintrackPurple
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.SearchBar
 import com.kazemieh.designsystem.component.surface.ToolEntry
+import com.kazemieh.designsystem.component.surface.ToolTone
 import com.kazemieh.designsystem.component.surface.ToolGroupSection
 import com.kazemieh.domain.usecase.PreferenceUseCases
 import com.kazemieh.preferences.FinTrackPreferences
@@ -57,7 +56,7 @@ import org.koin.compose.koinInject
 
 private data class ToolGroup(
     val title: String,
-    val accent: androidx.compose.ui.graphics.Color,
+    val tone: ToolTone = ToolTone.Default,
     val items: List<ToolEntry>
 )
 
@@ -104,34 +103,63 @@ fun ToolsScreen(
     // Individual tools, defined once and referenced from both their category and
     // the curated "frequently used" section.
     val sources = ToolEntry(stringResource(Res.string.financial_sources), Icons.Default.Wallet, onNavigateToSource)
-    val categories = ToolEntry(stringResource(Res.string.category), Icons.Default.Category, onNavigateToCategory)
+    val categories = ToolEntry(
+        stringResource(Res.string.tool_short_category), Icons.Default.Category, onNavigateToCategory,
+        searchLabel = stringResource(Res.string.category)
+    )
     val tags = ToolEntry(stringResource(Res.string.tags), Icons.Default.Tag, onNavigateToTag)
     val persons = ToolEntry(stringResource(Res.string.persons), Icons.Default.Person, onNavigateToPerson)
     val budgets = ToolEntry(stringResource(Res.string.label_budgets), Icons.Default.PieChart, onNavigateToBudget)
-    val goals = ToolEntry(stringResource(Res.string.title_savings_goals), Icons.Default.TrackChanges, onNavigateToGoal)
-    val fixedExpense = ToolEntry(stringResource(Res.string.title_fixed_expense_management), Icons.Default.Autorenew, onNavigateToFixedExpense)
+    val goals = ToolEntry(
+        stringResource(Res.string.tool_short_title_savings_goals), Icons.Default.TrackChanges, onNavigateToGoal,
+        searchLabel = stringResource(Res.string.title_savings_goals)
+    )
+    val fixedExpense = ToolEntry(
+        stringResource(Res.string.tool_short_title_fixed_expense_management), Icons.Default.Autorenew, onNavigateToFixedExpense,
+        searchLabel = stringResource(Res.string.title_fixed_expense_management)
+    )
     val shopping = ToolEntry(stringResource(Res.string.shopping_list), Icons.Default.ShoppingCart, onNavigateToShopping)
     val notes = ToolEntry(stringResource(Res.string.notes), Icons.AutoMirrored.Filled.Note, onNavigateToNotes)
 
     val installment = ToolEntry(stringResource(Res.string.navigation_installment), Icons.AutoMirrored.Filled.ReceiptLong, onNavigateToInstallment)
     val debt = ToolEntry(stringResource(Res.string.navigation_debts), Icons.Default.Handshake, onNavigateToDebt)
-    val check = ToolEntry(stringResource(Res.string.title_check_management), Icons.Default.Description, onNavigateToCheck)
+    val check = ToolEntry(
+        stringResource(Res.string.tool_short_title_check_management), Icons.Default.Description, onNavigateToCheck,
+        searchLabel = stringResource(Res.string.title_check_management)
+    )
 
     val assets = ToolEntry(stringResource(Res.string.title_assets_management), Icons.Default.AccountBalance, onNavigateToAssets)
-    val fxRates = ToolEntry(stringResource(Res.string.title_fx_rates), Icons.Default.Language, onNavigateToFxRates)
-    val converter = ToolEntry(stringResource(Res.string.title_currency_converter), Icons.Default.Transform, onNavigateToCurrencyConverter)
-    val news = ToolEntry(stringResource(Res.string.title_news), Icons.Default.Newspaper, onNavigateToNews)
+    val fxRates = ToolEntry(
+        stringResource(Res.string.tool_short_title_fx_rates), Icons.Default.Language, onNavigateToFxRates,
+        searchLabel = stringResource(Res.string.title_fx_rates)
+    )
+    val converter = ToolEntry(
+        stringResource(Res.string.tool_short_title_currency_converter), Icons.Default.Transform, onNavigateToCurrencyConverter,
+        searchLabel = stringResource(Res.string.title_currency_converter)
+    )
+    val news = ToolEntry(
+        stringResource(Res.string.tool_short_title_news), Icons.Default.Newspaper, onNavigateToNews,
+        searchLabel = stringResource(Res.string.title_news)
+    )
 
-    val aiAdvisor = ToolEntry(stringResource(Res.string.ai_advisor_title), Icons.Default.AutoAwesome, onNavigateToAIAdvisor)
+    val aiAdvisor = ToolEntry(
+        stringResource(Res.string.tool_short_ai_advisor_title), Icons.Default.AutoAwesome, onNavigateToAIAdvisor,
+        searchLabel = stringResource(Res.string.ai_advisor_title)
+    )
     val achievements = ToolEntry(stringResource(Res.string.achievements_title), Icons.Default.EmojiEvents, onNavigateToAchievements)
-    val events = ToolEntry(stringResource(Res.string.title_events), Icons.Default.Event, onNavigateToEvents)
+    val events = ToolEntry(
+        stringResource(Res.string.tool_short_title_events), Icons.Default.Event, onNavigateToEvents,
+        searchLabel = stringResource(Res.string.title_events)
+    )
 
-    val faq = ToolEntry(stringResource(Res.string.title_faq), Icons.Default.Quiz, onNavigateToFAQ)
+    val faq = ToolEntry(
+        stringResource(Res.string.tool_short_title_faq), Icons.Default.Quiz, onNavigateToFAQ,
+        searchLabel = stringResource(Res.string.title_faq)
+    )
     val support = ToolEntry(stringResource(Res.string.title_support), Icons.Default.SupportAgent, onNavigateToSupport)
 
     val favorites = ToolGroup(
         title = stringResource(Res.string.tools_group_favorites),
-        accent = surfaceColors.accent,
         items = listOfNotNull(
             budgets.visibleIf(ToolFeature.BUDGETS),
             goals.visibleIf(ToolFeature.GOALS),
@@ -144,7 +172,6 @@ fun ToolsScreen(
     val groups = listOf(
         ToolGroup(
             title = stringResource(Res.string.tools_group_money),
-            accent = surfaceColors.accent,
             items = listOfNotNull(
                 sources.visibleIf(ToolFeature.SOURCES),
                 categories.visibleIf(ToolFeature.CATEGORIES),
@@ -160,7 +187,7 @@ fun ToolsScreen(
         ),
         ToolGroup(
             title = stringResource(Res.string.tools_group_debt),
-            accent = FintrackAmber,
+            tone = ToolTone.Debt,
             items = listOfNotNull(
                 installment.visibleIf(ToolFeature.INSTALLMENT),
                 debt.visibleIf(ToolFeature.DEBT),
@@ -169,7 +196,7 @@ fun ToolsScreen(
         ),
         ToolGroup(
             title = stringResource(Res.string.tools_group_assets),
-            accent = FintrackBlue,
+            tone = ToolTone.Assets,
             items = listOfNotNull(
                 assets.visibleIf(ToolFeature.ASSETS),
                 fxRates.visibleIf(ToolFeature.FX_RATES),
@@ -178,7 +205,7 @@ fun ToolsScreen(
         ),
         ToolGroup(
             title = stringResource(Res.string.tools_group_insights),
-            accent = FintrackPurple,
+            tone = ToolTone.Insights,
             items = listOfNotNull(
                 aiAdvisor.visibleIf(ToolFeature.AI_ADVISOR),
                 achievements.visibleIf(ToolFeature.ACHIEVEMENTS),
@@ -187,7 +214,6 @@ fun ToolsScreen(
         ),
         ToolGroup(
             title = stringResource(Res.string.tools_group_support),
-            accent = surfaceColors.text3,
             items = listOfNotNull(
                 faq.visibleIf(ToolFeature.FAQ),
                 support.visibleIf(ToolFeature.SUPPORT)
@@ -199,7 +225,12 @@ fun ToolsScreen(
     var query by rememberSaveable { mutableStateOf("") }
 
     FintrackScreen(
-        title = stringResource(Res.string.navigation_tools)
+        title = stringResource(Res.string.navigation_tools),
+        trailingContent = {
+            IconButton(onClick = onNavigateToManageTools) {
+                Icon(Icons.Default.Tune, stringResource(Res.string.manage_tools_title), tint = surfaceColors.accent)
+            }
+        }
     ) {
         Column(
             modifier = Modifier
@@ -211,18 +242,17 @@ fun ToolsScreen(
                 query = query,
                 onQueryChange = { query = it },
                 placeholder = stringResource(Res.string.tools_search_placeholder),
-                modifier = Modifier.padding(vertical = space.medium)
+                modifier = Modifier.padding(top = 6.dp, bottom = 10.dp)
             )
 
             if (query.isBlank()) {
                 ToolGroupSection(
                     title = favorites.title,
-                    accent = favorites.accent,
                     items = favorites.items,
                     action = {
                         TextButton(onClick = onNavigateToManageTools) {
                             FintrackBodyMediumText(
-                                text = stringResource(Res.string.title_tools_management),
+                                text = stringResource(Res.string.manage_tools_title),
                                 color = surfaceColors.accent
                             )
                         }
@@ -231,7 +261,7 @@ fun ToolsScreen(
                 groups.forEach { group ->
                     ToolGroupSection(
                         title = group.title,
-                        accent = group.accent,
+                        tone = group.tone,
                         items = group.items
                     )
                 }
@@ -265,7 +295,7 @@ fun ToolSearchResults(
     val colors = LocalFintrackColors.current
     val term = query.trim()
     val results = entries.distinctBy { it.label }
-        .filter { it.label.contains(term, ignoreCase = true) }
+        .filter { it.label.contains(term, ignoreCase = true) || it.searchLabel.contains(term, ignoreCase = true) }
         .map { entry ->
             entry.copy(onClick = {
                 onOpen(term)
@@ -280,7 +310,6 @@ fun ToolSearchResults(
         } else {
             ToolGroupSection(
                 title = stringResource(Res.string.tools_results),
-                accent = colors.accent,
                 items = results,
                 action = {
                     FintrackBodyMediumText(localizedInteger(results.size), color = colors.accent)

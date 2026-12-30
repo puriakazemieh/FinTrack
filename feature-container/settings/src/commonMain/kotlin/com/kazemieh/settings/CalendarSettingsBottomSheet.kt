@@ -24,6 +24,11 @@ import com.kazemieh.designsystem.CalendarSystem
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.surface.SheetFrame
 import fintrack.core.designsystem.generated.resources.Res
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import fintrack.core.designsystem.generated.resources.save_
 import fintrack.core.designsystem.generated.resources.label_calendar_fa
 import fintrack.core.designsystem.generated.resources.label_gregorian
 import fintrack.core.designsystem.generated.resources.label_jalali
@@ -36,17 +41,20 @@ fun CalendarSettingsBottomSheet(
     onCalendarSelected: (CalendarSystem) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var selection by rememberSaveable(selectedCalendarSystem) { mutableStateOf(selectedCalendarSystem.name) }
     SheetFrame(
         title = stringResource(Res.string.label_calendar_fa),
         onDismiss = onDismiss,
         isFullScreen = false,
+        primaryButtonText = stringResource(Res.string.save_),
+        onPrimaryClick = { onCalendarSelected(CalendarSystem.valueOf(selection)) },
     ) {
         Column(
             modifier = Modifier.selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             CalendarSystem.entries.forEach { calendarSystem ->
-                val isSelected = calendarSystem == selectedCalendarSystem
+                val isSelected = calendarSystem.name == selection
                 val label = when (calendarSystem) {
                     CalendarSystem.JALALI -> stringResource(Res.string.label_jalali)
                     CalendarSystem.GREGORIAN -> stringResource(Res.string.label_gregorian)
@@ -60,7 +68,7 @@ fun CalendarSettingsBottomSheet(
                         .selectable(
                             selected = isSelected,
                             role = Role.RadioButton,
-                            onClick = { onCalendarSelected(calendarSystem) }
+                            onClick = { selection = calendarSystem.name }
                         )
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,

@@ -579,7 +579,7 @@
     <string name="accent_gold">طلایی</string>
 
     <!-- Dashboard customization -->
-    <string name="dashboard_customize_title">چیدمان داشبورد</string>
+    <string name="dashboard_customize_title">چیدمان خانه</string>
     <string name="dashboard_customize_hint">ویجت‌ها را جابه‌جا یا پنهان کنید</string>
     <string name="dashboard_widget_hide">پنهان کردن از داشبورد</string>
 
@@ -1261,11 +1261,11 @@
     <string name="section_about">درباره</string>
     <string name="label_faq">سوالات متداول</string>
     <string name="label_contact_us">ارتباط با ما</string>
-    <string name="label_whats_new">چه چیزی جدید است</string>
+    <string name="label_whats_new">تازه‌های برنامه</string>
     <string name="label_rate_app">امتیاز به اپ</string>
     <string name="label_terms">شرایط استفاده</string>
     <string name="label_privacy">حریم خصوصی</string>
-    <string name="setting_analytics">ارسال آمار ناشناس برای بهبود برنامه</string>
+    <string name="setting_analytics">ارسال آمار استفادهٔ ناشناس</string>
     <string name="label_version_history">نسخه‌ها و تاریخچه</string>
     <string name="footer_made_with_love">مدیریت مالی · ساخته‌شده با ❤ در ایران</string>
 
@@ -1547,7 +1547,7 @@
     <string name="tools_group_assets">دارایی و ارز</string>
     <string name="tools_group_insights">هوش و دستاورد</string>
     <string name="tools_group_support">پشتیبانی و اطلاعات</string>
-    <string name="tools_search_placeholder">جست‌وجوی ابزار…</string>
+    <string name="tools_search_placeholder">جست‌وجو در ابزارها</string>
     <string name="tools_no_results">ابزاری یافت نشد</string>
 
     <!-- FX rates / converter -->
@@ -1793,4 +1793,22 @@
     <string name="list_create_fixed">هزینه ثابت جدید</string>
     <string name="list_create_item">افزودن کالا</string>
     <string name="list_create_note">یادداشت جدید</string>
+    <string name="settings_display_group">نمایش و شخصی‌سازی</string>
+    <string name="settings_security_group">امنیت و حریم خصوصی</string>
+    <string name="settings_tools_active">%1$s ابزار فعال</string>
+    <string name="settings_backup_destinations">مقصدهای پشتیبان</string>
+    <string name="settings_backup_overview">مدیریت و بازیابی نسخه‌ها</string>
+    <string name="settings_notification_summary">یادآوری‌ها و پیامک بانکی</string>
+    <string name="tool_short_category">دسته‌ها</string>
+    <string name="tool_short_title_savings_goals">هدف‌ها</string>
+    <string name="tool_short_title_fixed_expense_management">هزینه ثابت</string>
+    <string name="tool_short_title_check_management">چک‌ها</string>
+    <string name="tool_short_title_fx_rates">نرخ ارز</string>
+    <string name="tool_short_title_currency_converter">مبدل ارز</string>
+    <string name="tool_short_title_news">خبرها</string>
+    <string name="tool_short_ai_advisor_title">مشاور مالی</string>
+    <string name="tool_short_title_events">رویدادها</string>
+    <string name="tool_short_title_faq">سؤالات متداول</string>
+    <string name="bottombar_save_order">ذخیره چیدمان</string>
+    <string name="bottombar_center_hint">دکمه ثبت تراکنش همیشه در مرکز قرار دارد.</string>
 </resources>

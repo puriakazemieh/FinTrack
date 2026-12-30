@@ -1757,4 +1757,22 @@
     <string name="list_create_fixed">New fixed expense</string>
     <string name="list_create_item">Add item</string>
     <string name="list_create_note">New note</string>
+    <string name="settings_display_group">Display and personalization</string>
+    <string name="settings_security_group">Security and privacy</string>
+    <string name="settings_tools_active">Active tools: %1$s</string>
+    <string name="settings_backup_destinations">Backup destinations</string>
+    <string name="settings_backup_overview">Manage and restore backups</string>
+    <string name="settings_notification_summary">Reminders and bank messages</string>
+    <string name="tool_short_category">Categories</string>
+    <string name="tool_short_title_savings_goals">Goals</string>
+    <string name="tool_short_title_fixed_expense_management">Fixed costs</string>
+    <string name="tool_short_title_check_management">Checks</string>
+    <string name="tool_short_title_fx_rates">Rates</string>
+    <string name="tool_short_title_currency_converter">Converter</string>
+    <string name="tool_short_title_news">News</string>
+    <string name="tool_short_ai_advisor_title">Advisor</string>
+    <string name="tool_short_title_events">Events</string>
+    <string name="tool_short_title_faq">FAQ</string>
+    <string name="bottombar_save_order">Save layout</string>
+    <string name="bottombar_center_hint">The add transaction button stays in the center.</string>
 </resources>
