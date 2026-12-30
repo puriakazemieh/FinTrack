@@ -3,7 +3,6 @@ package com.kazemieh.financialsource.ui.add
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.model.Source
-import com.kazemieh.designsystem.component.SnackbarController
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.designsystem.component.model.resolveString
 import com.kazemieh.designsystem.model.Bank
@@ -153,7 +152,9 @@ class AddSourceViewModel(
     private fun save() = with(_state.value) {
         viewModelScope.launch {
             if (draft.name.isBlank()) {
-                SnackbarController.showMessage(UiText.StringResourceText(Res.string.check_name_financial_source))
+                _state.update {
+                    it.copy(saveError = UiText.StringResourceText(Res.string.check_name_financial_source))
+                }
                 return@launch
             }
 

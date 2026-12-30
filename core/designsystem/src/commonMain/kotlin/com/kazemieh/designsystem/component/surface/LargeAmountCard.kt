@@ -1,24 +1,19 @@
 package com.kazemieh.designsystem.component.surface
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,23 +23,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.kazemieh.designsystem.FintrackRed
+import androidx.compose.ui.unit.sp
 import com.kazemieh.designsystem.LocalCurrency
 import com.kazemieh.designsystem.LocalFintrackColors
-import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.FintrackOutlinedTextField
+import com.kazemieh.designsystem.component.NumberCommaTransformation
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.amount
+import fintrack.core.designsystem.generated.resources.entry_amount_unit
+import fintrack.core.designsystem.generated.resources.label_amount_with_unit
 import fintrack.core.designsystem.generated.resources.label_calculator
 import fintrack.core.designsystem.generated.resources.label_required_marker
+import fintrack.core.designsystem.generated.resources.label_zero
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -73,90 +72,43 @@ fun LargeAmountCard(
         }
     }
 
-    FintrackCard(
-        modifier = modifier,
-        tone = if (isError) CardTone.Error else CardTone.Strong,
-        padding = 16.dp
-    ) {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (required) {
-                        FintrackLabelSmallText(
-                            text = stringResource(Res.string.label_required_marker),
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(start = 2.dp)
-                        )
-                    }
-                    if (required) Spacer(modifier = Modifier.width(4.dp))
-                    FintrackBodyMediumText(
-                        text = label ?: stringResource(Res.string.amount),
-                        color = surfaceColors.text2
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(surfaceColors.cardSurface)
-                        .border(1.dp, surfaceColors.border, RoundedCornerShape(8.dp))
-                        .clickable(onClick = onCalcClick)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Calculate,
-                            contentDescription = null,
-                            tint = surfaceColors.text3,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        FintrackLabelSmallText(
-                            text = stringResource(Res.string.label_calculator),
-                            color = surfaceColors.text3
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.padding(top = 6.dp),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                FintrackOutlinedTextField(
-                    value = amount,
-                    onValueChange = { if (it.length <= 12) onAmountChange(it) },
-                    isPrice = true,
-                    isError = isError,
-                    enabled = enabled,
-                    textColor = surfaceColors.accent,
-                    textStyle = MaterialTheme.typography.displayLarge,
-                    containerColor = Color.Transparent,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedBorderColor = surfaceColors.accent,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = keyboardActions,
-                    suffix = {
-                        FintrackBodyMediumText(
-                            text = suffixLabel ?: currency.symbol,
-                            color = surfaceColors.text3
-                        )
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
-                )
+    val unit = suffixLabel ?: currency.symbol
+    val title = if (label == null) stringResource(Res.string.entry_amount_unit, unit)
+        else stringResource(Res.string.label_amount_with_unit, label, unit)
+    val ink = when {
+        isError -> MaterialTheme.colorScheme.error
+        !enabled -> surfaceColors.text2
+        else -> surfaceColors.accentDeep
+    }
+    val style = MaterialTheme.typography.displayLarge.copy(
+        fontSize = if (amount.length > 10) 28.sp else 37.sp,
+        fontWeight = FontWeight.Bold, color = ink, textAlign = TextAlign.Center
+    )
+    Column(modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(title + if (required) stringResource(Res.string.label_required_marker) else "",
+                Modifier.padding(horizontal = 48.dp), color = if (isError) ink else surfaceColors.text2,
+                textAlign = TextAlign.Center, fontSize = 14.sp)
+            IconButton(onClick = onCalcClick, enabled = enabled, modifier = Modifier.align(Alignment.CenterEnd)) {
+                Icon(Icons.Default.Calculate, stringResource(Res.string.label_calculator), tint = surfaceColors.accent)
             }
         }
+        BasicTextField(
+            value = amount,
+            onValueChange = { if (it.length <= 12) onAmountChange(it) },
+            visualTransformation = NumberCommaTransformation(),
+            enabled = enabled, singleLine = true,
+            textStyle = style, cursorBrush = SolidColor(ink),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = keyboardActions,
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).semantics { contentDescription = title },
+            decorationBox = { field ->
+                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                    if (amount.isEmpty()) Text(stringResource(Res.string.label_zero), style = style)
+                    field()
+                }
+            }
+        )
     }
 }

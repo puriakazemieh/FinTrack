@@ -1,16 +1,17 @@
 package com.kazemieh.designsystem.component.surface
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.kazemieh.designsystem.LocalFintrackColors
-import com.kazemieh.designsystem.component.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kazemieh.designsystem.FintrackRed
-import com.kazemieh.designsystem.FintrackText3
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.component.*
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -32,20 +33,21 @@ fun Field(
     val surfaceColors = LocalFintrackColors.current
     FintrackCard(
         modifier = modifier.fillMaxWidth(),
-        padding = 16.dp,
+        padding = 0.dp,
         enabled = enabled,
         onClick = onClick
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.widthIn(max = 132.dp), verticalAlignment = Alignment.CenterVertically) {
                     FintrackLabelMediumText(
                         text = label,
-                        color = if (error) MaterialTheme.colorScheme.error else surfaceColors.text3
+                        fontSize = 14.sp,
+                        color = if (error) MaterialTheme.colorScheme.error else surfaceColors.text2
                     )
                     if (required) {
                         FintrackLabelSmallText(
@@ -53,19 +55,16 @@ fun Field(
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(start = 2.dp)
                         )
-                    } else if (hint == null) {
-                        FintrackLabelSmallText(
-                            text = " (${stringResource(Res.string.label_optional)})",
-                            color = surfaceColors.text2,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(start = 2.dp)
-                        )
                     }
                     trailingAction?.invoke()
                 }
 
-                Box(Modifier.weight(1f, fill = false)) {
+                Box(Modifier.weight(1f).padding(start = 8.dp), contentAlignment = Alignment.CenterEnd) {
                     children()
+                }
+                if (onClick != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(17.dp), tint = surfaceColors.text2)
                 }
             }
 

@@ -44,9 +44,10 @@ fun Tabs(
     modifier: Modifier = Modifier,
     counts: List<Int>? = null
 ) {
-    FintrackCard(
-        modifier = modifier.fillMaxWidth(),
-        padding = 4.dp
+    Box(
+        modifier = modifier.fillMaxWidth()
+            .background(LocalFintrackColors.current.raisedSurface, RoundedCornerShape(16.dp))
+            .padding(4.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

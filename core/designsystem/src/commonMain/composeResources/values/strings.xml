@@ -752,7 +752,8 @@
     <string name="label_budget_period_monthly">ماهانه</string>
     <string name="label_budget_period_yearly">سالانه</string>
     <string name="label_select_category">انتخاب دسته‌بندی</string>
-    <string name="label_new_budget">بودجه</string>
+    <string name="label_new_budget">بودجه جدید</string>
+    <string name="record_save_budget">ثبت بودجه</string>
     <string name="label_edit_budget">ویرایش بودجه</string>
     <string name="label_budget_sum">مجموع بودجه</string>
     <string name="label_500k">۵۰۰ک</string>
@@ -1418,6 +1419,7 @@
     <string name="action_clear">پاک کردن</string>
     <string name="label_date_range_span">%1$s تا %2$s</string>
     <string name="label_date_range_from">از %1$s</string>
+    <string name="record_create_goal">ساخت هدف</string>
     <string name="btn_save_goal">ذخیره هدف</string>
     <string name="goal_deleted">هدف حذف شد</string>
     <string name="label_roadmap">نقشه راه</string>
@@ -1594,8 +1596,8 @@
     <string name="budget_clone_success">بودجه‌های انتخابی با موفقیت کپی شدند</string>
     <string name="note_text_label">متن یادداشت</string>
     <string name="note_color_label">رنگ</string>
-    <string name="shopping_title_label">عنوان</string>
-    <string name="shopping_add_title">افزودن به لیست خرید</string>
+    <string name="shopping_title_label">نام کالا</string>
+    <string name="shopping_add_title">افزودن کالا</string>
     <!-- Education Content -->
     <string name="edu_smart_goals_title">اهداف SMART در مدیریت مالی</string>
     <string name="edu_smart_goals_summary">چگونه اهدافی بسازیم که واقعاً به آن‌ها برسیم؟</string>
@@ -1866,4 +1868,24 @@
     <string name="bulk_count">%1$s انتخاب شده</string>
     <string name="bulk_delete">حذف انتخاب‌شده‌ها</string>
     <string name="bulk_confirm">%1$s تراکنش حذف می‌شود و ماندهٔ حساب‌ها تغییر می‌کند. این کار قابل بازگشت نیست.</string>
+    <string name="record_save_asset">ثبت دارایی</string>
+    <string name="record_save_item">ثبت کالا</string>
+    <string name="record_purchase_sum">جمع خرید</string>
+    <string name="record_total">مانده کل</string>
+    <string name="record_reorder">تغییر ترتیب</string>
+    <string name="record_manage">ویرایش و مرتب‌سازی</string>
+    <string name="record_appearance">تغییر نماد یا رنگ</string>
+    <string name="record_name">نام</string>
+    <string name="record_currency">ارز</string>
+    <string name="record_opening">مانده اولیه</string>
+    <string name="record_more">اطلاعات بیشتر</string>
+    <string name="record_source">انتخاب منبع</string>
+    <string name="record_confirm">تأیید انتخاب</string>
+    <string name="record_commitments">تعهدات</string>
+    <string name="record_info">اطلاعات</string>
+    <string name="record_edit_source">ویرایش منبع</string>
+    <string name="record_new_source">منبع جدید</string>
+    <string name="record_category">انتخاب دسته</string>
+    <string name="record_person">انتخاب شخص</string>
+    <string name="record_tag">انتخاب برچسب</string>
 </resources>

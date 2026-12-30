@@ -10,6 +10,7 @@ import org.koin.dsl.module
 val transactionCategoryModule = module {
     viewModel {
         CategoryViewModel(
+            ledger = get(),
             analytics = get(),
             observeCategoriesUseCase = get(),
             observeCategoriesFlatUseCase = get(),

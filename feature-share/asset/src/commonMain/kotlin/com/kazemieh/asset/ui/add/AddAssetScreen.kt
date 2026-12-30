@@ -21,7 +21,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,7 +29,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +42,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.kazemieh.asset.ui.AssetEffect
 import com.kazemieh.asset.ui.AssetIntent
@@ -66,24 +63,25 @@ import com.kazemieh.designsystem.FintrackGreenDark
 import com.kazemieh.designsystem.FintrackGreenSoft
 import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.FintrackRedSoft
-import com.kazemieh.designsystem.LocalCurrency
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.surface.AddFrame
+import fintrack.core.designsystem.generated.resources.record_save_asset
 import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.Field
 import com.kazemieh.designsystem.component.surface.FintrackCard
-import com.kazemieh.designsystem.component.surface.LargeAmountCard
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.designsystem.component.surface.RecordAmount
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordInput
 import com.kazemieh.designsystem.component.surface.RemovableChip
 import com.kazemieh.designsystem.component.surface.SectionContainer
 import com.kazemieh.designsystem.component.surface.Switch
-import com.kazemieh.designsystem.component.fintrackTextFieldColors
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
@@ -248,12 +246,10 @@ fun AddAssetScreen(
     ) {
         AddFrame(
             title = if (isEdit) stringResource(Res.string.title_edit_asset) else stringResource(Res.string.title_add_asset),
-            sub = type.label(),
-            iconId = 1,
-            colorId = 1,
-            heroName = name,
-            hero = { AssetSymbolBadge(marketCode = marketCode, type = type) },
-            primaryLabel = stringResource(Res.string.action_save),
+            backInsteadOfClose = true,
+            showCloseAction = true,
+            showHero = false,
+            primaryLabel = stringResource(if (isEdit) Res.string.action_save else Res.string.record_save_asset),
             onPrimaryClick = {
                 val asset = Asset(
                     id = if (assetId == 0L) null else assetId,
@@ -281,11 +277,16 @@ fun AddAssetScreen(
             onFilterClick = null
         ) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                item {
+                    FinancialSummaryCard(
+                        title = stringResource(Res.string.label_total_value),
+                        value = totalPrice.toPersianPrice(),
+                        titleIcon = { AssetSymbolBadge(marketCode = marketCode, type = type, size = 28.dp) }
+                    )
+                }
                 item {
                     // Buy / Sell Toggle
                     Row(
@@ -371,67 +372,22 @@ fun AddAssetScreen(
                 }
 
                 item {
-                    FintrackCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            FintrackLabelMediumText(
-                                text = stringResource(Res.string.label_asset_name),
-                                color = surfaceColors.text3
-                            )
-                            TextField(
-                                value = name,
-                                onValueChange = { name = it },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                                placeholder = {
-                                    FintrackBodyMediumText(
-                                        text = stringResource(Res.string.hint_asset_example_gold),
-                                        color = surfaceColors.text3
-                                    )
-                                },
-                                colors = fintrackTextFieldColors(),
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    color = surfaceColors.text,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    LargeAmountCard(
-                        amount = quantity,
-                        onAmountChange = { quantity = it },
-                        onCalcClick = { showQuantityCalc = true },
-                        label = stringResource(Res.string.label_quantity),
-                        suffixLabel = quantityUnit,
-                        autoFocus = false
-                    )
-                }
-
-                item {
-                    FintrackTitleSmallText(stringResource(Res.string.label_unit_price))
-                    LargeAmountCard(
-                        amount = purchasePrice,
-                        onAmountChange = { purchasePrice = it },
-                        onCalcClick = { showPriceCalc = true },
-                        autoFocus = false
-                    )
-                }
-
-                if (totalPrice > 0) {
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            FintrackTitleSmallText(stringResource(Res.string.label_total_value))
-                            FintrackTitleMediumText(
-                                "${totalPrice.toPersianPrice()} ${LocalCurrency.current.symbol}",
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                    RecordGroup {
+                        RecordInput(
+                            label = stringResource(Res.string.label_asset_name), value = name,
+                            placeholder = stringResource(Res.string.hint_asset_example_gold),
+                            onChange = { name = it }
+                        )
+                        RecordAmount(
+                            label = stringResource(Res.string.label_quantity) + " • " + quantityUnit,
+                            value = quantity, onChange = { quantity = it },
+                            onCalculator = { showQuantityCalc = true }, fractional = true
+                        )
+                        RecordAmount(
+                            label = stringResource(Res.string.label_unit_price),
+                            value = purchasePrice, onChange = { purchasePrice = it },
+                            onCalculator = { showPriceCalc = true }
+                        )
                     }
                 }
 

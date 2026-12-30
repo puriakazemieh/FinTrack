@@ -78,12 +78,13 @@ fun AddBudgetBottomSheet(
     ) {
         AddFrame(
             title = if (budgetWithProgress == null) stringResource(Res.string.label_new_budget) else stringResource(Res.string.label_edit_budget),
-            sub = stringResource(Res.string.title_my_budgets),
-            primaryLabel = stringResource(Res.string.save_category),
+            primaryLabel = stringResource(if (budgetWithProgress == null) Res.string.record_save_budget else Res.string.save_category),
             onPrimaryClick = { viewModel.onIntent(AddBudgetIntent.SaveBudget) },
             onClose = onDismiss,
             feedbackText = state.errorMessage?.asString(),
             isLoading = state.isLoading,
+            backInsteadOfClose = true,
+            showCloseAction = true,
             showHero = false
         ) {
             LazyColumn(
@@ -96,54 +97,84 @@ fun AddBudgetBottomSheet(
                         amount = state.amount,
                         onAmountChange = { viewModel.onIntent(AddBudgetIntent.UpdateAmount(it)) },
                         onCalcClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.Calculator)) },
-                        autoFocus = budgetWithProgress == null
+                        autoFocus = false
                     )
                 }
 
                 item {
-                    val pickerColors = FinTrackPickerColors.rainbow()
-                    EntityPickerField(
-                        label = stringResource(Res.string.category),
-                        valueText = state.selectedCategory?.name ?: stringResource(Res.string.category_choose),
-                        required = true,
-                        selectedIconRes = state.selectedCategory?.let { FinTrackIcons.findIcon(it.iconId).resource },
-                        selectedIconTint = state.selectedCategory?.let { cat ->
-                            pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: FintrackGreen
-                        } ?: LocalFintrackColors.current.text,
-                        frequentItems = state.mostUsedCategories.take(3).map { cat ->
-                            FrequentChipItem(
-                                value = cat,
-                                label = cat.name,
-                                color = pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: FintrackGreen,
-                                isSelected = cat.id == state.selectedCategory?.id
-                            )
-                        },
-                        onClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.CategoryPicker)) },
-                        onFrequentItemClick = { viewModel.onIntent(AddBudgetIntent.SelectCategory(it)) }
+                    RecordGroup(inset = false) {
+                        val pickerColors = FinTrackPickerColors.rainbow()
+                        EntityPickerField(
+                            label = stringResource(Res.string.category),
+                            valueText = state.selectedCategory?.name ?: stringResource(Res.string.category_choose),
+                            required = true,
+                            selectedIconRes = state.selectedCategory?.let { FinTrackIcons.findIcon(it.iconId).resource },
+                            selectedIconTint = state.selectedCategory?.let { cat ->
+                                pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: FintrackGreen
+                            } ?: LocalFintrackColors.current.text,
+                            frequentItems = state.mostUsedCategories.take(3).map { cat ->
+                                FrequentChipItem(
+                                    value = cat,
+                                    label = cat.name,
+                                    color = pickerColors.firstOrNull { it.id == cat.colorId }?.color ?: FintrackGreen,
+                                    isSelected = cat.id == state.selectedCategory?.id
+                                )
+                            },
+                            onClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.CategoryPicker)) },
+                            onFrequentItemClick = { viewModel.onIntent(AddBudgetIntent.SelectCategory(it)) }
+                        )
+                        EntityPickerField(
+                            label = stringResource(Res.string.source),
+                            valueText = state.selectedSource?.name ?: stringResource(Res.string.all_source),
+                            required = false,
+                            selectedIconRes = state.selectedSource?.let { FinTrackIcons.findIcon(it.iconId).resource },
+                            selectedIconTint = state.selectedSource?.let { src ->
+                                pickerColors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue
+                            } ?: LocalFintrackColors.current.text,
+                            frequentItems = state.mostUsedSources.take(3).map { src ->
+                                FrequentChipItem(
+                                    value = src,
+                                    label = src.name,
+                                    color = pickerColors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue,
+                                    isSelected = src.id == state.selectedSource?.id
+                                )
+                            },
+                            onClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.SourcePicker)) },
+                            onFrequentItemClick = { viewModel.onIntent(AddBudgetIntent.SelectSource(it)) }
+                        )
+                    }
+                }
+
+                item {
+                    BudgetPeriodSelector(
+                        selectedPeriod = state.period,
+                        onPeriodSelected = { viewModel.onIntent(AddBudgetIntent.UpdatePeriod(it)) }
                     )
                 }
 
                 item {
-                    val pickerColors = FinTrackPickerColors.rainbow()
-                    EntityPickerField(
-                        label = stringResource(Res.string.source),
-                        valueText = state.selectedSource?.name ?: stringResource(Res.string.all_source),
-                        required = false,
-                        selectedIconRes = state.selectedSource?.let { FinTrackIcons.findIcon(it.iconId).resource },
-                        selectedIconTint = state.selectedSource?.let { src ->
-                            pickerColors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue
-                        } ?: LocalFintrackColors.current.text,
-                        frequentItems = state.mostUsedSources.take(3).map { src ->
-                            FrequentChipItem(
-                                value = src,
-                                label = src.name,
-                                color = pickerColors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue,
-                                isSelected = src.id == state.selectedSource?.id
+                    FintrackCard(padding = 14.dp) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                FintrackLabelMediumText(
+                                    text = stringResource(Res.string.label_budget_alert_80),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                FintrackLabelSmallText(
+                                    text = stringResource(Res.string.label_budget_alert_desc),
+                                    color = FintrackText3
+                                )
+                            }
+                            Switch(
+                                on = state.isAlertEnabled,
+                                onToggle = { viewModel.onIntent(AddBudgetIntent.UpdateAlert(it)) }
                             )
-                        },
-                        onClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.SourcePicker)) },
-                        onFrequentItemClick = { viewModel.onIntent(AddBudgetIntent.SelectSource(it)) }
-                    )
+                        }
+                    }
                 }
 
                 item {
@@ -220,38 +251,6 @@ fun AddBudgetBottomSheet(
                             viewModel.onIntent(AddBudgetIntent.SelectTags(newSet))
                         }
                     )
-                }
-
-                item {
-                    BudgetPeriodSelector(
-                        selectedPeriod = state.period,
-                        onPeriodSelected = { viewModel.onIntent(AddBudgetIntent.UpdatePeriod(it)) }
-                    )
-                }
-
-                item {
-                    FintrackCard(padding = 14.dp) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                FintrackLabelMediumText(
-                                    text = stringResource(Res.string.label_budget_alert_80),
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                FintrackLabelSmallText(
-                                    text = stringResource(Res.string.label_budget_alert_desc),
-                                    color = FintrackText3
-                                )
-                            }
-                            Switch(
-                                on = state.isAlertEnabled,
-                                onToggle = { viewModel.onIntent(AddBudgetIntent.UpdateAlert(it)) }
-                            )
-                        }
-                    }
                 }
             }
         }

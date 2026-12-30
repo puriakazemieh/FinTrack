@@ -42,7 +42,6 @@ import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.installment.ui.add.component.LoanCalculatorCard
 import com.kazemieh.installment.ui.add.component.PickerValue
-import com.kazemieh.installment.ui.add.component.TitledInput
 import com.kazemieh.jalali.JalaliCalendar
 import com.kazemieh.person.ui.list.PersonPickerBottomSheet
 import com.kazemieh.tag.ui.list.TagPickerBottomSheet
@@ -114,6 +113,8 @@ fun AddInstallmentBottomSheet(
                 viewModel.onIntent(AddInstallmentIntent.Submit(reminderTitle, reminderMessage))
             },
             onClose = onDismiss,
+            backInsteadOfClose = true,
+            showCloseAction = true,
             showHero = false
         ) {
             LazyColumn(
@@ -121,20 +122,6 @@ fun AddInstallmentBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
             ) {
-                item {
-                    TitledInput(
-                        label = stringResource(Res.string.installment_title) + " " + stringResource(Res.string.required_star),
-                        value = state.title,
-                        onValueChange = { viewModel.onIntent(AddInstallmentIntent.SetTitle(it)) },
-                        placeholder = "",
-                        singleLine = true
-                    )
-                }
-
-                item {
-                    LoanCalculatorCard(state, viewModel::onIntent)
-                }
-
                 item {
                     LargeAmountCard(
                         amount = state.installmentAmount,
@@ -146,65 +133,78 @@ fun AddInstallmentBottomSheet(
                 }
 
                 item {
-                    Field(label = stringResource(Res.string.total_installments), required = true) {
-                        Column {
+                    RecordGroup(inset = false) {
+                        Box(Modifier.padding(horizontal = 16.dp)) {
+                            RecordInput(
+                                label = stringResource(Res.string.installment_title) + " " + stringResource(Res.string.required_star),
+                                value = state.title,
+                                onChange = { viewModel.onIntent(AddInstallmentIntent.SetTitle(it)) }
+                            )
+                        }
+                        Field(label = stringResource(Res.string.total_installment_amount)) {
                             BasicTextField(
-                                value = state.totalInstallments,
-                                onValueChange = { viewModel.onIntent(AddInstallmentIntent.SetTotalInstallments(it.filter { c -> c.isDigit() })) },
+                                value = state.totalAmount,
+                                onValueChange = { viewModel.onIntent(AddInstallmentIntent.SetTotalAmount(it.filter { c -> c.isDigit() })) },
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = surfaceColors.text, fontWeight = FontWeight.SemiBold),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                visualTransformation = PersianNumberTransformation(),
+                                visualTransformation = NumberCommaTransformation(),
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = @Composable { innerTextField ->
                                     Box {
-                                        if (state.totalInstallments.isEmpty()) FintrackBodyMediumText(text = "۰".toPersianDigits(), color = surfaceColors.text3)
+                                        if (state.totalAmount.isEmpty()) FintrackBodyMediumText(text = "۰".toPersianDigits(), color = surfaceColors.text3)
                                         innerTextField()
                                     }
                                 }
                             )
-                            if (state.showMismatchWarning) {
-                                FintrackLabelSmallText(
-                                    text = stringResource(Res.string.msg_installment_mismatch),
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.padding(top = 4.dp)
-                                )
-                            }
                         }
-                    }
-                }
-
-                item {
-                    Field(label = stringResource(Res.string.total_installment_amount)) {
-                        BasicTextField(
-                            value = state.totalAmount,
-                            onValueChange = { viewModel.onIntent(AddInstallmentIntent.SetTotalAmount(it.filter { c -> c.isDigit() })) },
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = surfaceColors.text, fontWeight = FontWeight.SemiBold),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            visualTransformation = NumberCommaTransformation(),
-                            modifier = Modifier.fillMaxWidth(),
-                            decorationBox = @Composable { innerTextField ->
-                                Box {
-                                    if (state.totalAmount.isEmpty()) FintrackBodyMediumText(text = "۰".toPersianDigits(), color = surfaceColors.text3)
-                                    innerTextField()
+                        Field(label = stringResource(Res.string.total_installments), required = true) {
+                            Column {
+                                BasicTextField(
+                                    value = state.totalInstallments,
+                                    onValueChange = { viewModel.onIntent(AddInstallmentIntent.SetTotalInstallments(it.filter { c -> c.isDigit() })) },
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = surfaceColors.text, fontWeight = FontWeight.SemiBold),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    visualTransformation = PersianNumberTransformation(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    decorationBox = @Composable { innerTextField ->
+                                        Box {
+                                            if (state.totalInstallments.isEmpty()) FintrackBodyMediumText(text = "۰".toPersianDigits(), color = surfaceColors.text3)
+                                            innerTextField()
+                                        }
+                                    }
+                                )
+                                if (state.showMismatchWarning) {
+                                    FintrackLabelSmallText(
+                                        text = stringResource(Res.string.msg_installment_mismatch),
+                                        color = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
                                 }
                             }
-                        )
+                        }
+                        Field(label = stringResource(Res.string.date), required = true, onClick = { showDatePicker = true }) {
+                            val jalali = JalaliCalendar.fromTimestamp(state.startDate)
+                            val dateStr = "${jalali.day.toPersianDigits()} / ${jalali.monthString} / ${jalali.year.toPersianDigits()}"
+                            PickerValue(label = dateStr, color = surfaceColors.text, icon = Icons.Default.CalendarMonth)
+                        }
+                        Field(label = stringResource(Res.string.source), required = true, onClick = { showSourcePicker = true }) {
+                            PickerValue(label = state.source?.name ?: stringResource(Res.string.select_source), color = FintrackBlue, icon = FinTrackIcons.findIcon(state.source?.iconId).resource)
+                        }
+                        MostUsedSourceChips(items = state.mostUsedSources, onItemClick = { viewModel.onIntent(AddInstallmentIntent.SetSource(it)) })
+                        Field(label = stringResource(Res.string.category), required = true, onClick = { showCategoryPicker = true }) {
+                            val color = colors.firstOrNull { it.id == state.category?.colorId }?.color ?: FintrackGreen
+                            PickerValue(label = state.category?.name ?: stringResource(Res.string.select_category), color = color, icon = FinTrackIcons.findIcon(state.category?.iconId).resource)
+                        }
+                        MostUsedCategoryChips(items = state.mostUsedCategories, onItemClick = { viewModel.onIntent(AddInstallmentIntent.SetCategory(it)) })
                     }
                 }
 
                 item {
-                    Field(label = stringResource(Res.string.category), required = true, onClick = { showCategoryPicker = true }) {
-                        val color = colors.firstOrNull { it.id == state.category?.colorId }?.color ?: FintrackGreen
-                        PickerValue(label = state.category?.name ?: stringResource(Res.string.select_category), color = color, icon = FinTrackIcons.findIcon(state.category?.iconId).resource)
-                    }
-                    MostUsedCategoryChips(items = state.mostUsedCategories, onItemClick = { viewModel.onIntent(AddInstallmentIntent.SetCategory(it)) })
+                    RecurrenceSelector(selected = state.frequency, onSelect = { viewModel.onIntent(AddInstallmentIntent.SetFrequency(it)) })
                 }
 
                 item {
-                    Field(label = stringResource(Res.string.source), required = true, onClick = { showSourcePicker = true }) {
-                        PickerValue(label = state.source?.name ?: stringResource(Res.string.select_source), color = FintrackBlue, icon = FinTrackIcons.findIcon(state.source?.iconId).resource)
-                    }
-                    MostUsedSourceChips(items = state.mostUsedSources, onItemClick = { viewModel.onIntent(AddInstallmentIntent.SetSource(it)) })
+                    LoanCalculatorCard(state, viewModel::onIntent)
                 }
 
                 item {
@@ -248,18 +248,6 @@ fun AddInstallmentBottomSheet(
                         if (newSet.contains(person)) newSet.remove(person) else newSet.add(person)
                         viewModel.onIntent(AddInstallmentIntent.SetPersons(newSet))
                     })
-                }
-
-                item {
-                    RecurrenceSelector(selected = state.frequency, onSelect = { viewModel.onIntent(AddInstallmentIntent.SetFrequency(it)) })
-                }
-
-                item {
-                    Field(label = stringResource(Res.string.date), required = true, onClick = { showDatePicker = true }) {
-                        val jalali = JalaliCalendar.fromTimestamp(state.startDate)
-                        val dateStr = "${jalali.day.toPersianDigits()} / ${jalali.monthString} / ${jalali.year.toPersianDigits()}"
-                        PickerValue(label = dateStr, color = surfaceColors.text, icon = Icons.Default.CalendarMonth)
-                    }
                 }
 
                 item {

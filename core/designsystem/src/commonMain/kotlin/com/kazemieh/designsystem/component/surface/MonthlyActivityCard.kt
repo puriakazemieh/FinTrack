@@ -25,6 +25,10 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+@Composable
+fun currentActivityWindow(): LongRange =
+    monthWindow(Clock.System.now(), LocalCalendarSystem.current, TimeZone.currentSystemDefault())
+
 internal fun monthWindow(now: Instant, system: CalendarSystem, zone: TimeZone): LongRange {
     val date = now.toLocalDateTime(zone).date
     fun first(year: Int, month: Int): Long {
@@ -73,3 +77,6 @@ fun MonthlyActivityCard(items: List<TransactionWithRelations>, type: Transaction
         modifier = modifier
     )
 }
+
+@Composable
+fun activityCurrencyCode(): String = LocalCurrency.current.code

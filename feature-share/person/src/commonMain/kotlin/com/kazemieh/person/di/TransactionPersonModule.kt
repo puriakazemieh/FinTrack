@@ -10,6 +10,7 @@ import org.koin.dsl.module
 val transactionPersonModule = module {
     viewModel {
         PersonViewModel(
+            debts = get(),
             analytics = get(),
             observePersonsUseCase = get(),
             updatePersonPositionsUseCase = get()

@@ -1,5 +1,6 @@
 package com.kazemieh.fixed_expense.ui.detail
 
+import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.heightIn
@@ -42,11 +43,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -145,8 +143,6 @@ fun AddFixedExpenseBottomSheet(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isTargetReady = state.expenseId == expenseId
-    val titleFocusRequester = remember { FocusRequester() }
-    var titleFocusRequested by rememberSaveable(expenseId) { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -198,6 +194,8 @@ fun AddFixedExpenseBottomSheet(
                 feedbackText = if (isTargetReady) state.loadError?.asString() else null,
                 onPrimaryClick = { viewModel.onIntent(AddFixedExpenseIntent.Submit) },
                 onClose = onDismiss,
+                backInsteadOfClose = true,
+                showCloseAction = true,
                 showHero = false
             ) {
                 if (!isTargetReady || state.isLoading || state.isUnavailable) return@AddFrame
@@ -206,36 +204,6 @@ fun AddFixedExpenseBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
                 ) {
-                    item(key = "title") {
-                        LaunchedEffect(expenseId) {
-                            if (expenseId == null && !titleFocusRequested) {
-                                titleFocusRequester.requestFocus()
-                                titleFocusRequested = true
-                            }
-                        }
-                        Field(
-                            label = stringResource(Res.string.label_title),
-                            required = true
-                        ) {
-                            TextField(
-                                value = state.title,
-                                onValueChange = { viewModel.onIntent(AddFixedExpenseIntent.SetTitle(it)) },
-                                placeholder = {
-                                    FintrackBodyMediumText(
-                                        text = stringResource(Res.string.label_title),
-                                        color = LocalFintrackColors.current.text3
-                                    )
-                                },
-                                colors = fintrackTextFieldColors(),
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    color = LocalFintrackColors.current.text,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                modifier = Modifier.fillMaxWidth().focusRequester(titleFocusRequester)
-                            )
-                        }
-                    }
-
                     item(key = "amount") {
                         LargeAmountCard(
                             amount = state.amount,
@@ -246,43 +214,101 @@ fun AddFixedExpenseBottomSheet(
                         )
                     }
 
-                    // Category (optional) + most used
                     item {
-                        Field(
-                            label = stringResource(Res.string.category),
-                            required = false,
-                            onClick = { showCategoryPicker = true }
-                        ) {
-                            PickerValue(
-                                label = state.category?.name ?: stringResource(Res.string.select_category),
-                                icon = FinTrackIcons.findIcon(state.category?.iconId).resource
+                        RecordGroup(inset = false) {
+                            Field(
+                                label = stringResource(Res.string.label_title),
+                                required = true
+                            ) {
+                                TextField(
+                                    value = state.title,
+                                    onValueChange = { viewModel.onIntent(AddFixedExpenseIntent.SetTitle(it)) },
+                                    placeholder = {
+                                        FintrackBodyMediumText(
+                                            text = stringResource(Res.string.label_title),
+                                            color = LocalFintrackColors.current.text3
+                                        )
+                                    },
+                                    colors = fintrackTextFieldColors(),
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                        color = LocalFintrackColors.current.text,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                )
+                            }
+                            Field(
+                                label = stringResource(Res.string.start),
+                                onClick = { showStartDatePicker.value = true }
+                            ) {
+                                PickerValue(
+                                    label = state.startDate.toPersianDate(),
+                                    icon = Icons.Default.CalendarMonth
+                                )
+                            }
+                            Field(
+                                label = stringResource(Res.string.label_end_date),
+                                onClick = { showEndDatePicker.value = true }
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    PickerValue(
+                                        label = state.endDate?.toPersianDate()
+                                            ?: stringResource(Res.string.label_no_end_date),
+                                        icon = Icons.Default.DateRange
+                                    )
+                                    if (state.endDate != null) {
+                                        FintrackLabelSmallText(
+                                            text = stringResource(Res.string.action_clear),
+                                            color = FintrackGreen,
+                                            modifier = Modifier.clickable {
+                                                viewModel.onIntent(AddFixedExpenseIntent.SetEndDate(null))
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            Field(
+                                label = stringResource(Res.string.source),
+                                required = false,
+                                onClick = { showSourcePicker = true }
+                            ) {
+                                PickerValue(
+                                    label = state.source?.name ?: stringResource(Res.string.select_source),
+                                    icon = FinTrackIcons.findIcon(state.source?.iconId).resource
+                                )
+                            }
+                            MostUsedSourceChips(
+                                items = state.mostUsedSources,
+                                onItemClick = { viewModel.onIntent(AddFixedExpenseIntent.SetSource(it)) }
+                            )
+                            Field(
+                                label = stringResource(Res.string.category),
+                                required = false,
+                                onClick = { showCategoryPicker = true }
+                            ) {
+                                PickerValue(
+                                    label = state.category?.name ?: stringResource(Res.string.select_category),
+                                    icon = FinTrackIcons.findIcon(state.category?.iconId).resource
+                                )
+                            }
+                            MostUsedCategoryChips(
+                                items = state.mostUsedCategories,
+                                onItemClick = { viewModel.onIntent(AddFixedExpenseIntent.SetCategory(it)) }
                             )
                         }
-                        MostUsedCategoryChips(
-                            items = state.mostUsedCategories,
-                            onItemClick = { viewModel.onIntent(AddFixedExpenseIntent.SetCategory(it)) }
+                    }
+
+                    item {
+                        RecurrenceSelector(
+                            selected = state.recurrence,
+                            onSelect = { type ->
+                                viewModel.onIntent(AddFixedExpenseIntent.SetRecurrence(type))
+                            }
                         )
                     }
 
-                    // Source (optional) + most used
-                    item {
-                        Field(
-                            label = stringResource(Res.string.source),
-                            required = false,
-                            onClick = { showSourcePicker = true }
-                        ) {
-                            PickerValue(
-                                label = state.source?.name ?: stringResource(Res.string.select_source),
-                                icon = FinTrackIcons.findIcon(state.source?.iconId).resource
-                            )
-                        }
-                        MostUsedSourceChips(
-                            items = state.mostUsedSources,
-                            onItemClick = { viewModel.onIntent(AddFixedExpenseIntent.SetSource(it)) }
-                        )
-                    }
-
-                    // Tags
                     item {
                         val colors = FinTrackPickerColors.rainbow()
                         SectionContainer(
@@ -313,7 +339,6 @@ fun AddFixedExpenseBottomSheet(
                         )
                     }
 
-                    // Persons
                     item {
                         SectionContainer(
                             title = stringResource(Res.string.label_related_persons),
@@ -355,57 +380,6 @@ fun AddFixedExpenseBottomSheet(
                                 viewModel.onIntent(AddFixedExpenseIntent.SetPersons(newSet))
                             }
                         )
-                    }
-
-                    // Recurrence
-                    item {
-                        RecurrenceSelector(
-                            selected = state.recurrence,
-                            onSelect = { type ->
-                                viewModel.onIntent(AddFixedExpenseIntent.SetRecurrence(type))
-                            }
-                        )
-                    }
-
-                    // Start date
-                    item {
-                        Field(
-                            label = stringResource(Res.string.start),
-                            onClick = { showStartDatePicker.value = true }
-                        ) {
-                            PickerValue(
-                                label = state.startDate.toPersianDate(),
-                                icon = Icons.Default.CalendarMonth
-                            )
-                        }
-                    }
-
-                    // End date (optional bound on the recurrence)
-                    item {
-                        Field(
-                            label = stringResource(Res.string.label_end_date),
-                            onClick = { showEndDatePicker.value = true }
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                PickerValue(
-                                    label = state.endDate?.toPersianDate()
-                                        ?: stringResource(Res.string.label_no_end_date),
-                                    icon = Icons.Default.DateRange
-                                )
-                                if (state.endDate != null) {
-                                    FintrackLabelSmallText(
-                                        text = stringResource(Res.string.action_clear),
-                                        color = FintrackGreen,
-                                        modifier = Modifier.clickable {
-                                            viewModel.onIntent(AddFixedExpenseIntent.SetEndDate(null))
-                                        }
-                                    )
-                                }
-                            }
-                        }
                     }
 
                     item(key = "reminder") {

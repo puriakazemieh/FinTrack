@@ -1,34 +1,26 @@
 package com.kazemieh.category.ui.add
 
-import com.kazemieh.designsystem.component.surface.EntityDeleteButton
-import com.kazemieh.designsystem.component.surface.FormTypeSelector
-import com.kazemieh.designsystem.component.model.asString
-
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
+import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.component.surface.*
-import com.kazemieh.designsystem.component.model.resolveString
+import com.kazemieh.designsystem.component.surface.EntityDeleteButton
+import com.kazemieh.designsystem.component.surface.FormTypeSelector
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.*
@@ -44,6 +36,7 @@ fun AddCategoryBottomSheet(
     selectedCategory: Category? = null,
     onDismiss: () -> Unit,
     onNavigateToTransactions: ((Category) -> Unit)? = null,
+    onDeleted: () -> Unit = onDismiss,
     setCategory: (Category) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -96,7 +89,7 @@ fun AddCategoryBottomSheet(
                 onDismiss = { showDeleteSheet = false },
                 deleted = {
                     showDeleteSheet = false
-                    onDismiss()
+                    onDeleted()
                 }
             )
         }
@@ -122,13 +115,13 @@ fun AddCategoryContent(
     }
 
 
+    var picking by remember(state.mode) { mutableStateOf(false) }
     AddFrame(
+        showHero = false,
+        backInsteadOfClose = true,
+        showCloseAction = true,
         feedbackText = state.saveError?.asString(),
         title = if (state.mode == AddCategoryMode.Add) stringResource(Res.string.title_new_category) else stringResource(Res.string.title_edit_category),
-        sub = stringResource(Res.string.title_category_management),
-        iconId = state.draft.iconId,
-        colorId = state.draft.colorId,
-        heroName = state.draft.name,
         primaryLabel = stringResource(
             if (state.mode is AddCategoryMode.Edit) Res.string.entity_save_changes else Res.string.btn_save_category
         ),
@@ -157,43 +150,38 @@ fun AddCategoryContent(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
-                TypeSelector(
-                    selectedType = state.draft.type,
-                    onTypeSelected = { onIntent(AddCategoryIntent.UpdateType(it)) }
+                RecordHero(
+                    icon = FinTrackIcons.findIcon(state.draft.iconId),
+                    onClick = { picking = !picking },
+                    swatch = state.draft.colorId?.let { colors.getOrNull(selectedColorIndex) }
                 )
             }
-
-            item {
-                Field(label = stringResource(Res.string.category_name_label), required = true) {
-                    TextField(
-                        value = state.draft.name,
-                        onValueChange = { onIntent(AddCategoryIntent.UpdateName(it)) },
-                        placeholder = { FintrackBodyMediumText(text = stringResource(Res.string.hint_enter_category_name), color = surfaceColors.text3) },
-                        colors = fintrackTextFieldColors(),
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = surfaceColors.text, fontWeight = FontWeight.SemiBold),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+            if (picking) item {
+                RecordGroup {
+                    ColorSwatches(colors, selectedColorIndex, {
+                        onIntent(AddCategoryIntent.SetColorIcon(rainbowColors[it].id, state.draft.iconId))
+                    })
+                    IconGrid(FinTrackIcons.icons, selectedIconIndex, surfaceColors.accent, {
+                        onIntent(AddCategoryIntent.SetColorIcon(state.draft.colorId, FinTrackIcons.icons[it].id))
+                        picking = false
+                    })
                 }
             }
-
             item {
-                ParentCategorySelector(
-                    parentCategories = state.parentCategories,
-                    selectedParentId = state.draft.parentId,
-                    currentCategoryId = (state.mode as? AddCategoryMode.Edit)?.categoryId,
-                    onParentSelected = { onIntent(AddCategoryIntent.UpdateParentId(it)) }
-                )
-            }
-
-            item {
-                com.kazemieh.designsystem.component.surface.CollapsibleColorIconPickers(
-                    colors = colors,
-                    selectedColorIndex = selectedColorIndex,
-                    onColorPick = { onIntent(AddCategoryIntent.SetColorIcon(rainbowColors[it].id, state.draft.iconId)) },
-                    icons = FinTrackIcons.icons,
-                    selectedIconIndex = selectedIconIndex,
-                    onIconPick = { onIntent(AddCategoryIntent.SetColorIcon(state.draft.colorId, FinTrackIcons.icons[it].id)) }
-                )
+                RecordGroup {
+                    RecordInput(stringResource(Res.string.record_name), state.draft.name,
+                        stringResource(Res.string.hint_enter_category_name)) { onIntent(AddCategoryIntent.UpdateName(it)) }
+                    TypeSelector(
+                        selectedType = state.draft.type,
+                        onTypeSelected = { onIntent(AddCategoryIntent.UpdateType(it)) }
+                    )
+                    ParentCategorySelector(
+                        parentCategories = state.parentCategories,
+                        selectedParentId = state.draft.parentId,
+                        currentCategoryId = (state.mode as? AddCategoryMode.Edit)?.categoryId,
+                        onParentSelected = { onIntent(AddCategoryIntent.UpdateParentId(it)) }
+                    )
+                }
             }
             if (onDeleteClick != null) {
                 item {
@@ -220,64 +208,39 @@ private fun ParentCategorySelector(
     val availableParents = parentCategories.filter { it.id != currentCategoryId }
 
     val surfaceColors = LocalFintrackColors.current
-    FintrackCard(padding = 14.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FintrackLabelSmallText(text = stringResource(Res.string.label_parent_category), color = surfaceColors.text3)
-            
-            Box(
+    Column {
+        RecordRow(stringResource(Res.string.label_parent_category), { expanded = !expanded }) {
+            FintrackBodyMediumText(
+                text = selectedParent?.name ?: stringResource(Res.string.label_no_parent_category),
+                color = surfaceColors.text
+            )
+        }
+        if (expanded) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(surfaceColors.bg1)
-                    .border(1.dp, surfaceColors.border, RoundedCornerShape(10.dp))
-                    .clickable { expanded = !expanded }
-                    .padding(12.dp)
+                    .padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    FintrackBodyMediumText(
-                        text = selectedParent?.name ?: stringResource(Res.string.label_parent_category_optional),
-                        color = if (selectedParent != null) surfaceColors.text else surfaceColors.text3
-                    )
-                    Icon(
-                        imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = surfaceColors.text3,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+                // Option for "None"
+                ParentCategoryItem(
+                    name = stringResource(Res.string.label_no_parent_category),
+                    isSelected = selectedParentId == null,
+                    onClick = {
+                        onParentSelected(null)
+                        expanded = false
+                    }
+                )
 
-            if (expanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    // Option for "None"
+                availableParents.forEach { category ->
                     ParentCategoryItem(
-                        name = stringResource(Res.string.label_no_parent_category),
-                        isSelected = selectedParentId == null,
+                        name = category.name,
+                        isSelected = category.id == selectedParentId,
                         onClick = {
-                            onParentSelected(null)
+                            onParentSelected(category.id)
                             expanded = false
                         }
                     )
-                    
-                    availableParents.forEach { category ->
-                        ParentCategoryItem(
-                            name = category.name,
-                            isSelected = category.id == selectedParentId,
-                            onClick = {
-                                onParentSelected(category.id)
-                                expanded = false
-                            }
-                        )
-                    }
                 }
             }
         }

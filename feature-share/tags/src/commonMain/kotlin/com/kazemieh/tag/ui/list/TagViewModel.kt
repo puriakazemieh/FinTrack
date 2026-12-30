@@ -1,5 +1,8 @@
 package com.kazemieh.tag.ui.list
 
+import com.kazemieh.domain.usecase.RecordActivity
+import com.kazemieh.domain.usecase.recordActivity
+import kotlinx.coroutines.flow.catch
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.designsystem.component.model.ItemUi
@@ -18,7 +21,8 @@ import kotlinx.coroutines.launch
 class TagViewModel(
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
     private val observeTagsUseCase: ObserveTagsUseCase,
-    private val updateTagPositionsUseCase: UpdateTagPositionsUseCase
+    private val updateTagPositionsUseCase: UpdateTagPositionsUseCase,
+    private val ledger: com.kazemieh.domain.usecase.ObserveTransactionsUseCase
 ) : ViewModel() {
 
     init {
@@ -33,8 +37,18 @@ class TagViewModel(
 
     private val _searchQuery = MutableStateFlow("")
 
+    private var activityJob: kotlinx.coroutines.Job? = null
+
     fun onIntent(intent: TagIntent) {
         when (intent) {
+            is TagIntent.ObserveActivity -> {
+                activityJob?.cancel()
+                activityJob = viewModelScope.launch {
+                    ledger.recordActivity(intent.window, intent.currency, byTag = true)
+                        .catch { emit(emptyMap()) }
+                        .collect { totals -> _state.update { it.copy(activity = totals) } }
+                }
+            }
             TagIntent.GetAllTag -> {
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureOpened("tag_list"))
                 loadAllTags()
@@ -147,6 +161,7 @@ class TagViewModel(
 }
 
 data class TagState(
+    val activity: Map<Long, RecordActivity> = emptyMap(),
     val tags: List<Tag> = emptyList(),
     val filteredTags: List<Tag> = emptyList(),
     val selectedTag: Tag? = null,
@@ -160,6 +175,7 @@ data class TagState(
 )
 
 sealed interface TagIntent {
+    data class ObserveActivity(val currency: String, val window: LongRange) : TagIntent
     data class SetSelectedTag(val tag: Tag) : TagIntent
     data class SetAllSelectedTags(val tags: Set<Tag>? = null) : TagIntent
     data object GetAllTag : TagIntent

@@ -1,5 +1,6 @@
 package com.kazemieh.check.ui.add
 
+import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -111,10 +112,11 @@ fun AddCheckBottomSheet(
     ) {
         AddFrame(
             title = if (state.checkId == null) stringResource(Res.string.title_add_check) else stringResource(Res.string.edit),
-            sub = stringResource(Res.string.sub_check_list_management_desc),
             primaryLabel = stringResource(Res.string.save_),
             onPrimaryClick = { viewModel.onIntent(AddCheckIntent.Submit) },
             onClose = onDismiss,
+            backInsteadOfClose = true,
+            showCloseAction = true,
             showHero = false
         ) {
             LazyColumn(
@@ -123,52 +125,63 @@ fun AddCheckBottomSheet(
                 contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
             ) {
                 item {
+                    LargeAmountCard(
+                        amount = state.amount,
+                        onAmountChange = { viewModel.onIntent(AddCheckIntent.SetAmount(it)) },
+                        onCalcClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.Calculator)) },
+                        autoFocus = false
+                    )
+                }
+                item {
                     CheckTypeSelector(
                         isIncoming = state.isIncoming,
                         onIncomingChange = { viewModel.onIntent(AddCheckIntent.SetIsIncoming(it)) }
                     )
                 }
                 item {
-                    LargeAmountCard(
-                        amount = state.amount,
-                        onAmountChange = { viewModel.onIntent(AddCheckIntent.SetAmount(it)) },
-                        onCalcClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.Calculator)) },
-                        autoFocus = state.checkId == null
-                    )
+                    RecordGroup(inset = false) {
+                        Field(label = stringResource(Res.string.source), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.SourcePicker)) }) {
+                            CheckPickerValue(
+                                label = state.source?.name ?: stringResource(Res.string.select_source),
+                                drawable = FinTrackIcons.findIcon(state.source?.iconId).resource
+                            )
+                        }
+                        MostUsedRow(state.mostUsedSources.map { it.name }, color = FintrackBlue) { index ->
+                            state.mostUsedSources.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetSource(it)) }
+                        }
+                        Field(label = stringResource(Res.string.label_counterparty), required = true, onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.PersonPicker)) }) {
+                            CheckPickerValue(
+                                label = state.person?.name ?: stringResource(Res.string.person_choose),
+                                icon = Icons.Default.Person
+                            )
+                        }
+                        MostUsedRow(state.mostUsedPersons.map { it.name }) { index ->
+                            state.mostUsedPersons.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetPerson(it)) }
+                        }
+                        Field(label = stringResource(Res.string.label_issue_date), required = true, onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.IssueDatePicker)) }) {
+                            CheckPickerValue(
+                                label = state.date.toPersianDate(),
+                                icon = Icons.Default.CalendarMonth
+                            )
+                        }
+                        Field(label = stringResource(Res.string.label_due_date), required = true, onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.DueDatePicker)) }) {
+                            CheckPickerValue(
+                                label = state.dueDate.toPersianDate(),
+                                icon = Icons.Default.CalendarMonth
+                            )
+                        }
+                        Field(label = stringResource(Res.string.category), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.CategoryPicker)) }) {
+                            CheckPickerValue(
+                                label = state.category?.name ?: stringResource(Res.string.select_category),
+                                drawable = FinTrackIcons.findIcon(state.category?.iconId).resource
+                            )
+                        }
+                        MostUsedRow(state.mostUsedCategories.map { it.name }) { index ->
+                            state.mostUsedCategories.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetCategory(it)) }
+                        }
+                    }
                 }
-                item {
-                    Field(label = stringResource(Res.string.category), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.CategoryPicker)) }) {
-                        CheckPickerValue(
-                            label = state.category?.name ?: stringResource(Res.string.select_category),
-                            drawable = FinTrackIcons.findIcon(state.category?.iconId).resource
-                        )
-                    }
-                    MostUsedRow(state.mostUsedCategories.map { it.name }) { index ->
-                        state.mostUsedCategories.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetCategory(it)) }
-                    }
-                }
-                item {
-                    Field(label = stringResource(Res.string.source), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.SourcePicker)) }) {
-                        CheckPickerValue(
-                            label = state.source?.name ?: stringResource(Res.string.select_source),
-                            drawable = FinTrackIcons.findIcon(state.source?.iconId).resource
-                        )
-                    }
-                    MostUsedRow(state.mostUsedSources.map { it.name }, color = FintrackBlue) { index ->
-                        state.mostUsedSources.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetSource(it)) }
-                    }
-                }
-                item {
-                    Field(label = stringResource(Res.string.label_counterparty), required = true, onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.PersonPicker)) }) {
-                        CheckPickerValue(
-                            label = state.person?.name ?: stringResource(Res.string.person_choose),
-                            icon = Icons.Default.Person
-                        )
-                    }
-                    MostUsedRow(state.mostUsedPersons.map { it.name }) { index ->
-                        state.mostUsedPersons.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetPerson(it)) }
-                    }
-                }
+
                 item {
                     SectionContainer(
                         title = stringResource(Res.string.tags),
@@ -191,22 +204,6 @@ fun AddCheckBottomSheet(
                             if (!tags.add(tag)) tags.remove(tag)
                             viewModel.onIntent(AddCheckIntent.SetTags(tags))
                         }
-                    }
-                }
-                item {
-                    Field(label = stringResource(Res.string.label_issue_date), required = true, onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.IssueDatePicker)) }) {
-                        CheckPickerValue(
-                            label = state.date.toPersianDate(),
-                            icon = Icons.Default.CalendarMonth
-                        )
-                    }
-                }
-                item {
-                    Field(label = stringResource(Res.string.label_due_date), required = true, onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.DueDatePicker)) }) {
-                        CheckPickerValue(
-                            label = state.dueDate.toPersianDate(),
-                            icon = Icons.Default.CalendarMonth
-                        )
                     }
                 }
                 item {

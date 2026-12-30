@@ -144,6 +144,10 @@ fun AddTransactionBottomSheet(
     transactionWithRelations: TransactionWithRelations? = null,
     template: TransactionWithRelations? = null,
     initialType: TransactionType? = null,
+    initialSource: com.kazemieh.common.model.Source? = null,
+    initialCategory: com.kazemieh.common.model.Category? = null,
+    initialTag: com.kazemieh.common.model.Tag? = null,
+    initialPerson: com.kazemieh.common.model.Person? = null,
     initialAmount: String? = null,
     initialDescription: String? = null,
     smsDraft: SmsDraft? = null,
@@ -164,7 +168,7 @@ fun AddTransactionBottomSheet(
         }
     }
 
-    LaunchedEffect(transactionWithRelations, template, initialType, initialAmount, initialDescription, smsDraft) {
+    LaunchedEffect(transactionWithRelations, initialSource, template, initialType, initialAmount, initialDescription, smsDraft) {
         if (template != null) {
             viewModel.onIntent(AddTransactionIntent.PrefillFromTemplate(template))
         } else {
@@ -176,6 +180,10 @@ fun AddTransactionBottomSheet(
             )
         }
         initialType?.let { viewModel.onIntent(AddTransactionIntent.SelectedType(it)) }
+        initialSource?.let { viewModel.onIntent(AddTransactionIntent.SetSource(it)) }
+        initialCategory?.let { viewModel.onIntent(AddTransactionIntent.SetCategory(it)) }
+        initialTag?.let { viewModel.onIntent(AddTransactionIntent.SetTags(setOf(it))) }
+        initialPerson?.let { viewModel.onIntent(AddTransactionIntent.SetPerson(setOf(it))) }
         initialAmount?.let { viewModel.onIntent(AddTransactionIntent.SetAmount(it)) }
         initialDescription?.let { viewModel.onIntent(AddTransactionIntent.SetDescription(it)) }
     }
@@ -275,6 +283,7 @@ private fun BottomSheetContent(
     when (state.topSheet) {
         AddTransactionSheet.SourcePicker -> {
             SourcePickerBottomSheet(
+                selectedId = state.source?.id,
                 onSourceClick = { onIntent(AddTransactionIntent.SetSource(it)) },
                 onDismiss = { onIntent(AddTransactionIntent.PopSheet) }
             )
@@ -282,6 +291,7 @@ private fun BottomSheetContent(
 
         AddTransactionSheet.SourceEndPicker -> {
             SourcePickerBottomSheet(
+                selectedId = state.sourceEnd?.id,
                 onSourceClick = { onIntent(AddTransactionIntent.SetSourceEnd(it)) },
                 onDismiss = { onIntent(AddTransactionIntent.PopSheet) }
             )
@@ -289,6 +299,7 @@ private fun BottomSheetContent(
 
         AddTransactionSheet.CategoryPicker -> {
             CategoryPickerBottomSheet(
+                selectedId = state.category?.id,
                 transactionType = state.transactionType,
                 onCategoryClick = {
                     onIntent(AddTransactionIntent.SetCategory(it))

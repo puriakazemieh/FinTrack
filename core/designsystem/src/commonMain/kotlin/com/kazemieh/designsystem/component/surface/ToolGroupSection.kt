@@ -40,7 +40,7 @@ data class ToolEntry(
 enum class ToolTone { Default, Debt, Assets, Insights }
 
 @Composable
-private fun ToolTone.iconColors(): Pair<Color, Color> {
+internal fun ToolTone.iconColors(): Pair<Color, Color> {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
     return when (this) {

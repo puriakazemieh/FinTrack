@@ -119,7 +119,6 @@ fun AddDebtBottomSheet(
     ) {
         AddFrame(
             title = if (state.debtId == null) stringResource(Res.string.add_debt) else stringResource(Res.string.edit),
-            sub = stringResource(Res.string.title_debts_management),
             primaryLabel = stringResource(Res.string.save_),
             onPrimaryClick = {
                 focusManager.clearFocus()
@@ -127,6 +126,8 @@ fun AddDebtBottomSheet(
                 viewModel.onIntent(AddDebtIntent.Submit)
             },
             onClose = onDismiss,
+            backInsteadOfClose = true,
+            showCloseAction = true,
             showHero = false
         ) {
             LazyColumn(
@@ -134,13 +135,6 @@ fun AddDebtBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
             ) {
-                item {
-                    DebtTypeSelector(
-                        selected = state.type,
-                        onSelect = { viewModel.onIntent(AddDebtIntent.SetType(it)) }
-                    )
-                }
-
                 item {
                     LargeAmountCard(
                         amount = state.amount,
@@ -152,75 +146,83 @@ fun AddDebtBottomSheet(
                 }
 
                 item {
-                    Field(label = stringResource(Res.string.person_name), required = true, onClick = { showPersonPicker = true }) {
-                        PickerValue(
-                            label = state.person?.name ?: stringResource(Res.string.person_choose),
-                            icon = Icons.Default.Person
-                        )
-                    }
-                    FrequentChipsRow(
-                        items = state.mostUsedPersons.take(3).map { person ->
-                            FrequentChipItem(
-                                value = person,
-                                label = person.name,
-                                color = FintrackGreen,
-                                isSelected = state.person?.id == person.id
-                            )
-                        },
-                        onItemClick = {
-                            focusManager.clearFocus()
-                            viewModel.onIntent(AddDebtIntent.SetPerson(it))
-                        }
+                    DebtTypeSelector(
+                        selected = state.type,
+                        onSelect = { viewModel.onIntent(AddDebtIntent.SetType(it)) }
                     )
                 }
 
                 item {
-                    Field(label = stringResource(Res.string.category), onClick = { showCategoryPicker = true }) {
-                        val color = colors.firstOrNull { it.id == state.category?.colorId }?.color ?: FintrackGreen
-                        PickerValue(
-                            label = state.category?.name ?: stringResource(Res.string.select_category),
-                            color = color,
-                            icon = FinTrackIcons.findIcon(state.category?.iconId).resource
+                    RecordGroup(inset = false) {
+                        Field(label = stringResource(Res.string.person_name), required = true, onClick = { showPersonPicker = true }) {
+                            PickerValue(
+                                label = state.person?.name ?: stringResource(Res.string.person_choose),
+                                icon = Icons.Default.Person
+                            )
+                        }
+                        FrequentChipsRow(
+                            items = state.mostUsedPersons.take(3).map { person ->
+                                FrequentChipItem(
+                                    value = person,
+                                    label = person.name,
+                                    color = FintrackGreen,
+                                    isSelected = state.person?.id == person.id
+                                )
+                            },
+                            onItemClick = {
+                                focusManager.clearFocus()
+                                viewModel.onIntent(AddDebtIntent.SetPerson(it))
+                            }
+                        )
+                        Field(label = stringResource(Res.string.date), required = true, onClick = { showDatePicker = true }) {
+                            val dateStr = Instant.fromEpochMilliseconds(state.date)
+                                .toPersianDateTime(TimeZone.currentSystemDefault()).toDateString()
+                            PickerValue(label = dateStr, color = surfaceColors.text, icon = Icons.Default.CalendarMonth)
+                        }
+                        Field(label = stringResource(Res.string.source), onClick = { showSourcePicker = true }) {
+                            PickerValue(
+                                label = state.source?.name ?: stringResource(Res.string.select_source),
+                                color = FintrackBlue,
+                                icon = FinTrackIcons.findIcon(state.source?.iconId).resource
+                            )
+                        }
+                        FrequentChipsRow(
+                            items = state.mostUsedSources.take(3).map { source ->
+                                FrequentChipItem(
+                                    value = source,
+                                    label = source.name,
+                                    color = colors.firstOrNull { it.id == source.colorId }?.color ?: FintrackBlue,
+                                    isSelected = state.source?.id == source.id
+                                )
+                            },
+                            onItemClick = {
+                                focusManager.clearFocus()
+                                viewModel.onIntent(AddDebtIntent.SetSource(it))
+                            }
+                        )
+                        Field(label = stringResource(Res.string.category), onClick = { showCategoryPicker = true }) {
+                            val color = colors.firstOrNull { it.id == state.category?.colorId }?.color ?: FintrackGreen
+                            PickerValue(
+                                label = state.category?.name ?: stringResource(Res.string.select_category),
+                                color = color,
+                                icon = FinTrackIcons.findIcon(state.category?.iconId).resource
+                            )
+                        }
+                        FrequentChipsRow(
+                            items = state.mostUsedCategories.take(3).map { category ->
+                                FrequentChipItem(
+                                    value = category,
+                                    label = category.name,
+                                    color = colors.firstOrNull { it.id == category.colorId }?.color ?: FintrackGreen,
+                                    isSelected = state.category?.id == category.id
+                                )
+                            },
+                            onItemClick = {
+                                focusManager.clearFocus()
+                                viewModel.onIntent(AddDebtIntent.SetCategory(it))
+                            }
                         )
                     }
-                    FrequentChipsRow(
-                        items = state.mostUsedCategories.take(3).map { category ->
-                            FrequentChipItem(
-                                value = category,
-                                label = category.name,
-                                color = colors.firstOrNull { it.id == category.colorId }?.color ?: FintrackGreen,
-                                isSelected = state.category?.id == category.id
-                            )
-                        },
-                        onItemClick = {
-                            focusManager.clearFocus()
-                            viewModel.onIntent(AddDebtIntent.SetCategory(it))
-                        }
-                    )
-                }
-
-                item {
-                    Field(label = stringResource(Res.string.source), onClick = { showSourcePicker = true }) {
-                        PickerValue(
-                            label = state.source?.name ?: stringResource(Res.string.select_source),
-                            color = FintrackBlue,
-                            icon = FinTrackIcons.findIcon(state.source?.iconId).resource
-                        )
-                    }
-                    FrequentChipsRow(
-                        items = state.mostUsedSources.take(3).map { source ->
-                            FrequentChipItem(
-                                value = source,
-                                label = source.name,
-                                color = colors.firstOrNull { it.id == source.colorId }?.color ?: FintrackBlue,
-                                isSelected = state.source?.id == source.id
-                            )
-                        },
-                        onItemClick = {
-                            focusManager.clearFocus()
-                            viewModel.onIntent(AddDebtIntent.SetSource(it))
-                        }
-                    )
                 }
 
                 item {
@@ -256,14 +258,6 @@ fun AddDebtBottomSheet(
                             viewModel.onIntent(AddDebtIntent.SetTags(tags))
                         }
                     )
-                }
-
-                item {
-                    Field(label = stringResource(Res.string.date), required = true, onClick = { showDatePicker = true }) {
-                        val dateStr = Instant.fromEpochMilliseconds(state.date)
-                            .toPersianDateTime(TimeZone.currentSystemDefault()).toDateString()
-                        PickerValue(label = dateStr, color = surfaceColors.text, icon = Icons.Default.CalendarMonth)
-                    }
                 }
 
                 item {

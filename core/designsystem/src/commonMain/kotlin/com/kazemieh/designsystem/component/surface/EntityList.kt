@@ -1,47 +1,42 @@
 package com.kazemieh.designsystem.component.surface
 
-import fintrack.core.designsystem.generated.resources.reorder_list
-import fintrack.core.designsystem.generated.resources.label_management
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.expandVertically
-import com.kazemieh.designsystem.LocalSpacing
-import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Reorder
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Reorder
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,28 +46,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.FinTrackLeadingIcon
-import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
+import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.LeadingIconStyle
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.designsystem.component.model.asString
-import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.hint_search_in
-import fintrack.core.designsystem.generated.resources.label_add_specific_new_entity
-import fintrack.core.designsystem.generated.resources.msg_empty_list
-import fintrack.core.designsystem.generated.resources.entity_actions
-import fintrack.core.designsystem.generated.resources.label_default
+import com.kazemieh.designsystem.picker.FinTrackIcons
+import fintrack.core.designsystem.generated.resources.*
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -109,9 +107,14 @@ fun EntityList(
     itemGroups: List<EntityItemGroup>? = null,
     dockAddButton: Boolean = false,
     onReorder: (() -> Unit)? = null,
+    initialSelectionId: Long? = null,
+    onConfirmItem: ((EntityItem) -> Unit)? = null,
+    selectable: (EntityItem) -> Boolean = { true },
     afterSearch: (@Composable () -> Unit)? = null
 ) {
-    var internalItems by remember(items.map { it.id }) { mutableStateOf(items) }
+    var pendingId by remember(initialSelectionId) { mutableStateOf(initialSelectionId) }
+    val pending = items.firstOrNull { it.id == pendingId && selectable(it) }
+    var internalItems by remember(items, isReorderMode) { mutableStateOf(items) }
 
     Box(modifier = modifier.fillMaxSize()) {
         if (isReorderMode) {
@@ -132,7 +135,7 @@ fun EntityList(
 
             Column(modifier = Modifier.fillMaxSize()) {
                 SummaryHeader(summary)
-                SearchHeader(query, onQueryChange, title, searchTrailing)
+                if (showActions || showAddFab || query.isNotBlank()) SearchHeader(query, onQueryChange, title, searchTrailing)
                 afterSearch?.invoke()
 
                 LazyColumn(
@@ -181,13 +184,26 @@ fun EntityList(
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
                 SummaryHeader(summary)
-                SearchHeader(query, onQueryChange, title, searchTrailing)
+                if (showActions || showAddFab || query.isNotBlank()) SearchHeader(query, onQueryChange, title, searchTrailing)
                 afterSearch?.invoke()
 
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(bottom = if (dockAddButton) 12.dp else 100.dp)
                 ) {
+                    if (onReorder != null && items.isNotEmpty() && query.isBlank()) {
+                        item {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(Res.string.tools_group_favorites), Modifier.weight(1f),
+                                    fontSize = 17.sp, fontWeight = FontWeight.Bold, color = LocalFintrackColors.current.text)
+                                TextButton(onClick = onReorder) {
+                                    Text(stringResource(Res.string.record_reorder), fontSize = 13.sp,
+                                        color = LocalFintrackColors.current.accent)
+                                }
+                            }
+                        }
+                    }
                     val groups = itemGroups ?: listOf(EntityItemGroup(items = items))
                     if (groups.all { it.items.isEmpty() }) {
                         item {
@@ -200,7 +216,7 @@ fun EntityList(
                             if (group.title != null && group.items.isNotEmpty()) {
                                 stickyHeader { EntityGroupHeader(group.title) }
                             }
-                            val grouped = onReorder != null &&
+                            val grouped = (onReorder != null || onConfirmItem != null) &&
                                 (!indentSubCategories || group.items.none { it.parentId != null })
                             itemsIndexed(group.items, key = if (onReorder != null) { _, row -> row.id } else null) { index, item ->
                                 val top = if (index == 0) 22.dp else 0.dp
@@ -218,7 +234,11 @@ fun EntityList(
                                         onDelete = { onDeleteClick(item) },
                                         onSetDefault = onSetDefaultClick?.let { callback -> { callback(item) } },
                                         onFilter = onFilterClick?.let { callback -> { callback(item) } },
-                                        onClick = { onItemClick(item) },
+                                        onClick = {
+                                            if (onConfirmItem != null && selectable(item)) pendingId = item.id
+                                            else onItemClick(item)
+                                        },
+                                        checked = if (onConfirmItem != null && selectable(item)) item.id == pending?.id else null,
                                         onExpand = onExpandClick?.let { callback -> { callback(item) } },
                                         isSubCategory = indentSubCategories && item.parentId != null,
                                         shape = if (grouped) RoundedCornerShape(top, top, bottom, bottom)
@@ -233,25 +253,35 @@ fun EntityList(
                         }
                         if (onReorder != null && query.isBlank()) {
                             item {
-                                FintrackBodyLargeText(
-                                    text = stringResource(Res.string.label_management),
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 16.dp)
-                                )
-                                FintrackCard(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset),
-                                    onClick = onReorder
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        Icon(Icons.Default.Reorder, contentDescription = null, tint = LocalFintrackColors.current.accent)
-                                        FintrackBodyMediumText(text = stringResource(Res.string.reorder_list))
+                                val palette = LocalFintrackColors.current
+                                val inset = LocalSpacing.current.pageInset
+                                Text(stringResource(Res.string.label_management),
+                                    Modifier.padding(horizontal = inset, vertical = 16.dp),
+                                    fontSize = 17.sp, fontWeight = FontWeight.Bold, color = palette.text)
+                                FintrackCard(Modifier.fillMaxWidth().padding(horizontal = inset), padding = 10.dp, onClick = onReorder) {
+                                    Row(Modifier.fillMaxWidth().heightIn(min = 42.dp),
+                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Box(Modifier.size(42.dp).background(palette.accentSoft, RoundedCornerShape(17.dp)),
+                                            contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.Reorder, null, Modifier.size(21.dp), tint = palette.accent)
+                                        }
+                                        Column(Modifier.weight(1f)) {
+                                            Text(stringResource(Res.string.record_manage), fontSize = 15.sp,
+                                                fontWeight = FontWeight.SemiBold, color = palette.text)
+                                            Text(title, fontSize = 12.sp, color = palette.text2)
+                                        }
+                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = palette.text2)
                                     }
                                 }
                             }
                         }
                     }
                 }
-                if (dockAddButton && showAddFab) {
+                if (onConfirmItem != null) {
+                    PickerActions(addLabel ?: title, onAddClick, pending != null) {
+                        pending?.let(onConfirmItem)
+                    }
+                } else if (dockAddButton && showAddFab) {
                     ListAddButton(
                         label = addLabel ?: stringResource(Res.string.label_add_specific_new_entity, title),
                         onClick = onAddClick
@@ -260,7 +290,7 @@ fun EntityList(
             }
         }
 
-        if (!isReorderMode && showAddFab && !dockAddButton) {
+        if (!isReorderMode && showAddFab && !dockAddButton && onConfirmItem == null) {
             Fab(
                 label = addLabel ?: stringResource(Res.string.label_add_specific_new_entity, title.split(" ").first()),
                 icon = rememberVectorPainter(Icons.Default.Add),
@@ -342,16 +372,21 @@ fun EntityRow(
     isSubCategory: Boolean = false,
     onMoveUp: () -> Unit = {},
     onMoveDown: () -> Unit = {},
+    checked: Boolean? = null,
     shape: Shape = MaterialTheme.shapes.large
 ) {
     val surfaceColors = LocalFintrackColors.current
     val color = item.color ?: mainColor
+    val endAmount = !item.showBadgeBackground && !isReorderMode &&
+        androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f
     var actionsExpanded by remember(item.id) { mutableStateOf(false) }
     FintrackCard(
         modifier = modifier
             .padding(start = if (isSubCategory) 24.dp else 0.dp)
+            .then(if (checked != null) Modifier.semantics { selected = checked } else Modifier)
             .clickable(enabled = !isReorderMode, onClick = onClick),
         shape = shape,
+        tone = CardTone.Default,
         padding = 10.dp
     ) {
         Row(
@@ -368,14 +403,23 @@ fun EntityRow(
                 )
             }
 
-            FinTrackLeadingIcon(
-                colorId = item.colorId,
-                iconId = item.iconId,
-                style = LeadingIconStyle.Badge,
-                size = 38.dp,
-                iconSize = 16.dp,
-                corner = 12.dp
-            )
+            val tone = item.tone ?: if (checked != null) ToolTone.Default else null
+            if (tone != null) {
+                val (ink, background) = tone.iconColors()
+                Box(Modifier.size(42.dp).background(background, RoundedCornerShape(17.dp)),
+                    contentAlignment = Alignment.Center) {
+                    if (checked == true) Icon(Icons.Default.Check, null, Modifier.size(21.dp), tint = ink)
+                    else if (item.symbol != null) Icon(item.symbol, null, Modifier.size(21.dp), tint = ink)
+                    else {
+                        val icon = FinTrackIcons.findIcon(item.iconId)
+                        Icon(painterResource(icon.resource), null, Modifier.size(21.dp),
+                            tint = if (icon.isTintable) ink else Color.Unspecified)
+                    }
+                }
+            } else {
+                FinTrackLeadingIcon(colorId = item.colorId, iconId = item.iconId, style = LeadingIconStyle.Badge,
+                    size = 42.dp, iconSize = 21.dp, corner = 17.dp)
+            }
 
             if (item.isExpandable && onExpand != null && !isReorderMode) {
                 ActionIcon(
@@ -389,10 +433,10 @@ fun EntityRow(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FintrackTitleSmallText(
                         text = item.name,
-                        modifier = Modifier.weight(1f, fill = false),
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = surfaceColors.text,
                         maxLines = 1
@@ -413,7 +457,7 @@ fun EntityRow(
                         }
                     }
                 }
-                item.badge?.let {
+                if (!endAmount) item.badge?.let {
                     Box(
                         modifier = Modifier
                             .then(
@@ -452,6 +496,13 @@ fun EntityRow(
                 }
             }
 
+            if (endAmount && item.badge != null) {
+                Text(item.badge, Modifier.widthIn(max = 142.dp), fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold, color = item.color ?: surfaceColors.text)
+            }
+            if (checked != null) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = surfaceColors.text2)
+            }
             item.trailingContent?.let { it() }
 
             if (isReorderMode) {
@@ -531,6 +582,8 @@ data class EntityItem(
     val isExpanded: Boolean = false,
     val isDefault: Boolean = false,
     val showBadgeBackground: Boolean = true,
+    val tone: ToolTone? = null,
+    val symbol: ImageVector? = null,
     val trailingContent: (@Composable () -> Unit)? = null
 )
 

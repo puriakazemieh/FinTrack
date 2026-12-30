@@ -39,7 +39,8 @@ class CategoryDefaultSelectionTest {
             }
         } as TransactionRepository
         vm = CategoryViewModel(NoOpAnalyticsService(), ObserveCategoriesUseCase(repository),
-            ObserveCategoriesFlatUseCase(repository), UpdateCategoryPositionsUseCase(repository), SetDefaultCategoryUseCase(repository))
+            ObserveCategoriesFlatUseCase(repository), UpdateCategoryPositionsUseCase(repository), SetDefaultCategoryUseCase(repository),
+            ObserveTransactionsUseCase(repository))
     }
     @AfterTest fun cleanup() { vm.viewModelScope.cancel(); Dispatchers.resetMain() }
     @Test fun staleSelectionCannotRewriteNameOrParent() = runTest(dispatcher) {

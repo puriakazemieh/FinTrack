@@ -194,6 +194,24 @@ class TransactionAcceptanceInstrumentation : Instrumentation() {
                 check(balance(from) == 1000L && balance(to) == 0L)
                 ids.forEach { check(scalar("SELECT syncStatus FROM transactions WHERE id=?", it) == 2L) }
             }
+            scenario("category and tag summaries respect currency, period and deletion") {
+                val window = 1700000000000L..1700000000999L
+                val tx = Transaction(0, 263, categoryId = expense.id!!, sourceId = a,
+                    type = TransactionType.EXPENSE, timeStamp = window.first)
+                val ledger = cases.observeTransactionsUseCase
+                val before = ledger.recordActivity(window, tx.currencyCode, false).first()[tx.categoryId]?.amount ?: 0L
+                val id = cases.addTransactionUseCase(tx, listOf(tag), emptyList())
+                val outside = cases.addTransactionUseCase(tx.copy(timeStamp = window.last + 1), listOf(tag), emptyList())
+                try {
+                    check(ledger.recordActivity(window, tx.currencyCode, false).first()[tx.categoryId]?.amount == before + 263)
+                    check(ledger.recordActivity(window, tx.currencyCode, true).first()[tag] == RecordActivity(263, false))
+                    check(tag !in ledger.recordActivity(window, "USD", true).first())
+                } finally {
+                    deleterA.deleteSelected(setOf(id, outside))
+                }
+                check(tag !in ledger.recordActivity(window, tx.currencyCode, true).first())
+                check(balance(a) == 1000L)
+            }
             scenario("SQLite integrity and foreign keys") {
                 sql.rawQuery("PRAGMA integrity_check", null).use { check(it.moveToFirst() && it.getString(0) == "ok") }
                 sql.rawQuery("PRAGMA foreign_key_check", null).use { check(!it.moveToFirst()) }
@@ -204,7 +222,7 @@ class TransactionAcceptanceInstrumentation : Instrumentation() {
                 try { sql.execSQL("DROP TRIGGER IF EXISTS pp03_fail_balance") } finally { sql.close() }
             }
         }
-        finish(if (tests == 9 && failures.isEmpty()) -1 else 0, Bundle().apply {
+        finish(if (tests == 10 && failures.isEmpty()) -1 else 0, Bundle().apply {
             putInt("tests", tests); putInt("failures", failures.size)
             putString("passed_scenarios", passed.joinToString("\n"))
             putString("failure_details", failures.joinToString("\n"))

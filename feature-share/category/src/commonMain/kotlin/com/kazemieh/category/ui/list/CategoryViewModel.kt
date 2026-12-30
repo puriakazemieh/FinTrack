@@ -1,5 +1,8 @@
 package com.kazemieh.category.ui.list
 
+import com.kazemieh.domain.usecase.RecordActivity
+import com.kazemieh.domain.usecase.recordActivity
+import kotlinx.coroutines.flow.catch
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.model.Category
@@ -29,7 +32,8 @@ class CategoryViewModel(
     private val observeCategoriesUseCase: ObserveCategoriesUseCase,
     private val observeCategoriesFlatUseCase: ObserveCategoriesFlatUseCase,
     private val updateCategoryPositionsUseCase: UpdateCategoryPositionsUseCase,
-    private val setDefaultCategoryUseCase: com.kazemieh.domain.usecase.SetDefaultCategoryUseCase
+    private val setDefaultCategoryUseCase: com.kazemieh.domain.usecase.SetDefaultCategoryUseCase,
+    private val ledger: com.kazemieh.domain.usecase.ObserveTransactionsUseCase
 ) : ViewModel() {
 
     init {
@@ -42,8 +46,18 @@ class CategoryViewModel(
     private val _effect = Channel<CategoryEffect>()
     val effect = _effect.receiveAsFlow()
 
+    private var activityJob: kotlinx.coroutines.Job? = null
+
     fun onIntent(intent: CategoryIntent) {
         when (intent) {
+            is CategoryIntent.ObserveActivity -> {
+                activityJob?.cancel()
+                activityJob = viewModelScope.launch {
+                    ledger.recordActivity(intent.window, intent.currency, byTag = false)
+                        .catch { emit(emptyMap()) }
+                        .collect { totals -> _state.update { it.copy(activity = totals) } }
+                }
+            }
             is CategoryIntent.LoadCategoryByType -> {
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureOpened("category_list"))
                 loadAllCategory(
@@ -230,6 +244,7 @@ class CategoryViewModel(
 }
 
 data class CategoryState(
+    val activity: Map<Long, RecordActivity> = emptyMap(),
     val categories: List<Category> = emptyList(),
     val allCategories: List<Category> = emptyList(), // Store all for hierarchical view
     val expandedCategoryIds: Set<Long> = emptySet(),
@@ -251,6 +266,7 @@ data class CategoryState(
 )
 
 sealed interface CategoryIntent {
+    data class ObserveActivity(val currency: String, val window: LongRange) : CategoryIntent
     data class LoadCategoryByType(
         val type: TransactionType = TransactionType.INCOME,
         val parentId: Long? = null,

@@ -1,5 +1,8 @@
 package com.kazemieh.person.ui.list
 
+import com.kazemieh.domain.usecase.RecordActivity
+import com.kazemieh.domain.usecase.openBalances
+import kotlinx.coroutines.flow.catch
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.model.Person
@@ -18,7 +21,8 @@ import kotlinx.coroutines.launch
 class PersonViewModel(
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
     private val observePersonsUseCase: ObservePersonsUseCase,
-    private val updatePersonPositionsUseCase: UpdatePersonPositionsUseCase
+    private val updatePersonPositionsUseCase: UpdatePersonPositionsUseCase,
+    private val debts: com.kazemieh.domain.repository.DebtRepository
 ) : ViewModel() {
 
     init {
@@ -33,8 +37,18 @@ class PersonViewModel(
 
     private val _searchQuery = MutableStateFlow("")
 
+    private var activityJob: kotlinx.coroutines.Job? = null
+
     fun onIntent(intent: PersonIntent) {
         when (intent) {
+            is PersonIntent.ObserveActivity -> {
+                activityJob?.cancel()
+                activityJob = viewModelScope.launch {
+                    debts.openBalances(intent.currency)
+                        .catch { emit(emptyMap()) }
+                        .collect { totals -> _state.update { it.copy(activity = totals) } }
+                }
+            }
             PersonIntent.GetAllPerson -> {
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureOpened("person_list"))
                 loadAllPersons()
@@ -150,6 +164,7 @@ class PersonViewModel(
 }
 
 data class PersonState(
+    val activity: Map<Long, RecordActivity> = emptyMap(),
     val persons: List<Person> = emptyList(),
     val filteredPersons: List<Person> = emptyList(),
     val showAddPerson: Boolean = false,
@@ -163,6 +178,7 @@ data class PersonState(
 )
 
 sealed interface PersonIntent {
+    data class ObserveActivity(val currency: String) : PersonIntent
     data class SetSelectedPerson(val person: Person) : PersonIntent
     data class SetAllSelectedPersons(val persons: Set<Person>? = null) : PersonIntent
     data object GetAllPerson : PersonIntent

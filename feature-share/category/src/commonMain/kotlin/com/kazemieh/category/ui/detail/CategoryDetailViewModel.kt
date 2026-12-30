@@ -59,6 +59,14 @@ class CategoryDetailViewModel(
         loadData()
     }
 
+    fun onIntent(intent: CategoryDetailIntent) {
+        when (intent) {
+            is CategoryDetailIntent.Edited -> if (intent.category.id == categoryId) {
+                _state.update { it.copy(category = intent.category) }
+            }
+        }
+    }
+
     private fun loadData() {
         viewModelScope.launch {
             val category = getCategoryUseCase(categoryId)
@@ -119,4 +127,8 @@ class CategoryDetailViewModel(
             }
         }
     }
+}
+
+sealed interface CategoryDetailIntent {
+    data class Edited(val category: Category) : CategoryDetailIntent
 }

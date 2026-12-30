@@ -1,26 +1,29 @@
 package com.kazemieh.financialsource.ui.list
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.unit.dp
-import com.kazemieh.designsystem.component.surface.EntitySummary
-import com.kazemieh.designsystem.component.surface.SummaryHeader
-import com.kazemieh.designsystem.component.model.UiText
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Source
-import com.kazemieh.common.toSignedPersianPrice
-import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.common.toPersianPrice
+import com.kazemieh.common.withLRM
 import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.surface.EntityItem
 import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.component.surface.ReorderableEntityScaffold
 import com.kazemieh.financialsource.ui.add.AddSourceBottomSheet
 import com.kazemieh.financialsource.ui.delete.DeleteSourceBottomSheet
@@ -75,20 +78,15 @@ fun SourcesScreen(
                     EntityItem(
                         id = source.id ?: 0L,
                         name = source.name,
-                        sub = if (source.type == 1) source.cardNumber else source.description,
-                        badge = stringResource(
-                            Res.string.label_amount_with_unit,
-                            kotlin.math.abs(source.balance).toSignedPersianPrice(),
-                            sourceCurrency(source.currencyCode).symbol
-                        ),
-                        color = when {
-                            source.balance < 0 -> MaterialTheme.colorScheme.error
-                            source.balance == 0L -> LocalFintrackColors.current.text2
-                            else -> FintrackGreen
-                        },
+                        sub = if (state.balancesByCurrency.size > 1) sourceCurrency(source.currencyCode).symbol
+                            else stringResource(Res.string.label_balance),
+                        badge = if (LocalHideBalance.current) "••••••" else source.balance.toPersianPrice().withLRM(),
+                        color = if (source.balance < 0) MaterialTheme.colorScheme.error else LocalFintrackColors.current.text,
                         iconId = source.iconId,
                         colorId = source.colorId,
                         isDefault = source.isDefault,
+                        tone = if (source.isDefault) com.kazemieh.designsystem.component.surface.ToolTone.Default
+                            else com.kazemieh.designsystem.component.surface.ToolTone.Insights,
                         showBadgeBackground = false
                     )
                 },
@@ -148,19 +146,15 @@ private fun SourceBalancesHeader(balances: List<SourceCurrencyBalance>) {
     LazyRow {
         items(balances, key = { it.currency.code }) { total ->
             Box(if (balances.size == 1) Modifier.fillParentMaxWidth() else Modifier.width(260.dp)) {
-                SummaryHeader(listOf(EntitySummary(
-                    label = UiText.StringResourceText(Res.string.source_balance_total_label, listOf(total.currency.code)),
-                    value = total.formattedBalance(hidden)
+                FinancialSummaryCard(
+                    title = stringResource(Res.string.record_total),
+                    value = if (hidden) "••••••" else total.balance?.toPersianPrice()?.withLRM()
                         ?: stringResource(Res.string.source_balance_out_of_range),
                     unit = total.currency.symbol,
-                    color = when {
-                        hidden -> LocalFintrackColors.current.text2
-                        total.balance == null -> MaterialTheme.colorScheme.error
-                        total.balance < 0 -> MaterialTheme.colorScheme.error
-                        total.balance == 0L -> LocalFintrackColors.current.text2
-                        else -> FintrackGreen
-                    }
-                )))
+                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
+                    titleIcon = { Icon(Icons.Default.AccountBalanceWallet, null, Modifier.size(20.dp),
+                        tint = LocalFintrackColors.current.onBalance) }
+                )
             }
         }
     }

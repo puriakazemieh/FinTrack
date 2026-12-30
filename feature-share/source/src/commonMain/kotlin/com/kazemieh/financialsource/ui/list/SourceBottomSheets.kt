@@ -55,7 +55,7 @@ import com.kazemieh.designsystem.component.model.toItemUi
 import com.kazemieh.designsystem.component.model.toSource
 import com.kazemieh.financialsource.ui.add.AddSourceBottomSheet
 import com.kazemieh.financialsource.ui.delete.DeleteSourceBottomSheet
-import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.*
 import fintrack.core.designsystem.generated.resources.label_default
 import fintrack.core.designsystem.generated.resources.add_source
 import fintrack.core.designsystem.generated.resources.balance
@@ -79,7 +79,8 @@ private fun SourceBottomSheetCore(
     onNavigateToTransactions: ((Source) -> Unit)? = null,
     showEditButton: Boolean = true,
     excludedSourceIds: Set<Long> = emptySet(),
-    requiredCurrencyCode: String? = null
+    requiredCurrencyCode: String? = null,
+    selectedId: Long? = null
 ) {
     val viewModel: SourceViewModel = koinViewModel(key = keyViewmodel)
 
@@ -111,7 +112,7 @@ private fun SourceBottomSheetCore(
     ) {
         Box(
             modifier = Modifier
-                .heightIn(max = if (clickable) 472.dp else androidx.compose.ui.unit.Dp.Infinity)
+                .heightIn(max = if (clickable) 442.dp else androidx.compose.ui.unit.Dp.Infinity)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
@@ -120,7 +121,7 @@ private fun SourceBottomSheetCore(
                     .fillMaxSize()
             ) {
                 ScreenHeader(
-                    title = stringResource(Res.string.source),
+                    title = stringResource(if (clickable) Res.string.record_source else Res.string.source),
                     onClose = {
                         viewModel.onIntent(SourceIntent.ResetFlags)
                         onDismiss()
@@ -147,32 +148,39 @@ private fun SourceBottomSheetCore(
                     }
                 )
 
+                val available = state.filteredSources.filter { source ->
+                    (source.id == null || source.id !in excludedSourceIds) &&
+                        (requiredCurrencyCode == null || source.currencyCode == requiredCurrencyCode)
+                }
                 EntityList(
-                    title = stringResource(Res.string.source),
+                    title = stringResource(Res.string.backup_stats_sources),
+                    addLabel = stringResource(Res.string.label_new_source),
+                    initialSelectionId = selectedId,
+                    onConfirmItem = if (clickable && !isEditMode) { item ->
+                        state.filteredSources.find { it.id == item.id }?.let {
+                            viewModel.onIntent(SourceIntent.SelectedSource(it))
+                        }
+                    } else null,
                     query = state.searchQuery,
                     onQueryChange = { viewModel.onIntent(SourceIntent.UpdateSearchQuery(it)) },
                     showActions = isEditMode && !state.isReorderShow,
                     isReorderMode = state.isReorderShow,
                     onMove = { from, to ->
-                        val list = state.sources.toMutableList()
-                        list.add(to, list.removeAt(from))
+                        val moved = available.toMutableList().apply { add(to, removeAt(from)) }.iterator()
+                        val ids = available.mapTo(mutableSetOf()) { it.id }
+                        val list = state.sources.map { if (it.id in ids) moved.next() else it }
                         val positions = list.mapIndexed { index, source ->
                             source.id!! to index
                         }.toMap()
                         viewModel.onIntent(SourceIntent.UpdatePositions(positions))
                     },
-                    items = state.filteredSources
-                        .filter { source ->
-                            (source.id == null || source.id !in excludedSourceIds) &&
-                                (requiredCurrencyCode == null || source.currencyCode == requiredCurrencyCode)
-                        }
+                    items = available
                         .map { source ->
                             EntityItem(
                                 id = source.id ?: 0L,
                                 name = source.name,
-                                sub = if (source.type == 1) source.cardNumber else source.description,
-                                badge = source.formattedBalance + " " +
-                                    com.kazemieh.money.Currency.valueOf(source.currencyCode).symbol,
+                                sub = if (com.kazemieh.designsystem.LocalHideBalance.current) null else
+                                    source.formattedBalance + " " + sourceCurrency(source.currencyCode).symbol,
                                 iconId = source.iconId,
                                 colorId = source.colorId,
                                 isDefault = !clickable && source.isDefault
@@ -258,7 +266,8 @@ fun SourcePickerBottomSheet(
     onNavigateToTransactions: ((Source) -> Unit)? = null,
     showEditButton: Boolean = true,
     excludedSourceIds: Set<Long> = emptySet(),
-    requiredCurrencyCode: String? = null
+    requiredCurrencyCode: String? = null,
+    selectedId: Long? = null
 ) = SourceBottomSheetCore(
     keyViewmodel = "SourcePickerBottomSheet",
     isDeleteShow = false,
@@ -269,7 +278,8 @@ fun SourcePickerBottomSheet(
     onNavigateToTransactions = onNavigateToTransactions,
     showEditButton = showEditButton,
     excludedSourceIds = excludedSourceIds,
-    requiredCurrencyCode = requiredCurrencyCode
+    requiredCurrencyCode = requiredCurrencyCode,
+    selectedId = selectedId
 )
 
 

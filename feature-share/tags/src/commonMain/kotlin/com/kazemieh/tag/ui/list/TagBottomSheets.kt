@@ -29,7 +29,7 @@ import com.kazemieh.designsystem.component.model.toItemUi
 import com.kazemieh.designsystem.component.model.toTag
 import com.kazemieh.tag.ui.add.AddTagBottomSheet
 import com.kazemieh.tag.ui.delete.DeleteTagBottomSheet
-import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.*
 import fintrack.core.designsystem.generated.resources.cancell_
 import fintrack.core.designsystem.generated.resources.edit
 import fintrack.core.designsystem.generated.resources.tags
@@ -54,7 +54,9 @@ fun TagPickerBottomSheet(
     val initialSelection = state.items.filter { item -> selectedTags?.any { it.id == item.id } == true }.toSet()
 
     SelectableFlowRowBottomSheet(
-        title = stringResource(Res.string.tags),
+        title = stringResource(Res.string.record_tag),
+        addLabel = stringResource(Res.string.title_new_tag),
+        searchTitle = stringResource(Res.string.tags),
         items = state.items,
         initialSelection = initialSelection,
         onConfirm = { onSubmitClick(it.map { item -> item.toTag() }.toSet()) },
@@ -142,7 +144,7 @@ fun TagPickerSingleBottomSheet(
                     .fillMaxSize()
             ) {
                 ScreenHeader(
-                    title = stringResource(Res.string.tags),
+                    title = stringResource(if (isEditShow) Res.string.tags else Res.string.record_tag),
                     onClose = {
                         viewModel.onIntent(TagIntent.ResetFlags)
                         onDismiss()
@@ -166,6 +168,10 @@ fun TagPickerSingleBottomSheet(
                 )
 
                 EntityList(
+                    addLabel = stringResource(Res.string.title_new_tag),
+                    onConfirmItem = if (!isEditMode) { item ->
+                        state.tags.find { it.id == item.id }?.let(onTagClick)
+                    } else null,
                     title = stringResource(Res.string.tags),
                     query = state.searchQuery,
                     onQueryChange = { viewModel.onIntent(TagIntent.UpdateSearchQuery(it)) },

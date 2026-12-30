@@ -1,17 +1,12 @@
 package com.kazemieh.tag.ui.add
 
-import com.kazemieh.designsystem.component.surface.EntityDeleteButton
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,36 +17,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Tag
-import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
-import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.model.asString
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.surface.AddFrame
 import com.kazemieh.designsystem.component.surface.ColorSwatches
-import com.kazemieh.designsystem.component.surface.Field
-import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.EntityDeleteButton
 import com.kazemieh.designsystem.component.surface.IconGrid
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.btn_save_tag
+import fintrack.core.designsystem.generated.resources.description_label
 import fintrack.core.designsystem.generated.resources.entity_delete_tag
 import fintrack.core.designsystem.generated.resources.entity_save_changes
-import fintrack.core.designsystem.generated.resources.description_label
 import fintrack.core.designsystem.generated.resources.hint_optional_note
-import fintrack.core.designsystem.generated.resources.hint_search_in
-import fintrack.core.designsystem.generated.resources.label_color
-import fintrack.core.designsystem.generated.resources.label_icon
+import fintrack.core.designsystem.generated.resources.record_name
 import fintrack.core.designsystem.generated.resources.tag_name_label
-import fintrack.core.designsystem.generated.resources.tags
 import fintrack.core.designsystem.generated.resources.title_edit_tag
 import fintrack.core.designsystem.generated.resources.title_new_tag
-import fintrack.core.designsystem.generated.resources.title_tag_management
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -63,6 +50,7 @@ fun AddTagBottomSheet(
     selectedTag: Tag? = null,
     onDismiss: () -> Unit,
     onNavigateToTransactions: ((Tag) -> Unit)? = null,
+    onDeleted: () -> Unit = onDismiss,
     setTag: (Tag) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -117,7 +105,7 @@ fun AddTagBottomSheet(
             onDismiss = { showDeleteSheet = false },
             deleted = {
                 showDeleteSheet = false
-                onDismiss()
+                onDeleted()
             }
         )
     }
@@ -140,12 +128,15 @@ fun AddTagContent(
     }
 
     val surfaceColors = LocalFintrackColors.current
+    var picking by remember(state.mode) { mutableStateOf(false) }
     AddFrame(
+        showHero = false,
+        backInsteadOfClose = true,
+        showCloseAction = true,
         feedbackText = state.saveError?.asString(),
         title = if (state.mode == AddTagMode.Add) stringResource(Res.string.title_new_tag) else stringResource(
             Res.string.title_edit_tag
         ),
-        sub = stringResource(Res.string.title_tag_management),
         primaryLabel = stringResource(
             if (state.mode is AddTagMode.Edit) Res.string.entity_save_changes else Res.string.btn_save_tag
         ),
@@ -167,9 +158,6 @@ fun AddTagContent(
                 }
             }
         } else null,
-        iconId = state.draft.iconId,
-        colorId = state.draft.colorId,
-        heroName = state.draft.name
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -177,82 +165,32 @@ fun AddTagContent(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
-                Field(label = stringResource(Res.string.tag_name_label), required = true) {
-                    TextField(
-                        value = state.draft.name,
-                        onValueChange = { onIntent(AddTagIntent.UpdateName(it)) },
-                        placeholder = {
-                            FintrackBodyMediumText(
-                                text = stringResource(
-                                    Res.string.hint_search_in,
-                                    stringResource(Res.string.tags)
-                                ).replace(stringResource(Res.string.hint_search_in, ""), ""),
-                                color = surfaceColors.text3
-                            )
-                        },
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = FintrackGreen
-                        ),
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = surfaceColors.text,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-
-            item {
-                Field(label = stringResource(Res.string.description_label)) {
-                    TextField(
-                        value = state.draft.description.orEmpty(),
-                        onValueChange = { onIntent(AddTagIntent.UpdateDescription(it)) },
-                        placeholder = {
-                            FintrackBodyMediumText(
-                                text = stringResource(Res.string.hint_optional_note),
-                                color = surfaceColors.text3
-                            )
-                        },
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            cursorColor = FintrackGreen
-                        ),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-
-            item {
-                com.kazemieh.designsystem.component.surface.CollapsibleColorIconPickers(
-                    colors = colors,
-                    selectedColorIndex = selectedColorIndex,
-                    onColorPick = {
-                        onIntent(
-                            AddTagIntent.SetColorIcon(
-                                rainbowColors[it].id,
-                                state.draft.iconId
-                            )
-                        )
-                    },
-                    icons = FinTrackIcons.icons,
-                    selectedIconIndex = selectedIconIndex,
-                    onIconPick = {
-                        onIntent(
-                            AddTagIntent.SetColorIcon(
-                                state.draft.colorId,
-                                FinTrackIcons.icons[it].id
-                            )
-                        )
-                    }
+                RecordHero(
+                    icon = FinTrackIcons.findIcon(state.draft.iconId),
+                    onClick = { picking = !picking },
+                    swatch = state.draft.colorId?.let { colors.getOrNull(selectedColorIndex) }
                 )
+            }
+            if (picking) item {
+                RecordGroup {
+                    ColorSwatches(colors, selectedColorIndex, {
+                        onIntent(AddTagIntent.SetColorIcon(rainbowColors[it].id, state.draft.iconId))
+                    })
+                    IconGrid(FinTrackIcons.icons, selectedIconIndex, surfaceColors.accent, {
+                        onIntent(AddTagIntent.SetColorIcon(state.draft.colorId, FinTrackIcons.icons[it].id))
+                        picking = false
+                    })
+                }
+            }
+            item {
+                RecordGroup {
+                    RecordInput(stringResource(Res.string.record_name), state.draft.name,
+                        stringResource(Res.string.tag_name_label)) { onIntent(AddTagIntent.UpdateName(it)) }
+                    RecordInput(stringResource(Res.string.description_label), state.draft.description.orEmpty(),
+                        stringResource(Res.string.hint_optional_note), multiline = true) {
+                        onIntent(AddTagIntent.UpdateDescription(it))
+                    }
+                }
             }
             if (onDeleteClick != null) {
                 item {

@@ -11,21 +11,23 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -54,6 +56,7 @@ import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
 import com.kazemieh.designsystem.component.FintrackInlineFeedback
 import com.kazemieh.designsystem.component.LeadingIconStyle
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.a11y_close
 import fintrack.core.designsystem.generated.resources.filter
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,6 +81,7 @@ fun AddFrame(
     onTertiaryClick: (() -> Unit)? = null,
     onFilterClick: (() -> Unit)? = null,
     backInsteadOfClose: Boolean = false,
+    showCloseAction: Boolean = false,
     trailingContent: @Composable RowScope.() -> Unit = {},
     hero: @Composable (() -> Unit)? = null,
     preventSwipeDismiss: Boolean = true,
@@ -155,7 +159,14 @@ fun AddFrame(
                 sub = sub,
                 onBack = if (backInsteadOfClose && !isLoading) onClose else null,
                 onClose = if (isLoading || backInsteadOfClose) null else onClose,
-                trailingContent = trailingContent,
+                trailingContent = {
+                    trailingContent()
+                    if (showCloseAction && backInsteadOfClose) {
+                        IconButton(onClick = onClose, enabled = !isLoading) {
+                            Icon(Icons.Default.Close, stringResource(Res.string.a11y_close))
+                        }
+                    }
+                },
                 actions = if (onFilterClick != null) {
                     listOf(
                         HeaderAction(

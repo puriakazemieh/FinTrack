@@ -1,10 +1,16 @@
 package com.kazemieh.person.ui.list
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kazemieh.common.toPersianPrice
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.component.surface.activityCurrencyCode
+import com.kazemieh.designsystem.component.surface.currentActivityWindow
+import fintrack.core.designsystem.generated.resources.*
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.ui.Modifier
 import com.kazemieh.common.model.Person
 import com.kazemieh.designsystem.component.surface.EntityItem
@@ -29,6 +35,15 @@ fun PersonsScreen(
     LaunchedEffect(Unit) {
         viewModel.onIntent(PersonIntent.GetAllPerson)
     }
+
+    val currency = activityCurrencyCode()
+    val hidden = LocalHideBalance.current
+
+    LaunchedEffect(viewModel, currency) {
+        viewModel.onIntent(PersonIntent.ObserveActivity(currency))
+    }
+    val incoming = stringResource(Res.string.debt_tab_receivable)
+    val outgoing = stringResource(Res.string.debt_tab_payable)
 
     ReorderableEntityScaffold(
         title = stringResource(Res.string.persons),
@@ -68,10 +83,15 @@ fun PersonsScreen(
                     it.name.contains(state.searchQuery, ignoreCase = true) ||
                             it.description?.contains(state.searchQuery, ignoreCase = true) == true
                 }.map {
+                    val total = state.activity[it.id]
                     EntityItem(
                         id = it.id ?: 0,
                         name = it.name,
-                        sub = it.description,
+                        sub = total?.let { row -> if (row.incoming) incoming else outgoing } ?: it.description,
+                        badge = total?.let { row -> if (hidden) "••••••" else row.amount?.toPersianPrice() ?: "—" },
+                        tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
+                        symbol = androidx.compose.material.icons.Icons.Default.Person,
+                        showBadgeBackground = false,
                         iconId = 1,
                         colorId = 1
                     )

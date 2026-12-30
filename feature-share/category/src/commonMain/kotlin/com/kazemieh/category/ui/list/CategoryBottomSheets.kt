@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.category.ui.add.AddCategoryBottomSheet
@@ -48,7 +47,7 @@ import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.ScreenHeader
 import com.kazemieh.designsystem.component.model.toCategory
 import com.kazemieh.designsystem.component.model.toItemUi
-import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.*
 import fintrack.core.designsystem.generated.resources.label_default
 import fintrack.core.designsystem.generated.resources.cancell_
 import fintrack.core.designsystem.generated.resources.category
@@ -67,7 +66,8 @@ fun CategoryPickerBottomSheet(
     onDismiss: () -> Unit,
     onNavigateToTransactions: ((Category) -> Unit)? = null,
     showEditButton: Boolean = true,
-    excludedCategoryIds: Set<Long> = emptySet()
+    excludedCategoryIds: Set<Long> = emptySet(),
+    selectedId: Long? = null
 ) {
     LaunchedEffect(transactionType) {
         viewModel.onIntent(
@@ -109,7 +109,7 @@ fun CategoryPickerBottomSheet(
     ) {
         Box(
             modifier = Modifier
-                .heightIn(max = 472.dp)
+                .heightIn(max = 518.dp)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
@@ -118,7 +118,7 @@ fun CategoryPickerBottomSheet(
                     .fillMaxSize()
             ) {
                 ScreenHeader(
-                    title = stringResource(Res.string.category),
+                    title = stringResource(Res.string.record_category),
                     onClose = {
                         viewModel.onIntent(CategoryIntent.ResetFlags)
                         onDismiss()
@@ -165,11 +165,17 @@ fun CategoryPickerBottomSheet(
                     }
 
                 EntityList(
-                    title = stringResource(Res.string.category),
+                    title = stringResource(Res.string.entity_categories),
+                    initialSelectionId = selectedId,
                     query = state.query,
                     onQueryChange = { viewModel.onIntent(CategoryIntent.SetQuery(it)) },
                     onAddClick = { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) },
                     items = entityItems,
+                    addLabel = stringResource(Res.string.entity_new_category),
+                    selectable = { item -> state.allCategories.none { it.parentId == item.id } },
+                    onConfirmItem = if (!isEditMode) { item ->
+                        state.categories.find { it.id == item.id }?.let(onCategoryClick)
+                    } else null,
                     showActions = isEditMode && !state.isReorderShow,
                     isReorderMode = state.isReorderShow,
                     indentSubCategories = true,

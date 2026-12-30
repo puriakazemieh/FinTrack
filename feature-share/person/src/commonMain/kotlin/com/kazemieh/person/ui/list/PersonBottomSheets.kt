@@ -40,7 +40,7 @@ import com.kazemieh.designsystem.component.model.toItemUi
 import com.kazemieh.designsystem.component.model.toPerson
 import com.kazemieh.person.ui.add.AddPersonBottomSheet
 import com.kazemieh.person.ui.delete.DeletePersonBottomSheet
-import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.*
 import fintrack.core.designsystem.generated.resources.cancell_
 import fintrack.core.designsystem.generated.resources.edit
 import fintrack.core.designsystem.generated.resources.persons
@@ -70,7 +70,9 @@ fun PersonPickerBottomSheet(
 
 
     SelectableFlowRowBottomSheet(
-        title = stringResource(Res.string.persons),
+        title = stringResource(Res.string.record_person),
+        addLabel = stringResource(Res.string.title_new_person),
+        searchTitle = stringResource(Res.string.persons),
         items = state.items,
         initialSelection = state.initialSelectionIds.map { it.toItemUi() }.toSet(),
         onConfirm = { selectedItems ->
@@ -161,7 +163,7 @@ fun PersonPickerSingleBottomSheet(
                     .fillMaxSize()
             ) {
                 ScreenHeader(
-                    title = stringResource(Res.string.persons),
+                    title = stringResource(if (isEditShow) Res.string.persons else Res.string.record_person),
                     onClose = {
                         viewModel.onIntent(PersonIntent.ResetFlags)
                         onDismiss()
@@ -185,6 +187,10 @@ fun PersonPickerSingleBottomSheet(
                 )
 
                 EntityList(
+                    addLabel = stringResource(Res.string.title_new_person),
+                    onConfirmItem = if (!isEditMode) { item ->
+                        state.persons.find { it.id == item.id }?.let(onPersonClick)
+                    } else null,
                     title = stringResource(Res.string.persons),
                     query = state.searchQuery,
                     onQueryChange = { viewModel.onIntent(PersonIntent.UpdateSearchQuery(it)) },

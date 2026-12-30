@@ -1,6 +1,11 @@
 package com.kazemieh.tag.ui.list
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kazemieh.common.toPersianPrice
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.component.surface.activityCurrencyCode
+import com.kazemieh.designsystem.component.surface.currentActivityWindow
+import fintrack.core.designsystem.generated.resources.*
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
@@ -29,6 +34,15 @@ fun TagsScreen(
 
     val state by viewModel.state.collectAsStateWithLifecycle()
     var reorderedList by remember(state.tags) { mutableStateOf(state.tags) }
+
+    val currency = activityCurrencyCode()
+    val hidden = LocalHideBalance.current
+    val window = currentActivityWindow()
+    LaunchedEffect(viewModel, currency, window) {
+        viewModel.onIntent(TagIntent.ObserveActivity(currency, window))
+    }
+    val incoming = stringResource(Res.string.label_income) + " " + stringResource(Res.string.this_month)
+    val outgoing = stringResource(Res.string.label_expense) + " " + stringResource(Res.string.this_month)
 
     ReorderableEntityScaffold(
         title = stringResource(Res.string.tags),
@@ -68,10 +82,14 @@ fun TagsScreen(
                     it.name.contains(state.searchQuery, ignoreCase = true) ||
                             it.description?.contains(state.searchQuery, ignoreCase = true) == true
                 }.map {
+                    val total = state.activity[it.id]
                     EntityItem(
                         id = it.id ?: 0,
                         name = it.name,
-                        sub = it.description,
+                        sub = total?.let { row -> if (row.incoming) incoming else outgoing } ?: it.description,
+                        badge = total?.let { row -> if (hidden) "••••••" else row.amount?.toPersianPrice() ?: "—" },
+                        tone = com.kazemieh.designsystem.component.surface.ToolTone.Insights,
+                        showBadgeBackground = false,
                         iconId = it.iconId,
                         colorId = it.colorId
                     )

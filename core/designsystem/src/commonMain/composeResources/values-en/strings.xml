@@ -724,7 +724,8 @@
     <string name="label_budget_period_monthly">Monthly</string>
     <string name="label_budget_period_yearly">Annual</string>
     <string name="label_select_category">Selection of categories</string>
-    <string name="label_new_budget">Budget</string>
+    <string name="label_new_budget">New budget</string>
+    <string name="record_save_budget">Create budget</string>
     <string name="label_edit_budget">Budget Editing</string>
     <string name="label_budget_sum">Total funding</string>
     <string name="label_500k">500k</string>
@@ -1390,6 +1391,7 @@
     <string name="action_clear">Erase</string>
     <string name="label_date_range_span">%1$s to %2$s</string>
     <string name="label_date_range_from">From %1$s</string>
+    <string name="record_create_goal">Create goal</string>
     <string name="btn_save_goal">Target Reserve</string>
     <string name="goal_deleted">The goal was deleted</string>
     <string name="label_roadmap">Roadmap</string>
@@ -1566,8 +1568,8 @@
     <string name="budget_clone_success">Selected budgets copied successfully</string>
     <string name="note_text_label">Text of the note</string>
     <string name="note_color_label">Color</string>
-    <string name="shopping_title_label">Title</string>
-    <string name="shopping_add_title">Added to shopping list</string>
+    <string name="shopping_title_label">Item name</string>
+    <string name="shopping_add_title">Add item</string>
     <!-- Education Content -->
     <string name="edu_smart_goals_title">SMART goals in financial management</string>
     <string name="edu_smart_goals_summary">How do we build goals that we really achieve?</string>
@@ -1830,4 +1832,24 @@
     <string name="bulk_count">%1$s selected</string>
     <string name="bulk_delete">Delete selected</string>
     <string name="bulk_confirm">Delete %1$s transactions and update account balances? This cannot be undone.</string>
+    <string name="record_save_asset">Save asset</string>
+    <string name="record_save_item">Save item</string>
+    <string name="record_purchase_sum">Purchase total</string>
+    <string name="record_total">Total balance</string>
+    <string name="record_reorder">Reorder</string>
+    <string name="record_manage">Edit and reorder</string>
+    <string name="record_appearance">Change icon or color</string>
+    <string name="record_name">Name</string>
+    <string name="record_currency">Currency</string>
+    <string name="record_opening">Opening balance</string>
+    <string name="record_more">More details</string>
+    <string name="record_source">Select source</string>
+    <string name="record_confirm">Confirm selection</string>
+    <string name="record_commitments">Commitments</string>
+    <string name="record_info">Information</string>
+    <string name="record_edit_source">Edit source</string>
+    <string name="record_new_source">New source</string>
+    <string name="record_category">Select category</string>
+    <string name="record_person">Select person</string>
+    <string name="record_tag">Select tag</string>
 </resources>

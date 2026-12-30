@@ -1,0 +1,57 @@
+Android / FTDesign / DirectDebug / fa
+390 x 844 dp, 320 dpi. Additional source probes at 320 x 720 and 430 x 930 dp, font scale 1.3.
+Synthetic data on an isolated emulator. Snapshot restored after instrumentation.
+Build tasks: :app:assembleDirectDebug :app:assembleDirectDebugAndroidTest
+Runner: adb shell am instrument -w -e snapshotOwned true -e language fa com.kazemieh.fintrack.test/com.kazemieh.fintrack.<suite>Instrumentation
+
+TransactionAcceptance
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=10
+INSTRUMENTATION_CODE: -1
+DebtReminderForm
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=4
+INSTRUMENTATION_CODE: -1
+FixedExpenseDomain
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=5
+INSTRUMENTATION_CODE: -1
+FixedExpenseForm
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=1
+INSTRUMENTATION_CODE: -1
+TranslationFormat
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=4
+INSTRUMENTATION_CODE: -1
+
+INSTRUMENTATION_RESULT: failure_details=
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: passed_scenarios=stale expense editors and repeated stale delete
+stale transfer with fee and stale delete
+transfer without fee and same-source rejection
+income metadata edit keeps money and relations
+last balance write failure rolls back add and joins then retry succeeds
+last balance write failure rolls back edit and relations
+missing and soft-deleted entity edits do not resurrect records or clear defaults
+batch delete rolls back on second row and retries only once
+category and tag summaries respect currency, period and deletion
+SQLite integrity and foreign keys
+INSTRUMENTATION_RESULT: tests=10
+INSTRUMENTATION_CODE: -1
+
+Pairs with matching dimensions: 108
+108 pairs. Missing:
+Repeated screenshots: []
+Check background (including overlays):
+Opaque contrast checks: 20 minimum 4.606
+Exact pairs 0/108, exact images 0/216, same dimensions 216/216
+compare exit 1
+Matching inset colors: 51/52
+Different inset colors: FILTER-dark
+insets exit 1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.637s
+
+OK

@@ -1,11 +1,10 @@
 package com.kazemieh.goals.presentation.add
 
-import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -22,17 +21,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Goal
 import com.kazemieh.common.model.GoalCategory
 import com.kazemieh.common.model.GoalPriority
-import com.kazemieh.common.model.GoalType
 import com.kazemieh.common.model.GoalTemplate
+import com.kazemieh.common.model.GoalType
 import com.kazemieh.common.model.RecurrenceType
 import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.*
+import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
-import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.model.ItemUi
 import com.kazemieh.designsystem.component.model.UiText
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.jalali.JalaliCalendar
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -97,10 +97,11 @@ fun AddGoalContent(
 
     AddFrame(
         title = if (state.id == 0L) stringResource(Res.string.label_new_goal) else stringResource(Res.string.edit),
-        sub = stringResource(Res.string.title_savings_goals),
-        primaryLabel = stringResource(Res.string.btn_save_goal),
+        primaryLabel = stringResource(if (state.id == 0L) Res.string.record_create_goal else Res.string.btn_save_goal),
         onPrimaryClick = { onIntent(AddGoalIntent.SaveGoal) },
         onClose = onClose,
+        backInsteadOfClose = true,
+        showCloseAction = true,
         showHero = false
     ) {
         LazyColumn(
@@ -108,6 +109,16 @@ fun AddGoalContent(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
         ) {
+            item {
+                LargeAmountCard(
+                    amount = state.targetAmount,
+                    onAmountChange = { onIntent(AddGoalIntent.UpdateTargetAmount(it)) },
+                    onCalcClick = { showTargetCalculator = true },
+                    label = stringResource(Res.string.label_target_amount),
+                    autoFocus = false
+                )
+            }
+
             item {
                 Field(
                     label = stringResource(Res.string.label_type_goal),
@@ -134,90 +145,23 @@ fun AddGoalContent(
             }
 
             item {
-                TitledField(
-                    label = stringResource(Res.string.label_title),
-                    value = state.name,
-                    onValueChange = { onIntent(AddGoalIntent.UpdateName(it)) },
-                    placeholder = stringResource(Res.string.hint_enter_goal_name)
-                )
-            }
-
-            item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(space.medium)) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        CategorySelector(
-                            selected = state.category,
-                            onSelect = { onIntent(AddGoalIntent.UpdateCategory(it)) },
-                            onHelp = { helpTextRes = Res.string.help_goal_type }
+                RecordGroup(inset = false) {
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        RecordInput(
+                            label = stringResource(Res.string.label_title),
+                            value = state.name,
+                            placeholder = stringResource(Res.string.hint_enter_goal_name),
+                            onChange = { onIntent(AddGoalIntent.UpdateName(it)) }
+                        )
+                        RecordAmount(
+                            label = stringResource(Res.string.label_saved_amount),
+                            value = state.savedAmount,
+                            onChange = { onIntent(AddGoalIntent.UpdateSavedAmount(it)) },
+                            onCalculator = { showSavedCalculator = true }
                         )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        PrioritySelector(
-                            selected = state.priority,
-                            onSelect = { onIntent(AddGoalIntent.UpdatePriority(it)) },
-                            onHelp = { helpTextRes = Res.string.help_priority }
-                        )
-                    }
-                }
-            }
-
-            item {
-                var showBasketPicker by remember { mutableStateOf(false) }
-                Field(
-                    label = stringResource(Res.string.label_financial_basket),
-                    onClick = { showBasketPicker = true }
-                ) {
-                    val basketName = state.baskets.find { it.id == state.basketId }?.name
-                    PickerValue(
-                        label = basketName ?: stringResource(Res.string.label_no_basket),
-                        icon = Icons.Default.ShoppingBasket
-                    )
-                }
-
-                if (showBasketPicker) {
-                    BasketPickerSheet(
-                        state = state,
-                        onSelect = {
-                            onIntent(AddGoalIntent.UpdateBasketId(it))
-                            showBasketPicker = false
-                        },
-                        onDismiss = { showBasketPicker = false }
-                    )
-                }
-            }
-
-            item {
-                LargeAmountCard(
-                    amount = state.targetAmount,
-                    onAmountChange = { onIntent(AddGoalIntent.UpdateTargetAmount(it)) },
-                    onCalcClick = { showTargetCalculator = true },
-                    label = stringResource(Res.string.label_target_amount),
-                    autoFocus = state.id == 0L
-                )
-            }
-
-            item {
-                LargeAmountCard(
-                    autoFocus = false,
-                    amount = state.savedAmount,
-                    onAmountChange = { onIntent(AddGoalIntent.UpdateSavedAmount(it)) },
-                    onCalcClick = { showSavedCalculator = true },
-                    label = stringResource(Res.string.label_saved_amount)
-                )
-            }
-
-            item {
-                RecurrenceSelector(
-                    selected = state.recurrence,
-                    onSelect = { onIntent(AddGoalIntent.UpdateRecurrence(it)) }
-                )
-            }
-
-            item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(space.medium)) {
                     Field(
                         label = stringResource(Res.string.start),
-                        modifier = Modifier.weight(1f),
                         onClick = { openStartDatePicker.value = true },
                         trailingAction = {
                             Icon(Icons.Default.Info, null, modifier = Modifier.size(14.dp).clickable { helpTextRes = Res.string.help_start_date }, tint = surfaceColors.text3)
@@ -231,7 +175,6 @@ fun AddGoalContent(
 
                     Field(
                         label = stringResource(Res.string.label_end_date),
-                        modifier = Modifier.weight(1f),
                         onClick = { openEndDatePicker.value = true },
                         trailingAction = {
                             Icon(Icons.Default.Info, null, modifier = Modifier.size(14.dp).clickable { helpTextRes = Res.string.help_end_date }, tint = surfaceColors.text3)
@@ -256,7 +199,55 @@ fun AddGoalContent(
                             }
                         }
                     }
+                    var showBasketPicker by remember { mutableStateOf(false) }
+                    Field(
+                        label = stringResource(Res.string.label_financial_basket),
+                        onClick = { showBasketPicker = true }
+                    ) {
+                        val basketName = state.baskets.find { it.id == state.basketId }?.name
+                        PickerValue(
+                            label = basketName ?: stringResource(Res.string.label_no_basket),
+                            icon = Icons.Default.ShoppingBasket
+                        )
+                    }
+
+                    if (showBasketPicker) {
+                        BasketPickerSheet(
+                            state = state,
+                            onSelect = {
+                                onIntent(AddGoalIntent.UpdateBasketId(it))
+                                showBasketPicker = false
+                            },
+                            onDismiss = { showBasketPicker = false }
+                        )
+                    }
                 }
+            }
+
+            item {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(space.medium)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        CategorySelector(
+                            selected = state.category,
+                            onSelect = { onIntent(AddGoalIntent.UpdateCategory(it)) },
+                            onHelp = { helpTextRes = Res.string.help_goal_type }
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        PrioritySelector(
+                            selected = state.priority,
+                            onSelect = { onIntent(AddGoalIntent.UpdatePriority(it)) },
+                            onHelp = { helpTextRes = Res.string.help_priority }
+                        )
+                    }
+                }
+            }
+
+            item {
+                RecurrenceSelector(
+                    selected = state.recurrence,
+                    onSelect = { onIntent(AddGoalIntent.UpdateRecurrence(it)) }
+                )
             }
 
             item {

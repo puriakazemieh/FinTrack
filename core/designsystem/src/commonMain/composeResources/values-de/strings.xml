@@ -723,7 +723,8 @@
     <string name="label_budget_period_monthly">Monatlich</string>
     <string name="label_budget_period_yearly">Jährlich</string>
     <string name="label_select_category">Auswahl der Kategorien</string>
-    <string name="label_new_budget">Budget</string>
+    <string name="label_new_budget">Neues Budget</string>
+    <string name="record_save_budget">Budget erstellen</string>
     <string name="label_edit_budget">Budgetbearbeitung</string>
     <string name="label_budget_sum">Gesamtförderung</string>
     <string name="label_500k">500 karat</string>
@@ -1389,6 +1390,7 @@
     <string name="action_clear">Löschen</string>
     <string name="label_date_range_span">%1$s bis %2$s</string>
     <string name="label_date_range_from">Von %1$s</string>
+    <string name="record_create_goal">Ziel erstellen</string>
     <string name="btn_save_goal">Zielreserve</string>
     <string name="goal_deleted">Das Ziel wurde gelöscht</string>
     <string name="label_roadmap">Fahrplan</string>
@@ -1565,8 +1567,8 @@
     <string name="budget_clone_success">Ausgewählte Budgets wurden kopiert</string>
     <string name="note_text_label">Text der Notiz</string>
     <string name="note_color_label">Farbig</string>
-    <string name="shopping_title_label">Titelleiste</string>
-    <string name="shopping_add_title">Zur Einkaufsliste hinzugefügt</string>
+    <string name="shopping_title_label">Artikelname</string>
+    <string name="shopping_add_title">Artikel hinzufügen</string>
     <!-- Education Content -->
     <string name="edu_smart_goals_title">SMARTE Ziele im Finanzmanagement</string>
     <string name="edu_smart_goals_summary">Wie bauen wir Ziele auf, die wir wirklich erreichen?</string>
@@ -1820,4 +1822,24 @@
     <string name="bulk_count">%1$s ausgewählt</string>
     <string name="bulk_delete">Auswahl löschen</string>
     <string name="bulk_confirm">%1$s Buchungen löschen und Kontostände aktualisieren? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="record_save_asset">Anlage speichern</string>
+    <string name="record_save_item">Artikel speichern</string>
+    <string name="record_purchase_sum">Kaufsumme</string>
+    <string name="record_total">Gesamtsaldo</string>
+    <string name="record_reorder">Sortieren</string>
+    <string name="record_manage">Bearbeiten und sortieren</string>
+    <string name="record_appearance">Symbol oder Farbe ändern</string>
+    <string name="record_name">Name</string>
+    <string name="record_currency">Währung</string>
+    <string name="record_opening">Anfangssaldo</string>
+    <string name="record_more">Weitere Angaben</string>
+    <string name="record_source">Quelle auswählen</string>
+    <string name="record_confirm">Auswahl bestätigen</string>
+    <string name="record_commitments">Verpflichtungen</string>
+    <string name="record_info">Informationen</string>
+    <string name="record_edit_source">Quelle bearbeiten</string>
+    <string name="record_new_source">Neue Quelle</string>
+    <string name="record_category">Kategorie auswählen</string>
+    <string name="record_person">Person auswählen</string>
+    <string name="record_tag">Tag auswählen</string>
 </resources>

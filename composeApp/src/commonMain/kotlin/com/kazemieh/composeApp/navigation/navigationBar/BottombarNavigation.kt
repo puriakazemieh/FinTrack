@@ -273,6 +273,14 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
             val args = backStackEntry.toRoute<Screen.TagDetail>()
             var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             com.kazemieh.tag.ui.detail.TagDetailScreen(
+                onFilter = { navigateToTransactions(it) },
+                transactionSheet = { record, dismiss ->
+                    com.kazemieh.transaction.ui.add.AddTransactionBottomSheet(
+                        initialTag = record,
+                        onDismiss = dismiss,
+                        transactionAdded = dismiss
+                    )
+                },
                 tagId = args.tagId,
                 onBack = { navController.popBackStack() },
                 onNavigateToNoteEdit = { noteId ->
@@ -293,6 +301,15 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
             val args = backStackEntry.toRoute<Screen.CategoryDetail>()
             var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             com.kazemieh.category.ui.detail.CategoryDetailScreen(
+                onFilter = { navigateToTransactions(it) },
+                transactionSheet = { record, dismiss ->
+                    com.kazemieh.transaction.ui.add.AddTransactionBottomSheet(
+                        initialCategory = record,
+                        initialType = record.type,
+                        onDismiss = dismiss,
+                        transactionAdded = dismiss
+                    )
+                },
                 categoryId = args.categoryId,
                 onBack = { navController.popBackStack() },
                 onTransactionClick = { selectedTx = it },
@@ -310,6 +327,14 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
             val args = backStackEntry.toRoute<Screen.SourceDetail>()
             var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             com.kazemieh.financialsource.ui.detail.SourceDetailScreen(
+                onFilter = { navigateToTransactions(it) },
+                transactionSheet = { record, dismiss ->
+                    com.kazemieh.transaction.ui.add.AddTransactionBottomSheet(
+                        initialSource = record,
+                        onDismiss = dismiss,
+                        transactionAdded = dismiss
+                    )
+                },
                 sourceId = args.sourceId,
                 onBack = { navController.popBackStack() },
                 onTransactionClick = { selectedTx = it },
@@ -390,6 +415,14 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
             val args = backStackEntry.toRoute<Screen.PersonDetail>()
             var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             PersonDetailScreen(
+                onFilter = { navigateToTransactions(it) },
+                transactionSheet = { record, dismiss ->
+                    com.kazemieh.transaction.ui.add.AddTransactionBottomSheet(
+                        initialPerson = record,
+                        onDismiss = dismiss,
+                        transactionAdded = dismiss
+                    )
+                },
                 personId = args.personId,
                 onBack = { navController.popBackStack() },
                 addDebtSheet = { personId, debtId, onDismiss ->
@@ -397,12 +430,6 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
                         onDismiss = onDismiss,
                         personId = personId,
                         debtId = debtId
-                    )
-                },
-                addTransactionSheet = { onDismiss ->
-                    com.kazemieh.transaction.ui.add.AddTransactionBottomSheet(
-                        onDismiss = onDismiss,
-                        transactionAdded = onDismiss
                     )
                 },
                 onTransactionClick = { selectedTx = it },

@@ -32,6 +32,10 @@ import androidx.compose.animation.core.animateDpAsState
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.ShoppingCart
+import fintrack.core.designsystem.generated.resources.record_save_item
+import fintrack.core.designsystem.generated.resources.record_purchase_sum
+import fintrack.core.designsystem.generated.resources.estimated_price
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,6 +64,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,10 +77,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -104,7 +108,10 @@ import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.Field
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.FintrackCard
-import com.kazemieh.designsystem.component.surface.LargeAmountCard
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.designsystem.component.surface.RecordAmount
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordInput
 import com.kazemieh.designsystem.component.surface.SearchBar
 import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
@@ -611,11 +618,7 @@ fun ShoppingItemSheet(
     onSaveAndNext: ((ShoppingItem) -> Unit)? = null
 ) {
     val surfaceColors = LocalFintrackColors.current
-    val initialName = item?.name ?: ""
-    var nameValue by remember(item?.id) {
-        mutableStateOf(TextFieldValue(text = initialName, selection = TextRange(initialName.length)))
-    }
-    val name = nameValue.text
+    var name by remember(item?.id) { mutableStateOf(item?.name.orEmpty()) }
     var price by remember {
         mutableStateOf(item?.estimatedPrice?.takeIf { it > 0 }?.toLong()?.toString() ?: "")
     }
@@ -632,12 +635,9 @@ fun ShoppingItemSheet(
     val showTimePicker = remember { mutableStateOf(false) }
     var pendingReminderDate by remember { mutableStateOf<Long?>(null) }
 
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-    }
-
+    val nameFocus = remember { FocusRequester() }
+    val fields = rememberLazyListState()
+    val formScope = rememberCoroutineScope()
     LaunchedEffect(initialCategory) {
         if (category == null) category = initialCategory
     }
@@ -664,7 +664,9 @@ fun ShoppingItemSheet(
     ) {
         AddFrame(
             title = if (item == null) stringResource(Res.string.shopping_add_title) else stringResource(Res.string.edit),
-            primaryLabel = stringResource(Res.string.save_),
+            primaryLabel = stringResource(if (item == null) Res.string.record_save_item else Res.string.save_),
+            backInsteadOfClose = true,
+            showCloseAction = true,
             onPrimaryClick = { if (name.isNotBlank()) onConfirm(buildItem()) },
             onClose = onDismiss,
             showHero = false,
@@ -672,42 +674,46 @@ fun ShoppingItemSheet(
             onTertiaryClick = {
                 if (name.isNotBlank()) {
                     onSaveAndNext?.invoke(buildItem())
-                    nameValue = TextFieldValue("")
+                    name = ""
                     price = ""
                     note = ""
                     priority = 0
                     reminderTime = null
                     tags = emptySet()
-                    focusRequester.requestFocus()
+                    formScope.launch {
+                        fields.scrollToItem(0)
+                        nameFocus.requestFocus()
+                    }
                 }
             }
         ) {
             LazyColumn(
+                state = fields,
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 100.dp)
             ) {
                 item {
-                    TitledTextFieldValueInput(
-                        label = stringResource(Res.string.shopping_title_label),
-                        value = nameValue,
-                        onValueChange = { nameValue = it },
-                        placeholder = stringResource(Res.string.shopping_list),
-                        singleLine = true,
-                        modifier = Modifier.focusRequester(focusRequester)
+                    FinancialSummaryCard(
+                        title = stringResource(Res.string.record_purchase_sum),
+                        value = localizedDigits((price.toLongOrNull() ?: 0L).toPersianPrice()),
+                        titleIcon = { Icon(Icons.Default.ShoppingCart, null, tint = surfaceColors.onBalance) }
                     )
                 }
-
-                item(key = "price") {
-                    LargeAmountCard(
-                        amount = price,
-                        onAmountChange = { new -> price = new.filter { it.isDigit() } },
-                        onCalcClick = { showCalculator = true },
-                        required = false,
-                        autoFocus = false
-                    )
+                item {
+                    RecordGroup {
+                        RecordInput(
+                            label = stringResource(Res.string.shopping_title_label),
+                            value = name, focus = nameFocus, placeholder = stringResource(Res.string.shopping_list),
+                            onChange = { name = it }
+                        )
+                        RecordAmount(
+                            label = stringResource(Res.string.estimated_price),
+                            value = price, onChange = { price = it },
+                            onCalculator = { showCalculator = true }
+                        )
+                    }
                 }
-
                 item {
                     Field(
                         label = stringResource(Res.string.category),

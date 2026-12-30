@@ -10,6 +10,7 @@ import org.koin.dsl.module
 val transactionTagModule = module {
     viewModel {
         TagViewModel(
+            ledger = get(),
             analytics = get(),
             observeTagsUseCase = get(),
             updateTagPositionsUseCase = get()
