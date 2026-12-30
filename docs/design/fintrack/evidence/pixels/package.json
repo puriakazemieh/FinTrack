@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "lucide-static": "^1.97.0",
+    "playwright-core": "^1.66.1"
+  },
+  "name": "fintrack-handoff-comparison",
+  "private": true
+}

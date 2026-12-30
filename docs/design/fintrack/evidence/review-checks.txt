@@ -1,0 +1,44 @@
+> Task :app:assembleDirectDebug
+> Task :app:assemblePlayDebug
+> Task :app:assembleDebug
+> Task :composeApp:compileKotlinJs
+> Task :composeApp:compileKotlinIosSimulatorArm64
+> Task :core:designsystem:jvmTest
+> Task :feature-container:tools:jvmTest NO-SOURCE
+> Task :feature-container:onboarding:jvmTest NO-SOURCE
+> Task :feature-share:lock:jvmTest NO-SOURCE
+> Task :feature-share:sync:jvmTest NO-SOURCE
+> Task :feature-share:backup-export:jvmTest
+> Task :composeApp:compileKotlinJvm UP-TO-DATE
+> Task :feature-container:ledger:jvmTest NO-SOURCE
+> Task :feature-container:dashboard:jvmTest NO-SOURCE
+> Task :feature-container:settings:jvmTest NO-SOURCE
+> Task :feature-share:ledger:jvmTest
+BUILD SUCCESSFUL in 2m 18s
+MonthlyActivityTest[jvm] tests=2 failures=0 skipped=0 errors=0
+FintrackTextFieldTransformationTest[jvm] tests=3 failures=0 skipped=0 errors=0
+ReportChartsTest[jvm] tests=2 failures=0 skipped=0 errors=0
+SmsSourceSelectionTest[jvm] tests=13 failures=0 skipped=0 errors=0
+AddTransactionViewModelRegressionTest[jvm] tests=9 failures=0 skipped=0 errors=0
+JvmPlatformExporterTest[jvm] tests=5 failures=0 skipped=0 errors=0
+
+Android: cancel installment and recurring expense (isolated fixture)
+transactions 2 unchanged
+source 2 unchanged
+installment 1 unchanged
+fixed_expense_posting 0 unchanged
+sms_draft 1 unchanged
+
+Android: cancel server restore (isolated fixture), light and dark
+light
+transactions 2 unchanged
+source 2 unchanged
+installment 1 unchanged
+fixed_expense_posting 0 unchanged
+sms_draft 1 unchanged
+dark
+transactions 2 unchanged
+source 2 unchanged
+installment 1 unchanged
+fixed_expense_posting 0 unchanged
+sms_draft 1 unchanged

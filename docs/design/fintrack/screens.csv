@@ -1,0 +1,117 @@
+﻿key,title,light_id,dark_id,related_symbol,source_from_repo_root,preview_page,scope
+001,خانه و همه ویجت‌ها,o2ZlTS,AFAAh,DashboardScreen,feature-container/dashboard/src/commonMain/kotlin/com/kazemieh/dashboard/DashboardScreen.kt,1,redesign
+002,تراکنش‌ها,AVt3v,V6WXKh,TransactionsScreen,feature-container/ledger/src/commonMain/kotlin/com/kazemieh/transactions/TransactionsScreen.kt,4,redesign
+003,تراکنش جدید,Xt7uM,NAbGF,AddTransactionBottomSheet,feature-share/ledger/src/commonMain/kotlin/com/kazemieh/transaction/ui/add/AddTransactionBottomSheet.kt,,redesign
+004,بررسی هزینه,eTnmS,e7Pig0,AddTransactionBottomSheet,feature-share/ledger/src/commonMain/kotlin/com/kazemieh/transaction/ui/add/AddTransactionBottomSheet.kt,,redesign
+005,رسید تراکنش,VEHYi,bAmR1,TransactionDetailBottomSheet,feature-share/ledger/src/commonMain/kotlin/com/kazemieh/transaction/ui/detail/TransactionDetailBottomSheet.kt,,redesign
+006,پیامک‌های بانکی,o7pgd,iCBQt,SmsDetectionSheet,feature-share/sms-reader/src/commonMain/kotlin/com/kazemieh/sms_reader/ui/SmsDetectionSheet.kt,,redesign
+007,جست‌وجو,psOV2,O3scL,SearchScreen,feature-share/search/src/commonMain/kotlin/com/kazemieh/search/ui/SearchScreen.kt,,redesign
+008,فیلترهای ترکیبی,NMPbr,m257F,TransactionFilterBottomSheet,feature-container/ledger/src/commonMain/kotlin/com/kazemieh/transactions/TransactionFilterBottomSheet.kt,11,redesign
+009,ابزارها,qFLqO,cco4n,ToolsScreen,feature-container/tools/src/commonMain/kotlin/com/kazemieh/tools/ToolsScreen.kt,2,redesign
+010,بودجه‌ها,wEPvv,ZRkcb,BudgetScreen,feature-share/budget/src/commonMain/kotlin/com/kazemieh/budget/ui/list/BudgetScreen.kt,,redesign
+011,بودجه خوراک,sruBy,kyRsA,BudgetScreen,feature-share/budget/src/commonMain/kotlin/com/kazemieh/budget/ui/list/BudgetScreen.kt,,redesign
+012,هدف‌های مالی,IjIue,OjTAb,GoalScreen,feature-share/goals/src/commonMain/kotlin/com/kazemieh/goals/presentation/GoalScreen.kt,,redesign
+013,دارایی‌ها,SXNAo,uKMEd,AssetsListScreen,feature-share/asset/src/commonMain/kotlin/com/kazemieh/asset/ui/list/AssetsListScreen.kt,,redesign
+014,افزودن دارایی,m6Jj47,g3RThU,AddAssetScreen,feature-share/asset/src/commonMain/kotlin/com/kazemieh/asset/ui/add/AddAssetScreen.kt,,redesign
+015,مشاور مالی,pCYUs,dS2R3,AIAdvisorScreen,feature-share/ai-insights/src/commonMain/kotlin/com/kazemieh/ai_insights/ui/AIAdvisorScreen.kt,,redesign
+016,دستاوردها,Veq8A,JVOlD,AchievementsScreen,feature-share/gamification/src/commonMain/kotlin/com/kazemieh/gamification/ui/AchievementsScreen.kt,,redesign
+017,اقساط,K0r3MP,fS7IX,InstallmentsScreen,feature-share/installment/src/commonMain/kotlin/com/kazemieh/installment/ui/list/InstallmentsScreen.kt,,redesign
+018,وام جدید,InlvR,xXm8q,AddInstallmentBottomSheet,feature-share/installment/src/commonMain/kotlin/com/kazemieh/installment/ui/add/AddInstallmentBottomSheet.kt,,redesign
+019,بدهی و طلب,Zntge,xNXAp,DebtsScreen,feature-share/debt/src/commonMain/kotlin/com/kazemieh/debt/ui/list/DebtsScreen.kt,,redesign
+020,ثبت بدهی,G39Wu,EINOC,AddDebtBottomSheet,feature-share/debt/src/commonMain/kotlin/com/kazemieh/debt/ui/add/AddDebtBottomSheet.kt,,redesign
+021,چک‌ها,c2887,MQdjz,CheckListScreen,feature-share/check/src/commonMain/kotlin/com/kazemieh/check/ui/list/CheckListScreen.kt,,redesign
+022,چک جدید,z8Fi9J,V4MZ4,AddCheckBottomSheet,feature-share/check/src/commonMain/kotlin/com/kazemieh/check/ui/add/AddCheckBottomSheet.kt,,redesign
+023,هزینه‌های ثابت,cKCds,YUYM8,FixedExpenseListScreen,feature-share/fixed-expense/src/commonMain/kotlin/com/kazemieh/fixed_expense/ui/list/FixedExpenseListScreen.kt,,redesign
+024,هزینه ثابت جدید,z9EeH1,O7hK2S,AddFixedExpenseBottomSheet,feature-share/fixed-expense/src/commonMain/kotlin/com/kazemieh/fixed_expense/ui/detail/AddFixedExpenseBottomSheet.kt,,redesign
+025,منابع,zGQ4h,mcdsj,SourcesScreen,feature-share/source/src/commonMain/kotlin/com/kazemieh/financialsource/ui/list/SourcesScreen.kt,,redesign
+026,بانک ملت,I5LnLI,x775t,SourceDetailScreen,feature-share/source/src/commonMain/kotlin/com/kazemieh/financialsource/ui/detail/SourceDetailScreen.kt,,redesign
+027,دسته‌ها,V30Fk,X9FXua,CategoriesScreen,feature-share/category/src/commonMain/kotlin/com/kazemieh/category/ui/list/CategoriesScreen.kt,,redesign
+028,خوراک,c8KwwF,R4Yin,CategoryDetailScreen,feature-share/category/src/commonMain/kotlin/com/kazemieh/category/ui/detail/CategoryDetailScreen.kt,,redesign
+029,اشخاص,YxWUa,LYDPk,PersonsScreen,feature-share/person/src/commonMain/kotlin/com/kazemieh/person/ui/list/PersonsScreen.kt,,redesign
+030,مریم احمدی,A8vIJ,Ebs3p,PersonDetailScreen,feature-share/person/src/commonMain/kotlin/com/kazemieh/person/ui/detail/PersonDetailScreen.kt,,redesign
+031,برچسب‌ها,CJbaY,DFHH1,TagsScreen,feature-share/tags/src/commonMain/kotlin/com/kazemieh/tag/ui/list/TagsScreen.kt,,redesign
+032,خانه,CLRFk,cSY2Y,TagDetailScreen,feature-share/tags/src/commonMain/kotlin/com/kazemieh/tag/ui/detail/TagDetailScreen.kt,,redesign
+033,لیست خرید,RoFsQ,guRMq,ShoppingListScreen,feature-share/shopping/src/commonMain/kotlin/com/kazemieh/shopping/ui/ShoppingListScreen.kt,,redesign
+034,افزودن کالا,iBS45,b1MGp,AddShoppingBottomSheet,feature-share/shopping/src/commonMain/kotlin/com/kazemieh/shopping/ui/AddShoppingBottomSheet.kt,,redesign
+035,یادداشت‌ها,jyETq,eOPNh,NotesListScreen,feature-share/notes/src/commonMain/kotlin/com/kazemieh/notes/ui/NotesListScreen.kt,,redesign
+036,ویرایش یادداشت,j34hm8,azB2X,NoteEditScreen,feature-share/notes/src/commonMain/kotlin/com/kazemieh/notes/ui/edit/NoteEditScreen.kt,,redesign
+037,بودجه جدید,rv153,jk4B5,AddBudgetBottomSheet,feature-share/budget/src/commonMain/kotlin/com/kazemieh/budget/ui/add/AddBudgetBottomSheet.kt,,redesign
+038,هدف جدید,Q53lpf,FWzqz,AddGoalBottomSheet,feature-share/goals/src/commonMain/kotlin/com/kazemieh/goals/presentation/add/AddGoalBottomSheet.kt,,redesign
+039,برنامه اقساط,CxECT,RE2Zq,InstallmentScheduleBottomSheet,feature-share/installment/src/commonMain/kotlin/com/kazemieh/installment/ui/list/InstallmentsScreen.kt,,redesign
+040,تسویه با مریم احمدی,qdmnf,V2Ydxe,DebtSettlementBottomSheet,feature-share/debt/src/commonMain/kotlin/com/kazemieh/debt/ui/list/DebtsScreen.kt,,redesign
+041,تنظیمات,rnLQj,x38fKX,SettingsScreen,feature-container/settings/src/commonMain/kotlin/com/kazemieh/settings/SettingsScreen.kt,3,redesign
+042,پروفایل من,xf0L0,PHplI,ProfileEditScreen,feature-container/settings/src/commonMain/kotlin/com/kazemieh/settings/ProfileEditScreen.kt,,redesign
+043,ظاهر برنامه,gTtSN,iNrkd,ThemeSettingsScreen,feature-container/settings/src/commonMain/kotlin/com/kazemieh/settings/ThemeSettingsScreen.kt,,redesign
+044,واحد پول,Oih4A,F43Dx,CurrencySettingsScreen,feature-container/settings/src/commonMain/kotlin/com/kazemieh/settings/CurrencySettingsScreen.kt,,redesign
+045,مدیریت ابزارها,wr2cg,iHY77,ManageToolsScreen,feature-container/settings/src/commonMain/kotlin/com/kazemieh/settings/ManageToolsScreen.kt,7,redesign
+046,اعلان‌ها,WGqGv,V7vVd,NotificationSettingsScreen,feature-share/notifications/src/commonMain/kotlin/com/kazemieh/notifications/ui/NotificationSettingsScreen.kt,,redesign
+047,نسخه پشتیبان,Wfrdr,xhX1H,BackupRestoreScreen,feature-share/sync/src/commonMain/kotlin/com/kazemieh/sync/ui/BackupRestoreScreen.kt,,redesign
+048,حریم خصوصی,MDA5i,C5EGo,SettingsScreen,feature-container/settings/src/commonMain/kotlin/com/kazemieh/settings/SettingsScreen.kt,,redesign
+049,به فین‌ترک خوش آمدید,oosvK,x2HPq,WelcomeStep,feature-container/onboarding/src/commonMain/kotlin/com/kazemieh/onboarding/ui/OnboardingScreen.kt,,redesign
+050,زبان برنامه,YyYul,K5eiWb,LanguageSelectionStep,feature-container/onboarding/src/commonMain/kotlin/com/kazemieh/onboarding/ui/OnboardingScreen.kt,,redesign
+051,انتخاب ظاهر,igKR4,ZzRCb,ThemeSelectionStep,feature-container/onboarding/src/commonMain/kotlin/com/kazemieh/onboarding/ui/OnboardingScreen.kt,,redesign
+052,دسترسی‌ها,ge4yI,IkShl,PermissionsStep,feature-container/onboarding/src/commonMain/kotlin/com/kazemieh/onboarding/ui/OnboardingScreen.kt,,redesign
+053,راه‌اندازی حساب,uEQFV,EsS7D,SetupStep,feature-container/onboarding/src/commonMain/kotlin/com/kazemieh/onboarding/ui/OnboardingScreen.kt,,redesign
+054,ورود به فین‌ترک,EBhtB,ncS1y,PINScreen,feature-share/lock/src/commonMain/kotlin/com/kazemieh/lock/PINScreen.kt,,redesign
+055,بازیابی رمز,GkUdS,hAR7Q,PINScreen,feature-share/lock/src/commonMain/kotlin/com/kazemieh/lock/PINScreen.kt,,redesign
+056,تنظیمات بیشتر,d6js1,HA1qM,SettingsScreen,feature-container/settings/src/commonMain/kotlin/com/kazemieh/settings/SettingsScreen.kt,,redesign
+057,نرخ بازار,dLPwm,GcGlm,FxRatesScreen,feature-share/utilities/src/commonMain/kotlin/com/kazemieh/utilities/ui/fx/FxRatesScreen.kt,,redesign
+058,تبدیل ارز,O0qU7i,gWe4C,CurrencyConverterScreen,feature-share/utilities/src/commonMain/kotlin/com/kazemieh/utilities/ui/converter/CurrencyConverterScreen.kt,,redesign
+059,رویدادها,jygTQ,AsYd6,EventsScreen,feature-share/utilities/src/commonMain/kotlin/com/kazemieh/utilities/ui/events/EventsScreen.kt,,redesign
+060,خبرهای مالی,iody3,bGffP,NewsListScreen,feature-share/utilities/src/commonMain/kotlin/com/kazemieh/utilities/ui/news/NewsListScreen.kt,,redesign
+061,مطالعه مطلب,o182vA,zSk1O,ArticleReaderScreen,feature-share/utilities/src/commonMain/kotlin/com/kazemieh/utilities/ui/news/ArticleReaderScreen.kt,,redesign
+062,پرسش‌های متداول,fFMuU,K9JzNH,FAQScreen,feature-share/utilities/src/commonMain/kotlin/com/kazemieh/utilities/ui/faq/FAQScreen.kt,,redesign
+063,پشتیبانی,XlWhy,mCSvJ,SupportScreen,feature-share/utilities/src/commonMain/kotlin/com/kazemieh/utilities/ui/support/SupportScreen.kt,,redesign
+064,دلار آمریکا,QbVDM,PhTNg,RateDetailBottomSheet,feature-share/utilities/src/commonMain/kotlin/com/kazemieh/utilities/ui/fx/FxRatesScreen.kt,,redesign
+065,ویرایش منبع,KeRWM,LbBN3,AddSourceBottomSheet,feature-share/source/src/commonMain/kotlin/com/kazemieh/financialsource/ui/add/AddSourceBottomSheet.kt,,redesign
+066,ویرایش دسته,AkXjk,h1lnI9,AddCategoryBottomSheet,feature-share/category/src/commonMain/kotlin/com/kazemieh/category/ui/add/AddCategoryBottomSheet.kt,,redesign
+067,ویرایش شخص,JAEuQ,vEntz,AddPersonBottomSheet,feature-share/person/src/commonMain/kotlin/com/kazemieh/person/ui/add/AddPersonBottomSheet.kt,,redesign
+068,ویرایش برچسب,xFKEi,R3NIJ,AddTagBottomSheet,feature-share/tags/src/commonMain/kotlin/com/kazemieh/tag/ui/add/AddTagBottomSheet.kt,,redesign
+069,گردش همه منابع,a1CeKY,o2Yhc,transactionListContent,feature-share/ledger/src/commonMain/kotlin/com/kazemieh/transaction/ui/component/transactionListContent.kt,,redesign
+070,نتیجه فیلترهای فعال,sIzEA,B6FXdA,TransactionListByFilterScreen,feature-share/ledger/src/commonMain/kotlin/com/kazemieh/transaction/ui/report/TransactionListByFilterScreen.kt,12,redesign
+071,ثبت درآمد,EX14q,NB7OX,AddTransactionBottomSheet,feature-share/ledger/src/commonMain/kotlin/com/kazemieh/transaction/ui/add/AddTransactionBottomSheet.kt,,redesign
+072,انتقال بین منابع,sp8KB,YaUsW,AddTransactionBottomSheet,feature-share/ledger/src/commonMain/kotlin/com/kazemieh/transaction/ui/add/AddTransactionBottomSheet.kt,,redesign
+073,انتخاب تاریخ,vPilX,d1NlqI,JalaliDatePickerBottomSheet,core/designsystem/src/commonMain/kotlin/com/kazemieh/designsystem/component/jalali/JalaliDatePicker.kt,,redesign
+074,انتخاب ساعت,r11p1,A9K8ct,FintrackTimePickerBottomSheet,core/designsystem/src/commonMain/kotlin/com/kazemieh/designsystem/component/picker/TimePicker.kt,,redesign
+075,ماشین حساب,jFkkk,EtjUC,CalculatorBottomSheet,core/designsystem/src/commonMain/kotlin/com/kazemieh/designsystem/component/calculator/CalculatorBottomSheet.kt,,redesign
+076,حذف تراکنش؟,ex8Z5,VcBqm,DeleteTransactionBottomSheet,feature-share/ledger/src/commonMain/kotlin/com/kazemieh/transaction/ui/delete/DeleteTransactionBottomSheet.kt,,redesign
+077,احتمال ثبت تکراری,hxMQC,GxjCU,SmsDetectionSheet,feature-share/sms-reader/src/commonMain/kotlin/com/kazemieh/sms_reader/ui/SmsDetectionSheet.kt,,redesign
+078,تغییر وضعیت چک,AixWn,nt7br,CheckStatusBottomSheet,feature-share/check/src/commonMain/kotlin/com/kazemieh/check/ui/list/CheckListScreen.kt,,redesign
+079,بازیابی اطلاعات؟,a2pNd,s2N05I,BackupRestoreScreen,feature-share/sync/src/commonMain/kotlin/com/kazemieh/sync/ui/BackupRestoreScreen.kt,,redesign
+080,خروجی تراکنش‌ها,Bv7WS,EA2lw,ExportSheet,feature-share/backup-export/src/commonMain/kotlin/com/kazemieh/backup_export/ui/ExportSheet.kt,,redesign
+081,انتخاب منبع,NiV5N,KFPct,SourcePickerBottomSheet,feature-share/source/src/commonMain/kotlin/com/kazemieh/financialsource/ui/list/SourceBottomSheets.kt,,redesign
+082,انتخاب دسته,QwTSj,DaSJH,CategoryPickerBottomSheet,feature-share/category/src/commonMain/kotlin/com/kazemieh/category/ui/list/CategoryBottomSheets.kt,,redesign
+083,انتخاب شخص,BJ8o6,CCR4X,PersonPickerBottomSheet,feature-share/person/src/commonMain/kotlin/com/kazemieh/person/ui/list/PersonBottomSheets.kt,,redesign
+084,انتخاب برچسب,OoDMi,hGkGq,TagPickerBottomSheet,feature-share/tags/src/commonMain/kotlin/com/kazemieh/tag/ui/list/TagBottomSheets.kt,,redesign
+085,افزایش پس‌انداز,fA2QF,tZAEa,AddAmountDialog,feature-share/goals/src/commonMain/kotlin/com/kazemieh/goals/presentation/GoalScreen.kt,,redesign
+086,پس‌انداز خودکار,xnoB5,JsWMZ,RoundUpSettingsSheet,feature-share/goals/src/commonMain/kotlin/com/kazemieh/goals/presentation/GoalScreen.kt,,redesign
+087,تاریخچه طلا,RYDZA,k7KgY,AssetHistorySheet,feature-share/asset/src/commonMain/kotlin/com/kazemieh/asset/ui/component/AssetHistorySheet.kt,,redesign
+088,به‌روزرسانی ناموفق,mO3wA,nxB5N,FxRatesScreen,feature-share/utilities/src/commonMain/kotlin/com/kazemieh/utilities/ui/fx/FxRatesScreen.kt,,redesign
+089,جست‌وجوی ابزارها,WvOfa,rxH9k,ToolsScreen,feature-container/tools/src/commonMain/kotlin/com/kazemieh/tools/ToolsScreen.kt,8,redesign
+090,گزارش هزینه‌ها,BpGjO,w8TTcT,TransactionsScreen,feature-container/ledger/src/commonMain/kotlin/com/kazemieh/transactions/TransactionsScreen.kt,,redesign
+091,سبدهای پس‌انداز,z5VGTs,WRVqi,FinancialBasketView,feature-share/goals/src/commonMain/kotlin/com/kazemieh/goals/presentation/GoalScreen.kt,,redesign
+092,آزادی مالی,foUtk,e0zSz,GoalScreen,feature-share/goals/src/commonMain/kotlin/com/kazemieh/goals/presentation/GoalScreen.kt,,redesign
+093,چیدمان خانه,JlD18,pOP5T,DashboardCustomizeSheet,feature-container/dashboard/src/commonMain/kotlin/com/kazemieh/dashboard/DashboardCustomizeSheet.kt,5,redesign
+094,نوار پایین,C1yzg0,QBna4,BottomBarCustomizeSheet,composeApp/src/commonMain/kotlin/com/kazemieh/composeApp/navigation/navigationBar/BottomBarCustomizeSheet.kt,,redesign
+095,تنظیمات متن,CGt0b,lLM1o,TextSettingsBottomSheet,feature-container/settings/src/commonMain/kotlin/com/kazemieh/settings/TextSettingsBottomSheet.kt,,redesign
+096,تقویم,lWBVf,HZxYu,CalendarSettingsBottomSheet,feature-container/settings/src/commonMain/kotlin/com/kazemieh/settings/CalendarSettingsBottomSheet.kt,,redesign
+097,تنظیمات مشاور,VsUai,MbrES,AiSettingsSheet,feature-share/ai-insights/src/commonMain/kotlin/com/kazemieh/ai_insights/ui/AIAdvisorScreen.kt,,redesign
+098,تنظیمات سرور,JWkE4,f89Ze,ServerConfigSheet,feature-share/sync/src/commonMain/kotlin/com/kazemieh/sync/ui/BackupRestoreScreen.kt,,redesign
+099,تغییر واحد به ریال,a3ZHx6,RHcce,CurrencySettingsScreen,feature-container/settings/src/commonMain/kotlin/com/kazemieh/settings/CurrencySettingsScreen.kt,,redesign
+100,کپی بودجه ماه قبل,nET2G,wnwVa,BudgetScreen,feature-share/budget/src/commonMain/kotlin/com/kazemieh/budget/ui/list/BudgetScreen.kt,,redesign
+101,ثبت هزینه ثابت,W5zJ6,KH8cG,FixedExpenseListScreen,feature-share/fixed-expense/src/commonMain/kotlin/com/kazemieh/fixed_expense/ui/list/FixedExpenseListScreen.kt,,redesign
+102,پرداخت قسط پنجم,vpWea,zjlt7,InstallmentScheduleBottomSheet,feature-share/installment/src/commonMain/kotlin/com/kazemieh/installment/ui/list/InstallmentsScreen.kt,,redesign
+103,اولین تراکنش,BjSdO,MSwgj,DashboardScreen,feature-container/dashboard/src/commonMain/kotlin/com/kazemieh/dashboard/DashboardScreen.kt,,redesign
+104,جست‌وجوی بدون نتیجه,fMtCl,u1BJMV,SearchScreen,feature-share/search/src/commonMain/kotlin/com/kazemieh/search/ui/SearchScreen.kt,,redesign
+CAL,گزارش • انتخاب ماه و تقویم باز,L7Voj,g6VLDO,TransactionsScreen,feature-container/ledger/src/commonMain/kotlin/com/kazemieh/transactions/TransactionsScreen.kt,9,redesign
+FILTER,فیلترها • پنجره باز,K1OPr,dueOX,TransactionFilterBottomSheet,feature-container/ledger/src/commonMain/kotlin/com/kazemieh/transactions/TransactionFilterBottomSheet.kt,10,redesign
+MENU,خانه • منوی ویجت بودجه,tUQau,FpEZ1,DashboardScreen,feature-container/dashboard/src/commonMain/kotlin/com/kazemieh/dashboard/DashboardScreen.kt,6,redesign
+P1,پیشنهاد • تقسیم هزینه,hsgPI,T9PrgH,,,14,proposal
+P2,پیشنهاد • سهم هر نفر,RHvVv,fM5dU,,,15,proposal
+P3,پیشنهاد • شام همکاران,aoeDP,xUD8S,,,16,proposal
+P4,پیشنهاد • تسویه گروه,KHDGj,S0Syha,,,17,proposal
+P5,پیشنهاد • پیش‌بینی مانده,JxTxq,Z5uGy,,,18,proposal
+P6,پیشنهاد • سناریوی تأخیر چک,LkyDK,Ad4Sm,,,19,proposal
+P7,پیشنهاد • هشدار مانده,pnxq9,L0gtfD,,,20,proposal
+P8,پیشنهاد • رسیدگی به هشدار,r3GzFI,jxSdJ,,,21,proposal
+YEAR,گزارش • روند سالانه,q40hzw,Encst,TransactionsScreen,feature-container/ledger/src/commonMain/kotlin/com/kazemieh/transactions/TransactionsScreen.kt,13,redesign

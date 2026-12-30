@@ -1,0 +1,73 @@
+> Task :app:assembleDirectDebug
+> Task :app:assemblePlayDebug
+> Task :app:assembleDebug
+> Task :composeApp:compileKotlinJs
+> Task :composeApp:compileKotlinIosSimulatorArm64
+> Task :composeApp:compileKotlinJvm
+> Task :core:designsystem:jvmTest
+> Task :feature-share:ledger:jvmTest
+> Task :feature-share:backup-export:jvmTest
+BUILD SUCCESSFUL in 2m 36s
+1041 actionable tasks: 219 executed, 1 from cache, 821 up-to-date
+
+> Task :app:assembleDirectDebug
+> Task :app:assemblePlayDebug
+> Task :app:assembleDebug
+> Task :composeApp:compileKotlinJs
+> Task :core:designsystem:jvmTest UP-TO-DATE
+> Task :feature-share:ledger:jvmTest UP-TO-DATE
+> Task :feature-share:backup-export:jvmTest UP-TO-DATE
+> Task :composeApp:compileKotlinIosSimulatorArm64
+> Task :composeApp:compileKotlinJvm UP-TO-DATE
+BUILD SUCCESSFUL in 14s
+1041 actionable tasks: 57 executed, 984 up-to-date
+
+core/designsystem FintrackTextFieldTransformationTest[jvm] tests=3 failures=0 skipped=0 errors=0
+    persianNumberTransformationConvertsDigitsIdentically[jvm]
+    fourDigitGroupingTransformationGroupsCardNumbers[jvm]
+    numberCommaTransformationFormatsPriceAndMapsOffsets[jvm]
+feature-share/ledger AddTransactionViewModelRegressionTest[jvm] tests=9 failures=0 skipped=0 errors=0
+    reviewRequiresPositiveAmountAndNeverCommits[jvm]
+    transfer without separate fee defaults amountTransfer to zero and debits source once[jvm]
+    double-tap delete triggers only once and failed delete preserves photo and clears loading[jvm]
+    mid-flight update failure keeps old photo and cleans up orphaned new photo[jvm]
+    double-tap submit only commits one transaction[jvm]
+    failed old photo cleanup cannot delete the replacement referenced by committed row[jvm]
+    unchanged existing photo is retained without re-saving or deleting it[jvm]
+    photo save failure resets loading and does not commit a transaction[jvm]
+    late old photo load cannot overwrite a newer user selection[jvm]
+feature-share/ledger SmsSourceSelectionTest[jvm] tests=13 failures=0 skipped=0 errors=0
+    deletedSelectedSourceDoesNotFallBackToDefault[jvm]
+    editingAmountIsAnExplicitReviewAndKeepsTheSelectedSource[jvm]
+    foreignSourceCannotPostRialSmsAsForeignMoney[jvm]
+    acceptingDetectedAmountPreservesSourceAndDraftUntilSave[jvm]
+    openingNewEntryAfterEditingDoesNotUpdateTheOldTransaction[jvm]
+    legacyTomanDraftRequiresAmountReviewBeforePosting[jvm]
+    ambiguousBankDoesNotFallBackToDefaultAccount[jvm]
+    staleDefaultLoadingCannotOverwriteAnExistingTransaction[jvm]
+    openingExistingTransactionClearsSmsContext[jvm]
+    cardIdentifierSelectsTheSecondAccount[jvm]
+    selectionMadeDuringLoadingIsPreserved[jvm]
+    explicitlyConfirmingEnteredAmountDoesNotRewriteIt[jvm]
+    openingSmsUsesItsOriginalTimestampDateAndDescription[jvm]
+feature-share/ledger ReportChartsTest[jvm] tests=2 failures=0 skipped=0 errors=0
+    emptyResultClearsAllPriorChartValues[jvm]
+    filteredSeriesExcludesTransfersAndIncludesRowsBeyondFirstPage[jvm]
+feature-share/backup-export JvmPlatformExporterTest[jvm] tests=5 failures=0 skipped=0 errors=0
+    pdfPreservesPersianDescriptionWithShapedGlyphsAndUnicodeActualText[jvm]
+    exportToPdf_writesValidMultiPagePdfDocument[jvm]
+    exportToExcel_writesValidXlsxArchive[jvm]
+    shareText_savesJsonAndCsvByTitleAndHandlesOpenerFailure[jvm]
+    koinPlatformBackupExportModule_resolvesPlatformExporter[jvm]
+11 widgets roundtrip, 21 tools OK
+> Task :app:assembleDirectDebug
+> Task :app:assemblePlayDebug
+> Task :app:assembleDebug
+> Task :composeApp:compileKotlinJs
+> Task :composeApp:compileKotlinIosSimulatorArm64
+> Task :composeApp:compileKotlinJvm UP-TO-DATE
+BUILD SUCCESSFUL in 31s
+1041 actionable tasks: 109 executed, 932 up-to-date
+[graphify watch] Rebuilt: 8486 nodes, 14382 edges, 630 communities
+[graphify watch] graph.json, graph.html and GRAPH_REPORT.md updated in graphify-out
+Code graph updated. For doc/paper/image changes run /graphify --update in your AI assistant.
