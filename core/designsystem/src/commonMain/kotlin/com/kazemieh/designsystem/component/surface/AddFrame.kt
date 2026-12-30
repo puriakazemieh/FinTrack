@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -20,9 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -163,14 +161,14 @@ fun AddFrame(
                     trailingContent()
                     if (showCloseAction && backInsteadOfClose) {
                         IconButton(onClick = onClose, enabled = !isLoading) {
-                            Icon(Icons.Default.Close, stringResource(Res.string.a11y_close))
+                            Icon(DesignIcons.X, stringResource(Res.string.a11y_close))
                         }
                     }
                 },
                 actions = if (onFilterClick != null) {
                     listOf(
                         HeaderAction(
-                            icon = rememberVectorPainter(Icons.Default.FilterList),
+                            icon = rememberVectorPainter(DesignIcons.ListFilter),
                             label = stringResource(Res.string.filter),
                             onClick = onFilterClick
                         )

@@ -24,7 +24,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.LocalCurrency
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.money.MoneyFormatter
+import com.kazemieh.common.withLRM
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,25 +51,18 @@ import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.model.TransactionWithRelations
-import com.kazemieh.common.toPersianDigits
-import com.kazemieh.common.toSignedPersianPrice
-import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalCalendarSystem
-import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.formatCalendarDate
-import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.SwipeableTxRow
-import com.kazemieh.designsystem.component.surface.stickyHeaderSurface
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.btn_retry
-import fintrack.core.designsystem.generated.resources.label_amount_with_unit
 import fintrack.core.designsystem.generated.resources.msg_no_transaction_found
-import fintrack.core.designsystem.generated.resources.unit_toman_short
 import fintrack.core.designsystem.generated.resources.unit_transaction
+import fintrack.core.designsystem.generated.resources.transaction
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.kazemieh.common.DateFilterType
@@ -216,7 +215,7 @@ fun TransactionListByFilterContent(
                 }
 
                 CategoryStrip(state)
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(4.dp))
             }
 
             if (state.items.isNotEmpty() && selection == null) {
@@ -280,24 +279,31 @@ fun TransactionListByFilterContent(
                         DayHeader(date = date, count = items.size, netAmount = totalNet)
                     }
 
-                    items(items, key = { it.transaction.id }) { item ->
+                    itemsIndexed(items, key = { _, row -> row.transaction.id }) { index, item ->
                         val id = item.transaction.id
                         val toggle = { onIntent(TransactionReportIntent.ToggleSelection(id)) }
-                        if (selection == null) {
-                            SwipeableTxRow(
-                                item = item,
-                                onClick = { onEdit(item) },
-                                onEdit = { onEdit(item) },
-                                onDelete = { onDelete(item) },
-                                onLongClick = toggle
-                            )
-                        } else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = id in selection, onCheckedChange = { toggle() })
-                                TxRow(item, onClick = { toggle() }, selectionMode = true)
+                        val top = if (index == 0) 22.dp else 0.dp
+                        val bottom = if (index == items.lastIndex) 22.dp else 0.dp
+                        Box(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                                .background(LocalFintrackColors.current.cardSurface)
+                        ) {
+                            if (selection == null) {
+                                SwipeableTxRow(
+                                    item = item,
+                                    onClick = { onEdit(item) },
+                                    onEdit = { onEdit(item) },
+                                    onDelete = { onDelete(item) },
+                                    onLongClick = toggle
+                                )
+                            } else {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(checked = id in selection, onCheckedChange = { toggle() })
+                                    TxRow(item, onClick = { toggle() }, selectionMode = true)
+                                }
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
                     }
                 }
             }
@@ -319,39 +325,29 @@ fun TransactionListByFilterContent(
 @Composable
 private fun DayHeader(date: String, count: Int, netAmount: Long) {
     val surfaceColors = LocalFintrackColors.current
+    val net = if (LocalHideBalance.current) "••••••" else localizedDigits(
+        MoneyFormatter.format(
+            amount = netAmount,
+            currency = LocalCurrency.current,
+            includeSymbol = false,
+            showPositiveSign = true
+        )
+    ).withLRM()
     Row(
-        modifier = Modifier
-            .stickyHeaderSurface()
-            .padding(vertical = 10.dp, horizontal = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FintrackBodyLargeText(text = date, fontWeight = FontWeight.Bold, color = surfaceColors.text)
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(surfaceColors.cardSurface)
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                FintrackLabelSmallText(
-                    text = count.toLong()
-                        .toPersianDigits() + " " + stringResource(Res.string.unit_transaction),
-                    fontSize = 12.sp,
-                    color = surfaceColors.text3
-                )
-            }
-        }
-
+        FintrackLabelSmallText(
+            text = localizedDigits(date) + " • " + localizedInteger(count) + " " +
+                stringResource(if (count == 1) Res.string.transaction else Res.string.unit_transaction).trim(),
+            modifier = Modifier.weight(1f),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = surfaceColors.text2
+        )
         FintrackTitleSmallText(
-            text = stringResource(
-                Res.string.label_amount_with_unit,
-                netAmount.toSignedPersianPrice(),
-                com.kazemieh.designsystem.LocalCurrency.current.symbol
-            ),
+            text = net,
             fontWeight = FontWeight.W700,
             color = if (netAmount >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
         )

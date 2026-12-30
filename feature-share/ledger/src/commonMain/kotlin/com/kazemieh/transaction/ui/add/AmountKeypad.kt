@@ -1,5 +1,7 @@
 package com.kazemieh.transaction.ui.add
 
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.style.TextAlign
@@ -11,8 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +27,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.separateWithCommas
-import com.kazemieh.designsystem.LocalCurrency
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
@@ -47,7 +46,7 @@ internal fun AmountReadout(state: AddTransactionState) {
     ) {
         FintrackBodyMediumText(
             if (state.isAmountError) stringResource(Res.string.transaction_amount_positive)
-            else stringResource(Res.string.entry_amount_unit, LocalCurrency.current.symbol),
+            else stringResource(Res.string.entry_amount_unit, localizedCurrencyUnit()),
             color = if (state.isAmountError) MaterialTheme.colorScheme.error else colors.text2
         )
         val typography = MaterialTheme.typography.displayLarge
@@ -86,7 +85,7 @@ internal fun AmountKeypad(amount: String, enabled: Boolean, onIntent: (AddTransa
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (key == null) {
-                                    Icon(Icons.AutoMirrored.Filled.Backspace, stringResource(Res.string.a11y_delete_digit))
+                                    Icon(DesignIcons.Delete, stringResource(Res.string.a11y_delete_digit))
                                 } else {
                                     FintrackHeadlineSmallText(localizedDigits(key))
                                 }

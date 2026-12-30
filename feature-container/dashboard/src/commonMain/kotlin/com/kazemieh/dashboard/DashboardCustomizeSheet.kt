@@ -1,5 +1,7 @@
 package com.kazemieh.dashboard
 
+import com.kazemieh.designsystem.component.surface.HeaderIcon
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -7,9 +9,6 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragIndicator
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -62,8 +61,8 @@ fun DashboardCustomizeSheet(
             backInsteadOfClose = true,
             showHero = false,
             trailingContent = {
-                IconButton(onClick = { update(DashboardWidget.defaultConfig()) }) {
-                    Icon(Icons.Default.Refresh, stringResource(Res.string.dashboard_reset_layout))
+                HeaderIcon(DesignIcons.RotateCcw, stringResource(Res.string.dashboard_reset_layout)) {
+                    update(DashboardWidget.defaultConfig())
                 }
             }
         ) {
@@ -151,7 +150,7 @@ private fun WidgetOrderRow(
                 onClick = { expanded = true },
                 modifier = Modifier.draggable(drag, Orientation.Vertical, onDragStopped = { offset = 0f })
             ) {
-                Icon(Icons.Default.DragIndicator, stringResource(Res.string.dashboard_move_widget, title),
+                Icon(DesignIcons.GripVertical, stringResource(Res.string.dashboard_move_widget, title),
                     Modifier.size(20.dp), tint = colors.text2)
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

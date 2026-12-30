@@ -1,6 +1,10 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.kazemieh.designsystem.LocalFintrackColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,7 +58,7 @@ fun ScreenHeader(
         if (onBack != null) {
             IconButton(onClick = onBack) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = DesignIcons.ArrowLeft,
                     contentDescription = stringResource(Res.string.a11y_back),
                     tint = MaterialTheme.colorScheme.onBackground
                 )
@@ -65,7 +66,7 @@ fun ScreenHeader(
         } else if (onClose != null) {
             IconButton(onClick = onClose) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = DesignIcons.X,
                     contentDescription = stringResource(Res.string.a11y_close),
                     tint = MaterialTheme.colorScheme.onBackground
                 )
@@ -139,3 +140,17 @@ data class HeaderAction(
     val color: Color? = null,
     val badge: Int? = null
 )
+
+/** Keep a 48 dp touch target around the 40 dp header tile. */
+@Composable
+fun HeaderIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val colors = LocalFintrackColors.current
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+        Box(
+            Modifier.size(40.dp).background(colors.cardSurface, RoundedCornerShape(16.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, label, Modifier.size(21.dp), tint = colors.text)
+        }
+    }
+}

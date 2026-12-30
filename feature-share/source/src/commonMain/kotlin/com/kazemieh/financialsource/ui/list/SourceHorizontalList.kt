@@ -1,5 +1,6 @@
 package com.kazemieh.financialsource.ui.list
 
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -28,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Source
-import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.withLRM
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.LocalSpacing
@@ -92,7 +92,7 @@ private fun SourceTile(
     val hidden = LocalHideBalance.current
     val digits = source.cardNumber.orEmpty().filter(Char::isDigit)
     val title = if (hidden || digits.length < 4) source.name
-        else source.name + " • " + digits.takeLast(4).toPersianDigits()
+        else source.name + " • " + localizedDigits(digits.takeLast(4))
     Column(
         modifier = Modifier.widthIn(min = 104.dp, max = 210.dp).heightIn(min = 72.dp)
             .sourceBorder(onClick),
@@ -106,8 +106,8 @@ private fun SourceTile(
             FintrackLabelSmallText(text = title, fontSize = 12.sp, color = colors.onBalance, maxLines = 1)
         }
         FintrackTitleSmallText(
-            text = if (hidden) "••••••" else MoneyFormatter.format(
-                source.balance, includeSymbol = false
+            text = if (hidden) "••••••" else localizedDigits(
+                MoneyFormatter.format(source.balance, includeSymbol = false)
             ).withLRM(),
             fontSize = 17.sp,
             fontWeight = FontWeight.W700,

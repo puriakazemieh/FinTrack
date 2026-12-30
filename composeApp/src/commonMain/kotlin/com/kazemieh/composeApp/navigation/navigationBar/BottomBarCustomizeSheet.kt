@@ -1,5 +1,6 @@
 package com.kazemieh.composeApp.navigation.navigationBar
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,9 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -105,10 +103,10 @@ fun BottomBarCustomizeSheet(
                                 color = surfaceColors.text
                             )
                             IconButton(onClick = { move(index, index - 1) }, enabled = index > 0) {
-                                Icon(Icons.Default.KeyboardArrowUp, stringResource(Res.string.shopping_move_up), tint = surfaceColors.text2)
+                                Icon(DesignIcons.ChevronUp, stringResource(Res.string.shopping_move_up), tint = surfaceColors.text2)
                             }
                             IconButton(onClick = { move(index, index + 1) }, enabled = index < chosen.size - 1) {
-                                Icon(Icons.Default.KeyboardArrowDown, stringResource(Res.string.shopping_move_down), tint = surfaceColors.text2)
+                                Icon(DesignIcons.ChevronDown, stringResource(Res.string.shopping_move_down), tint = surfaceColors.text2)
                             }
 
                             // Keep at least one tab; removal is only allowed above the minimum.
@@ -116,7 +114,7 @@ fun BottomBarCustomizeSheet(
                                 onClick = { update(chosen.toMutableList().apply { removeAt(index) }) },
                                 enabled = chosen.size > 1
                             ) {
-                                Icon(Icons.Default.Close, stringResource(Res.string.delete), tint = surfaceColors.text3)
+                                Icon(DesignIcons.X, stringResource(Res.string.delete), tint = surfaceColors.text3)
                             }
                         }
                     }

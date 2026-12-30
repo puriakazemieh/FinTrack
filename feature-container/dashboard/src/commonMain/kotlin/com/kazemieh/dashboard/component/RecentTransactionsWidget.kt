@@ -5,13 +5,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import com.kazemieh.designsystem.component.FintrackButton
 import fintrack.core.designsystem.generated.resources.btn_retry
 import fintrack.core.designsystem.generated.resources.add_source
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.designsystem.component.SwipeableTxRowMinimal
@@ -77,7 +74,6 @@ fun RecentTransactionsWidget(
                     onDelete = { onDelete(item) },
                     onRepeat = onRepeat
                 )
-                Spacer(Modifier.height(8.dp))
             }
         }
     }

@@ -1,18 +1,12 @@
 package com.kazemieh.person.ui.list
 
-import androidx.compose.foundation.clickable
+import com.kazemieh.designsystem.component.surface.FilterActions
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Icon
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.Person
 import com.kazemieh.designsystem.*
@@ -21,7 +15,6 @@ import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.person.ui.add.AddPersonBottomSheet
 import com.kazemieh.person.ui.delete.DeletePersonBottomSheet
 import fintrack.core.designsystem.generated.resources.*
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -36,32 +29,17 @@ fun PersonFilterSelectionContent(
     }
 
     val surfaceColors = LocalFintrackColors.current
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            FintrackLabelSmallText(
-                text = stringResource(Res.string.all),
-                color = if (isAllSelected) FintrackGreen else surfaceColors.text,
-                modifier = Modifier.clickable {
-                    val all = state.persons.toSet()
-                    onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
-                }
-            )
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = null,
-                tint = FintrackPurple,
-                modifier = Modifier
-                    .size(16.dp)
-                    .clickable { viewModel.onIntent(PersonIntent.ShowAddPerson) }
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterActions(
+            all = isAllSelected,
+            onToggleAll = {
+                val all = state.persons.toSet()
+                onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
+            },
+            onAdd = { viewModel.onIntent(PersonIntent.ShowAddPerson) }
+        )
 
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -69,10 +47,10 @@ fun PersonFilterSelectionContent(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             state.persons.forEach { person ->
-                val active = isAllSelected || selectedPersons.contains(person)
+                val active = !isAllSelected && selectedPersons.contains(person)
                 Chip(
                     active = active,
-                    color = FintrackPurple,
+                    filledSelection = true,
                     onClick = {
                         val fullSet = state.persons.toSet()
                         val currentSelected = if (isAllSelected) fullSet else selectedPersons
@@ -90,8 +68,8 @@ fun PersonFilterSelectionContent(
                     onLongClick = { viewModel.onIntent(PersonIntent.OnEditClick(person)) }
                 ) {
                     FintrackLabelSmallText(
-                        text = person.name + if (active) " ✓" else "",
-                        color = if (active) surfaceColors.text3 else surfaceColors.text
+                        text = person.name,
+                        color = if (active) surfaceColors.onAction else surfaceColors.text
                     )
                 }
             }

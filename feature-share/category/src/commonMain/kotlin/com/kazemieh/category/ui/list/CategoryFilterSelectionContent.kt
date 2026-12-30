@@ -1,29 +1,21 @@
 package com.kazemieh.category.ui.list
 
-import androidx.compose.foundation.clickable
+import com.kazemieh.designsystem.component.surface.FilterActions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Icon
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kazemieh.category.ui.add.AddCategoryBottomSheet
 import com.kazemieh.category.ui.delete.DeleteCategoryBottomSheet
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.surface.Chip
@@ -50,7 +42,7 @@ fun CategoryFilterSelectionContent(
         viewModel.onIntent(CategoryIntent.LoadCategoryByType(TransactionType.ALL))
     }
 
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     val showIncome =
         selectedTransactionType == TransactionType.ALL || selectedTransactionType == TransactionType.INCOME
@@ -62,29 +54,15 @@ fun CategoryFilterSelectionContent(
     val expenseCategories =
         if (showExpense) state.categories.filter { it.type == TransactionType.EXPENSE } else emptyList()
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            FintrackLabelSmallText(
-                text = stringResource(Res.string.all),
-                color = if (isAllSelected) FintrackGreen else surfaceColors.text,
-                modifier = Modifier.clickable {
-                    val all = state.categories.toSet()
-                    onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
-                }
-            )
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = null,
-                tint = FintrackGreen,
-                modifier = Modifier
-                    .size(16.dp)
-                    .clickable { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) }
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterActions(
+            all = isAllSelected,
+            onToggleAll = {
+                val all = state.categories.toSet()
+                onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
+            },
+            onAdd = { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) }
+        )
 
         if (incomeCategories.isNotEmpty()) {
             FintrackLabelSmallText(text = stringResource(Res.string.type_income))
@@ -94,10 +72,10 @@ fun CategoryFilterSelectionContent(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 incomeCategories.forEach { category ->
-                    val active = isAllSelected || selectedCategories.contains(category)
+                    val active = !isAllSelected && selectedCategories.contains(category)
                     Chip(
                         active = active,
-                        color = FintrackGreen,
+                        filledSelection = true,
                         onClick = {
                             val fullSet = state.categories.toSet()
                             val currentSelected = if (isAllSelected) fullSet else selectedCategories
@@ -115,8 +93,8 @@ fun CategoryFilterSelectionContent(
                         onLongClick = { viewModel.onIntent(CategoryIntent.OnEditClick(category)) }
                     ) {
                         FintrackLabelSmallText(
-                            text = category.name + if (active) " ✓" else "",
-                            color = if (active) surfaceColors.text3 else surfaceColors.text
+                            text = category.name,
+                            color = if (active) surfaceColors.onAction else surfaceColors.text
                         )
                     }
                 }
@@ -131,10 +109,10 @@ fun CategoryFilterSelectionContent(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 expenseCategories.forEach { category ->
-                    val active = isAllSelected || selectedCategories.contains(category)
+                    val active = !isAllSelected && selectedCategories.contains(category)
                     Chip(
                         active = active,
-                        color = FintrackRed,
+                        filledSelection = true,
                         onClick = {
                             val fullSet = state.categories.toSet()
                             val currentSelected = if (isAllSelected) fullSet else selectedCategories
@@ -152,8 +130,8 @@ fun CategoryFilterSelectionContent(
                         onLongClick = { viewModel.onIntent(CategoryIntent.OnEditClick(category)) }
                     ) {
                         FintrackLabelSmallText(
-                            text = category.name + if (active) " ✓" else "",
-                            color = if (active) surfaceColors.text3 else surfaceColors.text
+                            text = category.name,
+                            color = if (active) surfaceColors.onAction else surfaceColors.text
                         )
                     }
                 }

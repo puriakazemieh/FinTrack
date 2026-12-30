@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -91,7 +90,7 @@ fun LargeAmountCard(
                 Modifier.padding(horizontal = 48.dp), color = if (isError) ink else surfaceColors.text2,
                 textAlign = TextAlign.Center, fontSize = 14.sp)
             IconButton(onClick = onCalcClick, enabled = enabled, modifier = Modifier.align(Alignment.CenterEnd)) {
-                Icon(Icons.Default.Calculate, stringResource(Res.string.label_calculator), tint = surfaceColors.accent)
+                Icon(DesignIcons.Calculator, stringResource(Res.string.label_calculator), tint = surfaceColors.accent)
             }
         }
         BasicTextField(

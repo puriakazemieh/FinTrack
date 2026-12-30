@@ -1,22 +1,15 @@
 package com.kazemieh.installment.ui.widget
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.surface.WidgetRecord
+import com.kazemieh.designsystem.component.surface.widgetAmount
+import com.kazemieh.designsystem.component.surface.ToolTone
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kazemieh.designsystem.component.FintrackLabelMediumText
-import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.surface.WidgetCard
 import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import com.kazemieh.installment.ui.InstallmentIntent
@@ -57,13 +50,12 @@ fun InstallmentWidget(
             .take(3)
         if (displayItems.isEmpty()) {
             WidgetEmptyState(
-                icon = Icons.Default.CalendarToday,
+                icon = DesignIcons.CalendarDays,
                 text = stringResource(Res.string.msg_empty_list)
             )
         } else {
             displayItems.forEach { item ->
                 InstallmentRowMinimal(item)
-                Spacer(Modifier.height(8.dp))
             }
         }
     }
@@ -74,25 +66,12 @@ private fun InstallmentRowMinimal(scheduledInstallment: ScheduledInstallment) {
     val installment = scheduledInstallment.installmentWithRelations.installment
     val displayInfo = installment.toDisplayInfo()
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            FintrackLabelMediumText(
-                text = installment.title
-            )
-            FintrackLabelSmallText(
-                text = stringResource(
-                    Res.string.remaining_installments,
-                    displayInfo.remainingCount
-                )
-            )
-        }
-
-        FintrackLabelMediumText(
-            text = displayInfo.formattedAmount()
-        )
-    }
+    WidgetRecord(
+        title = installment.title,
+        subtitle = localizedDigits(stringResource(Res.string.remaining_installments, displayInfo.remainingCount)),
+        icon = DesignIcons.CalendarDays,
+        tone = ToolTone.Debt,
+        value = widgetAmount(displayInfo.installmentAmount, installment.currencyCode),
+        progress = displayInfo.progress
+    )
 }

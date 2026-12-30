@@ -1,18 +1,12 @@
 package com.kazemieh.tag.ui.list
 
-import androidx.compose.foundation.clickable
+import com.kazemieh.designsystem.component.surface.FilterActions
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Icon
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.Tag
 import com.kazemieh.designsystem.*
@@ -21,7 +15,6 @@ import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.tag.ui.add.AddTagBottomSheet
 import com.kazemieh.tag.ui.delete.DeleteTagBottomSheet
 import fintrack.core.designsystem.generated.resources.*
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -36,32 +29,17 @@ fun TagFilterSelectionContent(
     }
     val surfaceColors = LocalFintrackColors.current
 
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            FintrackLabelSmallText(
-                text = stringResource(Res.string.all),
-                color = if (isAllSelected) FintrackGreen else surfaceColors.text,
-                modifier = Modifier.clickable {
-                    val all = state.tags.toSet()
-                    onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
-                }
-            )
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = null,
-                tint = FintrackAmber,
-                modifier = Modifier
-                    .size(16.dp)
-                    .clickable { viewModel.onIntent(TagIntent.ShowAddTag) }
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterActions(
+            all = isAllSelected,
+            onToggleAll = {
+                val all = state.tags.toSet()
+                onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
+            },
+            onAdd = { viewModel.onIntent(TagIntent.ShowAddTag) }
+        )
 
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -69,10 +47,10 @@ fun TagFilterSelectionContent(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             state.tags.forEach { tag ->
-                val active = isAllSelected || selectedTags.contains(tag)
+                val active = !isAllSelected && selectedTags.contains(tag)
                 Chip(
                     active = active,
-                    color = FintrackAmber,
+                    filledSelection = true,
                     onClick = {
                         val fullSet = state.tags.toSet()
                         val currentSelected = if (isAllSelected) fullSet else selectedTags
@@ -90,8 +68,8 @@ fun TagFilterSelectionContent(
                     onLongClick = { viewModel.onIntent(TagIntent.OnEditClick(tag)) }
                 ) {
                     FintrackLabelSmallText(
-                        text = tag.name + if (active) " ✓" else "",
-                        color = if (active) surfaceColors.text3 else surfaceColors.text
+                        text = tag.name,
+                        color = if (active) surfaceColors.onAction else surfaceColors.text
                     )
                 }
             }

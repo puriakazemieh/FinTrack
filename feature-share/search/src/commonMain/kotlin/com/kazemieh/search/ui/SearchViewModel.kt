@@ -138,27 +138,34 @@ class SearchViewModel(
             .launchIn(viewModelScope)
     }
 
+    private fun updateQuery(query: String) {
+        _query.value = query
+        _state.update { current ->
+            current.copy(query = query, scope = if (query.isBlank()) SearchScope.ALL else current.scope)
+        }
+    }
+
     fun onIntent(intent: SearchIntent) {
         when (intent) {
+            is SearchIntent.SelectScope -> _state.update { it.copy(scope = intent.scope) }
+
             is SearchIntent.UpdateQuery -> {
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionSearchPerformed)
                 if (intent.query.isNotBlank() && _query.value != intent.query) {
                     analytics.track(com.kazemieh.common.analytics.ProductEvent.TransactionSearchPerformed)
                 }
-                _query.value = intent.query
-                _state.update { it.copy(query = intent.query) }
+                updateQuery(intent.query)
             }
 
             is SearchIntent.ClearQuery -> {
                 _query.value = ""
                 _filterParams.value = TransactionFilterParams()
-                _state.update { it.copy(query = "") }
+                _state.update { it.copy(query = "", scope = SearchScope.ALL) }
             }
 
             is SearchIntent.SelectRecentSearch -> {
                 saveRecentSearch(intent.query)
-                _query.value = intent.query
-                _state.update { it.copy(query = intent.query) }
+                updateQuery(intent.query)
             }
 
             is SearchIntent.SelectQuickFilter -> {

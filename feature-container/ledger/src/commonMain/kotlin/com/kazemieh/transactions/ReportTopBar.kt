@@ -1,5 +1,6 @@
 package com.kazemieh.transactions
 
+import com.kazemieh.designsystem.DesignIcons
 import fintrack.core.designsystem.generated.resources.filter_date_order_error
 import fintrack.core.designsystem.generated.resources.label_search
 import fintrack.core.designsystem.generated.resources.filter
@@ -8,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,15 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.persiandatetime.extensions.persianMonth
 import com.kazemieh.common.DateFilterType
@@ -58,8 +50,6 @@ import fintrack.core.designsystem.generated.resources.custom_range
 import fintrack.core.designsystem.generated.resources.date
 import fintrack.core.designsystem.generated.resources.end
 import fintrack.core.designsystem.generated.resources.label_management
-import fintrack.core.designsystem.generated.resources.label_range
-import fintrack.core.designsystem.generated.resources.label_this_year
 import fintrack.core.designsystem.generated.resources.label_transactions_plural
 import fintrack.core.designsystem.generated.resources.last_month
 import fintrack.core.designsystem.generated.resources.last_week
@@ -95,13 +85,13 @@ fun TxHeader(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeaderButton(
-                icon = Icons.Default.Search,
+                icon = DesignIcons.Search,
                 label = stringResource(Res.string.label_search),
                 onClick = onSearchClick,
                 isActive = isSearchActive
             )
             HeaderButton(
-                icon = Icons.Default.FilterList,
+                icon = DesignIcons.ListFilter,
                 label = stringResource(Res.string.filter),
                 onClick = onFilterClick,
                 isActive = isFilterActive,
@@ -120,9 +110,10 @@ private fun HeaderButton(
     showDot: Boolean = false
 ) {
     val surfaceColors = LocalFintrackColors.current
-    Box {
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
         FintrackCard(
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(44.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
             padding = 0.dp,
             onClick = onClick,
             tone = if (isActive) CardTone.Strong else CardTone.Default
@@ -210,7 +201,7 @@ private fun FilterChip(
             color = surfaceColors.onAction
         )
         Icon(
-            imageVector = Icons.Default.Close,
+            imageVector = DesignIcons.X,
             contentDescription = null,
             tint = surfaceColors.onAction,
             modifier = Modifier.size(16.dp)

@@ -2,7 +2,7 @@ package com.kazemieh.designsystem.component.surface
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.kazemieh.designsystem.component.FintrackBodySmallText
 
 /**
- * Shared empty-state block for dashboard widgets: a muted icon over a short line of text, centered.
+ * Shared empty-state block for dashboard widgets: a muted icon beside a short line of text.
  * Keeps every widget's "nothing here yet" state visually identical instead of each rolling its own.
  */
 @Composable
@@ -25,18 +25,18 @@ fun WidgetEmptyState(
     text: String,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(64.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large).padding(16.dp)
+            modifier = Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large).padding(10.dp)
         )
         FintrackBodySmallText(
             text = text,

@@ -2,6 +2,7 @@
 
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -12,11 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -44,13 +40,13 @@ fun EntityActionsBottomSheet(
     SheetFrame(title = name, onDismiss = onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!isDefault) onSetDefault?.let { action ->
-                EntityAction(stringResource(Res.string.entity_set_default), Icons.Default.StarBorder) { perform(action) }
+                EntityAction(stringResource(Res.string.entity_set_default), DesignIcons.Star) { perform(action) }
             }
             onFilter?.let { action ->
-                EntityAction(stringResource(Res.string.entity_view_transactions), Icons.Default.FilterList) { perform(action) }
+                EntityAction(stringResource(Res.string.entity_view_transactions), DesignIcons.ListFilter) { perform(action) }
             }
-            EntityAction(stringResource(Res.string.edit), Icons.Default.Edit) { perform(onEdit) }
-            if (!isDefault) EntityAction(stringResource(Res.string.delete), Icons.Default.Delete, destructive = true) { perform(onDelete) }
+            EntityAction(stringResource(Res.string.edit), DesignIcons.Pencil) { perform(onEdit) }
+            if (!isDefault) EntityAction(stringResource(Res.string.delete), DesignIcons.Trash2, destructive = true) { perform(onDelete) }
         }
     }
 }

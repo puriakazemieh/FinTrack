@@ -1,8 +1,5 @@
 package com.kazemieh.designsystem.component
 
-import com.kazemieh.money.Currency
-import com.kazemieh.money.MoneyFormatter
-import com.kazemieh.common.withLRM
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -21,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
@@ -36,36 +32,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import com.kazemieh.designsystem.component.surface.TransactionSummary
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.model.TransactionWithRelations
-import com.kazemieh.common.toPersianPrice
 import com.kazemieh.common.ImageStorage
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.btn_delete_transaction
 import fintrack.core.designsystem.generated.resources.label_and_separator
-import fintrack.core.designsystem.generated.resources.label_amount_with_unit
 import fintrack.core.designsystem.generated.resources.label_comma
 import fintrack.core.designsystem.generated.resources.label_more_count
-import fintrack.core.designsystem.generated.resources.label_to
-import fintrack.core.designsystem.generated.resources.transaction_credit_collection
-import fintrack.core.designsystem.generated.resources.transaction_debt_payment
 import fintrack.core.designsystem.generated.resources.title_edit_transaction
-import fintrack.core.designsystem.generated.resources.unit_toman_short
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import kotlin.math.abs
 
 @Composable
 fun SwipeableTxRow(
@@ -128,44 +115,19 @@ private fun TxSwipeBackground(progress: Float) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TxRowMinimal(item: TransactionWithRelations, onClick: () -> Unit, onLongClick: () -> Unit = {}) {
-    val (color, bgColor) = getTransactionColors(item.transaction.type)
-    val icon = FinTrackIcons.findIcon(item.category.iconId)
     val surfaceColors = LocalFintrackColors.current
     val haptics = LocalHapticFeedback.current
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(surfaceColors.cardSurface)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = {
-                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                    onLongClick()
-                }
-            )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        TransactionIconBox(icon.resource, color, bgColor)
-
-        Column(modifier = Modifier.weight(1f)) {
-            FintrackBodyMediumText(
-                text = item.category.name,
-                fontWeight = FontWeight.Bold
-            )
-            FintrackLabelSmallText(text = item.source.name)
-        }
-
-        TransactionAmountAndDate(
-            type = item.transaction.type, amount = item.transaction.amount,
-            timestamp = item.transaction.timeStamp,
-            currency = Currency.valueOf(item.transaction.currencyCode),
-            color = color
+    TransactionSummary(
+        item,
+        Modifier.background(surfaceColors.cardSurface).combinedClickable(
+            onClick = onClick,
+            onLongClick = {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                onLongClick()
+            }
         )
-    }
+    )
 }
 
 @Composable
@@ -182,19 +144,7 @@ fun TxRow(
 
     var isExpanded by remember { mutableStateOf(false) }
 
-    val (color, bgColor) = getTransactionColors(item.transaction.type)
-    val icon = FinTrackIcons.findIcon(item.category.iconId)
-    val isTransfer = item.transaction.type == TransactionType.TRANSFER
     val surfaceColors = LocalFintrackColors.current
-    val settlementLabel = item.transaction.relatedDebtId?.let {
-        stringResource(
-            if (item.transaction.type == TransactionType.INCOME) {
-                Res.string.transaction_credit_collection
-            } else {
-                Res.string.transaction_debt_payment
-            }
-        )
-    }
 
     Column(
         modifier = Modifier
@@ -206,128 +156,15 @@ fun TxRow(
                 onClick = { if (isExpandable && !selectionMode) isExpanded = !isExpanded else onClick(item) }
             )
             .animateContentSize()
-            .padding(14.dp),
+            .padding(horizontal = 14.dp, vertical = 4.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            TransactionIconBox(icon.resource, color, bgColor)
-
-            Column(modifier = Modifier.weight(1f)) {
-                settlementLabel?.let {
-                    FintrackLabelSmallText(
-                        text = it,
-                        fontWeight = FontWeight.Bold,
-                        color = color
-                    )
-                }
-                FintrackBodyMediumText(
-                    text = item.category.name,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SourceIconAndName(item.source.iconId, item.source.name)
-
-                    if (isTransfer && item.sourceEnd != null) {
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = stringResource(Res.string.label_to),
-                            tint = LocalFintrackColors.current.text3,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
-                        SourceIconAndName(item.sourceEnd!!.iconId, item.sourceEnd!!.name)
-                    }
-                }
-            }
-
-            TransactionAmountAndDate(
-                type = item.transaction.type, amount = item.transaction.amount,
-                timestamp = item.transaction.timeStamp,
-                currency = Currency.valueOf(item.transaction.currencyCode),
-                color = color
-            )
-        }
-
+        TransactionSummary(item)
         if (isExpanded) {
             ExpandedContent(item, onClick, onDelete)
         } else {
             CollapsedMetadata(item)
         }
     }
-}
-
-@Composable
-private fun TransactionIconBox(iconRes: DrawableResource, color: Color, bgColor: Color) {
-    Box(
-        modifier = Modifier
-            .size(42.dp)
-            .clip(MaterialTheme.shapes.small)
-            .background(bgColor)
-            .padding(8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(21.dp)
-        )
-    }
-}
-
-@Composable
-private fun TransactionAmountAndDate(
-    type: TransactionType,
-    amount: Long,
-    timestamp: Long,
-    currency: Currency,
-    color: Color
-) {
-    val hidden = LocalHideBalance.current
-    val calendarSystem = com.kazemieh.designsystem.LocalCalendarSystem.current
-    Column(horizontalAlignment = Alignment.End) {
-        FintrackTitleSmallText(
-            text = if (hidden) "••••••" else stringResource(
-                Res.string.label_amount_with_unit,
-                localizedDigits(MoneyFormatter.format(
-                    amount = if (type == TransactionType.EXPENSE && amount > 0) -amount else amount,
-                    currency = currency,
-                    includeSymbol = false,
-                    showPositiveSign = type == TransactionType.INCOME
-                )).withLRM(),
-                currency.symbol
-            ),
-            fontWeight = FontWeight.W700,
-            color = color
-        )
-        FintrackLabelSmallText(
-            text = localizedDigits(com.kazemieh.designsystem.formatCalendarDate(timestamp, calendarSystem)),
-            fontSize = 12.sp,
-            modifier = Modifier.padding(top = 2.dp)
-        )
-    }
-}
-
-@Composable
-private fun SourceIconAndName(iconId: Int, name: String) {
-    val surfaceColors = LocalFintrackColors.current
-    val icon = FinTrackIcons.findIcon(iconId)
-    Icon(
-        painter = painterResource(icon.resource),
-        contentDescription = null,
-        tint = surfaceColors.text3,
-        modifier = Modifier.size(12.dp).padding(top = 2.dp)
-    )
-    Spacer(modifier = Modifier.width(4.dp))
-    FintrackLabelSmallText(
-        text = name,
-        maxLines = 1
-    )
 }
 
 @Composable
@@ -475,12 +312,6 @@ private fun CollapsedMetadata(item: TransactionWithRelations) {
             }
         }
     }
-
-    item.transaction.description?.let {
-        if (it.isNotEmpty()) {
-            FintrackLabelSmallText(text = it, maxLines = 1)
-        }
-    }
 }
 
 @Composable
@@ -508,15 +339,5 @@ private fun MetadataItem(
         }
         Spacer(modifier = Modifier.width(2.dp))
         FintrackLabelSmallText(text = text, maxLines = 1)
-    }
-}
-
-@Composable
-private fun getTransactionColors(type: TransactionType): Pair<Color, Color> {
-    return when (type) {
-        TransactionType.INCOME -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primaryContainer
-        TransactionType.TRANSFER -> FintrackBlue to FintrackBlueSoft
-        TransactionType.EXPENSE -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.errorContainer
-        else -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.errorContainer
     }
 }

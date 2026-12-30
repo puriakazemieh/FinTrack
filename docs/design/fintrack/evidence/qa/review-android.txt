@@ -1,0 +1,133 @@
+Android FTDesign (320 dpi), synthetic account data only.
+Build command
+./gradlew -I /tmp/fin/resolve4.gradle --offline --max-workers=2 --continue :app:assembleDebug :app:assembleDirectDebugAndroidTest
+BUILD SUCCESSFUL in 5s
+663 actionable tasks: 45 executed, 2 from cache, 616 up-to-date
+
+Direct Debug instrumentation
+adb -s emulator-5574 shell am instrument -w -e snapshotOwned true -e language fa com.kazemieh.fintrack.test/com.kazemieh.fintrack.<suite>Instrumentation
+TransactionAcceptance
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=10
+INSTRUMENTATION_CODE: -1
+TranslationFormat
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=4
+INSTRUMENTATION_CODE: -1
+ToolSearch
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=1
+INSTRUMENTATION_CODE: -1
+
+python3 docs/design/fintrack/evidence/test_transaction_ui.py emulator-5574 /tmp/fin/red/checklight
+dashboard passed
+chart passed
+collapsed passed
+edit passed
+returned passed
+auto-keypad passed
+create passed
+invalid passed
+keypad passed
+keyed passed
+digits passed
+details passed
+closed passed
+income passed
+transfer passed
+
+python3 docs/design/fintrack/evidence/test_transaction_ui.py emulator-5574 /tmp/fin/red/checkdark
+dashboard passed
+chart passed
+collapsed passed
+edit passed
+returned passed
+auto-keypad passed
+create passed
+invalid passed
+keypad passed
+keyed passed
+digits passed
+details passed
+closed passed
+income passed
+transfer passed
+
+Python image comparisons with local OUQwc reference renders
+check_pairs.py, pixels/compare.py --require-exact, pixels/check_scrims.py, review_pairs.py, pixels/test_compare.py
+Pairs with matching dimensions: 108
+108 pairs. Missing:
+Repeated screenshots: []
+Check background (including overlays):
+Opaque contrast checks: 20 minimum 4.606
+Exact pairs 0/108, exact images 0/216, same dimensions 216/216
+compare exit 1
+Matching inset colors: 50/52
+Different inset colors: FILTER-light, FILTER-dark
+insets exit 1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.444s
+
+OK
+
+Only refreshed images below. Baseline is 4a7b4fc0. Account data, app settings, time and UI revision can change between captures.
+key theme before% after%
+001 light 45.279 54.3
+001 dark 45.372 54.419
+002 light 41.069 45.768
+002 dark 41.126 45.901
+003 light 7.284 7.286
+003 dark 7.282 7.299
+006 light 51.871 54.721
+006 dark 51.901 54.767
+007 light 49.192 29.07
+007 dark 49.287 29.176
+008 light 25.932 34.25
+008 dark 26.074 34.469
+009 light 11.555 26.055
+009 dark 11.616 26.223
+025 light 13.215 13.211
+025 dark 13.24 13.241
+026 light 22.341 22.593
+026 dark 22.377 22.628
+027 light 36.268 36.284
+027 dark 36.305 36.323
+028 light 22.145 22.401
+028 dark 22.182 22.439
+029 light 27.112 27.125
+029 dark 27.135 27.142
+030 light 21.498 21.595
+030 dark 21.515 21.615
+031 light 41.432 41.446
+031 dark 41.455 41.459
+032 light 23.712 23.806
+032 dark 23.732 23.828
+041 light 23.677 27.096
+041 dark 23.827 27.503
+065 light 17.24 17.264
+065 dark 17.176 17.194
+066 light 23.84 23.863
+066 dark 23.795 23.802
+067 light 27.443 27.456
+067 dark 27.335 27.351
+068 light 18.65 18.664
+068 dark 18.597 18.613
+071 light 16.644 16.715
+071 dark 16.548 16.638
+072 light 21.09 21.129
+072 dark 20.999 21.05
+076 light 63.228 47.303
+076 dark 64.794 46.528
+093 light 8.392 8.181
+093 dark 9.28 9.083
+094 light 28.264 31.497
+094 dark 28.373 31.919
+103 light 47.397 47.286
+103 dark 47.456 47.414
+104 light 31.905 19.067
+104 dark 31.923 19.184
+FILTER light 32.209 63.552
+FILTER dark 56.177 63.736
+MENU light 58.924 30.282
+MENU dark 58.937 30.449

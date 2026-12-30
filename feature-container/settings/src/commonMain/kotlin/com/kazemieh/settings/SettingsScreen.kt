@@ -1,5 +1,6 @@
 package com.kazemieh.settings
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,32 +23,16 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.QuestionMark
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.SupportAgent
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.TextFormat
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import com.kazemieh.designsystem.component.surface.HeaderIcon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -340,7 +325,7 @@ fun SettingsScreen(
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Default.Security, null, Modifier.size(36.dp), tint = colors.highlight)
+                    Icon(DesignIcons.ShieldCheck, null, Modifier.size(36.dp), tint = colors.highlight)
                     FintrackTitleMediumText(
                         text = stringResource(
                             if (state.isLockEnabled) Res.string.settings_locked else Res.string.settings_unlocked
@@ -366,24 +351,24 @@ fun SettingsScreen(
                     DisplayControls(state, viewModel::onIntent, languageFirst = true)
                     SettingItem(
                         title = stringResource(Res.string.navigation_home),
-                        icon = Icons.Default.Home,
+                        icon = DesignIcons.House,
                         onClick = { showMore = false; onCustomizeHome() }
                     )
                     SettingItem(
                         title = stringResource(Res.string.bottombar_customize_title),
-                        icon = Icons.Default.Build,
+                        icon = DesignIcons.LayoutGrid,
                         onClick = { showMore = false; onCustomizeBar() }
                     )
                 }
                 WidgetCard(title = stringResource(Res.string.section_support)) {
                     SettingItem(
                         title = stringResource(Res.string.label_faq),
-                        icon = Icons.Default.QuestionMark,
+                        icon = DesignIcons.CircleHelp,
                         onClick = { showMore = false; onNavigateToFAQ() }
                     )
                     SettingItem(
                         title = stringResource(Res.string.label_contact_us),
-                        icon = Icons.Default.SupportAgent,
+                        icon = DesignIcons.Headphones,
                         onClick = { showMore = false; onNavigateToSupport() }
                     )
                 }
@@ -394,12 +379,8 @@ fun SettingsScreen(
     FintrackScreen(
         title = stringResource(Res.string.navigation_setting),
         trailingContent = {
-            IconButton(onClick = { showPrivacy = true }) {
-                Icon(Icons.Default.Security, stringResource(Res.string.label_privacy))
-            }
-            IconButton(onClick = { showMore = true }) {
-                Icon(Icons.Default.MoreHoriz, stringResource(Res.string.settings_more))
-            }
+            HeaderIcon(DesignIcons.ShieldCheck, stringResource(Res.string.label_privacy)) { showPrivacy = true }
+            HeaderIcon(DesignIcons.Ellipsis, stringResource(Res.string.settings_more)) { showMore = true }
         }
     ) {
         LazyColumn(
@@ -413,7 +394,7 @@ fun SettingsScreen(
                 WidgetCard(title = stringResource(Res.string.settings_display_group)) {
                     SettingItem(
                         title = stringResource(Res.string.label_theme),
-                        icon = Icons.Default.Palette,
+                        icon = DesignIcons.Palette,
                         value = stringResource(
                             if (state.isDarkModeEnabled) Res.string.theme_plain_dark else Res.string.theme_plain_light
                         ),
@@ -421,13 +402,13 @@ fun SettingsScreen(
                     )
                     SettingItem(
                         title = stringResource(Res.string.label_currency),
-                        icon = Icons.Default.Payments,
+                        icon = DesignIcons.Coins,
                         value = getCurrencyDisplayName(state.selectedCurrency),
                         onClick = onNavigateToCurrencySettings
                     )
                     SettingItem(
                         title = stringResource(Res.string.manage_tools_title),
-                        icon = Icons.Default.Build,
+                        icon = DesignIcons.LayoutGrid,
                         value = stringResource(Res.string.settings_tools_active, localizedInteger(state.toolCount)),
                         onClick = onNavigateToManageTools
                     )
@@ -444,7 +425,7 @@ fun SettingsScreen(
                 WidgetCard(title = stringResource(Res.string.section_notifications)) {
                     SettingItem(
                         title = stringResource(Res.string.title_notification_settings),
-                        icon = Icons.Default.Notifications,
+                        icon = DesignIcons.Bell,
                         value = stringResource(Res.string.settings_notification_summary),
                         onClick = onNavigateToNotifications
                     )
@@ -456,17 +437,17 @@ fun SettingsScreen(
                 WidgetCard(title = stringResource(Res.string.section_support)) {
                     SettingItem(
                         title = stringResource(Res.string.label_faq),
-                        icon = Icons.Default.QuestionMark,
+                        icon = DesignIcons.CircleHelp,
                         onClick = onNavigateToFAQ
                     )
                     SettingItem(
                         title = stringResource(Res.string.label_contact_us),
-                        icon = Icons.Default.SupportAgent,
+                        icon = DesignIcons.Headphones,
                         onClick = onNavigateToSupport
                     )
                     SettingItem(
                         title = stringResource(Res.string.label_whats_new),
-                        icon = Icons.Default.Info,
+                        icon = DesignIcons.Sparkles,
                         onClick = {
                             runCatching { uriHandler.openUri(ProfileLinks.RELEASES + "/latest") }
                                 .onFailure { viewModel.onIntent(SettingsIntent.LinkFailed) }
@@ -482,18 +463,18 @@ fun SettingsScreen(
                 WidgetCard(title = stringResource(Res.string.section_about)) {
                     SettingItem(
                         title = stringResource(Res.string.label_terms),
-                        icon = Icons.Default.Info,
+                        icon = DesignIcons.FileText,
                         onClick = { viewModel.onIntent(SettingsIntent.ShowTerms) }
                     )
                     SettingItem(
                         title = stringResource(Res.string.label_privacy),
-                        icon = Icons.Default.Security,
+                        icon = DesignIcons.ShieldCheck,
                         onClick = { viewModel.onIntent(SettingsIntent.ShowPrivacyInfo) }
                     )
                     SettingItem(
                         title = stringResource(Res.string.label_version_history),
                         value = LocalAppVersion.current,
-                        icon = Icons.Default.CalendarMonth,
+                        icon = DesignIcons.CalendarDays,
                         onClick = {
                             runCatching { uriHandler.openUri(ProfileLinks.RELEASES) }
                                 .onFailure { viewModel.onIntent(SettingsIntent.LinkFailed) }
@@ -557,7 +538,7 @@ fun ProfileHero(
                 if (contactInfo.isNotBlank()) FintrackBodySmallText(contactInfo, color = colors.onBalance, maxLines = 1)
             }
             IconButton(onClick = onEditClick) {
-                Icon(Icons.Default.Edit, stringResource(Res.string.title_edit_profile),
+                Icon(DesignIcons.Pencil, stringResource(Res.string.title_edit_profile),
                     tint = colors.onBalance)
             }
         }
@@ -580,7 +561,7 @@ fun ProfileHero(
 private fun PrivacyControls(state: SettingsState, onIntent: (SettingsIntent) -> Unit) {
     SettingItem(
         title = stringResource(Res.string.label_app_lock),
-        icon = Icons.Default.Lock,
+        icon = DesignIcons.Lock,
         on = state.isLockEnabled,
         onToggle = {
             onIntent(SettingsIntent.ToggleLock)
@@ -588,7 +569,7 @@ private fun PrivacyControls(state: SettingsState, onIntent: (SettingsIntent) -> 
     )
     SettingItem(
         title = stringResource(Res.string.setting_fingerprint),
-        icon = Icons.Default.Fingerprint,
+        icon = DesignIcons.Fingerprint,
         on = state.isFingerprintEnabled,
         onToggle = {
             onIntent(SettingsIntent.ToggleFingerprint)
@@ -596,13 +577,13 @@ private fun PrivacyControls(state: SettingsState, onIntent: (SettingsIntent) -> 
     )
     SettingItem(
         title = stringResource(Res.string.setting_hide_balance),
-        icon = Icons.Default.VisibilityOff,
+        icon = DesignIcons.EyeOff,
         on = state.isBalanceHidden,
         onToggle = { onIntent(SettingsIntent.ToggleHideBalance) }
     )
     SettingItem(
         title = stringResource(Res.string.setting_analytics),
-        icon = Icons.Default.Public,
+        icon = DesignIcons.Globe,
         on = state.isAnalyticsEnabled,
         onToggle = { onIntent(SettingsIntent.ToggleAnalytics) }
     )
@@ -617,7 +598,7 @@ private fun DisplayControls(
     if (!languageFirst) TextControl(state, onIntent)
     SettingItem(
         title = stringResource(Res.string.label_language),
-        icon = Icons.Default.Language,
+        icon = DesignIcons.Languages,
         value = when (state.selectedLanguage) {
             com.kazemieh.designsystem.AppLanguage.PERSIAN -> stringResource(Res.string.label_persian)
             com.kazemieh.designsystem.AppLanguage.ENGLISH -> stringResource(Res.string.label_english)
@@ -627,7 +608,7 @@ private fun DisplayControls(
     )
     SettingItem(
         title = stringResource(Res.string.label_calendar_fa),
-        icon = Icons.Default.CalendarMonth,
+        icon = DesignIcons.CalendarDays,
         value = when (state.selectedCalendarSystem) {
             com.kazemieh.designsystem.CalendarSystem.JALALI -> stringResource(Res.string.label_jalali)
             com.kazemieh.designsystem.CalendarSystem.GREGORIAN -> stringResource(Res.string.label_gregorian)
@@ -641,7 +622,7 @@ private fun DisplayControls(
 private fun TextControl(state: SettingsState, onIntent: (SettingsIntent) -> Unit) {
     SettingItem(
         title = stringResource(Res.string.title_text_settings),
-        icon = Icons.Default.TextFormat,
+        icon = DesignIcons.Type,
         value = state.textScale.settingsLabel(),
         onClick = { onIntent(SettingsIntent.ShowTextSettingsSheet) }
     )
@@ -656,7 +637,7 @@ private fun BackupSummary(lastSyncTime: String?, onOpen: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Sync, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(DesignIcons.CloudCheck, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     FintrackBodyLargeText(stringResource(Res.string.backup_restore_title), fontWeight = FontWeight.Bold)
                     FintrackBodySmallText(
@@ -674,13 +655,13 @@ private fun BackupSummary(lastSyncTime: String?, onOpen: () -> Unit) {
                     Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Public, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Icon(DesignIcons.Database, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     FintrackBodyLargeText(stringResource(Res.string.settings_backup_destinations), fontWeight = FontWeight.Bold)
                     FintrackBodySmallText(stringResource(Res.string.settings_backup_overview))
                 }
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp))
+                Icon(DesignIcons.ArrowRight, null, Modifier.size(18.dp))
             }
         }
     }
@@ -697,13 +678,13 @@ fun PremiumStatusCard(onInfoClick: () -> Unit) {
         ) {
             Box(Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer,
                 RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Icon(DesignIcons.Star, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FintrackBodyLargeText(stringResource(Res.string.profile_premium_title), fontWeight = FontWeight.Bold)
                 FintrackBodyMediumText(stringResource(Res.string.premium_all_features_free), color = colors.text2)
             }
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp), tint = colors.text2)
+            Icon(DesignIcons.ArrowRight, null, Modifier.size(18.dp), tint = colors.text2)
         }
     }
 }
@@ -751,7 +732,7 @@ private fun SettingItem(
             Switch(on = on, onToggle = onToggle, interactive = false)
         } else if (onClick != null) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                imageVector = DesignIcons.ArrowRight,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant

@@ -1,18 +1,12 @@
 package com.kazemieh.financialsource.ui.list
 
-import androidx.compose.foundation.clickable
+import com.kazemieh.designsystem.component.surface.FilterActions
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Icon
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.common.model.Source
 import com.kazemieh.designsystem.*
@@ -21,7 +15,6 @@ import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.financialsource.ui.add.AddSourceBottomSheet
 import com.kazemieh.financialsource.ui.delete.DeleteSourceBottomSheet
 import fintrack.core.designsystem.generated.resources.*
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -36,33 +29,17 @@ fun SourceFilterSelectionContent(
     }
 
     val surfaceColors = LocalFintrackColors.current
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            FintrackLabelSmallText(
-                text = stringResource(Res.string.all),
-                color = if (isAllSelected) FintrackGreen else surfaceColors.text,
-                modifier = Modifier.clickable {
-                    val all = state.sources.toSet()
-                    onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
-                }
-            )
-
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = null,
-                tint = FintrackBlue,
-                modifier = Modifier
-                    .size(16.dp)
-                    .clickable { viewModel.onIntent(SourceIntent.OnAddSourceClick) }
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterActions(
+            all = isAllSelected,
+            onToggleAll = {
+                val all = state.sources.toSet()
+                onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
+            },
+            onAdd = { viewModel.onIntent(SourceIntent.OnAddSourceClick) }
+        )
 
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -70,10 +47,10 @@ fun SourceFilterSelectionContent(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             state.sources.forEach { source ->
-                val active = isAllSelected || selectedSources.contains(source)
+                val active = !isAllSelected && selectedSources.contains(source)
                 Chip(
                     active = active,
-                    color = FintrackBlue,
+                    filledSelection = true,
                     onClick = {
                         val fullSet = state.sources.toSet()
                         val currentSelected = if (isAllSelected) fullSet else selectedSources
@@ -91,8 +68,8 @@ fun SourceFilterSelectionContent(
                     onLongClick = { viewModel.onIntent(SourceIntent.OnEditClick(source)) }
                 ) {
                     FintrackLabelSmallText(
-                        text = source.name + if (active) " ✓" else "",
-                        color = if (active) surfaceColors.text3 else surfaceColors.text
+                        text = source.name,
+                        color = if (active) surfaceColors.onAction else surfaceColors.text
                     )
                 }
             }

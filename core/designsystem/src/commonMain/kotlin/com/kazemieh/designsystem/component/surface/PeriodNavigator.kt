@@ -1,14 +1,15 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,26 +49,29 @@ fun PeriodToggleChip(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val a11yLabel = stringResource(Res.string.label_budget_period) + ": " + label
-    Chip(
-        active = true,
-        color = accent,
-        onClick = onToggle,
-        modifier = modifier
-            .padding(end = 10.dp)
-            .semantics { contentDescription = a11yLabel }
+    Box(
+        modifier.heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onToggle)
+            .semantics { contentDescription = a11yLabel },
+        contentAlignment = Alignment.Center
     ) {
         Row(
+            modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                .heightIn(min = 40.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            Icon(DesignIcons.CalendarDays, null, Modifier.size(18.dp), tint = accent)
             FintrackLabelMediumText(
                 text = label,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = accent,
                 maxLines = 1
             )
             Icon(
-                imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                imageVector = if (expanded) DesignIcons.ChevronUp else DesignIcons.ChevronDown,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(16.dp)
@@ -138,7 +142,7 @@ fun PeriodNavigator(
             ) {
                 IconButton(onClick = onPrevClick) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = DesignIcons.ArrowLeft,
                         contentDescription = stringResource(Res.string.label_previous_period),
                         tint = LocalFintrackColors.current.text2,
                         modifier = Modifier.size(20.dp)
@@ -165,7 +169,7 @@ fun PeriodNavigator(
 
                 IconButton(onClick = onNextClick) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        imageVector = DesignIcons.ArrowRight,
                         contentDescription = stringResource(Res.string.label_next_period),
                         tint = LocalFintrackColors.current.text2,
                         modifier = Modifier.size(20.dp)

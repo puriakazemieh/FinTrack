@@ -1,5 +1,8 @@
 package com.kazemieh.transaction.ui.report
 
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.localizedInteger
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -22,9 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,12 +41,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.FintrackBlue
-import com.kazemieh.designsystem.FintrackHairline
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FinTrackLeadingIcon
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
@@ -65,10 +63,9 @@ import fintrack.core.designsystem.generated.resources.label_monthly_trend
 import fintrack.core.designsystem.generated.resources.label_net
 import fintrack.core.designsystem.generated.resources.label_summary_period
 import fintrack.core.designsystem.generated.resources.type_transfer
-import fintrack.core.designsystem.generated.resources.unit_toman_short
 import fintrack.core.designsystem.generated.resources.unit_transaction
+import fintrack.core.designsystem.generated.resources.transaction
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SummaryCard(
@@ -91,12 +88,12 @@ fun SummaryCard(
                     modifier = Modifier.weight(1f)
                 )
                 FintrackLabelMediumText(
-                    text = com.kazemieh.designsystem.LocalCurrency.current.symbol,
+                    text = localizedCurrencyUnit(),
                     color = surfaceColors.accent
                 )
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
 
             val filterType = state.filterParams.type
             if (filterType == null || filterType == TransactionType.ALL.count) {
@@ -109,12 +106,12 @@ fun SummaryCard(
                             income = state.totalIncome,
                             expense = state.totalExpense,
                             transfer = state.totalTransfer,
-                            modifier = Modifier.size(92.dp)
+                            modifier = Modifier.size(106.dp)
                         )
                         if (state.endReached) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 FintrackTitleLargeText(localizedInteger(state.items.size))
-                                FintrackLabelSmallText(stringResource(Res.string.unit_transaction))
+                                FintrackLabelSmallText(stringResource(if (state.items.size == 1) Res.string.transaction else Res.string.unit_transaction).trim())
                             }
                         }
                     }
@@ -189,7 +186,7 @@ fun SummaryCard(
                         text = stringResource(
                             Res.string.label_amount_with_unit,
                             value.toPersianPrice(),
-                            com.kazemieh.designsystem.LocalCurrency.current.symbol
+                            localizedCurrencyUnit()
                         ),
                         color = color,
                         fontWeight = FontWeight.W700
@@ -216,13 +213,15 @@ private fun SummaryRow(
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
         FintrackLabelSmallText(
             text = label,
-            color = surfaceColors.text2,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = surfaceColors.text,
             modifier = Modifier.weight(1f)
         )
         val text = valueStr ?: value.toPersianPrice()
         FintrackTitleSmallText(
-            text = text,
-            fontSize = 13.sp,
+            text = localizedDigits(text),
+            fontSize = 14.sp,
             fontWeight = if (isBold) FontWeight.W700 else FontWeight.W600,
             color = color
         )
@@ -239,7 +238,7 @@ private fun MiniDonut(income: Long, expense: Long, transfer: Long, modifier: Mod
 
     val expenseColor = MaterialTheme.colorScheme.error
     androidx.compose.foundation.Canvas(modifier = modifier) {
-        val strokeWidth = 10.dp.toPx()
+        val strokeWidth = 11.dp.toPx()
         drawArc(
             color = surfaceColors.divider,
             startAngle = 0f,
@@ -300,7 +299,6 @@ fun CategoryStrip(
     FintrackCard(modifier = Modifier.fillMaxWidth(), padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             topCats.forEach { cat ->
-                val sign = if (cat.type == TransactionType.INCOME) "+" else "-"
                 val isIncome = cat.type == TransactionType.INCOME
                 val isTransfer = cat.type == TransactionType.TRANSFER
                 val amountColor = when {
@@ -316,22 +314,20 @@ fun CategoryStrip(
                         FinTrackLeadingIcon(
                             colorId = cat.colorId,
                             iconId = cat.iconId,
-                            style = LeadingIconStyle.Badge,
-                            size = 24.dp,
-                            iconSize = 12.dp,
-                            corner = 7.dp
+                            style = LeadingIconStyle.TintOnly,
+                            size = 18.dp,
+                            iconSize = 17.dp
                         )
                         FintrackLabelSmallText(
                             text = cat.name,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = surfaceColors.text,
                             modifier = Modifier.weight(1f)
                         )
                         FintrackLabelSmallText(
-                            text = stringResource(
-                                Res.string.label_amount_with_unit,
-                                cat.totalAmount.toPersianPrice(),
-                                com.kazemieh.designsystem.LocalCurrency.current.symbol
-                            ),
+                            text = localizedDigits(cat.totalAmount.toPersianPrice()),
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = amountColor
                         )
@@ -341,21 +337,16 @@ fun CategoryStrip(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(4.dp)
+                            .height(7.dp)
                             .clip(CircleShape)
                             .background(surfaceColors.divider)
                     ) {
-                        val colors = com.kazemieh.designsystem.picker.FinTrackPickerColors.rainbow()
-                        val color = colors.firstOrNull { it.id == cat.colorId }?.color ?: surfaceColors.accent
-
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(progress)
                                 .fillMaxHeight()
                                 .clip(CircleShape)
-                                .background(
-                                    color
-                                )
+                                .background(amountColor)
                         )
                     }
                 }
@@ -502,7 +493,7 @@ fun CashflowCalendarCard(
                     color = surfaceColors.text2
                 )
                 Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    imageVector = if (expanded) DesignIcons.ChevronUp else DesignIcons.ChevronDown,
                     contentDescription = null,
                     tint = surfaceColors.text3
                 )

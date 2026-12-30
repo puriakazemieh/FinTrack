@@ -1,11 +1,10 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import com.kazemieh.designsystem.component.*
 import androidx.compose.runtime.*
@@ -69,7 +68,7 @@ fun SearchBar(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Search,
+                imageVector = DesignIcons.Search,
                 contentDescription = null,
                 tint = surfaceColors.text3,
                 modifier = Modifier.size(20.dp)

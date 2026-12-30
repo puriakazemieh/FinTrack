@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -16,10 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -106,7 +103,7 @@ fun CollapsibleColorIconPickers(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Default.Palette,
+                                imageVector = DesignIcons.Palette,
                                 contentDescription = null,
                                 tint = activeColor,
                                 modifier = Modifier.size(18.dp)
@@ -197,7 +194,7 @@ private fun PickerTogglePill(
             )
         }
         Icon(
-            imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+            imageVector = if (expanded) DesignIcons.ChevronUp else DesignIcons.ChevronDown,
             contentDescription = null,
             tint = surfaceColors.text3,
             modifier = Modifier.size(18.dp)

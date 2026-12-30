@@ -1,5 +1,7 @@
 package com.kazemieh.transactions
 
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -95,7 +97,7 @@ fun TransactionsScreen(
     val space = LocalSpacing.current
 
     val colors = FinTrackPickerColors.rainbow()
-    val tomanUnit = com.kazemieh.designsystem.LocalCurrency.current.symbol
+    val tomanUnit = localizedCurrencyUnit()
     val labelTo = stringResource(Res.string.label_to)
 
     val incomeLabel = stringResource(Res.string.income)
@@ -218,14 +220,14 @@ fun TransactionsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 PeriodToggleChip(
-                    label = state.textDate.asString(),
+                    label = localizedDigits(state.textDate.asString()),
                     expanded = showPeriodOptions,
                     onToggle = { showPeriodOptions = !showPeriodOptions }
                 )
                 val rangeText = state.textPeriodRange.asString()
                 if (rangeText.isNotEmpty()) {
                     FintrackLabelSmallText(
-                        text = rangeText,
+                        text = localizedDigits(rangeText),
                         color = LocalFintrackColors.current.text3,
                         maxLines = 1
                     )

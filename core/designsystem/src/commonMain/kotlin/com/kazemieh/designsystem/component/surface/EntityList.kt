@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -24,14 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Reorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -263,14 +256,14 @@ fun EntityList(
                                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         Box(Modifier.size(42.dp).background(palette.accentSoft, RoundedCornerShape(17.dp)),
                                             contentAlignment = Alignment.Center) {
-                                            Icon(Icons.Default.Reorder, null, Modifier.size(21.dp), tint = palette.accent)
+                                            Icon(DesignIcons.GripVertical, null, Modifier.size(21.dp), tint = palette.accent)
                                         }
                                         Column(Modifier.weight(1f)) {
                                             Text(stringResource(Res.string.record_manage), fontSize = 15.sp,
                                                 fontWeight = FontWeight.SemiBold, color = palette.text)
                                             Text(title, fontSize = 12.sp, color = palette.text2)
                                         }
-                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = palette.text2)
+                                        Icon(DesignIcons.ChevronRight, null, tint = palette.text2)
                                     }
                                 }
                             }
@@ -293,7 +286,7 @@ fun EntityList(
         if (!isReorderMode && showAddFab && !dockAddButton && onConfirmItem == null) {
             Fab(
                 label = addLabel ?: stringResource(Res.string.label_add_specific_new_entity, title.split(" ").first()),
-                icon = rememberVectorPainter(Icons.Default.Add),
+                icon = rememberVectorPainter(DesignIcons.Plus),
                 onClick = onAddClick,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -396,7 +389,7 @@ fun EntityRow(
         ) {
             if (isReorderMode) {
                 Icon(
-                    imageVector = Icons.Default.Reorder,
+                    imageVector = DesignIcons.GripVertical,
                     contentDescription = null,
                     tint = surfaceColors.text3,
                     modifier = Modifier.size(20.dp)
@@ -408,7 +401,7 @@ fun EntityRow(
                 val (ink, background) = tone.iconColors()
                 Box(Modifier.size(42.dp).background(background, RoundedCornerShape(17.dp)),
                     contentAlignment = Alignment.Center) {
-                    if (checked == true) Icon(Icons.Default.Check, null, Modifier.size(21.dp), tint = ink)
+                    if (checked == true) Icon(DesignIcons.Check, null, Modifier.size(21.dp), tint = ink)
                     else if (item.symbol != null) Icon(item.symbol, null, Modifier.size(21.dp), tint = ink)
                     else {
                         val icon = FinTrackIcons.findIcon(item.iconId)
@@ -423,7 +416,7 @@ fun EntityRow(
 
             if (item.isExpandable && onExpand != null && !isReorderMode) {
                 ActionIcon(
-                    icon = if (item.isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    icon = if (item.isExpanded) DesignIcons.ChevronUp else DesignIcons.ChevronDown,
                     onClick = onExpand,
                     color = surfaceColors.text2
                 )
@@ -501,19 +494,19 @@ fun EntityRow(
                     fontWeight = FontWeight.Bold, color = item.color ?: surfaceColors.text)
             }
             if (checked != null) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = surfaceColors.text2)
+                Icon(DesignIcons.ChevronRight, null, Modifier.size(18.dp), tint = surfaceColors.text2)
             }
             item.trailingContent?.let { it() }
 
             if (isReorderMode) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     ActionIcon(
-                        icon = Icons.Default.KeyboardArrowUp,
+                        icon = DesignIcons.ChevronUp,
                         onClick = onMoveUp,
                         color = surfaceColors.text2
                     )
                     ActionIcon(
-                        icon = Icons.Default.KeyboardArrowDown,
+                        icon = DesignIcons.ChevronDown,
                         onClick = onMoveDown,
                         color = surfaceColors.text2
                     )
@@ -521,7 +514,7 @@ fun EntityRow(
             } else if (showActions) {
                 Box {
                     IconButton(onClick = { actionsExpanded = true }) {
-                        Icon(Icons.Default.MoreVert,
+                        Icon(DesignIcons.EllipsisVertical,
                             contentDescription = stringResource(Res.string.entity_actions, item.name),
                             tint = surfaceColors.text2)
                     }

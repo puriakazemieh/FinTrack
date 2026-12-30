@@ -2,6 +2,7 @@
 
 package com.kazemieh.settings
 
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -374,6 +375,9 @@ fun CurrencyListItem(
 
 @Composable
 fun getCurrencyDisplayName(currency: Currency): String {
+    if (currency.code == Currency.TOMAN.code || currency.code == Currency.RIAL.code) {
+        return localizedCurrencyUnit(currency)
+    }
     return when (currency.displayName) {
         "currency_name_irr" -> stringResource(Res.string.currency_name_irr)
         "currency_name_irt" -> stringResource(Res.string.currency_name_irt)

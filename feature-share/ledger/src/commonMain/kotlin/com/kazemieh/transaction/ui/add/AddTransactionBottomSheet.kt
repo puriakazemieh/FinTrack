@@ -1,5 +1,6 @@
 package com.kazemieh.transaction.ui.add
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,13 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -255,10 +249,10 @@ private fun BottomSheetContent(
             modifier = Modifier.fillMaxHeight(),
             title = stringResource(if (editing) Res.string.title_edit_transaction else Res.string.entry_title),
             primaryLabel = stringResource(if (editing) Res.string.entity_save_changes else Res.string.btn_save_transaction),
-            primaryIcon = if (editing) Icons.Default.Check else Icons.Default.Add,
+            primaryIcon = if (editing) DesignIcons.Check else DesignIcons.Plus,
             onPrimaryClick = ::submit,
             secondaryLabel = if (editing) stringResource(Res.string.delete) else null,
-            secondaryIcon = Icons.Default.Delete,
+            secondaryIcon = DesignIcons.Trash2,
             onSecondaryClick = {
                 clearInput()
                 onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.DeleteConfirmation))
@@ -273,7 +267,7 @@ private fun BottomSheetContent(
                         onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.Calculator))
                     }
                 ) {
-                    Icon(Icons.Default.Calculate, stringResource(Res.string.label_calculator))
+                    Icon(DesignIcons.Calculator, stringResource(Res.string.label_calculator))
                 }
             },
             showHero = false,
@@ -455,10 +449,11 @@ private fun ColumnScope.AddTransactionContent(
         }
     }
     val clearance = keypadClearance
+    val keyHeight = 52.dp * 4 + 8.dp * 3
+    val fieldsHeight = 54.dp * (if (transfer) 4 else 3) + 12.dp
+    val roomForFields = clearance != null && clearance >= keyHeight + fieldsHeight + 24.dp
     if (showKeypad && clearance != null) {
-        val keyHeight = 52.dp * 4 + 8.dp * 3
         val showAmountInSheet = clearance < keyHeight + 32.dp
-        val fieldsHeight = 54.dp * (if (transfer) 4 else 3) + 12.dp
         val actionGap = (clearance - keyHeight - fieldsHeight - 24.dp).coerceIn(12.dp, 38.dp)
         ModalBottomSheet(
             onDismissRequest = { showKeypad = false },
@@ -543,6 +538,10 @@ private fun ColumnScope.AddTransactionContent(
                 AmountReadout(state)
             }
         }
+
+        // Avoid a partially obscured selector on short screens. Dismissing the
+        // keypad restores the whole group without changing any form selections.
+        if (showKeypad && !roomForFields) return@LazyColumn
 
         item(key = "transactionFields") {
             RecordGroup {
@@ -640,7 +639,7 @@ private fun ColumnScope.AddTransactionContent(
                     modifier = Modifier.weight(1f),
                     color = LocalFintrackColors.current.accent
                 )
-                Icon(if (detailsExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
+                Icon(if (detailsExpanded) DesignIcons.ChevronUp else DesignIcons.ChevronDown, null)
             }
         }
         if (!detailsExpanded) return@LazyColumn

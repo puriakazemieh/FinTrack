@@ -1,5 +1,6 @@
 package com.kazemieh.transactions
 
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import androidx.compose.material3.rememberModalBottomSheetState
 import com.kazemieh.designsystem.component.surface.DesignEffects
 import fintrack.core.designsystem.generated.resources.entity_view_transactions
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,7 +22,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -178,7 +179,7 @@ fun TransactionFilterBottomSheet(
                 }
             }
 
-            FilterSection(title = stringResource(Res.string.amount)) {
+            FilterSection(title = stringResource(Res.string.amount), unit = localizedCurrencyUnit()) {
                 // Amount Range Section
                 FintrackRangeSlider(
                     value = state.selectedMinAmount..state.selectedMaxAmount,
@@ -250,6 +251,7 @@ fun TransactionFilterBottomSheet(
 @Composable
 private fun FilterSection(
     title: String,
+    unit: String? = null,
     content: @Composable () -> Unit
 ) {
     FintrackCard(modifier = Modifier.fillMaxWidth()) {
@@ -257,7 +259,10 @@ private fun FilterSection(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.rowGap)
         ) {
-            FintrackTitleLargeText(text = title, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                FintrackTitleLargeText(text = title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                unit?.let { FintrackLabelMediumText(it, color = LocalFintrackColors.current.accent) }
+            }
             content()
         }
     }

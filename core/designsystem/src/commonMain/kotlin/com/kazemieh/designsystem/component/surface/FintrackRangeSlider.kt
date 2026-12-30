@@ -10,13 +10,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kazemieh.common.toSignedPersianPrice
+import com.kazemieh.common.toPersianPrice
+import com.kazemieh.designsystem.component.localizedDigits
+import androidx.compose.ui.text.style.TextAlign
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
-import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.unit_toman_short
-import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,12 +45,16 @@ fun FintrackRangeSlider(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             FintrackTitleSmallText(
-                text = value.start.toLong().toSignedPersianPrice() + " " + com.kazemieh.designsystem.LocalCurrency.current.symbol,
+                text = localizedDigits(value.start.toLong().toPersianPrice()),
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Start,
                 color = surfaceColors.accent,
                 fontWeight = FontWeight.Bold
             )
             FintrackTitleSmallText(
-                text = value.endInclusive.toLong().toSignedPersianPrice() + " " + com.kazemieh.designsystem.LocalCurrency.current.symbol,
+                text = localizedDigits(value.endInclusive.toLong().toPersianPrice()),
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.End,
                 color = surfaceColors.accent,
                 fontWeight = FontWeight.Bold
             )

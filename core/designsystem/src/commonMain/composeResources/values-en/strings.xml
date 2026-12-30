@@ -16,14 +16,14 @@
     <string name="category_name">Category</string>
     <string name="save_category">Reserve</string>
     <string name="app_name">FinTrack</string>
-    <string name="add_transaction">Adding transactions</string>
+    <string name="add_transaction">Add transaction</string>
     <string name="add_source">Adding source</string>
     <string name="label_balance">Inventory</string>
     <string name="balance">Balance: %1$s</string>
     <string name="navigation_home">Home</string>
     <string name="navigation_report">Transactions</string>
     <string name="navigation_setting">Settings</string>
-    <string name="outcoming">Cost</string>
+    <string name="outcoming">Expense</string>
     <string name="outcoming_category">Categories of expenses</string>
     <string name="all">All</string>
     <string name="amount">Amount</string>
@@ -37,8 +37,8 @@
     <string name="source_to">To the source of funding</string>
     <string name="select_tags">Select the tags</string>
     <string name="select_person">Add people</string>
-    <string name="tags">Labels</string>
-    <string name="persons">Persons</string>
+    <string name="tags">Tags</string>
+    <string name="persons">People</string>
     <string name="change">Change</string>
     <string name="tag_list">List of tags</string>
     <string name="save_transaction">Save the transaction</string>
@@ -55,7 +55,7 @@
     <string name="delete_transaction_summary">%1$s · %2$s · %3$s\n%4$s · %5$s</string>
     <string name="transaction_deleted">Transaction deleted</string>
     <string name="recent_transactions">Recent transactions</string>
-    <string name="balance_total">Total inventory:</string>
+    <string name="balance_total">Total balance</string>
     <string name="balance_with_label">Balance %1$s:</string>
     <string name="payment">Payment</string>
     <string name="income">Received</string>
@@ -87,7 +87,7 @@
     <string name="initial_balance_label">Initial amount</string>
     <string name="card_number_label">Card number</string>
     <string name="submit_source">Registered source</string>
-    <string name="financial_sources">Financial resources</string>
+    <string name="financial_sources">Accounts</string>
     <string name="incoming">Income</string>
     <string name="incoming_category">Categories of income</string>
     <string name="transfer">Transfer</string>
@@ -267,12 +267,12 @@
     <string name="label_tag_count">Number of labels</string>
     <string name="label_person_count">Number of persons</string>
     <string name="label_income">Income</string>
-    <string name="label_expense">Cost</string>
-    <string name="label_net">Pure</string>
+    <string name="label_expense">Expenses</string>
+    <string name="label_net">Net</string>
     <string name="label_category_split">Divided by Category</string>
     <string name="label_calculator">The calculator.</string>
     <string name="label_new_source">New source</string>
-    <string name="label_summary_period">Summary of the course</string>
+    <string name="label_summary_period">Period summary</string>
     <string name="label_monthly_trend">Monthly trends</string>
     <string name="label_cashflow_calendar">Cash flow calendar · %1$s</string>
     <string name="weekday_initials">The one,the one, the one, the one, the one, the one, the one.</string>
@@ -308,7 +308,7 @@
     <string name="msg_empty_list">There are no items to display</string>
     <string name="msg_error_prefix">Error: %1$s</string>
 
-    <string name="unit_transaction">Transaction</string>
+    <string name="unit_transaction">transactions</string>
     <string name="unit_toman_short">T</string>
 
     <string name="label_active">Active</string>
@@ -317,7 +317,7 @@
     <string name="hint_sms_on_register">Receiving SMS when registering</string>
     <string name="label_home_purchase">Buying a house</string>
     <string name="label_monthly">Monthly</string>
-    <string name="label_budgets">The budgets.</string>
+    <string name="label_budgets">Budgets</string>
     <string name="hint_remaining_amount">%1$s remaining</string>
 
     <string name="label_management">Management</string>
@@ -378,7 +378,7 @@
     <string name="action_register_transaction">Adding to transactions</string>
     <string name="msg_fixed_expense_added_to_transactions">Added to transactions.</string>
     <string name="guide_fixed_expense_auto_post">By enabling this option, it will automatically be added to the expense transactions at the expiration date.</string>
-    <string name="title_fixed_expense_management">Fixed costs</string>
+    <string name="title_fixed_expense_management">Recurring expenses</string>
     <string name="title_assets_management">Assets</string>
 
     <!-- Assets -->
@@ -488,7 +488,7 @@
     <string name="msg_installment_mismatch">The number of installments does not correspond to the total amount (it has a remainder)</string>
     <string name="label_most_used">The uses.</string>
 
-    <string name="type_expense">Cost</string>
+    <string name="type_expense">Expense</string>
     <string name="type_income">Income</string>
     <string name="type_transfer">Transfer</string>
 
@@ -776,7 +776,7 @@
     <string name="installment_reminders">Reminder of installments</string>
 
     <!-- Debt & Credit -->
-    <string name="navigation_debts">Debt and demand</string>
+    <string name="navigation_debts">Debts and receivables</string>
     <string name="title_debts_management">Managing your debts and claims</string>
     <string name="debt_owed_to_me">Owed to me</string>
     <string name="debt_owed_by_me">I owe</string>
@@ -1169,9 +1169,9 @@
     <string name="profile_sync_active">Active cloud synchronization</string>
     <string name="profile_sync_time">Last sync: %1$s</string>
     <string name="profile_sync_now">Sink now</string>
-    <string name="profile_stats_transactions">Transaction</string>
-    <string name="profile_stats_active_days">Active day</string>
-    <string name="profile_stats_tools">Active tool</string>
+    <string name="profile_stats_transactions">Transactions</string>
+    <string name="profile_stats_active_days">Active days</string>
+    <string name="profile_stats_tools">Active tools</string>
     <string name="label_language">Language</string>
     <string name="label_german">Deutsch</string>
     <string name="title_language_settings">Choose language</string>
@@ -1767,7 +1767,7 @@
     <string name="settings_notification_summary">Reminders and bank messages</string>
     <string name="tool_short_category">Categories</string>
     <string name="tool_short_title_savings_goals">Goals</string>
-    <string name="tool_short_title_fixed_expense_management">Fixed costs</string>
+    <string name="tool_short_title_fixed_expense_management">Recurring expenses</string>
     <string name="tool_short_title_check_management">Checks</string>
     <string name="tool_short_title_fx_rates">Rates</string>
     <string name="tool_short_title_currency_converter">Converter</string>
@@ -1857,4 +1857,9 @@
     <string name="record_category">Select category</string>
     <string name="record_person">Select person</string>
     <string name="record_tag">Select tag</string>
+    <string name="search_no_match">No results found</string>
+    <string name="search_retry_hint">Try a shorter name or change the filters.</string>
+    <string name="search_clear_filters">Clear filters</string>
+    <string name="search_matching_transactions">Related transactions</string>
+    <string name="search_no_results_title">No search results</string>
 </resources>

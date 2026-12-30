@@ -1,6 +1,10 @@
 package com.kazemieh.designsystem.component
 
 import androidx.compose.runtime.Composable
+import com.kazemieh.designsystem.LocalCurrency
+import com.kazemieh.money.Currency
+import fintrack.core.designsystem.generated.resources.currency_toman_full
+import fintrack.core.designsystem.generated.resources.currency_rial_full
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.number_digits
 import org.jetbrains.compose.resources.stringResource
@@ -18,4 +22,11 @@ fun localizedDigits(value: String): String {
             append(if (index == null) char else digits[index])
         }
     }
+}
+
+@Composable
+fun localizedCurrencyUnit(currency: Currency = LocalCurrency.current): String = when (currency.code) {
+    Currency.TOMAN.code -> stringResource(Res.string.currency_toman_full)
+    Currency.RIAL.code -> stringResource(Res.string.currency_rial_full)
+    else -> currency.symbol
 }

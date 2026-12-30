@@ -1,8 +1,10 @@
 package com.kazemieh.transaction.ui.main
 
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.designsystem.DesignIcons
 import fintrack.core.designsystem.generated.resources.show_balance_chart
 import fintrack.core.designsystem.generated.resources.hide_balance_chart
-import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -13,9 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +30,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.withLRM
-import com.kazemieh.designsystem.LocalCurrency
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.LocalSpacing
@@ -83,7 +81,7 @@ fun BalanceHeroContent(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FintrackTitleLargeText(
-                text = stringResource(Res.string.balance_total) + " " + LocalCurrency.current.symbol,
+                text = stringResource(Res.string.balance_total) + " " + localizedCurrencyUnit(),
                 modifier = Modifier.weight(1f),
                 fontSize = 14.sp,
                 color = colors.onBalance
@@ -91,7 +89,7 @@ fun BalanceHeroContent(
             if (isBalanceVisible && balance != null && state.items.isNotEmpty()) {
                 IconButton(onClick = { showChart = !showChart }) {
                     Icon(
-                        Icons.Default.ShowChart,
+                        DesignIcons.ChartLine,
                         stringResource(if (showChart) Res.string.hide_balance_chart else Res.string.show_balance_chart),
                         tint = if (showChart) colors.highlight else colors.onBalance
                     )
@@ -99,7 +97,7 @@ fun BalanceHeroContent(
             }
             IconButton(onClick = onToggleVisibility) {
                 Icon(
-                    imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                    imageVector = if (isBalanceVisible) DesignIcons.Eye else DesignIcons.EyeOff,
                     contentDescription = stringResource(
                         if (isBalanceVisible) Res.string.setting_hide_balance else Res.string.show_balance_action
                     ),
@@ -111,7 +109,7 @@ fun BalanceHeroContent(
             text = when {
                 !isBalanceVisible -> "••••••"
                 balance == null -> "—"
-                else -> MoneyFormatter.format(balance, includeSymbol = false).withLRM()
+                else -> localizedDigits(MoneyFormatter.format(balance, includeSymbol = false)).withLRM()
             },
             color = colors.onBalance,
             fontWeight = FontWeight.Bold
@@ -147,13 +145,13 @@ fun BalancePreview(title: String, viewModel: TransactionViewModel = koinViewMode
     FinancialSummaryCard(
         title = title,
         titleIcon = {
-            Icon(if (hidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+            Icon(if (hidden) DesignIcons.EyeOff else DesignIcons.Eye,
                 null, tint = LocalFintrackColors.current.onBalance)
         },
         value = when {
             hidden -> "••••••"
             amount == null -> "—"
-            else -> MoneyFormatter.format(amount, includeSymbol = false).withLRM()
+            else -> localizedDigits(MoneyFormatter.format(amount, includeSymbol = false)).withLRM()
         }
     ) {
         if (!hidden && amount != null && state.items.isNotEmpty()) {

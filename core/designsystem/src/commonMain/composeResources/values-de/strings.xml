@@ -23,7 +23,7 @@
     <string name="navigation_home">Startseite</string>
     <string name="navigation_report">Transaktion</string>
     <string name="navigation_setting">Einstellung</string>
-    <string name="outcoming">Kosten</string>
+    <string name="outcoming">Ausgabe</string>
     <string name="outcoming_category">Kategorien von Ausgaben</string>
     <string name="all">Aller</string>
     <string name="amount">Menge</string>
@@ -37,8 +37,8 @@
     <string name="source_to">Zur Finanzierungsquelle</string>
     <string name="select_tags">Wählen Sie die Tags aus</string>
     <string name="select_person">Personen hinzufügen</string>
-    <string name="tags">Etikett</string>
-    <string name="persons">Personenzahl</string>
+    <string name="tags">Tags</string>
+    <string name="persons">Personen</string>
     <string name="change">Ändern</string>
     <string name="tag_list">Liste der Tags</string>
     <string name="save_transaction">Speichern Sie die Transaktion</string>
@@ -55,7 +55,7 @@
     <string name="delete_transaction_summary">%1$s · %2$s · %3$s\n%4$s · %5$s</string>
     <string name="transaction_deleted">Transaktion gelöscht</string>
     <string name="recent_transactions">Letzte Transaktionen</string>
-    <string name="balance_total">Gesamtbestand:</string>
+    <string name="balance_total">Gesamtsaldo</string>
     <string name="balance_with_label">Kontostand %1$s:</string>
     <string name="payment">Zahlung</string>
     <string name="income">Empfangen</string>
@@ -87,7 +87,7 @@
     <string name="initial_balance_label">Ursprünglicher Betrag</string>
     <string name="card_number_label">Kartennummer</string>
     <string name="submit_source">Registrierte Quelle</string>
-    <string name="financial_sources">Finanzmittel</string>
+    <string name="financial_sources">Konten</string>
     <string name="incoming">Einkommen</string>
     <string name="incoming_category">Einkommenskategorien</string>
     <string name="transfer">Transfer</string>
@@ -267,12 +267,12 @@
     <string name="label_tag_count">Anzahl der Etiketten</string>
     <string name="label_person_count">Personenanzahl</string>
     <string name="label_income">Einkommen</string>
-    <string name="label_expense">Kosten</string>
-    <string name="label_net">Rein</string>
+    <string name="label_expense">Ausgaben</string>
+    <string name="label_net">Netto</string>
     <string name="label_category_split">Unterteilt nach Kategorien</string>
     <string name="label_calculator">Rechner.</string>
     <string name="label_new_source">Neue Quelle</string>
-    <string name="label_summary_period">Zusammenfassung des Kurses</string>
+    <string name="label_summary_period">Zeitraumübersicht</string>
     <string name="label_monthly_trend">Monatliche Trends</string>
     <string name="label_cashflow_calendar">Cashflow-Kalender · %1$s</string>
     <string name="weekday_initials">Der eine, der eine, der eine, der eine, der eine, der eine, der eine.</string>
@@ -308,7 +308,7 @@
     <string name="msg_empty_list">Es sind keine Elemente zum Anzeigen vorhanden</string>
     <string name="msg_error_prefix">Fehler: %1$s</string>
 
-    <string name="unit_transaction">Transaktion</string>
+    <string name="unit_transaction">Transaktionen</string>
     <string name="unit_toman_short">T</string>
 
     <string name="label_active">Aktiv</string>
@@ -317,7 +317,7 @@
     <string name="hint_sms_on_register">Empfangen von SMS bei der Registrierung</string>
     <string name="label_home_purchase">Ein Haus kaufen</string>
     <string name="label_monthly">Monatlich</string>
-    <string name="label_budgets">Budget.</string>
+    <string name="label_budgets">Budgets</string>
     <string name="hint_remaining_amount">%1$s verbleibend</string>
 
     <string name="label_management">Management</string>
@@ -488,7 +488,7 @@
     <string name="msg_installment_mismatch">Die Anzahl der Raten entspricht nicht dem Gesamtbetrag (es gibt einen Restbetrag)</string>
     <string name="label_most_used">Verwendung.</string>
 
-    <string name="type_expense">Kosten</string>
+    <string name="type_expense">Ausgabe</string>
     <string name="type_income">Einkommen</string>
     <string name="type_transfer">Transfer</string>
 
@@ -775,7 +775,7 @@
     <string name="installment_reminders">Erinnerung an Raten</string>
 
     <!-- Debt & Credit -->
-    <string name="navigation_debts">Schulden und Nachfrage</string>
+    <string name="navigation_debts">Schulden und Forderungen</string>
     <string name="title_debts_management">Verwaltung Ihrer Schulden und Forderungen</string>
     <string name="debt_owed_to_me">Forderungen</string>
     <string name="debt_owed_by_me">Schulden</string>
@@ -1168,9 +1168,9 @@
     <string name="profile_sync_active">Aktive Cloud-Synchronisation</string>
     <string name="profile_sync_time">Zuletzt synchronisiert: %1$s</string>
     <string name="profile_sync_now">Jetzt sinken</string>
-    <string name="profile_stats_transactions">Transaktion</string>
-    <string name="profile_stats_active_days">Aktiver Tag</string>
-    <string name="profile_stats_tools">Aktives Werkzeug</string>
+    <string name="profile_stats_transactions">Transaktionen</string>
+    <string name="profile_stats_active_days">Aktive Tage</string>
+    <string name="profile_stats_tools">Aktive Tools</string>
     <string name="label_language">Sprache</string>
     <string name="label_german">Deutsch</string>
     <string name="title_language_settings">Sprache auswählen</string>
@@ -1847,4 +1847,9 @@
     <string name="record_category">Kategorie auswählen</string>
     <string name="record_person">Person auswählen</string>
     <string name="record_tag">Tag auswählen</string>
+    <string name="search_no_match">Keine Ergebnisse</string>
+    <string name="search_retry_hint">Kürzeren Namen eingeben oder Filter ändern.</string>
+    <string name="search_clear_filters">Filter löschen</string>
+    <string name="search_matching_transactions">Passende Transaktionen</string>
+    <string name="search_no_results_title">Keine Suchergebnisse</string>
 </resources>

@@ -1,6 +1,6 @@
 package com.kazemieh.designsystem.component.surface
 
-import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.localizedInteger
 import androidx.compose.foundation.layout.heightIn
 import fintrack.core.designsystem.generated.resources.add_new_item
@@ -12,18 +12,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,11 +27,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.more_details
+import fintrack.core.designsystem.generated.resources.view_all
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -52,18 +43,17 @@ fun WidgetCard(
     count: Int? = null,
     badge: String? = null,
     accent: Color? = null,
-    more: String? = stringResource(Res.string.more_details),
+    more: String? = stringResource(Res.string.view_all),
     onMore: (() -> Unit)? = null,
     onAdd: (() -> Unit)? = null,
     onMenu: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val space = LocalSpacing.current
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(space.small)
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             accent?.let { Box(Modifier.size(8.dp).background(it, CircleShape)) }
             FintrackTitleSmallText(
@@ -83,31 +73,28 @@ fun WidgetCard(
             badge?.let { FintrackLabelSmallText(it, color = MaterialTheme.colorScheme.primary) }
             onAdd?.let {
                 IconButton(onClick = it) {
-                    Icon(Icons.Default.Add, stringResource(Res.string.add_new_item), tint = MaterialTheme.colorScheme.primary)
+                    Icon(DesignIcons.Plus, stringResource(Res.string.add_new_item), tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+            if (more != null && onMore != null) {
+                Box(
+                    Modifier.clip(CircleShape).clickable(onClick = onMore)
+                        .heightIn(min = 48.dp).padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    FintrackLabelSmallText(more, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
                 }
             }
             onMenu?.let {
                 IconButton(onClick = it) {
-                    Icon(Icons.Default.MoreVert, stringResource(Res.string.entity_actions, title),
+                    Icon(DesignIcons.EllipsisVertical, stringResource(Res.string.entity_actions, title),
                         tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
         FintrackCard(modifier = Modifier.fillMaxWidth(), padding = 0.dp) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
                 content()
-                if (more != null && onMore != null) {
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onMore),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FintrackLabelSmallText(more, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
-                        Spacer(Modifier.width(6.dp))
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
             }
         }
     }

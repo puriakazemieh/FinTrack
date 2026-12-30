@@ -1,8 +1,7 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -64,7 +63,7 @@ fun Field(
                 }
                 if (onClick != null) {
                     Spacer(Modifier.width(8.dp))
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(17.dp), tint = surfaceColors.text2)
+                    Icon(DesignIcons.ChevronRight, null, Modifier.size(17.dp), tint = surfaceColors.text2)
                 }
             }
 

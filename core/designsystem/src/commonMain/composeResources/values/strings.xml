@@ -1893,4 +1893,9 @@
     <string name="record_category">انتخاب دسته</string>
     <string name="record_person">انتخاب شخص</string>
     <string name="record_tag">انتخاب برچسب</string>
+    <string name="search_no_match">موردی پیدا نشد</string>
+    <string name="search_retry_hint">نام کوتاه‌تری بنویسید یا فیلترها را تغییر دهید.</string>
+    <string name="search_clear_filters">پاک کردن فیلترها</string>
+    <string name="search_matching_transactions">تراکنش‌های مرتبط</string>
+    <string name="search_no_results_title">جست‌وجوی بدون نتیجه</string>
 </resources>

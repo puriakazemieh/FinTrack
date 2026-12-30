@@ -2,6 +2,9 @@
 
 package com.kazemieh.dashboard
 
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.surface.HeaderIcon
 import com.kazemieh.designsystem.component.FintrackButton
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import fintrack.core.designsystem.generated.resources.first_source_heading
@@ -38,16 +41,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import fintrack.core.designsystem.generated.resources.a11y_close
 import fintrack.core.designsystem.generated.resources.list_create_budget
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -76,7 +74,6 @@ import com.kazemieh.budget.ui.component.BudgetWidget
 import com.kazemieh.check.ui.add.AddCheckBottomSheet
 import com.kazemieh.check.ui.widget.CheckWidget
 import com.kazemieh.common.MoneyPrivacy
-import com.kazemieh.common.toPersianDigits
 import com.kazemieh.dashboard.component.QuickActions
 import com.kazemieh.dashboard.component.RecentTransactionsWidget
 import com.kazemieh.designsystem.LocalFintrackColors
@@ -827,12 +824,12 @@ private fun DashboardWidgetMenu(
                     if (onAddItem != null) {
                         WidgetAction(
                             stringResource(if (widget == DashboardWidget.BUDGET) Res.string.list_create_budget else Res.string.add_new_item),
-                            Icons.Default.Add, onAddItem
+                            DesignIcons.Plus, onAddItem
                         )
                     }
                     WidgetAction(stringResource(Res.string.view_all), Icons.AutoMirrored.Filled.List, onOpenList)
-                    WidgetAction(stringResource(Res.string.dashboard_customize_title), Icons.Default.GridView, onOpenSettings)
-                    WidgetAction(stringResource(Res.string.dashboard_widget_hide), Icons.Default.VisibilityOff, onHide)
+                    WidgetAction(stringResource(Res.string.dashboard_customize_title), DesignIcons.LayoutGrid, onOpenSettings)
+                    WidgetAction(stringResource(Res.string.dashboard_widget_hide), DesignIcons.EyeOff, onHide)
                 }
             }
             Box(
@@ -866,7 +863,7 @@ private fun WidgetAction(label: String, icon: androidx.compose.ui.graphics.vecto
             Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
         }
         FintrackBodyMediumText(label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.text2, modifier = Modifier.size(18.dp))
+        Icon(DesignIcons.ChevronRight, null, tint = colors.text2, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -922,7 +919,7 @@ private fun DashboardHeader(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = level.toString().toPersianDigits(),
+                        text = localizedDigits(level.toString()),
                         color = MaterialTheme.colorScheme.onPrimary,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold
@@ -936,41 +933,17 @@ private fun DashboardHeader(
                     fontWeight = FontWeight.Bold
                 )
                 FintrackLabelSmallText(
-                    text = formatCalendarDate(Clock.System.now().toEpochMilliseconds(), LocalCalendarSystem.current),
+                    text = localizedDigits(formatCalendarDate(Clock.System.now().toEpochMilliseconds(), LocalCalendarSystem.current)),
                     fontSize = 13.sp
                 )
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HeaderIconButton(icon = Icons.Default.Tune, onClick = onCustomizeClick)
+            HeaderIcon(DesignIcons.SlidersHorizontal, stringResource(Res.string.dashboard_customize_title), onCustomizeClick)
         }
     }
 }
-
-@Composable
-private fun HeaderIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .background(surfaceColors.cardSurface)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = stringResource(Res.string.dashboard_customize_title),
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp)
-        )
-    }
-}
-
 
 @Composable
 fun FirstSourcePrompt(onCreate: () -> Unit) {

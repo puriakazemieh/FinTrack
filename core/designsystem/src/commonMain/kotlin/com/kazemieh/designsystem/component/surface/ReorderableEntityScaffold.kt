@@ -1,12 +1,9 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Reorder
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -56,7 +53,7 @@ fun ReorderableEntityScaffold(
         actions = if (isReorderMode) {
             listOf(
                 HeaderAction(
-                    icon = rememberVectorPainter(Icons.Default.Check),
+                    icon = rememberVectorPainter(DesignIcons.Check),
                     label = stringResource(Res.string.label_done),
                     onClick = onConfirmReorder,
                     color = FintrackGreen
@@ -71,7 +68,7 @@ fun ReorderableEntityScaffold(
                 val surfaceColors = LocalFintrackColors.current
                 Box {
                     IconButton(onClick = { showMenu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = null, tint = surfaceColors.text2)
+                        Icon(DesignIcons.EllipsisVertical, contentDescription = null, tint = surfaceColors.text2)
                     }
                     DropdownMenu(
                         expanded = showMenu,
@@ -86,7 +83,7 @@ fun ReorderableEntityScaffold(
                             text = { FintrackBodyMediumText(text = stringResource(Res.string.reorder_list)) },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Default.Reorder,
+                                    imageVector = DesignIcons.GripVertical,
                                     contentDescription = null,
                                     tint = FintrackGreen
                                 )

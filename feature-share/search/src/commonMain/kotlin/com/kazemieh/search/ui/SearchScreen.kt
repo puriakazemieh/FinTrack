@@ -1,7 +1,19 @@
 package com.kazemieh.search.ui
 
+import com.kazemieh.designsystem.DesignIcons
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.TextButton
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.Tabs
+import com.kazemieh.designsystem.component.surface.TransactionSummary
 import com.kazemieh.designsystem.LocalFintrackColors
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,15 +29,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,11 +50,9 @@ import com.kazemieh.common.model.Person
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.TransactionWithRelations
-import com.kazemieh.designsystem.FintrackText3
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
-import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.FintrackScreen
@@ -87,28 +92,39 @@ fun SearchScreen(
         }
     }
 
+    val clear = { viewModel.onIntent(SearchIntent.ClearQuery()) }
     FintrackScreen(
-        title = null, // Use custom header below
+        title = stringResource(if (state.noMatches) Res.string.search_no_results_title else Res.string.label_search),
+        onBack = onBack,
+        trailingContent = {
+            if (state.query.isNotEmpty()) {
+                IconButton(onClick = clear) {
+                    Icon(DesignIcons.X, stringResource(Res.string.action_clear))
+                }
+            }
+        }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = space.pageInset, vertical = space.medium),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                }
-                SearchBar(
-                    query = state.query,
-                    onQueryChange = { viewModel.onIntent(SearchIntent.UpdateQuery(it)) },
-                    modifier = Modifier.weight(1f)
+            SearchBar(
+                query = state.query,
+                onQueryChange = { viewModel.onIntent(SearchIntent.UpdateQuery(it)) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = space.pageInset)
+            )
+            if (state.query.isNotBlank()) {
+                Tabs(
+                    tabs = listOf(
+                        stringResource(Res.string.all),
+                        stringResource(Res.string.transaction).trim(),
+                        stringResource(Res.string.review_expense_category),
+                        stringResource(Res.string.review_expense_tag)
+                    ),
+                    active = state.scope.ordinal,
+                    onChange = { viewModel.onIntent(SearchIntent.SelectScope(SearchScope.entries[it])) },
+                    modifier = Modifier.padding(horizontal = space.pageInset, vertical = 14.dp)
                 )
             }
-
             Box(modifier = Modifier.weight(1f)) {
-                if (state.query.isEmpty()) {
+                if (state.query.isBlank()) {
                     SearchEmptyState(
                         recentSearches = state.recentSearches,
                         quickFilters = state.quickFilters,
@@ -126,12 +142,9 @@ fun SearchScreen(
                     )
                 } else {
                     SearchResultList(
-                        query = state.query,
-                        transactions = state.transactions,
-                        categories = state.categories,
-                        sources = state.sources,
-                        persons = state.persons,
-                        tags = state.tags,
+                        state = state,
+                        onClear = clear,
+                        onShowTransactions = { viewModel.onIntent(SearchIntent.SelectScope(SearchScope.TRANSACTIONS)) },
                         onTransactionClick = { tx ->
                             viewModel.onIntent(
                                 SearchIntent.SelectRecentSearch(
@@ -211,7 +224,7 @@ private fun SearchEmptyState(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Default.History,
+                            DesignIcons.History,
                             contentDescription = null,
                             tint = LocalFintrackColors.current.text2,
                             modifier = Modifier.size(18.dp)
@@ -221,7 +234,7 @@ private fun SearchEmptyState(
                     }
                     IconButton(onClick = { onDeleteRecent(search) }) {
                         Icon(
-                            Icons.Default.Close,
+                            DesignIcons.X,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
@@ -282,124 +295,120 @@ private fun SearchEmptyState(
 
 @Composable
 private fun SearchResultList(
-    query: String,
-    transactions: List<TransactionWithRelations>,
-    categories: List<Category>,
-    sources: List<Source>,
-    persons: List<Person>,
-    tags: List<Tag>,
+    state: SearchState,
+    onClear: () -> Unit,
+    onShowTransactions: () -> Unit,
     onTransactionClick: (TransactionWithRelations) -> Unit,
     onCategoryClick: (Category) -> Unit,
     onSourceClick: (Source) -> Unit,
     onPersonClick: (Person) -> Unit,
     onTagClick: (Tag) -> Unit
 ) {
-    val space = LocalSpacing.current
-    val hasResults = transactions.isNotEmpty() || categories.isNotEmpty() ||
-        sources.isNotEmpty() || persons.isNotEmpty() || tags.isNotEmpty()
-
-    if (!hasResults) {
-        com.kazemieh.designsystem.component.EmptyList(
-            title = query,
-            modifier = Modifier.fillMaxSize()
-        )
-        return
-    }
-
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        if (transactions.isNotEmpty()) {
-            items(transactions) { tx ->
-                ResultItem(
-                    type = stringResource(Res.string.transaction),
-                    text = tx.transaction.description ?: "",
-                    query = query,
-                    onClick = { onTransactionClick(tx) }
-                )
-            }
-        }
-        if (categories.isNotEmpty()) {
-            items(categories) { cat ->
-                ResultItem(
-                    type = stringResource(Res.string.category),
-                    text = cat.name,
-                    query = query,
-                    onClick = { onCategoryClick(cat) }
-                )
-            }
-        }
-        if (sources.isNotEmpty()) {
-            items(sources) { src ->
-                ResultItem(
-                    type = stringResource(Res.string.source),
-                    text = src.name,
-                    query = query,
-                    onClick = { onSourceClick(src) }
-                )
-            }
-        }
-        if (persons.isNotEmpty()) {
-            items(persons) { p ->
-                ResultItem(
-                    type = stringResource(Res.string.person_name),
-                    text = p.name,
-                    query = query,
-                    onClick = { onPersonClick(p) }
-                )
-            }
-        }
-        if (tags.isNotEmpty()) {
-            items(tags) { t ->
-                ResultItem(
-                    type = stringResource(Res.string.tag_name),
-                    text = t.name,
-                    query = query,
-                    onClick = { onTagClick(t) }
-                )
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun ResultItem(type: String, text: String, query: String, onClick: () -> Unit) {
-    val space = LocalSpacing.current
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = space.pageInset, vertical = space.medium)
+    val colors = LocalFintrackColors.current
+    val all = state.scope == SearchScope.ALL
+    val categories = if (all || state.scope == SearchScope.CATEGORIES) state.categories else emptyList()
+    val transactions = if (all || state.scope == SearchScope.TRANSACTIONS) state.transactions else emptyList()
+    val tags = if (all || state.scope == SearchScope.TAGS) state.tags else emptyList()
+    val sources = if (all) state.sources else emptyList()
+    val persons = if (all) state.persons else emptyList()
+    val inset = LocalSpacing.current.pageInset
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = inset, end = inset, bottom = 120.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        FintrackBodyMediumText(text = highlightText(type, text, query))
+        if (state.noMatches) {
+            item {
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Icon(DesignIcons.SearchX, null, Modifier.size(42.dp), tint = colors.accent)
+                    FintrackTitleMediumText(stringResource(Res.string.search_no_match), fontWeight = FontWeight.Bold)
+                    FintrackBodyMediumText(stringResource(Res.string.search_retry_hint), color = colors.text2)
+                    TextButton(onClick = onClear,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).heightIn(min = 54.dp),
+                        shape = MaterialTheme.shapes.large,
+                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        )) {
+                        FintrackLabelMediumText(stringResource(Res.string.search_clear_filters), color = colors.accent)
+                    }
+                }
+            }
+        }
+        results(Res.string.entity_categories, DesignIcons.Shapes, categories, state.query, { it.name }, onCategoryClick)
+        if (transactions.isNotEmpty()) {
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    FintrackTitleMediumText(stringResource(Res.string.search_matching_transactions),
+                        Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                    if (all) {
+                        TextButton(onClick = onShowTransactions) {
+                            FintrackLabelMediumText(stringResource(Res.string.view_all), color = colors.accent)
+                        }
+                    }
+                }
+            }
+            item {
+                RecordGroup {
+                    transactions.forEach { tx ->
+                        TransactionSummary(tx, Modifier.clickable { onTransactionClick(tx) })
+                    }
+                }
+            }
+        }
+        results(Res.string.financial_sources, DesignIcons.Wallet, sources, state.query, { it.name }, onSourceClick)
+        results(Res.string.persons, DesignIcons.Users, persons, state.query, { it.name }, onPersonClick)
+        results(Res.string.tags, DesignIcons.Tag, tags, state.query, { it.name }, onTagClick)
+    }
+}
+
+private fun <T> LazyListScope.results(
+    label: org.jetbrains.compose.resources.StringResource,
+    icon: ImageVector,
+    rows: List<T>,
+    query: String,
+    name: (T) -> String,
+    onClick: (T) -> Unit
+) {
+    if (rows.isEmpty()) return
+    item { FintrackTitleMediumText(stringResource(label), fontWeight = FontWeight.Bold) }
+    items(rows) { row ->
+        val colors = LocalFintrackColors.current
+        RecordGroup {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 62.dp).clickable { onClick(row) },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(17.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, null, Modifier.size(21.dp), tint = colors.accent)
+                }
+                FintrackBodyMediumText(highlightText(name(row), query), Modifier.weight(1f), fontSize = 15.sp)
+                Icon(DesignIcons.ChevronRight, null, Modifier.size(18.dp), tint = colors.text2)
+            }
+        }
     }
 }
 
 @Composable
-private fun highlightText(type: String, text: String, query: String): AnnotatedString {
-    return buildAnnotatedString {
-        withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.primary)) {
-            append("$type: ")
+private fun highlightText(text: String, query: String): AnnotatedString = buildAnnotatedString {
+    var start = 0
+    while (start < text.length) {
+        val index = if (query.isEmpty()) -1 else text.indexOf(query, start, ignoreCase = true)
+        if (index < 0) {
+            append(text.substring(start))
+            break
         }
-
-        val lowerText = text.lowercase()
-        val lowerQuery = query.lowercase()
-        var start = 0
-        while (true) {
-            val index = if (query.isEmpty()) -1 else lowerText.indexOf(lowerQuery, start)
-            if (index == -1) {
-                append(text.substring(start))
-                break
-            }
-            append(text.substring(start, index))
-            withStyle(
-                style = SpanStyle(
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                append(text.substring(index, index + query.length))
-            }
-            start = index + query.length
+        append(text.substring(start, index))
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)) {
+            append(text.substring(index, index + query.length))
         }
+        start = index + query.length
     }
 }

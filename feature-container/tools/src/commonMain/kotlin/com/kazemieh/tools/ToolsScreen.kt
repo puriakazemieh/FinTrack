@@ -1,16 +1,16 @@
 package com.kazemieh.tools
 
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.localizedInteger
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.kazemieh.designsystem.component.surface.HeaderIcon
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,21 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Note
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Handshake
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Tag
-import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -91,7 +76,6 @@ fun ToolsScreen(
     onNavigateToManageTools: () -> Unit
 ) {
     val space = LocalSpacing.current
-    val surfaceColors = LocalFintrackColors.current
 
     val preferenceUseCases = koinInject<PreferenceUseCases>()
     val analytics = koinInject<com.kazemieh.common.analytics.AnalyticsService>()
@@ -107,67 +91,67 @@ fun ToolsScreen(
 
     // Individual tools, defined once and referenced from both their category and
     // the curated "frequently used" section.
-    val sources = ToolEntry(stringResource(Res.string.financial_sources), Icons.Default.Wallet, onNavigateToSource)
+    val sources = ToolEntry(stringResource(Res.string.financial_sources), DesignIcons.Wallet, onNavigateToSource)
     val categories = ToolEntry(
-        stringResource(Res.string.tool_short_category), Icons.Default.Category, onNavigateToCategory,
+        stringResource(Res.string.tool_short_category), DesignIcons.Shapes, onNavigateToCategory,
         searchLabel = stringResource(Res.string.category)
     )
-    val tags = ToolEntry(stringResource(Res.string.tags), Icons.Default.Tag, onNavigateToTag)
-    val persons = ToolEntry(stringResource(Res.string.persons), Icons.Default.Person, onNavigateToPerson)
-    val budgets = ToolEntry(stringResource(Res.string.label_budgets), Icons.Default.PieChart, onNavigateToBudget)
+    val tags = ToolEntry(stringResource(Res.string.tags), DesignIcons.Tag, onNavigateToTag)
+    val persons = ToolEntry(stringResource(Res.string.persons), DesignIcons.Users, onNavigateToPerson)
+    val budgets = ToolEntry(stringResource(Res.string.label_budgets), DesignIcons.ChartPie, onNavigateToBudget)
     val goals = ToolEntry(
-        stringResource(Res.string.tool_short_title_savings_goals), Icons.Default.TrackChanges, onNavigateToGoal,
+        stringResource(Res.string.tool_short_title_savings_goals), DesignIcons.Target, onNavigateToGoal,
         searchLabel = stringResource(Res.string.title_savings_goals)
     )
     val fixedExpense = ToolEntry(
-        stringResource(Res.string.tool_short_title_fixed_expense_management), Icons.Default.Autorenew, onNavigateToFixedExpense,
+        stringResource(Res.string.tool_short_title_fixed_expense_management), DesignIcons.Repeat, onNavigateToFixedExpense,
         searchLabel = stringResource(Res.string.title_fixed_expense_management)
     )
-    val shopping = ToolEntry(stringResource(Res.string.shopping_list), Icons.Default.ShoppingCart, onNavigateToShopping)
-    val notes = ToolEntry(stringResource(Res.string.notes), Icons.AutoMirrored.Filled.Note, onNavigateToNotes)
+    val shopping = ToolEntry(stringResource(Res.string.shopping_list), DesignIcons.ShoppingCart, onNavigateToShopping)
+    val notes = ToolEntry(stringResource(Res.string.notes), DesignIcons.Notebook, onNavigateToNotes)
 
-    val installment = ToolEntry(stringResource(Res.string.navigation_installment), Icons.AutoMirrored.Filled.ReceiptLong, onNavigateToInstallment)
-    val debt = ToolEntry(stringResource(Res.string.navigation_debts), Icons.Default.Handshake, onNavigateToDebt)
+    val installment = ToolEntry(stringResource(Res.string.navigation_installment), DesignIcons.CalendarDays, onNavigateToInstallment)
+    val debt = ToolEntry(stringResource(Res.string.navigation_debts), DesignIcons.Handshake, onNavigateToDebt)
     val check = ToolEntry(
-        stringResource(Res.string.tool_short_title_check_management), Icons.Default.Description, onNavigateToCheck,
+        stringResource(Res.string.tool_short_title_check_management), DesignIcons.Banknote, onNavigateToCheck,
         searchLabel = stringResource(Res.string.title_check_management)
     )
 
-    val assets = ToolEntry(stringResource(Res.string.title_assets_management), Icons.Default.AccountBalance, onNavigateToAssets)
+    val assets = ToolEntry(stringResource(Res.string.title_assets_management), DesignIcons.Gem, onNavigateToAssets)
     val fxRates = ToolEntry(
-        stringResource(Res.string.tool_short_title_fx_rates), Icons.Default.Language, onNavigateToFxRates,
+        stringResource(Res.string.tool_short_title_fx_rates), DesignIcons.Globe, onNavigateToFxRates,
         searchLabel = stringResource(Res.string.title_fx_rates)
     )
     val converter = ToolEntry(
-        stringResource(Res.string.tool_short_title_currency_converter), Icons.Default.Transform, onNavigateToCurrencyConverter,
+        stringResource(Res.string.tool_short_title_currency_converter), DesignIcons.ArrowLeftRight, onNavigateToCurrencyConverter,
         searchLabel = stringResource(Res.string.title_currency_converter)
     )
     val news = ToolEntry(
-        stringResource(Res.string.tool_short_title_news), Icons.Default.Newspaper, onNavigateToNews,
+        stringResource(Res.string.tool_short_title_news), DesignIcons.Newspaper, onNavigateToNews,
         searchLabel = stringResource(Res.string.title_news)
     )
 
     val aiAdvisor = ToolEntry(
-        stringResource(Res.string.tool_short_ai_advisor_title), Icons.Default.AutoAwesome, onNavigateToAIAdvisor,
+        stringResource(Res.string.tool_short_ai_advisor_title), DesignIcons.Sparkles, onNavigateToAIAdvisor,
         searchLabel = stringResource(Res.string.ai_advisor_title)
     )
-    val achievements = ToolEntry(stringResource(Res.string.achievements_title), Icons.Default.EmojiEvents, onNavigateToAchievements)
+    val achievements = ToolEntry(stringResource(Res.string.achievements_title), DesignIcons.Trophy, onNavigateToAchievements)
     val calendar = ToolEntry(
-        stringResource(Res.string.financial_calendar_title), Icons.Default.CalendarMonth, onNavigateToFinancialCalendar
+        stringResource(Res.string.financial_calendar_title), DesignIcons.CalendarDays, onNavigateToFinancialCalendar
     )
     val loanCalculator = ToolEntry(
-        stringResource(Res.string.loan_calculator), Icons.Default.Calculate, onNavigateToLoanCalculator
+        stringResource(Res.string.loan_calculator), DesignIcons.Calculator, onNavigateToLoanCalculator
     )
     val events = ToolEntry(
-        stringResource(Res.string.tool_short_title_events), Icons.Default.Event, onNavigateToEvents,
+        stringResource(Res.string.tool_short_title_events), DesignIcons.Calendar, onNavigateToEvents,
         searchLabel = stringResource(Res.string.title_events)
     )
 
     val faq = ToolEntry(
-        stringResource(Res.string.tool_short_title_faq), Icons.Default.Quiz, onNavigateToFAQ,
+        stringResource(Res.string.tool_short_title_faq), DesignIcons.CircleHelp, onNavigateToFAQ,
         searchLabel = stringResource(Res.string.title_faq)
     )
-    val support = ToolEntry(stringResource(Res.string.title_support), Icons.Default.SupportAgent, onNavigateToSupport)
+    val support = ToolEntry(stringResource(Res.string.title_support), DesignIcons.Headphones, onNavigateToSupport)
 
     val groups = listOf(
         ToolGroup(
@@ -229,9 +213,7 @@ fun ToolsScreen(
     FintrackScreen(
         title = stringResource(Res.string.navigation_tools),
         trailingContent = {
-            IconButton(onClick = onNavigateToManageTools) {
-                Icon(Icons.Default.Tune, stringResource(Res.string.manage_tools_title), tint = surfaceColors.accent)
-            }
+            HeaderIcon(DesignIcons.Settings2, stringResource(Res.string.manage_tools_title), onNavigateToManageTools)
         }
     ) {
         Column(
@@ -326,9 +308,9 @@ fun ToolSearchResults(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(Icons.Default.History, null, tint = colors.accent)
+                            Icon(DesignIcons.History, null, tint = colors.accent)
                             FintrackBodyMediumText(previous, Modifier.weight(1f))
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.text2)
+                            Icon(DesignIcons.ChevronRight, null, tint = colors.text2)
                         }
                     }
                 }

@@ -1,14 +1,12 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -74,7 +72,7 @@ fun RecordRow(label: String, onClick: (() -> Unit)? = null, showArrow: Boolean =
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.widthIn(max = 106.dp), fontSize = 14.sp, color = colors.text2)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { content() }
-        if (onClick != null && showArrow) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+        if (onClick != null && showArrow) Icon(DesignIcons.ChevronRight, null,
             Modifier.size(17.dp), tint = colors.text2)
     }
 }
@@ -165,7 +163,7 @@ fun RecordAmount(
             )
         }
         IconButton(onClick = onCalculator) {
-            Icon(Icons.Default.Calculate, stringResource(Res.string.label_calculator), tint = LocalFintrackColors.current.accent)
+            Icon(DesignIcons.Calculator, stringResource(Res.string.label_calculator), tint = LocalFintrackColors.current.accent)
         }
     }
 }

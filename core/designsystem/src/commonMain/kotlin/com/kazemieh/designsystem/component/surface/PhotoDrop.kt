@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,10 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -77,12 +74,12 @@ fun PhotoDrop(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 
                     PhotoActionCard(
-                        icon = Icons.Default.CameraAlt,
+                        icon = DesignIcons.Camera,
                         label = stringResource(Res.string.label_camera_fa),
                         onClick = { imagePicker.takePhoto() }
                     )
                     PhotoActionCard(
-                        icon = Icons.Default.Image,
+                        icon = DesignIcons.Image,
                         label = stringResource(Res.string.label_gallery_fa),
                         onClick = { imagePicker.pickFromGallery() }
                     )
@@ -123,7 +120,7 @@ private fun ThumbnailCard(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Close,
+                imageVector = DesignIcons.X,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(10.dp)

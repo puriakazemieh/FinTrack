@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -68,7 +67,7 @@ fun AccentPaletteSection(
                     .selectable(selected, role = Role.RadioButton) { onAccentSelected(palette) },
                 contentAlignment = Alignment.Center
             ) {
-                if (selected) Icon(Icons.Default.Check, null, tint = Color.White)
+                if (selected) Icon(DesignIcons.Check, null, tint = Color.White)
             }
         }
     }

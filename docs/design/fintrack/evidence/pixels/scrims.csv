@@ -49,5 +49,5 @@ key,theme,frame,reference_inset,actual_inset,same_rgb
 101,dark,KH8cG,#091B19,#091B19,True
 102,light,vpWea,#7F8B8B,#7F8B8B,True
 102,dark,zjlt7,#091B19,#091B19,True
-FILTER,light,K1OPr,#82908E,#82908E,True
-FILTER,dark,dueOX,#041715,#051815,False
+FILTER,light,K1OPr,#82908E,#F4F7F6,False
+FILTER,dark,dueOX,#041715,#091613,False

@@ -1,4 +1,4 @@
-"""Run on the FTDesign emulator from the Persian dashboard with a funded account and a visible recent transaction.
+"""Run on the FTDesign emulator from the Persian dashboard with a funded account and a visible recent expense.
 Usage: python3 test_transaction_ui.py emulator-5574 /tmp/captures/light
 Checks the shared create/edit sheet without submitting a transaction.
 """
@@ -51,16 +51,19 @@ def main():
 
     save = "ذخیره تراکنش"
     error = "مبلغ باید بیشتر از صفر باشد."
-    fields = ("هزینه", "درآمد", "انتقال", "ورود مبلغ", "ماشین‌حساب", "تاریخ", "پراستفاده‌ها", "جزئیات و پیوست‌ها")
+    fields = ("هزینه", "درآمد", "انتقال", "ورود مبلغ", "ماشین‌حساب", "دسته", "منبع", "زمان", "جزئیات و پیوست‌ها")
     home = screen("dashboard", "خرج", "نمایش نمودار موجودی", "منبع جدید")
     tap(home, "نمایش نمودار موجودی")
     tap(screen("chart", "پنهان کردن نمودار موجودی"), "پنهان کردن نمودار موجودی")
     home = screen("collapsed", "نمایش نمودار موجودی")
-    recent = next(name for name in home if re.fullmatch(r"[+-]?\d+ تومان$", name))
+    recent = next(name for name in home if re.fullmatch(r"-\d+(?: تومان)?", name))
     tap(home, recent)
-    screen("edit", "ویرایش تراکنش", "ذخیره تغییرات", "حذف", *fields)
+    edit = screen("edit", "ویرایش تراکنش", "ذخیره تغییرات", "حذف", *fields)
+    if "تمام" in edit:
+        raise AssertionError("Amount keypad should not cover the editor")
     adb("shell", "input keyevent 4")
     tap(screen("returned", "خرج"), "خرج")
+    tap(screen("auto-keypad", "تمام", "000", "حذف رقم"), "تمام")
     create = screen("create", "تراکنش جدید", save, *fields)
     if "حذف" in create:
         raise AssertionError("Delete exposed on a new transaction")
@@ -68,14 +71,14 @@ def main():
     tap(screen("invalid", error, save), "ورود مبلغ")
     pad = screen("keypad", "تمام", "000", "حذف رقم")
     tap(pad, "1", "2", "5", "000")
-    tap(screen("keyed", "125000"), "تمام")
+    tap(screen("keyed", "تمام"), "تمام")
     keys = screen("digits", "125000", save)
     if error in keys:
         raise AssertionError("Stale validation error")
     if "افراد مرتبط" in create:
         raise AssertionError("Details expanded on entry")
     tap(keys, "جزئیات و پیوست‌ها")
-    details = screen("details", "افراد مرتبط", "برچسب‌ها", save)
+    details = screen("details", "ساعت", "افراد مرتبط", "برچسب‌ها", save)
     tap(details, "جزئیات و پیوست‌ها")
     adb("shell", "input swipe 390 500 390 1380 550")
     tap(screen("closed", "درآمد"), "درآمد")

@@ -1,5 +1,7 @@
 package com.kazemieh.composeApp.navigation.navigationBar
 
+import androidx.compose.foundation.layout.width
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalFintrackColors
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
@@ -17,8 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.ui.platform.LocalDensity
+import fintrack.core.designsystem.generated.resources.transaction
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,13 +76,14 @@ fun FintrackNavigationBar(
 
     val colors = LocalFintrackColors.current
     val barShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(86.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
 
+        val compact = maxWidth < 360.dp || LocalDensity.current.fontScale > 1.15f
         val backgroundColor = MaterialTheme.colorScheme.surface
         val borderColor = MaterialTheme.colorScheme.outlineVariant
 
@@ -104,14 +108,15 @@ fun FintrackNavigationBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight()
-                .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 16.dp),
+                .padding(horizontal = if (compact) 2.dp else 10.dp)
+                .padding(top = 6.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             tabs.forEachIndexed { index, destination ->
                 // Center slot for FAB
                 if (index == 2) {
-                    Spacer(modifier = Modifier.weight(1.3f))
+                    Spacer(modifier = Modifier.width(64.dp))
                 }
 
                 val isSelected = selectedDestination == destination
@@ -167,7 +172,8 @@ fun FintrackNavigationBar(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = stringResource(destination.label),
+                            text = if (compact && destination == Destinations.TRANSACTIONS)
+                                stringResource(Res.string.transaction).trim() else stringResource(destination.label),
                             color = color,
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -192,7 +198,7 @@ fun FintrackNavigationBar(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Add,
+                imageVector = DesignIcons.Plus,
                 contentDescription = stringResource(Res.string.add_transaction),
                 tint = colors.balanceSurface,
                 modifier = Modifier.size(28.dp)
