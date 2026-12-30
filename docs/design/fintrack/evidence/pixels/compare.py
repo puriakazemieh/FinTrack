@@ -1,12 +1,17 @@
 """Measure RGB differences at 1 pixel per logical unit. Keep missing area separate."""
+import argparse
 import csv
 import json
-import sys
 from pathlib import Path
 from PIL import Image, ImageChops
 
 out = Path(__file__).resolve().parent
-reference = Path(sys.argv[1])
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("reference", type=Path, help="Directory of 1x PNG exports named by frame ID")
+parser.add_argument("--require-exact", action="store_true",
+                    help="Exit with status 1 after writing results if any frame differs")
+args = parser.parse_args()
+reference = args.reference
 manifest = reference / "effects.json"
 effects = json.loads(manifest.read_text()) if manifest.exists() else {}
 def measure(left, right):
@@ -22,7 +27,14 @@ def measure(left, right):
 
 with (out.parent / "pairs.csv").open() as source:
     jobs = list(csv.DictReader(source))
-assert len(jobs) == 216 and len({(j['key'], j['theme']) for j in jobs}) == 216
+with (out.parents[1] / "screens.csv").open(encoding="utf-8-sig") as source:
+    required = {(row["key"], theme, row[theme + "_id"])
+                for row in csv.DictReader(source) if row["scope"] == "redesign"
+                for theme in ("light", "dark")}
+if len(jobs) != 216 or len(required) != 216 or required != {
+    (j["key"], j["theme"], j["frame"]) for j in jobs
+}:
+    parser.error("Expected both original frame IDs for each of the 108 redesign rows")
 results = []
 for job in jobs:
     key, mode, frame = (job[k] for k in ("key", "theme", "frame"))
@@ -53,5 +65,10 @@ with (out / 'results.csv').open('w',newline='') as dest:
     writer=csv.writer(dest,lineterminator='\n')
     writer.writerow('key theme id reference_height actual_width actual_height projected_height compared_pixels changed_pixels unmatched_area changed_percent effects direct_pixels direct_changed direct_unmatched status'.split())
     writer.writerows(results)
-print('Pairs',len(results)//2,'exact',sum(row[-1]=='exact' for row in results),
-      'same dimensions',sum(row[-1]!='different-size' for row in results))
+different = {row[0] for row in results if row[-1] != "exact"}
+pairs = len(results) // 2
+print(f"Exact pairs {pairs - len(different)}/{pairs}, "
+      f"exact images {sum(row[-1] == 'exact' for row in results)}/{len(results)}, "
+      f"same dimensions {sum(row[-1] != 'different-size' for row in results)}/{len(results)}")
+if args.require_exact and different:
+    raise SystemExit(1)
