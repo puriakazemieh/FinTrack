@@ -8,7 +8,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.graphics.SolidColor
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
+import fintrack.core.designsystem.generated.resources.recovery_check
+import fintrack.core.designsystem.generated.resources.recovery_question
+import fintrack.core.designsystem.generated.resources.recovery_answer
 import com.kazemieh.designsystem.LocalFintrackColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,26 +66,32 @@ fun PINScreen(
 ) {
     val space = LocalSpacing.current
 
-    FintrackScreen {
+    val palette = LocalFintrackColors.current
+    val insets = if (state.mode == LockMode.UNLOCK) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier
+    FintrackScreen(modifier = insets) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()).padding(space.pageInset),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = space.pageInset, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (state.mode == LockMode.UNLOCK) {
-                FintrackTitleLargeText(
-                    text = stringResource(Res.string.biometric_title),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FintrackTitleLargeText(
+                        text = stringResource(Res.string.biometric_title), modifier = Modifier.weight(1f),
+                        fontSize = 22.sp, fontWeight = FontWeight.ExtraBold
+                    )
+                    Icon(DesignIcons.ShieldCheck, null, Modifier.size(21.dp), tint = palette.text)
+                }
+                Spacer(Modifier.height(8.dp))
             }
-            val palette = LocalFintrackColors.current
             Box(
                 Modifier.size(70.dp).background(palette.balanceSurface, MaterialTheme.shapes.extraLarge),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Lock, null, Modifier.size(34.dp), tint = palette.highlight)
+                Icon(DesignIcons.Lock, null, Modifier.size(34.dp), tint = palette.highlight)
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -90,42 +106,39 @@ fun PINScreen(
                     text = title,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(space.medium))
                 val subtitleText = state.subtitle?.asString() ?: when (state.mode) {
                     LockMode.CREATE -> stringResource(Res.string.lock_enter_pin)
                     LockMode.CONFIRM -> stringResource(Res.string.lock_confirm_pin_desc)
                     LockMode.VERIFY_BEFORE_DISABLE -> stringResource(Res.string.lock_verify_to_disable_desc)
                     LockMode.UNLOCK -> stringResource(Res.string.lock_enter_pin)
                 }
-                if (subtitleText != title) FintrackBodyLargeText(
-                    text = subtitleText,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (subtitleText != title) {
+                    Spacer(Modifier.height(space.medium))
+                    FintrackBodyLargeText(text = subtitleText, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
 
                 Spacer(modifier = Modifier.height(space.extraLarge))
 
-                // PIN Dots
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(space.medium),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        repeat(4) { index ->
-                            val isFilled = index < state.pin.length
-                            Box(
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isFilled) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.surface
-                                    )
-                                    .then(
-                                        if (isFilled) Modifier
-                                        else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                                    )
-                            )
-                        }
+                // Use the reading direction for the indicators, and LTR only for keypad digits.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    repeat(4) { index ->
+                        val isFilled = index < state.pin.length
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isFilled) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surface
+                                )
+                                .then(
+                                    if (isFilled) Modifier
+                                    else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                )
+                        )
                     }
                 }
 
@@ -144,11 +157,12 @@ fun PINScreen(
                 }
             }
 
+            Spacer(Modifier.height(12.dp))
             // Numeric Keypad
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(space.medium)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val keypadRows = listOf(
                         listOf(KeypadKey.DIGIT_1, KeypadKey.DIGIT_2, KeypadKey.DIGIT_3),
@@ -160,7 +174,7 @@ fun PINScreen(
                     keypadRows.forEach { row ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(space.medium)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             row.forEach { key ->
                                 val isEnabled = when (key) {
@@ -203,13 +217,12 @@ fun PINScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(space.medium))
-
             if ((state.mode == LockMode.UNLOCK || state.mode == LockMode.VERIFY_BEFORE_DISABLE) &&
                 state.securityQuestion.isNotBlank()
             ) {
                 FintrackLabelLargeText(
                     text = stringResource(Res.string.lock_forgot_password),
+                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                     color = palette.accent,
                     modifier = Modifier
                         .clip(MaterialTheme.shapes.small)
@@ -230,11 +243,11 @@ fun PINScreen(
             com.kazemieh.designsystem.component.surface.SheetFrame(
                 onDismiss = { onIntent(LockIntent.DismissResetSheet) },
                 title = stringResource(Res.string.lock_reset_pin_title),
-                isFullScreen = false,
-                primaryButtonText = stringResource(Res.string.confirm),
-                onPrimaryClick = { onIntent(LockIntent.ResetPIN) },
-                secondaryButtonText = stringResource(Res.string.cancell_),
-                onSecondaryClick = { onIntent(LockIntent.DismissResetSheet) }
+                isFullScreen = true,
+                gesturesEnabled = false,
+                primaryButtonText = stringResource(Res.string.recovery_check),
+                primaryEnabled = state.resetAnswer.isNotBlank(),
+                onPrimaryClick = { onIntent(LockIntent.ResetPIN) }
             ) {
                 ResetQuestionContent(state, onIntent)
             }
@@ -279,32 +292,41 @@ fun PINScreen(
 
 @Composable
 fun ResetQuestionContent(state: LockState, onIntent: (LockIntent) -> Unit) {
-    val space = LocalSpacing.current
-    Column(modifier = Modifier.padding(space.large)) {
-        FintrackBodyMediumText(stringResource(Res.string.lock_reset_pin_desc))
-        Spacer(modifier = Modifier.height(space.medium))
-        FintrackBodyLargeText(
-            text = state.securityQuestion,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Spacer(modifier = Modifier.height(space.medium))
-        OutlinedTextField(
-            value = state.resetAnswer,
-            isError = state.error == "lock_error_wrong_answer",
-            visualTransformation = PasswordVisualTransformation(),
-            onValueChange = { onIntent(LockIntent.SecurityAnswerChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onIntent(LockIntent.ResetPIN) }),
-            label = { FintrackBodyMediumText(stringResource(Res.string.onboarding_setup_security_answer)) }
-        )
+    val colors = LocalFintrackColors.current
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        FintrackCard(Modifier.fillMaxWidth(), tone = CardTone.Strong) {
+            FintrackBodyMediumText(stringResource(Res.string.lock_reset_pin_desc), color = colors.accentDeep)
+        }
+        FintrackCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FintrackBodyMediumText(stringResource(Res.string.recovery_question), Modifier.weight(1f), color = colors.text2)
+                    FintrackBodyMediumText(state.securityQuestion, Modifier.weight(2f), fontWeight = FontWeight.Bold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                }
+                BasicTextField(
+                    value = state.resetAnswer,
+                    onValueChange = { onIntent(LockIntent.SecurityAnswerChanged(it)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    cursorBrush = SolidColor(colors.accent),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.text),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        if (state.resetAnswer.isNotBlank()) onIntent(LockIntent.ResetPIN)
+                    }),
+                    decorationBox = { field ->
+                        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                            FintrackBodyMediumText(stringResource(Res.string.recovery_answer), Modifier.weight(1f), color = colors.text2)
+                            Box(Modifier.weight(2f), contentAlignment = Alignment.CenterEnd) { field() }
+                        }
+                    }
+                )
+            }
+        }
         if (state.error == "lock_error_wrong_answer") {
-            FintrackBodyMediumText(
-                text = stringResource(Res.string.lock_error_wrong_answer),
-                color = MaterialTheme.colorScheme.error
-            )
+            FintrackBodyMediumText(stringResource(Res.string.lock_error_wrong_answer), color = MaterialTheme.colorScheme.error)
         }
     }
 }

@@ -5,6 +5,8 @@ import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.*
 
 object NewsStringMapper {
+    val guides = listOf("edu_smart_goals", "edu_financial_freedom_stages", "edu_financial_basket")
+
     fun getTitle(id: String): StringResource = when(id) {
         "news_1" -> Res.string.news_title_1
         "news_2" -> Res.string.news_title_2

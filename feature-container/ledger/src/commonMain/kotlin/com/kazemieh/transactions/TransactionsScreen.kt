@@ -2,6 +2,13 @@ package com.kazemieh.transactions
 
 import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.surface.SearchBar
+import com.kazemieh.designsystem.component.surface.HeaderIcon
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.common.toEnglishDigits
+import fintrack.core.designsystem.generated.resources.ledger_all_sources
+import fintrack.core.designsystem.generated.resources.ledger_find
+import fintrack.core.designsystem.generated.resources.filter
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,6 +63,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun TransactionsScreen(
     resetFilters: Boolean = true,
+    onBackFromHistory: (() -> Unit)? = null,
     categoryId: Long? = null,
     sourceId: Long? = null,
     tagId: Long? = null,
@@ -199,58 +207,83 @@ fun TransactionsScreen(
     }
 
     var showPeriodOptions by rememberSaveable { mutableStateOf(false) }
-    FintrackScreen {
+    val history = onBackFromHistory != null
+    val number = if (history) state.searchQuery.trim().toEnglishDigits()
+        .replace(",", "").replace("٬", "").toLongOrNull()?.takeIf { it >= 0 } else null
+    val minimum = state.selectedMinAmount.takeIf { it > state.minAmountLimit }?.toLong()
+    val maximum = state.selectedMaxAmount.takeIf { it < state.maxAmountLimit }?.toLong()
+    FintrackScreen(
+        title = if (history) stringResource(Res.string.ledger_all_sources) else null,
+        onBack = onBackFromHistory,
+        trailingContent = {
+            if (history) {
+                HeaderIcon(DesignIcons.SlidersHorizontal, stringResource(Res.string.filter)) {
+                    viewModel.onIntent(TransactionsIntent.OnToggleFilterSheet)
+                }
+            }
+        }
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = space.pageInset)
         ) {
-            TxHeader(
-                isSearchActive = state.isSearchActive,
-                isFilterActive = activeFilters.isNotEmpty(),
-                onSearchClick = onNavigateToSearch,
-                onFilterClick = { viewModel.onIntent(TransactionsIntent.OnToggleFilterSheet) }
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                PeriodToggleChip(
-                    label = localizedDigits(state.textDate.asString()),
-                    expanded = showPeriodOptions,
-                    onToggle = { showPeriodOptions = !showPeriodOptions }
+            if (history) {
+                SearchBar(
+                    query = state.searchQuery,
+                    onQueryChange = { viewModel.onIntent(TransactionsIntent.UpdateHistoryQuery(it)) },
+                    placeholder = stringResource(Res.string.ledger_find),
+                    modifier = Modifier.padding(vertical = 12.dp)
                 )
-                val rangeText = state.textPeriodRange.asString()
-                if (rangeText.isNotEmpty()) {
-                    FintrackLabelSmallText(
-                        text = localizedDigits(rangeText),
-                        color = LocalFintrackColors.current.text3,
-                        maxLines = 1
-                    )
-                }
-            }
+            } else {
+                TxHeader(
+                    isSearchActive = state.isSearchActive,
+                    isFilterActive = activeFilters.isNotEmpty(),
+                    onSearchClick = onNavigateToSearch,
+                    onFilterClick = { viewModel.onIntent(TransactionsIntent.OnToggleFilterSheet) }
+                )
 
-            CollapsiblePeriodNavigator(
-                visible = showPeriodOptions,
-                currentPeriod = state.dateFilterType,
-                periodLabel = state.textDate.asString(),
-                periodSubLabel = state.textPeriodRange.asString().ifEmpty {
-                    if (state.dateFilterType == DateFilterType.TODAY) "" else stringResource(Res.string.placeholder_period_range)
-                },
-                onPeriodSelected = { type ->
-                    if (type == DateFilterType.CUSTOM_RANGE) {
-                        viewModel.onIntent(TransactionsIntent.OnToggleCustomDateSheet)
-                    } else {
-                        viewModel.onIntent(TransactionsIntent.OnDateRange(type))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    PeriodToggleChip(
+                        label = localizedDigits(state.textDate.asString()),
+                        expanded = showPeriodOptions,
+                        onToggle = { showPeriodOptions = !showPeriodOptions }
+                    )
+                    val rangeText = state.textPeriodRange.asString()
+                    if (rangeText.isNotEmpty()) {
+                        FintrackLabelSmallText(
+                            text = localizedDigits(rangeText),
+                            color = LocalFintrackColors.current.text3,
+                            maxLines = 1
+                        )
                     }
-                },
-                onPrevClick = { viewModel.onIntent(TransactionsIntent.OnPrevClick) },
-                onNextClick = { viewModel.onIntent(TransactionsIntent.OnNextClick) }
-            )
+                }
+
+                CollapsiblePeriodNavigator(
+                    visible = showPeriodOptions,
+                    currentPeriod = state.dateFilterType,
+                    periodLabel = state.textDate.asString(),
+                    periodSubLabel = state.textPeriodRange.asString().ifEmpty {
+                        if (state.dateFilterType == DateFilterType.TODAY) "" else stringResource(Res.string.placeholder_period_range)
+                    },
+                    onPeriodSelected = { type ->
+                        if (type == DateFilterType.CUSTOM_RANGE) {
+                            viewModel.onIntent(TransactionsIntent.OnToggleCustomDateSheet)
+                        } else {
+                            viewModel.onIntent(TransactionsIntent.OnDateRange(type))
+                        }
+                    },
+                    onPrevClick = { viewModel.onIntent(TransactionsIntent.OnPrevClick) },
+                    onNextClick = { viewModel.onIntent(TransactionsIntent.OnNextClick) }
+                )
+
+            }
 
             ActiveFilters(
                 filters = activeFilters,
@@ -333,9 +366,10 @@ fun TransactionsScreen(
                 selectedTransactionType = state.selectedTransactionType,
                 fromTimestamp = state.startDateTimeStamp,
                 toTimestamp = state.endDateTimeStamp,
-                minAmount = state.selectedMinAmount.takeIf { it > state.minAmountLimit }?.toLong(),
-                maxAmount = state.selectedMaxAmount.takeIf { it < state.maxAmountLimit }?.toLong(),
-                query = state.searchQuery.ifBlank { null },
+                minAmount = if (number == null) minimum else maxOf(number, minimum ?: number),
+                maxAmount = if (number == null) maximum else minOf(number, maximum ?: number),
+                query = state.searchQuery.takeIf { it.isNotBlank() && number == null },
+                showOverview = !history,
                 onEdit = { transactionWithRelations ->
                     viewModel.onIntent(
                         TransactionsIntent.ShowTransactionBottomSheet(transactionWithRelations)

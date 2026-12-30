@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.kazemieh.designsystem.LocalFintrackColors
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.search_placeholder
+import fintrack.core.designsystem.generated.resources.action_clear
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -63,7 +64,8 @@ fun SearchBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .heightIn(min = 48.dp)
+                .padding(start = 14.dp, end = if (textFieldValue.text.isEmpty()) 14.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -109,6 +111,16 @@ fun SearchBar(
                         }
                     )
                 )
+            }
+            if (textFieldValue.text.isNotEmpty()) {
+                IconButton(onClick = {
+                    sentQueries.clear()
+                    textFieldValue = TextFieldValue()
+                    onQueryChange("")
+                }) {
+                    Icon(DesignIcons.X, stringResource(Res.string.action_clear), Modifier.size(20.dp),
+                        tint = surfaceColors.accent)
+                }
             }
         }
     }

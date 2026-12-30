@@ -94,7 +94,13 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
                 initialTransactionAmount = args.initialTransactionAmount,
                 initialTransactionDescription = args.initialTransactionDescription,
                 initialTransactionType = args.initialTransactionType,
-                onNavigateToTransactions = navigateToTransactions,
+                onNavigateToTransactions = { filter ->
+                    if (filter == true) {
+                        navController.navigate(Screen.Transactions(history = true, resetFilters = true))
+                    } else {
+                        navigateToTransactions(filter)
+                    }
+                },
                 onNavigateToSearch = { navController.navigate(Screen.Search) },
                 onNavigateToBudget = { navController.navigate(Screen.Budget) },
                 onNavigateToGoal = { navController.navigate(Screen.Goal) },
@@ -115,6 +121,8 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
             val args = backStackEntry.toRoute<Screen.Transactions>()
             TransactionsScreen(
                 resetFilters = args.resetFilters,
+                query = args.query,
+                onBackFromHistory = if (args.history) ({ navController.popBackStack() }) else null,
                 categoryId = args.categoryId,
                 sourceId = args.sourceId,
                 tagId = args.tagId,
@@ -182,19 +190,29 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
             val args = backStackEntry.toRoute<Screen.ArticleReader>()
             ArticleReaderScreen(
                 articleId = args.articleId,
+                onOpenGoals = { navController.navigate(Screen.Goal) },
                 onBackClick = { navController.popBackStack() }
             )
         }
 
         composable<Screen.FAQ> {
             FAQScreen(
-                onSupportClick = { navController.navigate(Screen.Support) },
+                onSupportClick = {
+                    if (!navController.popBackStack<Screen.Support>(inclusive = false)) {
+                        navController.navigate(Screen.Support)
+                    }
+                },
                 onBackClick = { navController.popBackStack() }
             )
         }
 
         composable<Screen.Support> {
             SupportScreen(
+                onFaqClick = {
+                    if (!navController.popBackStack<Screen.FAQ>(inclusive = false)) {
+                        navController.navigate(Screen.FAQ)
+                    }
+                },
                 onBackClick = { navController.popBackStack() }
             )
         }

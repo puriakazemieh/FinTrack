@@ -11,6 +11,11 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.TextButton
+import com.kazemieh.designsystem.component.localizedInteger
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,25 +54,109 @@ fun AchievementsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val spacing = LocalSpacing.current
 
-    FintrackScreen(title = stringResource(Res.string.achievements_title), onBack = onBack) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = spacing.pageInset, vertical = 16.dp)
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) { StreakHero(streak = state.streak) }
-            item(span = { GridItemSpan(maxLineSpan) }) { LevelHeader(streak = state.streak) }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                FintrackLabelLargeText(
-                    text = stringResource(Res.string.badges_title),
-                    fontWeight = FontWeight.Bold
-                )
+    val earned = state.achievements.filter { it.isUnlocked }
+    val locked = state.achievements.filterNot { it.isUnlocked }
+    val weekly = locked.firstOrNull { it.type == AchievementType.ONE_WEEK_STREAK && it.target > 0 }
+    val next = weekly ?: locked.maxByOrNull { it.progress.toFloat() / it.target.coerceAtLeast(1) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxSize()) {
+        FintrackScreen(title = stringResource(Res.string.achievements_title), onBack = onBack) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = spacing.pageInset, vertical = 16.dp)
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    StreakHero(streak = state.streak, target = weekly?.target)
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    if (weekly != null) WeeklyProgress(state.streak.currentStreak, weekly.target)
+                    else LevelHeader(state.streak)
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FintrackLabelLargeText(
+                            text = stringResource(Res.string.earned_badges),
+                            modifier = Modifier.weight(1f),
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (locked.isNotEmpty()) {
+                            TextButton(onClick = { expanded = !expanded }) {
+                                FintrackLabelMediumText(
+                                    text = stringResource(if (expanded) Res.string.a11y_close else Res.string.view_all),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+                if (earned.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        FintrackLabelMediumText(
+                            text = stringResource(Res.string.badges_label_summary,
+                                localizedInteger(earned.size), localizedInteger(state.achievements.size))
+                        )
+                    }
+                }
+                items(if (expanded) earned + locked else earned, key = { it.type.name }) {
+                    AchievementBadge(it)
+                }
+                if (next != null) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        FintrackLabelLargeText(stringResource(Res.string.next_badge), fontWeight = FontWeight.Bold)
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        val (label, icon) = getAchievementDisplay(next.type)
+                        FintrackCard {
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Icon(icon, null, tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer,
+                                        MaterialTheme.shapes.medium).padding(11.dp).size(22.dp))
+                                Column(Modifier.weight(1f)) {
+                                    FintrackLabelLargeText(stringResource(label), fontWeight = FontWeight.Bold)
+                                    FintrackLabelMediumText(
+                                        text = localizedInteger(next.points) + " " + stringResource(Res.string.label_xp_unit),
+                                        color = LocalFintrackColors.current.text2
+                                    )
+                                }
+                                Icon(Icons.Default.Lock, null, tint = LocalFintrackColors.current.text2,
+                                    modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+                if (weekly != null) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { LevelHeader(state.streak) }
+                }
             }
-            items(state.achievements.sortedByDescending { it.isUnlocked }) { achievement ->
-                AchievementBadge(achievement)
+        }
+    }
+}
+
+@Composable
+private fun WeeklyProgress(days: Int, target: Int) {
+    val progress = days.coerceIn(0, target).toFloat() / target
+    FintrackCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FintrackLabelLargeText(stringResource(Res.string.achievement_one_week_streak),
+                    modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                FintrackLabelMediumText(localizedInteger((progress * 100).toInt()) + "%")
             }
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(MaterialTheme.shapes.small),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = LocalFintrackColors.current.border
+            )
+            FintrackLabelSmallText(
+                text = stringResource(Res.string.badge_days_progress, localizedInteger(days), localizedInteger(target)),
+                color = LocalFintrackColors.current.text2
+            )
         }
     }
 }
@@ -127,7 +216,7 @@ private fun AchievementBadge(achievement: Achievement) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(44.dp)
                     .clip(MaterialTheme.shapes.medium)
                     .background(
                         if (achievement.isUnlocked) MaterialTheme.colorScheme.primaryContainer else surfaceColors.bg0
@@ -137,7 +226,7 @@ private fun AchievementBadge(achievement: Achievement) {
                 Icon(
                     imageVector = if (achievement.isUnlocked) icon else Icons.Default.Lock,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(22.dp),
                     tint = if (achievement.isUnlocked) color else surfaceColors.text2
                 )
             }

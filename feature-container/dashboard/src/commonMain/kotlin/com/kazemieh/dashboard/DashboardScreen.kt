@@ -347,12 +347,19 @@ fun DashboardScreen(
                     }
                 }
                 item(key = "customize-dashboard") {
-                    FintrackButton(
-                        text = stringResource(Res.string.dashboard_customize_title),
+                    androidx.compose.material3.Button(
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                         modifier = Modifier.padding(horizontal = space.pageInset)
                             .fillMaxWidth().heightIn(min = 54.dp),
                         onClick = { viewModel.onIntent(DashboardIntent.ToggleCustomizeSheet) }
-                    )
+                    ) {
+                        Text(stringResource(Res.string.dashboard_customize_title),
+                            fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
 

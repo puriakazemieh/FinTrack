@@ -9,9 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,7 +17,8 @@ import com.kazemieh.common.toPersianDigits
 import com.kazemieh.budget.ui.list.BudgetViewModel
 import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.surface.MoneyText
+import com.kazemieh.designsystem.component.surface.*
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.surface.WidgetCard
 import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import fintrack.core.designsystem.generated.resources.*
@@ -39,9 +38,6 @@ fun BudgetWidget(
     var showAllBudgets by remember { mutableStateOf(false) }
 
     val budgets = state.dailyBudgets + state.weeklyBudgets + state.monthlyBudgets + state.yearlyBudgets
-    val totalBudget = budgets.sumOf { it.budget.amount }
-    val spentBudget = budgets.sumOf { it.spentAmount }
-    val progress = if (totalBudget > 0) spentBudget.toFloat() / totalBudget else 0f
     val overCount = budgets.count { it.progress > 1f }
     // Surface the budgets closest to (or over) their limit first — that's what needs attention.
     val mostUsed = budgets.sortedByDescending { it.progress }
@@ -63,33 +59,18 @@ fun BudgetWidget(
             )
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(bottom = 2.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(40.dp)) {
-                        CircularProgress(
-                            progress = progress,
-                            modifier = Modifier.size(40.dp)
-                        )
-                        FintrackLabelSmallText(
-                            text = stringResource(
-                                Res.string.percentage_format,
-                                (progress * 100).toInt().toLong().toPersianDigits()
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp
-                        )
-                    }
-
-                    Column {
-                        FintrackLabelSmallText(text = stringResource(Res.string.label_budget_sum), fontSize = 9.sp)
-                        MoneyText(amount = totalBudget, size = 13)
-                    }
+                budgets.groupBy { it.budget.currencyCode }.forEach { (code, group) ->
+                    val total = group.sumOf { it.budget.amount }
+                    val spent = group.sumOf { it.spentAmount }
+                    val ink = if (spent > total) MaterialTheme.colorScheme.error else LocalFintrackColors.current.accent
+                    WidgetSummary(stringResource(Res.string.widget_budget_left), widgetAmount(total - spent, code), ink)
+                    WidgetProgress(if (total > 0) spent.toFloat() / total else 0f, ink)
+                    FintrackLabelSmallText(
+                        text = stringResource(Res.string.budget_detail_spent, widgetAmount(spent, code), widgetAmount(total, code)),
+                        fontSize = 13.sp, color = LocalFintrackColors.current.text2
+                    )
                 }
-
-                val itemsToShow = if (showAllBudgets) mostUsed.size else 5
+                val itemsToShow = if (showAllBudgets) mostUsed.size else 2
                 mostUsed.take(itemsToShow).forEach { budgetProgress ->
                     BudgetRow(
                         budgetProgress = budgetProgress,
@@ -97,7 +78,7 @@ fun BudgetWidget(
                     )
                 }
 
-                if (mostUsed.size > 5 && !showAllBudgets) {
+                if (mostUsed.size > 2 && !showAllBudgets) {
                     androidx.compose.material3.TextButton(
                         onClick = { showAllBudgets = true },
                         contentPadding = PaddingValues(0.dp),

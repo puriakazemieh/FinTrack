@@ -47,6 +47,7 @@ fun WidgetCard(
     onMore: (() -> Unit)? = null,
     onAdd: (() -> Unit)? = null,
     onMenu: (() -> Unit)? = null,
+    tone: CardTone = CardTone.Default,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -55,6 +56,11 @@ fun WidgetCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
+            onAdd?.let {
+                IconButton(onClick = it) {
+                    Icon(DesignIcons.Plus, stringResource(Res.string.add_new_item), Modifier.size(19.dp), tint = MaterialTheme.colorScheme.primary)
+                }
+            }
             accent?.let { Box(Modifier.size(8.dp).background(it, CircleShape)) }
             FintrackTitleSmallText(
                 text = title,
@@ -71,11 +77,6 @@ fun WidgetCard(
                 )
             }
             badge?.let { FintrackLabelSmallText(it, color = MaterialTheme.colorScheme.primary) }
-            onAdd?.let {
-                IconButton(onClick = it) {
-                    Icon(DesignIcons.Plus, stringResource(Res.string.add_new_item), tint = MaterialTheme.colorScheme.primary)
-                }
-            }
             if (more != null && onMore != null) {
                 Box(
                     Modifier.clip(CircleShape).clickable(onClick = onMore)
@@ -92,7 +93,7 @@ fun WidgetCard(
                 }
             }
         }
-        FintrackCard(modifier = Modifier.fillMaxWidth(), padding = 0.dp) {
+        FintrackCard(modifier = Modifier.fillMaxWidth(), padding = 0.dp, tone = tone) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
                 content()
             }

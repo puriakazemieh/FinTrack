@@ -1,7 +1,16 @@
 package com.kazemieh.utilities.ui.faq
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.unit.dp
+import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,14 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.designsystem.LocalSpacing
@@ -64,7 +71,7 @@ fun FAQScreen(
             SearchBar(
                 query = state.query,
                 onQueryChange = { viewModel.onIntent(FAQIntent.Search(it)) },
-                placeholder = stringResource(Res.string.hint_search_in, stringResource(Res.string.title_faq))
+                placeholder = stringResource(Res.string.faq_query)
             )
             LazyColumn(
                 modifier = Modifier.weight(1f),
@@ -75,6 +82,7 @@ fun FAQScreen(
                 }
                 items(results, key = { it.id }) { faq ->
                     FAQCard(
+                        id = faq.id,
                         question = faq.question,
                         answer = faq.answer,
                         isExpanded = faq.id in state.expandedIds,
@@ -83,8 +91,8 @@ fun FAQScreen(
                 }
             }
             FintrackButton(
-                text = stringResource(Res.string.label_contact_us),
-                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.faq_contact),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                 onClick = onSupportClick
             )
         }
@@ -95,16 +103,18 @@ private data class FAQContent(val id: String, val question: String, val answer: 
 
 @Composable
 private fun FAQCard(
+    id: String,
     question: String,
     answer: String,
     isExpanded: Boolean,
     onToggle: () -> Unit
 ) {
     val space = LocalSpacing.current
-    val rotation by animateFloatAsState(if (isExpanded) 90f else 0f)
+
 
     FintrackCard(
         modifier = Modifier.fillMaxWidth(),
+        padding = if (isExpanded) 16.dp else 10.dp,
         tone = if (isExpanded) CardTone.Strong else CardTone.Default,
         onClick = onToggle
     ) {
@@ -114,15 +124,28 @@ private fun FAQCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (!isExpanded) {
+                    Box(Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(17.dp)),
+                        contentAlignment = Alignment.Center) {
+                        val icon = when (id) {
+                            "faq_1" -> DesignIcons.Database
+                            "faq_2" -> DesignIcons.Lock
+                            "faq_3" -> DesignIcons.Target
+                            else -> DesignIcons.CircleHelp
+                        }
+                        Icon(icon, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                }
                 FintrackTitleMediumText(
                     text = question,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
                 Icon(
-                    Icons.Default.ChevronLeft,
+                    if (isExpanded) DesignIcons.ChevronUp else Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    modifier = Modifier.rotate(rotation),
+                    modifier = Modifier.size(20.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }

@@ -1,6 +1,13 @@
 package com.kazemieh.goals.presentation
 
-import com.kazemieh.designsystem.component.surface.DesignEffects
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalCurrency
+import com.kazemieh.designsystem.component.surface.Tabs
+import com.kazemieh.designsystem.component.surface.WidgetRecord
+import com.kazemieh.designsystem.component.surface.WidgetProgress
+import com.kazemieh.designsystem.component.surface.WidgetSummary
+import com.kazemieh.designsystem.component.surface.widgetAmount
+import com.kazemieh.common.model.GoalType
 import com.kazemieh.designsystem.component.surface.ListAddButton
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.LocalHideBalance
@@ -12,13 +19,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,10 +44,6 @@ import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.CardTone
 import com.kazemieh.designsystem.component.surface.SearchBar
-import com.kazemieh.designsystem.FintrackGold
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Settings
 import com.kazemieh.designsystem.component.surface.SheetFrame
 import androidx.compose.foundation.verticalScroll
 import com.kazemieh.common.model.Goal
@@ -71,9 +72,33 @@ fun GoalScreen(
     var selectedGoalId by rememberSaveable { mutableLongStateOf(0L) }
     var amountToAdd by rememberSaveable { mutableStateOf("") }
 
+    var showStages by rememberSaveable { mutableStateOf(false) }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var showBaskets by rememberSaveable { mutableStateOf(false) }
+    var createBasket by rememberSaveable { mutableStateOf(false) }
+    val fund = state.goals.firstOrNull { it.type == GoalType.EMERGENCY_FUND }
+
     FintrackScreen(
-        title = stringResource(if (state.currentTab == GoalTab.ROADMAP) Res.string.freedom_title else Res.string.title_savings_goals),
-        sub = if (state.currentTab == GoalTab.ROADMAP) null else stringResource(Res.string.label_active_goals, state.goals.size),
+        title = stringResource(when (state.currentTab) {
+            GoalTab.ROADMAP -> Res.string.freedom_title
+            GoalTab.BASKET -> Res.string.savings_baskets
+            GoalTab.GOALS -> Res.string.title_savings_goals
+        }),
+        trailingContent = {
+            if (state.currentTab == GoalTab.ROADMAP) {
+                IconButton(onClick = { showStages = true }) {
+                    Icon(DesignIcons.Ellipsis, stringResource(Res.string.label_roadmap))
+                }
+            } else if (state.currentTab == GoalTab.GOALS) {
+                IconButton(onClick = {
+                    if (showSearch) viewModel.onIntent(GoalIntent.UpdateSearchQuery(""))
+                    showSearch = !showSearch
+                }) {
+                    Icon(if (showSearch) DesignIcons.X else DesignIcons.Search,
+                        stringResource(if (showSearch) Res.string.a11y_close else Res.string.label_search))
+                }
+            }
+        },
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -93,22 +118,21 @@ fun GoalScreen(
                             GoalSummaryHero(state)
                         }
 
-                        item {
-                            RoundUpSummaryCard(
-                                state = state,
-                                onClick = { viewModel.onIntent(GoalIntent.ToggleRoundUpSettings) }
-                            )
-                        }
+                        if (showSearch) {
+                            item {
+                                SearchBar(
+                                    query = state.searchQuery,
+                                    onQueryChange = { viewModel.onIntent(GoalIntent.UpdateSearchQuery(it)) },
+                                    placeholder = stringResource(Res.string.hint_search_in, stringResource(Res.string.title_savings_goals))
+                                )
+                            }
 
-                        item {
-                            SearchBar(
-                                query = state.searchQuery,
-                                onQueryChange = { viewModel.onIntent(GoalIntent.UpdateSearchQuery(it)) },
-                                placeholder = stringResource(Res.string.hint_search_in, stringResource(Res.string.title_savings_goals))
-                            )
                         }
-
-                        items(state.goals) { goal ->
+                        val results = state.visibleGoals
+                        if (results.isEmpty() && state.searchQuery.isNotBlank()) {
+                            item { FintrackBodyMediumText(stringResource(Res.string.search_no_results_title)) }
+                        }
+                        items(results, key = { it.id }) { goal ->
                             GoalCard(
                                 goal = goal,
                                 onAddAmount = {
@@ -119,6 +143,13 @@ fun GoalScreen(
                                 onEdit = { viewModel.onIntent(GoalIntent.ShowAddGoal(goal)) }
                             )
                         }
+                        item {
+                            RoundUpSummaryCard(
+                                state = state,
+                                onClick = { viewModel.onIntent(GoalIntent.ToggleRoundUpSettings) }
+                            )
+                        }
+
                     }
 
                     GoalTab.ROADMAP -> {
@@ -129,12 +160,10 @@ fun GoalScreen(
 
                     GoalTab.BASKET -> {
                         item {
-                            FinancialBasketView(
-                                state = state,
-                                onAddBasket = { viewModel.onIntent(GoalIntent.AddBasket(it)) },
-                                onUpdateBasket = { viewModel.onIntent(GoalIntent.UpdateBasket(it)) },
-                                onDeleteBasket = { viewModel.onIntent(GoalIntent.DeleteBasket(it)) }
-                            )
+                            FinancialBasketView(state) {
+                                createBasket = false
+                                showBaskets = true
+                            }
                         }
                     }
                 }
@@ -144,10 +173,37 @@ fun GoalScreen(
         }
 
         ListAddButton(
-            label = stringResource(Res.string.list_create_goal),
-            onClick = { viewModel.onIntent(GoalIntent.ShowAddGoal()) },
+            label = stringResource(when (state.currentTab) {
+                GoalTab.BASKET -> Res.string.savings_create_basket
+                GoalTab.ROADMAP -> if (fund == null) Res.string.list_create_goal else Res.string.savings_view_fund
+                GoalTab.GOALS -> Res.string.list_create_goal
+            }),
+            onClick = {
+                when (state.currentTab) {
+                    GoalTab.BASKET -> {
+                        createBasket = true
+                        showBaskets = true
+                    }
+                    GoalTab.ROADMAP -> viewModel.onIntent(GoalIntent.ShowAddGoal(fund))
+                    GoalTab.GOALS -> viewModel.onIntent(GoalIntent.ShowAddGoal())
+                }
+            },
             modifier = Modifier.align(Alignment.BottomCenter)
         )
+
+        if (showStages) {
+            RoadmapStages(state) { showStages = false }
+        }
+        if (showBaskets) {
+            ManageBasketsBottomSheet(
+                baskets = state.baskets,
+                createImmediately = createBasket,
+                onAdd = { viewModel.onIntent(GoalIntent.AddBasket(it)) },
+                onUpdate = { viewModel.onIntent(GoalIntent.UpdateBasket(it)) },
+                onDelete = { viewModel.onIntent(GoalIntent.DeleteBasket(it)) },
+                onDismiss = { showBaskets = false }
+            )
+        }
 
         if (state.isAddGoalShow) {
             AddGoalBottomSheet(
@@ -202,13 +258,13 @@ private fun RoundUpSummaryCard(state: GoalState, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.Savings,
+                imageVector = DesignIcons.Coins,
                 contentDescription = null,
-                tint = if (state.isRoundUpEnabled) FintrackGreen else surfaceColors.text3
+                tint = surfaceColors.accent
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                FintrackTitleMediumText(text = stringResource(Res.string.label_roundup_title))
+                FintrackTitleMediumText(text = stringResource(Res.string.savings_auto))
                 FintrackBodyMediumText(text = subtitle, color = surfaceColors.text3)
             }
         }
@@ -317,118 +373,108 @@ private fun <T> SavingsChoice(
 }
 
 @Composable
-private fun GoalTabs(
-    selected: GoalTab,
-    onSelect: (GoalTab) -> Unit
-) {
-    val space = LocalSpacing.current
-    val surfaceColors = LocalFintrackColors.current
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = space.medium, vertical = space.small),
-        horizontalArrangement = Arrangement.spacedBy(space.small)
-    ) {
-        GoalTabItem(
-            label = stringResource(Res.string.tool_short_title_savings_goals),
-            selected = selected == GoalTab.GOALS,
-            onClick = { onSelect(GoalTab.GOALS) },
-            modifier = Modifier.weight(1f)
-        )
-        GoalTabItem(
-            label = stringResource(Res.string.freedom_title),
-            selected = selected == GoalTab.ROADMAP,
-            onClick = { onSelect(GoalTab.ROADMAP) },
-            modifier = Modifier.weight(1f)
-        )
-        GoalTabItem(
-            label = stringResource(Res.string.label_financial_basket),
-            selected = selected == GoalTab.BASKET,
-            onClick = { onSelect(GoalTab.BASKET) },
-            modifier = Modifier.weight(1f)
-        )
-    }
+private fun GoalTabs(selected: GoalTab, onSelect: (GoalTab) -> Unit) {
+    val order = listOf(GoalTab.GOALS, GoalTab.BASKET, GoalTab.ROADMAP)
+    Tabs(
+        tabs = listOf(
+            stringResource(Res.string.tool_short_title_savings_goals),
+            stringResource(Res.string.savings_baskets_tab),
+            stringResource(Res.string.freedom_title)
+        ),
+        active = order.indexOf(selected),
+        onChange = { onSelect(order[it]) },
+        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 6.dp)
+    )
 }
 
-@Composable
-private fun GoalTabItem(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) surfaceColors.action else surfaceColors.cardSurface)
-            .border(
-                1.dp,
-                if (selected) MaterialTheme.colorScheme.primary else surfaceColors.border,
-                RoundedCornerShape(12.dp)
-            )
-            .clickable { onClick() }
-            .padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        FintrackLabelMediumText(
-            text = label,
-            color = if (selected) surfaceColors.onAction else surfaceColors.text2,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-        )
-    }
-}
+private val freedomStages = listOf(
+    Res.string.freedom_stage_1,
+    Res.string.freedom_stage_2,
+    Res.string.freedom_stage_3,
+    Res.string.freedom_stage_4,
+    Res.string.freedom_stage_5,
+    Res.string.freedom_stage_6,
+    Res.string.freedom_stage_7
+)
 
 @Composable
 private fun FreedomRoadmap(state: GoalState) {
     val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
 
-    val stages = listOf(
-        Res.string.freedom_stage_1,
-        Res.string.freedom_stage_2,
-        Res.string.freedom_stage_3,
-        Res.string.freedom_stage_4,
-        Res.string.freedom_stage_5,
-        Res.string.freedom_stage_6,
-        Res.string.freedom_stage_7
-    )
-
     Column(verticalArrangement = Arrangement.spacedBy(space.medium)) {
         val level = state.freedomStage.level
+        val fund = state.goals.firstOrNull { it.type == GoalType.EMERGENCY_FUND }
+        val hidden = LocalHideBalance.current
+        val expenses = state.fundExpenses
+        val coverage = if (fund != null && expenses != null) fund.savedAmount.toDouble() / expenses else null
         FinancialSummaryCard(
-            title = stringResource(Res.string.freedom_title),
-            value = stringResource(stages[level - 1]),
-            unit = null
-        ) {
-            FintrackBodyMediumText(
-                stringResource(Res.string.freedom_step, localizedDigits(level.toString()), localizedDigits(stages.size.toString())),
-                color = surfaceColors.onBalance
-            )
-        }
-        FintrackCard(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FintrackTitleMediumText(stringResource(Res.string.label_roadmap))
-                LinearProgressIndicator(
-                    progress = { (level - 1f) / stages.lastIndex },
-                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
-                    color = surfaceColors.action, trackColor = surfaceColors.divider
-                )
+            title = stringResource(Res.string.fund_coverage),
+            value = when {
+                fund == null -> stringResource(freedomStages[level - 1])
+                hidden -> "••••••"
+                coverage != null -> stringResource(Res.string.fund_months,
+                    localizedDigits((kotlin.math.round(coverage * 10) / 10).toString()))
+                else -> widgetAmount(fund.savedAmount, fund.currencyCode)
+            },
+            unit = if (fund != null && coverage == null && fund.currencyCode == LocalCurrency.current.code)
+                LocalCurrency.current.symbol else null,
+            titleIcon = { Icon(DesignIcons.ShieldCheck, null, tint = surfaceColors.onBalance) }
+        )
+        if (fund != null) {
+            val target = expenses?.times(3) ?: fund.targetAmount
+            val progress = if (target > 0) fund.savedAmount.toDouble() / target else 0.0
+            FintrackCard(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WidgetSummary(
+                        if (expenses != null) stringResource(Res.string.fund_reserve) else fund.name,
+                        stringResource(Res.string.percentage_format, localizedDigits((progress * 100).toInt().toString()))
+                    )
+                    WidgetProgress(progress.toFloat())
+                    FintrackBodyMediumText(stringResource(Res.string.budget_detail_spent,
+                        widgetAmount(fund.savedAmount, fund.currencyCode), widgetAmount(target, fund.currencyCode)))
+                }
+            }
+            if (!hidden && expenses != null) {
+                FintrackCard(Modifier.fillMaxWidth(), tone = CardTone.Strong) {
+                    Column {
+                        FintrackBodyMediumText(stringResource(Res.string.fund_cost,
+                            widgetAmount(expenses, fund.currencyCode)), color = surfaceColors.accentDeep)
+                        if (target > fund.savedAmount) {
+                            FintrackBodyMediumText(stringResource(Res.string.fund_remaining,
+                                widgetAmount(target - fund.savedAmount, fund.currencyCode)), color = surfaceColors.accentDeep)
+                        }
+                    }
+                }
+            }
+        } else {
+            FintrackCard(Modifier.fillMaxWidth(), tone = CardTone.Strong) {
+                FintrackBodyMediumText(stringResource(Res.string.savings_fund_target))
             }
         }
+    }
+}
 
-        stages.forEachIndexed { index, stageRes ->
-            val level = index + 1
-            val isCompleted = state.freedomStage.level > level
-            val isCurrent = state.freedomStage.level == level
-
-            RoadmapStageCard(
-                stage = stringResource(stageRes),
-                step = level,
-                isCompleted = isCompleted,
-                isCurrent = isCurrent
-            )
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RoadmapStages(state: GoalState, onDismiss: () -> Unit) {
+    val level = state.freedomStage.level
+    SheetFrame(
+        title = stringResource(Res.string.label_roadmap),
+        sub = stringResource(Res.string.freedom_step,
+            localizedDigits(level.toString()), localizedDigits(freedomStages.size.toString())),
+        onDismiss = onDismiss
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            freedomStages.forEachIndexed { index, stage ->
+                RoadmapStageCard(
+                    stage = stringResource(stage),
+                    step = index + 1,
+                    isCompleted = level > index + 1,
+                    isCurrent = level == index + 1
+                )
+            }
         }
     }
 }
@@ -484,176 +530,116 @@ private fun RoadmapStageCard(
 }
 
 @Composable
-private fun FinancialBasketView(
-    state: GoalState,
-    onAddBasket: (com.kazemieh.common.model.GoalBasket) -> Unit,
-    onUpdateBasket: (com.kazemieh.common.model.GoalBasket) -> Unit,
-    onDeleteBasket: (Long) -> Unit
-) {
-    val space = LocalSpacing.current
-    val surfaceColors = LocalFintrackColors.current
-    var showManageBaskets by remember { mutableStateOf(false) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(space.medium)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            FintrackTitleMediumText(
-                text = stringResource(Res.string.label_financial_basket),
-                fontWeight = FontWeight.Bold
-            )
-            IconButton(onClick = { showManageBaskets = true }) {
-                Icon(Icons.Default.Settings, null, tint = surfaceColors.text3)
+private fun FinancialBasketView(state: GoalState, onManage: () -> Unit) {
+    val code = LocalCurrency.current.code
+    val colors = LocalFintrackColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        FinancialSummaryCard(
+            title = stringResource(Res.string.label_total_saved),
+            value = widgetAmount(state.basketItems.sumOf { it.amount }, code),
+            titleIcon = {
+                IconButton(onClick = onManage) {
+                    Icon(DesignIcons.Settings2, stringResource(Res.string.label_management), tint = colors.onBalance)
+                }
+            }
+        )
+        if (state.basketItems.isNotEmpty()) {
+            FintrackCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+                Column {
+                    state.basketItems.forEach { item ->
+                        val title = if (state.baskets.isNotEmpty()) item.name else stringResource(when (item.colorId) {
+                            1 -> Res.string.section_security
+                            2 -> Res.string.savings_growth
+                            else -> Res.string.savings_dream
+                        })
+                        val names = state.goals.filter { it.basketId == item.id }.joinToString { it.name }
+                        val share = stringResource(Res.string.percentage_format, localizedDigits(item.percent.toString()))
+                        WidgetRecord(
+                            title = title,
+                            subtitle = listOf(names, share).filter { it.isNotBlank() }.joinToString(" • "),
+                            icon = when (item.colorId) {
+                                1 -> DesignIcons.ShieldCheck
+                                2 -> DesignIcons.ChartLine
+                                else -> DesignIcons.Target
+                            },
+                            value = widgetAmount(item.amount, code),
+                            modifier = Modifier.clickable(onClick = onManage)
+                        )
+                    }
+                }
             }
         }
-
-        state.basketItems.forEach { item ->
-            BasketCard(
-                title = item.name,
-                amount = item.amount,
-                percent = item.percent,
-                color = when(item.colorId) {
-                    1 -> FintrackGreen
-                    2 -> MaterialTheme.colorScheme.primary
-                    3 -> FintrackGold
-                    else -> surfaceColors.text3
-                }
-            )
-        }
-    }
-
-    if (showManageBaskets) {
-        ManageBasketsBottomSheet(
-            baskets = state.baskets,
-            onAdd = onAddBasket,
-            onUpdate = onUpdateBasket,
-            onDelete = onDeleteBasket,
-            onDismiss = { showManageBaskets = false }
-        )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ManageBasketsBottomSheet(
+    createImmediately: Boolean,
     baskets: List<com.kazemieh.common.model.GoalBasket>,
     onAdd: (com.kazemieh.common.model.GoalBasket) -> Unit,
     onUpdate: (com.kazemieh.common.model.GoalBasket) -> Unit,
     onDelete: (Long) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var showAddDialog by remember { mutableStateOf(false) }
-    var editingBasket by remember { mutableStateOf<com.kazemieh.common.model.GoalBasket?>(null) }
-    var name by remember { mutableStateOf("") }
+    var showAddDialog by rememberSaveable { mutableStateOf(createImmediately) }
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val editingBasket = baskets.find { it.id == editingId }
+    var name by rememberSaveable { mutableStateOf("") }
 
-    com.kazemieh.designsystem.component.surface.SheetFrame(
-        title = stringResource(Res.string.label_financial_basket),
-        onDismiss = onDismiss,
-        primaryButtonText = stringResource(Res.string.add_new_item),
+    val colors = LocalFintrackColors.current
+    val dismiss: () -> Unit = {
+        if (showAddDialog && !createImmediately) showAddDialog = false else onDismiss()
+    }
+    SheetFrame(
+        title = stringResource(when {
+            !showAddDialog -> Res.string.savings_baskets
+            editingId != null -> Res.string.edit
+            else -> Res.string.savings_create_basket
+        }),
+        onDismiss = dismiss,
+        primaryButtonText = stringResource(if (showAddDialog) Res.string.save_ else Res.string.savings_create_basket),
+        primaryEnabled = !showAddDialog || (name.isNotBlank() && (editingId == null || editingBasket != null)),
         onPrimaryClick = {
-            editingBasket = null
-            name = ""
-            showAddDialog = true
+            if (!showAddDialog) {
+                editingId = null
+                name = ""
+                showAddDialog = true
+            } else if (name.isNotBlank()) {
+                if (editingBasket != null) onUpdate(editingBasket.copy(name = name.trim()))
+                else if (editingId == null) onAdd(com.kazemieh.common.model.GoalBasket(name = name.trim()))
+                dismiss()
+            }
         }
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            baskets.forEach { basket ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(LocalFintrackColors.current.cardSurface)
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FintrackBodyMediumText(text = basket.name, modifier = Modifier.weight(1f))
-                    IconButton(onClick = {
-                        editingBasket = basket
-                        name = basket.name
-                        showAddDialog = true
-                    }) {
-                        Icon(Icons.Default.Edit, null, tint = LocalFintrackColors.current.text3, modifier = Modifier.size(20.dp))
-                    }
-                    IconButton(onClick = { onDelete(basket.id) }) {
-                        Icon(Icons.Default.Delete, null, tint = Color.Red, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-        }
-    }
-
-    if (showAddDialog) {
-        AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (name.isNotEmpty()) {
-                        if (editingBasket == null) {
-                            onAdd(com.kazemieh.common.model.GoalBasket(name = name))
-                        } else {
-                            onUpdate(editingBasket!!.copy(name = name))
+        if (showAddDialog) {
+            com.kazemieh.designsystem.component.FintrackOutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(Res.string.label_title)) },
+                containerColor = colors.cardSurface
+            )
+        } else {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                baskets.forEach { basket ->
+                    FintrackCard(Modifier.fillMaxWidth(), padding = 8.dp) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            FintrackBodyMediumText(text = basket.name, modifier = Modifier.weight(1f))
+                            IconButton(onClick = {
+                                editingId = basket.id
+                                name = basket.name
+                                showAddDialog = true
+                            }) {
+                                Icon(DesignIcons.Pencil, stringResource(Res.string.edit), tint = colors.accent)
+                            }
+                            IconButton(onClick = { onDelete(basket.id) }) {
+                                Icon(DesignIcons.Trash2, stringResource(Res.string.delete), tint = MaterialTheme.colorScheme.error)
+                            }
                         }
-                        showAddDialog = false
                     }
-                }) {
-                    Text(stringResource(Res.string.confirm))
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) {
-                    Text(stringResource(Res.string.cancell_))
-                }
-            },
-            title = { Text(if (editingBasket == null) stringResource(Res.string.add_new_item) else stringResource(Res.string.edit)) },
-            text = {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(Res.string.label_title)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
-        )
-    }
-}
-
-@Composable
-private fun BasketCard(
-    title: String,
-    amount: Long,
-    percent: Int,
-    color: Color
-) {
-    val surfaceColors = LocalFintrackColors.current
-    FintrackCard {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                FintrackBodyMediumText(text = title, fontWeight = FontWeight.Bold)
-                FintrackLabelMediumText(text = "${percent}%".toPersianDigits(), color = color, fontWeight = FontWeight.Bold)
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(surfaceColors.divider)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(percent / 100f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(color)
-                )
-            }
-
-            FintrackTitleMediumText(text = amount.toPersianPrice(), fontWeight = FontWeight.Black)
         }
     }
 }
@@ -684,124 +670,28 @@ private fun GoalCard(
     onAddAmount: () -> Unit,
     onEdit: () -> Unit
 ) {
-    val surfaceColors = LocalFintrackColors.current
-
-    FintrackCard(
-        padding = 14.dp,
-        onClick = onEdit
-    ) {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = goal.name,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = surfaceColors.text
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FintrackLabelSmallText(
-                            text = when(goal.category) {
-                                com.kazemieh.common.model.GoalCategory.SHORT_TERM -> stringResource(Res.string.category_short)
-                                com.kazemieh.common.model.GoalCategory.MID_TERM -> stringResource(Res.string.category_mid)
-                                com.kazemieh.common.model.GoalCategory.LONG_TERM -> stringResource(Res.string.category_long)
-                            },
-                            color = surfaceColors.text3
-                        )
-                        FintrackLabelSmallText(text = "·", color = surfaceColors.text3)
-                        FintrackLabelSmallText(
-                            text = when(goal.priority) {
-                                com.kazemieh.common.model.GoalPriority.LOW -> stringResource(Res.string.priority_low)
-                                com.kazemieh.common.model.GoalPriority.MEDIUM -> stringResource(Res.string.priority_medium)
-                                com.kazemieh.common.model.GoalPriority.HIGH -> stringResource(Res.string.priority_high_goal)
-                            },
-                            color = when(goal.priority) {
-                                com.kazemieh.common.model.GoalPriority.HIGH -> Color.Red
-                                else -> surfaceColors.text3
-                            }
-                        )
-                    }
+    val colors = LocalFintrackColors.current
+    FintrackCard(padding = 0.dp, onClick = onEdit) {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                FintrackTitleMediumText(goal.name, Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                IconButton(onClick = onAddAmount) {
+                    Icon(DesignIcons.Plus, stringResource(Res.string.label_add_to_goal),
+                        Modifier.size(20.dp), tint = colors.accent)
                 }
-
-                Text(
-                    text = "${goal.percent}%".toPersianDigits(),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Text(stringResource(Res.string.percentage_format, localizedDigits(goal.percent.toString())),
+                    fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.accent)
             }
-
-            if (goal.description.isNotEmpty()) {
-                Text(
-                    text = goal.description,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = surfaceColors.text3,
-                    maxLines = 1,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            // Progress Bar
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(7.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(surfaceColors.divider)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(goal.percent / 100f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(
-                            MaterialTheme.colorScheme.primary
-                        )
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = goal.savedAmount.toPersianPrice(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = goal.targetAmount.toPersianPrice() + " " + com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = surfaceColors.text3
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            Button(
-                onClick = onAddAmount,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.primary
-                ),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(8.dp)
-            ) {
-                Text(
-                    text = "+ " + stringResource(Res.string.label_add_to_goal),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
-                )
+            WidgetProgress(goal.progress)
+            Spacer(Modifier.height(8.dp))
+            FintrackLabelMediumText(
+                text = stringResource(Res.string.budget_detail_spent,
+                    widgetAmount(goal.savedAmount, goal.currencyCode),
+                    widgetAmount(goal.targetAmount, goal.currencyCode)),
+                color = colors.text2
+            )
+            if (goal.description.isNotBlank()) {
+                FintrackLabelSmallText(goal.description, color = colors.text2, maxLines = 2)
             }
         }
     }
@@ -877,7 +767,8 @@ private fun AddAmountDialog(
                     )
                     if (!hidden) {
                         FintrackBodyMediumText(
-                            stringResource(Res.string.label_amount_with_unit, localizedDigits(after.separateWithCommas()), unit)
+                            stringResource(Res.string.budget_detail_spent,
+                                widgetAmount(after, goal.currencyCode), widgetAmount(goal.targetAmount, goal.currencyCode))
                         )
                     }
                 }

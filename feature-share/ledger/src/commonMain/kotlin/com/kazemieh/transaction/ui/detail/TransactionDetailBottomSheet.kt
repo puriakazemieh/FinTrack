@@ -2,14 +2,14 @@ package com.kazemieh.transaction.ui.detail
 
 import com.kazemieh.common.isReceiptVideo
 import com.kazemieh.designsystem.component.picker.VideoAttachment
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -67,7 +67,7 @@ fun TransactionDetailBottomSheet(
             onPrimaryClick = onDismiss,
             trailingContent = {
                 IconButton(onClick = { onDelete(transactionWithRelations) }) {
-                    Icon(Icons.Default.Delete, stringResource(Res.string.btn_delete_transaction), tint = palette.text)
+                    Icon(DesignIcons.Trash2, stringResource(Res.string.btn_delete_transaction), tint = palette.text)
                 }
             }
         ) {
@@ -86,21 +86,23 @@ fun TransactionDetailBottomSheet(
                             Modifier.size(78.dp).background(palette.balanceSurface, RoundedCornerShape(30.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Check, null, Modifier.size(40.dp), tint = palette.highlight)
+                            Icon(DesignIcons.Check, null, Modifier.size(40.dp), tint = palette.highlight)
                         }
-                        FintrackTitleMediumText(stringResource(Res.string.receipt_recorded, type))
+                        FintrackTitleMediumText(stringResource(Res.string.receipt_recorded, type),
+                            fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                         FintrackBodyMediumText(unit, color = palette.text2)
                         FintrackDisplayLargeText(
                             if (LocalHideBalance.current) "••••••" else tx.amount.toPersianPrice(),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontSize = 37.sp, fontWeight = FontWeight.ExtraBold
                         )
                     }
                 }
                 item {
-                    FintrackCard(Modifier.fillMaxWidth(), padding = 16.dp) {
+                    FintrackCard(Modifier.fillMaxWidth(), padding = 16.dp, onClick = { onEdit(transactionWithRelations) }) {
                         Column {
                             tx.description?.takeIf { it.isNotBlank() }?.let {
-                                ReceiptRow(stringResource(Res.string.description), it)
+                                ReceiptRow(stringResource(Res.string.review_expense_description), it)
                             }
                             ReceiptRow(stringResource(Res.string.entry_source), transactionWithRelations.source.name)
                             transactionWithRelations.sourceEnd?.takeIf { tx.type == TransactionType.TRANSFER }?.let {
@@ -144,13 +146,15 @@ fun TransactionDetailBottomSheet(
 @Composable
 private fun ReceiptRow(label: String, value: String) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 49.dp),
+        Modifier.fillMaxWidth().heightIn(min = 50.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FintrackBodyMediumText(label, color = LocalFintrackColors.current.text2)
-        FintrackBodyMediumText(value, Modifier.weight(1f), fontWeight = FontWeight.SemiBold,
+        FintrackBodyMediumText(value, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
             textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp),
+            tint = LocalFintrackColors.current.text2)
     }
 }
 

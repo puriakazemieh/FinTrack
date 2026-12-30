@@ -1,6 +1,11 @@
 package com.kazemieh.designsystem.component.surface
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.progressSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,19 +37,26 @@ fun WidgetRecord(
     tone: ToolTone = ToolTone.Default,
     value: String? = null,
     valueColor: Color = LocalFintrackColors.current.text,
-    progress: Float? = null
+    progress: Float? = null,
+    checked: Boolean = false,
+    onToggle: (() -> Unit)? = null
 ) {
     val colors = LocalFintrackColors.current
     val (ink, fill) = tone.iconColors()
-    Column(modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    Column(modifier.fillMaxWidth().padding(vertical = 7.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(Modifier.size(42.dp).background(fill, RoundedCornerShape(17.dp)),
-                contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.size(21.dp), tint = ink)
+            val action = if (onToggle == null) Modifier else Modifier.size(48.dp)
+                .semantics { contentDescription = title }
+                .toggleable(checked, role = Role.Checkbox) { onToggle() }
+            Box(action, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(42.dp).background(fill, RoundedCornerShape(17.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(icon, null, Modifier.size(21.dp), tint = ink)
+                }
             }
             Column(Modifier.weight(1f)) {
                 Text(title, color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
@@ -55,17 +67,34 @@ fun WidgetRecord(
                 }
             }
             if (value != null) {
-                Text(value, Modifier.widthIn(max = 128.dp), fontSize = 14.sp,
+                Text(value, Modifier.widthIn(max = 128.dp), fontSize = 15.sp,
                     fontWeight = FontWeight.Bold, color = valueColor)
             }
         }
         if (progress != null) {
             Spacer(Modifier.height(8.dp))
-            Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(colors.divider)) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f))
-                    .background(colors.accent, CircleShape))
-            }
+            WidgetProgress(progress)
         }
+    }
+}
+
+@Composable
+fun WidgetProgress(progress: Float, color: Color = LocalFintrackColors.current.accent) {
+    val fraction = progress.coerceIn(0f, 1f)
+    Box(Modifier.fillMaxWidth().height(5.dp).progressSemantics(fraction)
+        .clip(CircleShape).background(LocalFintrackColors.current.divider)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(color, CircleShape))
+    }
+}
+
+@Composable
+fun WidgetSummary(label: String, value: String, color: Color = LocalFintrackColors.current.text) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color = LocalFintrackColors.current.text2, fontSize = 14.sp)
+        Text(value, Modifier.widthIn(max = 160.dp), color = color,
+            fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

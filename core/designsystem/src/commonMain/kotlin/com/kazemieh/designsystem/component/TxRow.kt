@@ -126,7 +126,8 @@ fun TxRowMinimal(item: TransactionWithRelations, onClick: () -> Unit, onLongClic
                 haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                 onLongClick()
             }
-        )
+        ),
+        recent = true
     )
 }
 

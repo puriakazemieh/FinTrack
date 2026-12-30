@@ -84,6 +84,7 @@ fun TransactionListByFilterScreen(
     minAmount: Long? = null,
     maxAmount: Long? = null,
     query: String? = null,
+    showOverview: Boolean = true,
     onDelete: (TransactionWithRelations) -> Unit = {},
     onEdit: (TransactionWithRelations) -> Unit = {},
     viewModel: TransactionReportViewModel = koinViewModel()
@@ -118,6 +119,7 @@ fun TransactionListByFilterScreen(
     val listState = rememberLazyListState()
 
     TransactionListByFilterContent(
+        showOverview = showOverview,
         onIntent = viewModel::onIntent,
         dateFilterType = dateFilterType,
         state = state,
@@ -136,6 +138,7 @@ fun TransactionListByFilterContent(
     dateFilterType: com.kazemieh.common.DateFilterType,
     state: TransactionReportState,
     listState: LazyListState,
+    showOverview: Boolean = true,
     onDelete: (TransactionWithRelations) -> Unit = {},
     onEdit: (TransactionWithRelations) -> Unit = {},
     onLoadMore: () -> Unit,
@@ -192,7 +195,7 @@ fun TransactionListByFilterContent(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 100.dp)
         ) {
-            if (state.selection == null) item {
+            if (showOverview && state.selection == null) item {
                 SummaryCard(state)
                 Spacer(Modifier.height(16.dp))
 
@@ -218,7 +221,7 @@ fun TransactionListByFilterContent(
                 Spacer(Modifier.height(4.dp))
             }
 
-            if (state.items.isNotEmpty() && selection == null) {
+            if (showOverview && state.items.isNotEmpty() && selection == null) {
                 item {
                     TextButton(onClick = { onIntent(TransactionReportIntent.StartSelection) }) {
                         FintrackBodyMediumText(stringResource(Res.string.bulk_select), color = LocalFintrackColors.current.accent)
@@ -276,7 +279,22 @@ fun TransactionListByFilterContent(
                     }
 
                     stickyHeader {
-                        DayHeader(date = date, count = items.size, netAmount = totalNet)
+                        if (showOverview) {
+                            DayHeader(date = date, count = items.size, netAmount = totalNet)
+                        } else {
+                            Row(
+                                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FintrackBodyMediumText(date, Modifier.weight(1f))
+                                if (selection == null) {
+                                    TextButton(onClick = { onIntent(TransactionReportIntent.StartSelection) }) {
+                                        FintrackBodyMediumText(stringResource(Res.string.bulk_select),
+                                            color = LocalFintrackColors.current.accent)
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     itemsIndexed(items, key = { _, row -> row.transaction.id }) { index, item ->

@@ -11,6 +11,8 @@ import com.kazemieh.preferences.FinTrackPreferences
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 
 class GoalViewModel(
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
@@ -30,6 +32,38 @@ class GoalViewModel(
         analytics.track(com.kazemieh.common.analytics.ProductEvent.GoalListViewed)
         onIntent(GoalIntent.LoadGoals)
         loadRoundUpSettings()
+        observeFundExpenses()
+    }
+
+    // Keep the coverage estimate separate from the existing freedom-stage calculation.
+    private fun observeFundExpenses() {
+        viewModelScope.launch {
+            state.map { current ->
+                if (current.currentTab == GoalTab.ROADMAP) {
+                    current.goals.firstOrNull { it.type == GoalType.EMERGENCY_FUND }?.currencyCode
+                } else null
+            }.distinctUntilChanged().collectLatest { code ->
+                _state.update { it.copy(fundExpenses = null) }
+                if (code == null) return@collectLatest
+                transactionUseCases.observeSourcesUseCase()
+                    .map { sources -> sources.filter { it.currencyCode == code }.toSet() }
+                    .distinctUntilChanged()
+                    .collectLatest { sources ->
+                        val now = Clock.System.now()
+                        val filter = TransactionFilterParams(
+                            type = TransactionType.EXPENSE.count,
+                            sources = sources,
+                            isAllSources = false,
+                            fromTimestamp = (now - 30.days).toEpochMilliseconds(),
+                            toTimestamp = now.toEpochMilliseconds() + 1
+                        )
+                        transactionUseCases.observeCategorySumsUseCase(filter).collect { sums ->
+                            val expenses = sums.sumOf { it.totalAmount }
+                            _state.update { it.copy(fundExpenses = expenses.takeIf { it in 1..Long.MAX_VALUE / 3 }) }
+                        }
+                    }
+            }
+        }
     }
 
     private fun loadRoundUpSettings() {

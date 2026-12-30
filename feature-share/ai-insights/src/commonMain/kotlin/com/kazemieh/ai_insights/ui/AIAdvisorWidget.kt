@@ -29,6 +29,7 @@ fun AIAdvisorWidget(
     val surfaceColors = LocalFintrackColors.current
 
     WidgetCard(
+        tone = com.kazemieh.designsystem.component.surface.CardTone.Strong,
         title = stringResource(Res.string.ai_advisor_title),
         onMore = onMore,
         onMenu = onMenu,

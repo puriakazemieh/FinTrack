@@ -1,23 +1,24 @@
 package com.kazemieh.gamification.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kazemieh.common.model.Achievement
-import com.kazemieh.common.toPersianDigits
+import androidx.compose.ui.unit.sp
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalFintrackColors
-import com.kazemieh.designsystem.LocalSpacing
-import com.kazemieh.designsystem.component.FintrackLabelMediumText
-import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.surface.FintrackCard
-import androidx.compose.ui.draw.clip
+import com.kazemieh.designsystem.component.localizedInteger
+import com.kazemieh.designsystem.component.surface.*
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import com.kazemieh.common.model.Achievement
+import com.kazemieh.designsystem.FintrackAmber
 
 @Composable
 fun AchievementWidget(
@@ -26,93 +27,25 @@ fun AchievementWidget(
     onMore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val spacing = LocalSpacing.current
-    val surfaceColors = LocalFintrackColors.current
-    val unlockedCount = achievements.count { it.isUnlocked }
-    val totalCount = achievements.size
-
-    FintrackCard(
-        modifier = modifier.fillMaxWidth(),
-        onClick = onMore
-    ) {
-        Column(modifier = Modifier.padding(spacing.mediumLarge)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FintrackTitleMediumText(
-                        text = stringResource(Res.string.achievements_title),
-                        fontWeight = FontWeight.Bold
-                    )
-                    
-                    // Level Badge
-                    Surface(
-                        shape = MaterialTheme.shapes.extraSmall,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary)
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.label_level_n, streak.level.toString().toPersianDigits()),
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+    val unlocked = achievements.count { it.isUnlocked }
+    val (ink, fill) = ToolTone.Debt.iconColors()
+    WidgetCard(title = stringResource(Res.string.achievements_title), modifier = modifier, onMore = onMore) {
+        Column(Modifier.fillMaxWidth().clickable(onClick = onMore).padding(vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.widget_streak, localizedInteger(streak.currentStreak)),
+                        color = LocalFintrackColors.current.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(Res.string.badges_label_summary, localizedInteger(unlocked),
+                        localizedInteger(achievements.size)), color = LocalFintrackColors.current.text2, fontSize = 14.sp)
                 }
-                TextButton(onClick = onMore) {
-                    FintrackLabelSmallText(
-                        text = stringResource(Res.string.view_all),
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                Text(stringResource(Res.string.label_level_n, localizedInteger(streak.level)),
+                    color = ink, fontSize = 12.sp)
+                Box(Modifier.size(52.dp).background(fill, RoundedCornerShape(21.dp)), contentAlignment = Alignment.Center) {
+                    Icon(DesignIcons.Trophy, null, Modifier.size(22.dp), tint = ink)
                 }
             }
-
-            Spacer(modifier = Modifier.height(spacing.small))
-
-            FintrackLabelMediumText(
-                text = stringResource(
-                    Res.string.badges_label_summary,
-                    unlockedCount.toString().toPersianDigits(),
-                    totalCount.toString().toPersianDigits()
-                ),
-                color = surfaceColors.text2
-            )
-
-            Spacer(modifier = Modifier.height(spacing.mediumSmall))
-
-            // Streak Info Row
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    painter = org.jetbrains.compose.resources.painterResource(Res.drawable.ic_94), // trophy icon
-                    contentDescription = null,
-                    tint = com.kazemieh.designsystem.FintrackAmber,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = stringResource(Res.string.streak_days_label, streak.currentStreak.toString().toPersianDigits()) + " " + stringResource(Res.string.streak_desc),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = surfaceColors.text
-                )
-            }
-
-            Spacer(modifier = Modifier.height(spacing.medium))
-
-            // Show top 3 badges or progress bar
-            LinearProgressIndicator(
-                progress = { if (totalCount > 0) unlockedCount.toFloat() / totalCount else 0f },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(MaterialTheme.shapes.small),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = surfaceColors.border
-            )
+            Spacer(Modifier.height(10.dp))
+            WidgetProgress(unlocked.toFloat() / achievements.size.coerceAtLeast(1), FintrackAmber)
         }
     }
 }

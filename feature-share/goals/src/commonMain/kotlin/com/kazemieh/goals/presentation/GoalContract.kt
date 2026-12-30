@@ -26,6 +26,7 @@ data class GoalState(
     val basketItems: List<BasketData> = emptyList(),
     val currentTab: GoalTab = GoalTab.GOALS,
     val freedomStage: FreedomStage = FreedomStage.DEPENDENCE,
+    val fundExpenses: Long? = null,
     val isLoading: Boolean = false,
     val totalSavedAmount: Long = 0,
     val totalTargetAmount: Long = 0,
@@ -37,6 +38,13 @@ data class GoalState(
     val roundUpUnit: Long = 5000L,
     val showRoundUpSettings: Boolean = false
 ) {
+    val visibleGoals: List<Goal>
+        get() {
+            val query = searchQuery.trim()
+            if (query.isEmpty()) return goals
+            return goals.filter { it.name.contains(query, ignoreCase = true) || it.description.contains(query, ignoreCase = true) }
+        }
+
     val totalProgress: Float
         get() = if (totalTargetAmount > 0) totalSavedAmount.toFloat() / totalTargetAmount.toFloat() else 0f
     

@@ -1,6 +1,9 @@
 package com.kazemieh.utilities.ui.news
 
 import com.kazemieh.common.model.NewsItem
+import com.kazemieh.designsystem.component.FintrackButton
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.formatCalendarDate
 import androidx.compose.foundation.layout.Box
@@ -37,12 +40,38 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ArticleReaderScreen(
     articleId: String,
-    viewModel: NewsViewModel = koinViewModel(),
+    onOpenGoals: () -> Unit,
     onBackClick: () -> Unit
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    if (articleId in NewsStringMapper.guides) {
+        val space = LocalSpacing.current
+        FintrackScreen(title = stringResource(Res.string.news_reader), onBack = onBackClick) {
+            Column(Modifier.fillMaxSize().padding(horizontal = space.pageInset, vertical = space.medium)) {
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(space.large)
+                ) {
+                    FintrackHeadlineMediumText(
+                        stringResource(NewsStringMapper.getTitle(articleId)),
+                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary
+                    )
+                    FintrackLabelMediumText(stringResource(Res.string.news_cat_edu),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FintrackBodyLargeText(stringResource(NewsStringMapper.getSummary(articleId)))
+                    FintrackCard(Modifier.fillMaxWidth(), tone = CardTone.Strong) {
+                        FintrackBodyLargeText(stringResource(NewsStringMapper.getContent(articleId)))
+                    }
+                    Spacer(Modifier.height(space.medium))
+                }
+                FintrackButton(stringResource(Res.string.title_savings_goals), Modifier.fillMaxWidth(), onClick = onOpenGoals)
+            }
+        }
+        return
+    }
+    val reader = koinViewModel<NewsViewModel>()
+    val state by reader.state.collectAsStateWithLifecycle()
     LaunchedEffect(articleId) {
-        viewModel.onIntent(NewsIntent.SelectArticle(articleId))
+        reader.onIntent(NewsIntent.SelectArticle(articleId))
     }
 
     ArticleReaderContent(state.selectedArticle?.takeIf { it.id == articleId }, onBackClick)

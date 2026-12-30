@@ -1,20 +1,16 @@
 package com.kazemieh.budget.ui.component
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,11 +24,11 @@ import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
+import com.kazemieh.designsystem.component.surface.WidgetProgress
+import com.kazemieh.designsystem.component.surface.WidgetSummary
 import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.MoneyText
-import com.kazemieh.designsystem.picker.FinTrackIcons
-import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.*
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.painterResource
@@ -158,99 +154,18 @@ fun BudgetRow(
     onEdit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = isSystemInDarkTheme()
-    val color = FinTrackPickerColors.getColorById(budgetProgress.category?.colorId ?: 1, isDark)
-    val icon = FinTrackIcons.findIcon(budgetProgress.category?.iconId ?: 1).resource
-    val progress = budgetProgress.progress.coerceIn(0f, 1f)
-    val isOver = budgetProgress.progress > 1f
-
-    FintrackCard(
-        modifier = modifier.fillMaxWidth().clickable { onEdit() },
-        padding = 8.dp
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // Row 1: Icon + Name ... Spent of Total
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .border(0.5.dp, color, MaterialTheme.shapes.small),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(icon),
-                        contentDescription = null,
-                        tint = color,
-                        modifier = Modifier.size(12.dp)
-                    )
-                }
-
-                FintrackLabelMediumText(
-                    text = budgetProgress.category?.name ?: stringResource(Res.string.label_unknown),
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                    fontSize = 11.sp
-                )
-
-                FintrackLabelSmallText(
-                    text = stringResource(
-                        Res.string.label_spent_of_budget,
-                        budgetProgress.spentAmount.toPersianPrice(),
-                        budgetProgress.budget.amount.toPersianPrice()
-                    ),
-                    color = if (isOver) FintrackRed else LocalFintrackColors.current.text3,
-                    fontSize = 10.sp
-                )
-            }
-
-            // Row 2: Progress Bar + Percentage
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 2.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(5.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progress)
-                            .fillMaxHeight()
-                            .clip(CircleShape)
-                            .background(color)
-                    )
-                }
-
-                FintrackLabelSmallText(
-                    text = stringResource(
-                        Res.string.percentage_format,
-                        (budgetProgress.progress * 100).toInt().toLong().toPersianDigits()
-                    ),
-                    fontWeight = FontWeight.Bold,
-                    color = if (isOver) FintrackRed else LocalFintrackColors.current.text,
-                    fontSize = 9.sp
-                )
-            }
-
-            if (isOver) {
-                Row(
-                    modifier = Modifier.padding(top = 1.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Box(modifier = Modifier.size(4.dp).clip(CircleShape).background(FintrackRed))
-                    FintrackLabelSmallText(text = stringResource(Res.string.label_budget_over), color = FintrackRed, fontSize = 8.sp)
-                }
-            }
-        }
+    val colors = LocalFintrackColors.current
+    val ink = when {
+        budgetProgress.progress > 1f -> MaterialTheme.colorScheme.error
+        budgetProgress.progress >= 0.8f -> FintrackAmber
+        else -> colors.accent
+    }
+    Column(modifier.fillMaxWidth().clickable(onClick = onEdit).heightIn(min = 48.dp)) {
+        WidgetSummary(
+            budgetProgress.category?.name ?: stringResource(Res.string.label_unknown),
+            stringResource(Res.string.percentage_format, localizedInteger(budgetProgress.exactPercentage())),
+            if (budgetProgress.progress >= 0.8f) ink else colors.text
+        )
+        WidgetProgress(budgetProgress.progress, ink)
     }
 }

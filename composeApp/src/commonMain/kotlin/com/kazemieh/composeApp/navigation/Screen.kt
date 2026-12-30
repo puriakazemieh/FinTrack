@@ -19,6 +19,7 @@ sealed class Screen {
 
     @Serializable
     data class Transactions(
+        val history: Boolean = false,
         val resetFilters: Boolean = false,
         val categoryId: Long? = null,
         val sourceId: Long? = null,

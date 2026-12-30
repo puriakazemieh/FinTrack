@@ -66,7 +66,7 @@ fun RecentTransactionsWidget(
                 }
             }
         } else {
-            state.items.take(5).forEach { item ->
+            state.items.take(3).forEach { item ->
                 SwipeableTxRowMinimal(
                     item = item,
                     onClick = { onEdit(item) },

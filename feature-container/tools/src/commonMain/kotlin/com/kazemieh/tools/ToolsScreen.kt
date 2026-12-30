@@ -3,6 +3,11 @@ package com.kazemieh.tools
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.localizedInteger
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
@@ -241,6 +246,7 @@ fun ToolsScreen(
                 ToolSearchResults(
                     query = query,
                     entries = groups.flatMap { it.items },
+                    tones = groups.flatMap { group -> group.items.map { it.label to group.tone } }.toMap(),
                     recent = recent,
                     onSearch = { query = it },
                     onClear = { recent = emptyList() },
@@ -263,6 +269,7 @@ fun ToolSearchResults(
     onSearch: (String) -> Unit,
     onClear: () -> Unit,
     onOpen: (String) -> Unit,
+    tones: Map<String, ToolTone> = emptyMap(),
 ) {
     val colors = LocalFintrackColors.current
     val term = query.trim()
@@ -283,12 +290,14 @@ fun ToolSearchResults(
             ToolGroupSection(
                 title = stringResource(Res.string.tools_results),
                 items = results,
+                tone = results.mapNotNull { tones[it.label] }.distinct().singleOrNull() ?: ToolTone.Default,
                 action = {
                     FintrackBodyMediumText(localizedInteger(results.size), color = colors.accent)
                 }
             )
         }
-        if (recent.isNotEmpty()) {
+        val previousTerms = recent.filterNot { it.equals(term, ignoreCase = true) }
+        if (previousTerms.isNotEmpty()) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -301,16 +310,19 @@ fun ToolSearchResults(
             }
             FintrackCard(Modifier.fillMaxWidth(), padding = 10.dp) {
                 Column {
-                    recent.forEach { previous ->
+                    previousTerms.forEach { previous ->
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 54.dp)
                                 .clickable { onSearch(previous) }.padding(horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(DesignIcons.History, null, tint = colors.accent)
+                            Box(Modifier.size(42.dp).background(colors.accentSoft, RoundedCornerShape(17.dp)),
+                                contentAlignment = Alignment.Center) {
+                                Icon(DesignIcons.History, null, Modifier.size(21.dp), tint = colors.accent)
+                            }
                             FintrackBodyMediumText(previous, Modifier.weight(1f))
-                            Icon(DesignIcons.ChevronRight, null, tint = colors.text2)
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = colors.text2)
                         }
                     }
                 }

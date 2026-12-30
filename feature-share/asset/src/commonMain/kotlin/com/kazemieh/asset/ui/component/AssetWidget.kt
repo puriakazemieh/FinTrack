@@ -1,6 +1,17 @@
 package com.kazemieh.asset.ui.component
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.kazemieh.asset.ui.list.formatAssetQuantity
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalCurrency
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.component.surface.WidgetRecord
+import com.kazemieh.designsystem.component.surface.WidgetSummary
+import com.kazemieh.designsystem.component.surface.ToolTone
+import com.kazemieh.designsystem.component.surface.widgetAmount
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -62,40 +73,15 @@ fun AssetWidget(
         onMenu = onMenu,
         modifier = modifier
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    FintrackLabelSmallText(text = stringResource(Res.string.label_total_value))
-                    MoneyText(amount = state.totalValue, size = 18)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    FintrackLabelSmallText(text = stringResource(Res.string.label_asset_return))
-                    FintrackTitleSmallText(
-                        text = stringResource(
-                            Res.string.label_percentage,
-                            profitOrLossPercentage.formatOneDecimal().toPersianDigits()
-                        ),
-                        color = performanceColor
-                    )
-                }
-            }
-
-            Column {
-                FintrackLabelSmallText(text = stringResource(Res.string.label_asset_profit_loss))
-                MoneyText(amount = profitOrLoss, size = 15, color = performanceColor)
-            }
-
-            PortfolioProfitLossChart(assets = positions, color = performanceColor)
-
+        val code = LocalCurrency.current.code
+        var expanded by remember { mutableStateOf(false) }
+        Column {
+            WidgetSummary(stringResource(Res.string.label_total_value), widgetAmount(state.totalValue, code))
             // Mini Composition Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
+                    .height(5.dp)
                     .clip(androidx.compose.foundation.shape.CircleShape)
                     .background(MaterialTheme.colorScheme.outlineVariant)
             ) {
@@ -112,35 +98,71 @@ fun AssetWidget(
                 if (custom > 0) Box(Modifier.weight(custom.toFloat()).fillMaxHeight().background(FintrackPurple))
             }
 
-            val topComposition = remember(state.composition) { state.composition.entries.toList().take(3) }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                topComposition.forEach { entry ->
-                    val type = entry.key
-                    val percentage = entry.value
-                    if (percentage > 0) {
-                        val color = when (type) {
-                            AssetType.GOLD -> FintrackAmber
-                            AssetType.FX -> FintrackGreen
-                            AssetType.STOCK -> FintrackBlue
-                            AssetType.CUSTOM -> FintrackPurple
-                            AssetType.CRYPTO -> com.kazemieh.designsystem.FintrackGold
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(androidx.compose.foundation.shape.CircleShape)
-                                    .background(color)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            FintrackLabelSmallText(
-                                text = "${type.dashboardLabel()} ${
-                                    kotlin.math.round(percentage * 100.0).toLong().toString().toPersianDigits()
-                                }%"
-                            )
+            positions.sortedByDescending { it.totalCurrentValue }.take(2).forEach { asset ->
+                val gold = asset.type == AssetType.GOLD
+                WidgetRecord(
+                    title = asset.name,
+                    subtitle = if (LocalHideBalance.current) asset.type.dashboardLabel()
+                        else stringResource(Res.string.label_units_count, asset.quantity.formatAssetQuantity()),
+                    icon = if (gold) DesignIcons.Gem else DesignIcons.Coins,
+                    tone = if (gold) ToolTone.Debt else ToolTone.Default,
+                    value = widgetAmount(asset.totalCurrentValue, code)
+                )
+            }
+            if (positions.isNotEmpty()) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    FintrackLabelSmallText(stringResource(if (expanded) Res.string.a11y_close else Res.string.more_details))
+                }
+            }
+            if (expanded && positions.isNotEmpty()) {
+                Column(horizontalAlignment = Alignment.End) {
+                    FintrackLabelSmallText(text = stringResource(Res.string.label_asset_return))
+                    FintrackTitleSmallText(
+                        text = stringResource(
+                            Res.string.label_percentage,
+                            profitOrLossPercentage.formatOneDecimal().toPersianDigits()
+                        ),
+                        color = performanceColor
+                    )
+                }
+
+                Column {
+                    FintrackLabelSmallText(text = stringResource(Res.string.label_asset_profit_loss))
+                    MoneyText(amount = profitOrLoss, size = 15, color = performanceColor)
+                }
+
+                PortfolioProfitLossChart(assets = positions, color = performanceColor)
+
+                val topComposition = remember(state.composition) { state.composition.entries.toList().take(3) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    topComposition.forEach { entry ->
+                        val type = entry.key
+                        val percentage = entry.value
+                        if (percentage > 0) {
+                            val color = when (type) {
+                                AssetType.GOLD -> FintrackAmber
+                                AssetType.FX -> FintrackGreen
+                                AssetType.STOCK -> FintrackBlue
+                                AssetType.CUSTOM -> FintrackPurple
+                                AssetType.CRYPTO -> com.kazemieh.designsystem.FintrackGold
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(color)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                FintrackLabelSmallText(
+                                    text = "${type.dashboardLabel()} ${
+                                        kotlin.math.round(percentage * 100.0).toLong().toString().toPersianDigits()
+                                    }%"
+                                )
+                            }
                         }
                     }
                 }

@@ -29,9 +29,13 @@ import com.kazemieh.money.MoneyFormatter
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 @Composable
-fun TransactionSummary(row: TransactionWithRelations, modifier: Modifier = Modifier) {
+fun TransactionSummary(row: TransactionWithRelations, modifier: Modifier = Modifier, recent: Boolean = false) {
     val palette = LocalFintrackColors.current
     val tx = row.transaction
     val expense = tx.type == TransactionType.EXPENSE
@@ -69,9 +73,23 @@ fun TransactionSummary(row: TransactionWithRelations, modifier: Modifier = Modif
                 val arrow = if (LocalLayoutDirection.current == LayoutDirection.Rtl) " ← " else " → "
                 row.source.name + arrow + it.name
             } ?: row.source.name
-            val date = localizedDigits(formatCalendarDate(tx.timeStamp, LocalCalendarSystem.current))
-            val category = row.category.name.takeIf { !tx.description.isNullOrBlank() && it != tx.description }
-            Text(listOfNotNull(category, route, date, localizedDigits(DateUtils.timeOfDay(tx.timeStamp))).joinToString(" • "),
+            val fullDate = localizedDigits(formatCalendarDate(tx.timeStamp, LocalCalendarSystem.current))
+            val time = localizedDigits(DateUtils.timeOfDay(tx.timeStamp))
+            val subtitle = if (recent) {
+                val zone = TimeZone.currentSystemDefault()
+                val today = Clock.System.now().toLocalDateTime(zone).date
+                val day = Instant.fromEpochMilliseconds(tx.timeStamp).toLocalDateTime(zone).date
+                val date = when (today.toEpochDays().toLong() - day.toEpochDays().toLong()) {
+                    0L -> stringResource(Res.string.today)
+                    1L -> stringResource(Res.string.yesterday)
+                    else -> fullDate
+                }
+                listOf(route, "$date $time").joinToString(" • ")
+            } else {
+                val category = row.category.name.takeIf { !tx.description.isNullOrBlank() && it != tx.description }
+                listOfNotNull(category, route, fullDate, time).joinToString(" • ")
+            }
+            Text(subtitle,
                 fontSize = 12.sp, color = palette.text2, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Text(amount, Modifier.widthIn(max = 146.dp), fontWeight = FontWeight.Bold, fontSize = 15.sp,

@@ -317,6 +317,7 @@ class TransactionsViewModel(
 
             }
 
+            is TransactionsIntent.UpdateHistoryQuery -> _state.update { it.copy(searchQuery = intent.query) }
             is TransactionsIntent.OnToggleSearch -> _state.update { it.copy(isSearchActive = !it.isSearchActive) }
 
             is TransactionsIntent.OnToggleFilterSheet -> _state.update { it.copy(isFilterSheetVisible = !it.isFilterSheetVisible) }
@@ -550,6 +551,7 @@ sealed interface TransactionsIntent {
     data class OnDateRange(val dateFilterType: DateFilterType) : TransactionsIntent
     data object OnPrevClick : TransactionsIntent
     data object OnNextClick : TransactionsIntent
+    data class UpdateHistoryQuery(val query: String) : TransactionsIntent
     data object OnToggleSearch : TransactionsIntent
     data object OnToggleFilterSheet : TransactionsIntent
     data class OnAmountRangeChanged(val min: Float, val max: Float) : TransactionsIntent
