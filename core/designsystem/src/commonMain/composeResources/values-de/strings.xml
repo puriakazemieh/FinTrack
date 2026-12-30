@@ -776,8 +776,8 @@
     <!-- Debt & Credit -->
     <string name="navigation_debts">Schulden und Nachfrage</string>
     <string name="title_debts_management">Verwaltung Ihrer Schulden und Forderungen</string>
-    <string name="debt_owed_to_me">Kläger.</string>
-    <string name="debt_owed_by_me">Schulden (Schuldner</string>
+    <string name="debt_owed_to_me">Forderungen</string>
+    <string name="debt_owed_by_me">Schulden</string>
     <string name="add_debt">Schulden /Nachfrage hinzufügen</string>
     <string name="edit_debt">Schulden- / Bedarfsbearbeitung</string>
     <string name="settle_debt">Siedlung</string>
@@ -1729,4 +1729,22 @@
     <string name="server_signed_out">Vom Server abgemeldet.</string>
     <string name="server_logout_failed">Die Abmeldung war unvollständig. Prüfe die Servereinstellungen.</string>
     <string name="link_open_failed">Der Link konnte nicht geöffnet werden.</string>
+    <string name="entity_categories">Kategorien</string>
+    <string name="entity_new_category">Neue Kategorie</string>
+    <string name="entity_save_changes">Änderungen speichern</string>
+    <string name="entity_delete_source">Quelle löschen</string>
+    <string name="entity_delete_category">Kategorie löschen</string>
+    <string name="entity_delete_tag">Schlagwort löschen</string>
+    <string name="entity_delete_person">Person löschen</string>
+    <string name="debt_tab_payable">Schulden</string>
+    <string name="debt_tab_receivable">Forderungen</string>
+    <string name="list_create_budget">Neues Budget</string>
+    <string name="list_create_goal">Ziel hinzufügen</string>
+    <string name="list_create_asset">Neuer Vermögenswert</string>
+    <string name="list_create_loan">Neues Darlehen</string>
+    <string name="list_create_debt">Schuld erfassen</string>
+    <string name="list_create_check">Neuer Scheck</string>
+    <string name="list_create_fixed">Neue Fixkosten</string>
+    <string name="list_create_item">Artikel hinzufügen</string>
+    <string name="list_create_note">Neue Notiz</string>
 </resources>

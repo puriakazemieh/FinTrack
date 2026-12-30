@@ -41,6 +41,7 @@ class DebtViewModel(
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureOpened("debt_list"))
                 observeAllDebts()
             }
+            is DebtIntent.SelectTab -> _state.update { it.copy(tab = intent.tab) }
             is DebtIntent.UpdateSearchQuery -> _searchQuery.value = intent.query
             is DebtIntent.ObserveDebtsByPerson -> observeDebtsByPerson(intent.personId)
             is DebtIntent.OpenSettlementSheet -> openSettlementSheet(intent.debt)
@@ -335,8 +336,20 @@ data class DebtSettlementSheetState(
     val isSubmitting: Boolean = false
 )
 
+enum class DebtTab {
+    ALL, PAYABLE, RECEIVABLE, SETTLED;
+
+    fun accepts(debt: Debt): Boolean = when (this) {
+        ALL -> true
+        PAYABLE -> !debt.isSettled && debt.type == DebtType.OWED_BY_ME
+        RECEIVABLE -> !debt.isSettled && debt.type == DebtType.OWED_TO_ME
+        SETTLED -> debt.isSettled
+    }
+}
+
 data class DebtState(
     val debts: List<DebtWithRelations> = emptyList(),
+    val tab: DebtTab = DebtTab.ALL,
     val filteredDebts: List<DebtWithRelations> = emptyList(),
     val isLoading: Boolean = false,
     val searchQuery: String = "",
@@ -351,6 +364,7 @@ data class DebtState(
 )
 
 sealed interface DebtIntent {
+    data class SelectTab(val tab: DebtTab) : DebtIntent
     data object ObserveAllDebts : DebtIntent
     data class UpdateSearchQuery(val query: String) : DebtIntent
     data class ObserveDebtsByPerson(val personId: Long) : DebtIntent

@@ -40,8 +40,7 @@ fun SourcesScreen(
     var reorderedList by remember(state.sources) { mutableStateOf(state.sources) }
 
     ReorderableEntityScaffold(
-        title = stringResource(Res.string.source),
-        sub = stringResource(Res.string.title_source_management),
+        title = stringResource(Res.string.backup_stats_sources),
         onBack = onBack,
         isReorderMode = state.isReorderShow,
         onStartReorder = { viewModel.onIntent(SourceIntent.OnToggleReorder) },
@@ -54,9 +53,12 @@ fun SourcesScreen(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            SourceBalancesHeader(state.balancesByCurrency)
             EntityList(
-                title = stringResource(Res.string.source),
+                afterSearch = { SourceBalancesHeader(state.balancesByCurrency) },
+                addLabel = stringResource(Res.string.label_new_source),
+                dockAddButton = true,
+                onReorder = { viewModel.onIntent(SourceIntent.OnToggleReorder) },
+                title = stringResource(Res.string.backup_stats_sources),
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(SourceIntent.UpdateSearchQuery(it)) },
                 showActions = !state.isReorderShow,

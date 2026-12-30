@@ -1,5 +1,6 @@
 package com.kazemieh.category.ui.add
 
+import com.kazemieh.designsystem.component.surface.EntityDeleteButton
 import com.kazemieh.designsystem.component.surface.FormTypeSelector
 import com.kazemieh.designsystem.component.model.asString
 
@@ -128,10 +129,10 @@ fun AddCategoryContent(
         iconId = state.draft.iconId,
         colorId = state.draft.colorId,
         heroName = state.draft.name,
-        primaryLabel = stringResource(Res.string.btn_save_category),
+        primaryLabel = stringResource(
+            if (state.mode is AddCategoryMode.Edit) Res.string.entity_save_changes else Res.string.btn_save_category
+        ),
         onPrimaryClick = { onIntent(AddCategoryIntent.Save) },
-        secondaryLabel = if (onDeleteClick != null) stringResource(Res.string.delete) else null,
-        onSecondaryClick = onDeleteClick,
         onClose = { onIntent(AddCategoryIntent.OnDismiss) },
         onFilterClick = if (state.mode is AddCategoryMode.Edit && onNavigateToTransactions != null) {
             {
@@ -193,6 +194,14 @@ fun AddCategoryContent(
                     selectedIconIndex = selectedIconIndex,
                     onIconPick = { onIntent(AddCategoryIntent.SetColorIcon(state.draft.colorId, FinTrackIcons.icons[it].id)) }
                 )
+            }
+            if (onDeleteClick != null) {
+                item {
+                    EntityDeleteButton(
+                        label = stringResource(Res.string.entity_delete_category),
+                        onClick = onDeleteClick
+                    )
+                }
             }
         }
     }

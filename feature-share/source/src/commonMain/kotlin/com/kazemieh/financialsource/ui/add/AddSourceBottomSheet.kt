@@ -1,5 +1,6 @@
 package com.kazemieh.financialsource.ui.add
 
+import com.kazemieh.designsystem.component.surface.EntityDeleteButton
 import com.kazemieh.designsystem.component.surface.FormTypeSelector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -67,7 +68,8 @@ import fintrack.core.designsystem.generated.resources.bank_pasargad
 import fintrack.core.designsystem.generated.resources.bank_saderat
 import fintrack.core.designsystem.generated.resources.bank_saman
 import fintrack.core.designsystem.generated.resources.btn_save_source
-import fintrack.core.designsystem.generated.resources.delete
+import fintrack.core.designsystem.generated.resources.entity_delete_source
+import fintrack.core.designsystem.generated.resources.entity_save_changes
 import fintrack.core.designsystem.generated.resources.hint_source_name_placeholder
 import fintrack.core.designsystem.generated.resources.initial_balance_label
 import fintrack.core.designsystem.generated.resources.label_account_number
@@ -197,10 +199,10 @@ fun AddSourceContent(
             Res.string.title_edit_source
         ),
         sub = stringResource(Res.string.title_source_management),
-        primaryLabel = stringResource(Res.string.btn_save_source),
+        primaryLabel = stringResource(
+            if (state.mode is AddSourceMode.Edit) Res.string.entity_save_changes else Res.string.btn_save_source
+        ),
         onPrimaryClick = { onIntent(AddSourceIntent.Save) },
-        secondaryLabel = if (onDeleteClick != null) stringResource(Res.string.delete) else null,
-        onSecondaryClick = onDeleteClick,
         onClose = { onIntent(AddSourceIntent.OnDismiss) },
         onFilterClick = if (state.mode is AddSourceMode.Edit && onNavigateToTransactions != null) {
             {
@@ -546,6 +548,14 @@ fun AddSourceContent(
                     showColorPicker = !isCredit,
                     showIconPicker = true
                 )
+            }
+            if (onDeleteClick != null) {
+                item {
+                    EntityDeleteButton(
+                        label = stringResource(Res.string.entity_delete_source),
+                        onClick = onDeleteClick
+                    )
+                }
             }
         }
     }

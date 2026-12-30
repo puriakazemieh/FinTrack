@@ -56,6 +56,7 @@ import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
 import com.kazemieh.tag.ui.list.TagFilterSelectionContent
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.list_create_asset
 import fintrack.core.designsystem.generated.resources.asset_type_crypto
 import fintrack.core.designsystem.generated.resources.asset_type_custom
 import fintrack.core.designsystem.generated.resources.asset_type_fx_physical
@@ -160,7 +161,8 @@ fun AssetsListScreen(
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(AssetIntent.UpdateSearchQuery(it)) },
                 onAddClick = { onAddAsset(null) },
-                addLabel = stringResource(Res.string.title_add_asset),
+                addLabel = stringResource(Res.string.list_create_asset),
+                dockAddButton = true,
                 emptyHint = stringResource(Res.string.title_assets_management),
                 modifier = if (hasStocks) Modifier.weight(1f) else Modifier.fillMaxSize(),
                 summary = totalSummary,

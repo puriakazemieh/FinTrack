@@ -1,5 +1,6 @@
 package com.kazemieh.tag.ui.add
 
+import com.kazemieh.designsystem.component.surface.EntityDeleteButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,7 +40,8 @@ import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.btn_save_tag
-import fintrack.core.designsystem.generated.resources.delete
+import fintrack.core.designsystem.generated.resources.entity_delete_tag
+import fintrack.core.designsystem.generated.resources.entity_save_changes
 import fintrack.core.designsystem.generated.resources.description_label
 import fintrack.core.designsystem.generated.resources.hint_optional_note
 import fintrack.core.designsystem.generated.resources.hint_search_in
@@ -144,10 +146,10 @@ fun AddTagContent(
             Res.string.title_edit_tag
         ),
         sub = stringResource(Res.string.title_tag_management),
-        primaryLabel = stringResource(Res.string.btn_save_tag),
+        primaryLabel = stringResource(
+            if (state.mode is AddTagMode.Edit) Res.string.entity_save_changes else Res.string.btn_save_tag
+        ),
         onPrimaryClick = { onIntent(AddTagIntent.Save) },
-        secondaryLabel = if (onDeleteClick != null) stringResource(Res.string.delete) else null,
-        onSecondaryClick = onDeleteClick,
         onClose = { onIntent(AddTagIntent.OnDismiss) },
         onFilterClick = if (state.mode is AddTagMode.Edit && onNavigateToTransactions != null) {
             {
@@ -251,6 +253,14 @@ fun AddTagContent(
                         )
                     }
                 )
+            }
+            if (onDeleteClick != null) {
+                item {
+                    EntityDeleteButton(
+                        label = stringResource(Res.string.entity_delete_tag),
+                        onClick = onDeleteClick
+                    )
+                }
             }
         }
     }

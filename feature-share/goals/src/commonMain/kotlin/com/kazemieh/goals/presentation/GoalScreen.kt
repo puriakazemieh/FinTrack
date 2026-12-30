@@ -1,5 +1,6 @@
 package com.kazemieh.goals.presentation
 
+import com.kazemieh.designsystem.component.surface.ListAddButton
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.localizedDigits
@@ -29,7 +30,6 @@ import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
-import com.kazemieh.designsystem.component.FAB
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
@@ -138,7 +138,11 @@ fun GoalScreen(
             }
         }
 
-        FAB(onClick = { viewModel.onIntent(GoalIntent.ShowAddGoal()) })
+        ListAddButton(
+            label = stringResource(Res.string.list_create_goal),
+            onClick = { viewModel.onIntent(GoalIntent.ShowAddGoal()) },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
 
         if (state.isAddGoalShow) {
             AddGoalBottomSheet(

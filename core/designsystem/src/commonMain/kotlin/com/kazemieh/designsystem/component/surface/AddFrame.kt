@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,6 +52,9 @@ import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
 import com.kazemieh.designsystem.component.FintrackInlineFeedback
 import com.kazemieh.designsystem.component.LeadingIconStyle
+import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.filter
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * 2.8 AddFrame — full-screen add form
@@ -135,13 +138,13 @@ fun AddFrame(
         }
     Box(
         modifier = modifier
-            .fillMaxWidth()
-            .fillMaxHeight(if (backInsteadOfClose) 0.94f else 0.9f)
+            .fillMaxSize()
             .then(
                 if (preventSwipeDismiss) dismissGestureGate
                 else Modifier
             )
             .background(LocalFintrackColors.current.bg0)
+            .statusBarsPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             ScreenHeader(
@@ -154,7 +157,7 @@ fun AddFrame(
                     listOf(
                         HeaderAction(
                             icon = rememberVectorPainter(Icons.Default.FilterList),
-                            label = "Filter",
+                            label = stringResource(Res.string.filter),
                             onClick = onFilterClick
                         )
                     )
@@ -258,8 +261,8 @@ fun AddFrame(
                     enabled = primaryEnabled && !isLoading,
                     modifier = Modifier
                         .weight(if (secondaryLabel != null || tertiaryLabel != null) 0.6f else 1f)
-                        .heightIn(min = if (backInsteadOfClose) 54.dp else 48.dp),
-                    shape = RoundedCornerShape(if (backInsteadOfClose) 18.dp else 16.dp),
+                        .heightIn(min = 54.dp),
+                    shape = MaterialTheme.shapes.medium,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = LocalFintrackColors.current.action,
                         contentColor = LocalFintrackColors.current.onAction
@@ -304,5 +307,24 @@ fun AddFrame(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun EntityDeleteButton(label: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        )
+    ) {
+        FintrackBodyLargeText(
+            text = label,
+            color = LocalContentColor.current,
+            fontWeight = FontWeight.Bold
+        )
     }
 }

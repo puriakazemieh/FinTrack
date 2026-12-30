@@ -32,7 +32,6 @@ fun TagsScreen(
 
     ReorderableEntityScaffold(
         title = stringResource(Res.string.tags),
-        sub = stringResource(Res.string.title_tag_management),
         onBack = onBack,
         isReorderMode = state.isReorderShow,
         onStartReorder = { viewModel.onIntent(TagIntent.OnToggleReorder) },
@@ -46,6 +45,9 @@ fun TagsScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             EntityList(
+                addLabel = stringResource(Res.string.title_new_tag),
+                dockAddButton = true,
+                onReorder = { viewModel.onIntent(TagIntent.OnToggleReorder) },
                 title = stringResource(Res.string.tags),
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(TagIntent.UpdateSearchQuery(it)) },

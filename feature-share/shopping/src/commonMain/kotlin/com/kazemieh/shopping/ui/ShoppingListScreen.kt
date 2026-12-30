@@ -1,5 +1,11 @@
 package com.kazemieh.shopping.ui
 
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.LocalCurrency
+import androidx.compose.foundation.progressSemantics
+import androidx.compose.foundation.layout.height
+import com.kazemieh.designsystem.component.surface.ListAddButton
 import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
@@ -35,7 +41,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -69,7 +74,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -97,7 +101,6 @@ import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.surface.AddFrame
 import com.kazemieh.designsystem.component.surface.Chip
-import com.kazemieh.designsystem.component.surface.Fab
 import com.kazemieh.designsystem.component.surface.Field
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.FintrackCard
@@ -112,6 +115,7 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.list_create_item
 import fintrack.core.designsystem.generated.resources.delete
 import fintrack.core.designsystem.generated.resources.entity_actions
 import fintrack.core.designsystem.generated.resources.add_and_next
@@ -191,8 +195,6 @@ fun ShoppingListScreen(
                     modifier = Modifier.weight(1f)
                 )
 
-                CompactSummaryCard(total = total.toLong())
-
                 IconButton(
                     onClick = { viewModel.onIntent(ShoppingIntent.OnFilterClick) },
                     modifier = Modifier
@@ -208,6 +210,12 @@ fun ShoppingListScreen(
                     )
                 }
             }
+
+            ShoppingSummary(
+                total = total.toLong(),
+                checked = state.items.count { it.isChecked },
+                count = state.items.size
+            )
 
             Row(
                 modifier = Modifier
@@ -315,13 +323,10 @@ fun ShoppingListScreen(
             }
         }
 
-        Fab(
-            label = stringResource(Res.string.shopping_add_title),
-            icon = rememberVectorPainter(Icons.Default.Add),
+        ListAddButton(
+            label = stringResource(Res.string.list_create_item),
             onClick = { viewModel.onIntent(ShoppingIntent.OnAddClick) },
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(14.dp)
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
 
@@ -374,31 +379,32 @@ fun ShoppingListScreen(
 }
 
 @Composable
-private fun CompactSummaryCard(total: Long) {
-    val surfaceColors = LocalFintrackColors.current
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(surfaceColors.balanceSurface)
-            .border(1.dp, surfaceColors.border, RoundedCornerShape(18.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center
+private fun ShoppingSummary(total: Long, checked: Int, count: Int) {
+    val colors = LocalFintrackColors.current
+    val progress = if (count == 0) 0f else checked.toFloat() / count
+    val amount = if (LocalHideBalance.current) "••••••" else localizedDigits(total.toPersianPrice())
+    FintrackCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FintrackLabelSmallText(text = stringResource(Res.string.total_sum), fontSize = 12.sp, color = surfaceColors.onBalance)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FintrackLabelMediumText(
-                    text = total.toPersianPrice(),
-                    fontWeight = FontWeight.Bold,
-                    color = surfaceColors.highlight
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                FintrackBodyMediumText(
+                    text = stringResource(Res.string.shopping_purchased),
+                    modifier = Modifier.weight(1f),
+                    fontWeight = FontWeight.Bold
                 )
-                FintrackLabelSmallText(
-                    text = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                    fontSize = 12.sp,
-                    color = surfaceColors.onBalance,
-                    modifier = Modifier.padding(start = 2.dp)
-                )
+                FintrackBodyMediumText(text = localizedDigits("$checked / $count"), color = colors.accent)
             }
+            Box(
+                Modifier.fillMaxWidth().height(8.dp).clip(MaterialTheme.shapes.small)
+                    .background(colors.raisedSurface).progressSemantics(progress)
+            ) {
+                Box(Modifier.fillMaxWidth(progress).height(8.dp).background(colors.action))
+            }
+            FintrackBodySmallText(
+                text = "${stringResource(Res.string.total_sum)} • $amount ${LocalCurrency.current.symbol}",
+                color = colors.text2
+            )
         }
     }
 }

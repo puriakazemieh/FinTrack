@@ -1775,4 +1775,22 @@
     <string name="server_signed_out">اتصال به سرور قطع شد.</string>
     <string name="server_logout_failed">خروج کامل نشد. تنظیمات سرور را بررسی کنید.</string>
     <string name="link_open_failed">باز کردن پیوند ممکن نشد.</string>
+    <string name="entity_categories">دسته‌ها</string>
+    <string name="entity_new_category">دسته جدید</string>
+    <string name="entity_save_changes">ذخیره تغییرات</string>
+    <string name="entity_delete_source">حذف منبع</string>
+    <string name="entity_delete_category">حذف دسته</string>
+    <string name="entity_delete_tag">حذف برچسب</string>
+    <string name="entity_delete_person">حذف شخص</string>
+    <string name="debt_tab_payable">بدهی‌ها</string>
+    <string name="debt_tab_receivable">طلب‌ها</string>
+    <string name="list_create_budget">بودجه جدید</string>
+    <string name="list_create_goal">افزودن هدف</string>
+    <string name="list_create_asset">دارایی جدید</string>
+    <string name="list_create_loan">وام جدید</string>
+    <string name="list_create_debt">ثبت بدهی</string>
+    <string name="list_create_check">چک جدید</string>
+    <string name="list_create_fixed">هزینه ثابت جدید</string>
+    <string name="list_create_item">افزودن کالا</string>
+    <string name="list_create_note">یادداشت جدید</string>
 </resources>

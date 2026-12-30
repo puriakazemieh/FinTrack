@@ -1,5 +1,7 @@
 package com.kazemieh.fixed_expense.ui.list
 
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -24,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -120,6 +121,11 @@ fun FixedExpenseListScreen(
                 excludeCustomRange = true
             )
 
+            FinancialSummaryCard(
+                title = stringResource(Res.string.label_approx_monthly_total),
+                value = if (LocalHideBalance.current) "••••••" else state.totalApprox.toPersianPrice(),
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+            )
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -131,8 +137,6 @@ fun FixedExpenseListScreen(
                     placeholder = stringResource(Res.string.hint_search_in, ""),
                     modifier = Modifier.weight(1f)
                 )
-
-                CompactSummaryCard(total = state.totalApprox)
 
                 IconButton(
                     onClick = { viewModel.onIntent(FixedExpenseListIntent.OnFilterClick) },
@@ -201,13 +205,10 @@ fun FixedExpenseListScreen(
             }
         }
 
-        Fab(
-            label = stringResource(Res.string.title_add_fixed_expense),
-            icon = rememberVectorPainter(Icons.Default.Add),
+        ListAddButton(
+            label = stringResource(Res.string.list_create_fixed),
             onClick = { selectedExpenseId = null; showAddExpense = true },
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(14.dp)
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
 
         if (showAddExpense) {
@@ -276,35 +277,6 @@ fun FixedExpenseListScreen(
     }
 }
 
-@Composable
-private fun CompactSummaryCard(total: Long) {
-    val surfaceColors = LocalFintrackColors.current
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(surfaceColors.balanceSurface)
-            .border(1.dp, surfaceColors.border, RoundedCornerShape(18.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FintrackLabelSmallText(text = stringResource(Res.string.label_approx_monthly_total), fontSize = 12.sp, color = surfaceColors.onBalance)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FintrackLabelMediumText(
-                    text = total.toPersianPrice(),
-                    fontWeight = FontWeight.Bold,
-                    color = surfaceColors.highlight
-                )
-                FintrackLabelSmallText(
-                    text = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                    fontSize = 12.sp,
-                    color = surfaceColors.onBalance,
-                    modifier = Modifier.padding(start = 2.dp)
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun recurrenceLabel(recurrence: RecurrenceType): String = when (recurrence) {

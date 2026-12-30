@@ -14,7 +14,8 @@ import com.kazemieh.designsystem.component.surface.EntityList
 import com.kazemieh.designsystem.component.surface.ReorderableEntityScaffold
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.category
-import fintrack.core.designsystem.generated.resources.title_category_management
+import fintrack.core.designsystem.generated.resources.entity_categories
+import fintrack.core.designsystem.generated.resources.entity_new_category
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -28,7 +29,7 @@ fun CategoriesScreen(
     LaunchedEffect(Unit) {
         viewModel.onIntent(
             CategoryIntent.LoadCategoryByType(
-                TransactionType.INCOME,
+                TransactionType.EXPENSE,
                 isHierarchical = true
             )
         )
@@ -38,8 +39,7 @@ fun CategoriesScreen(
     var reorderedList by remember(state.categories) { mutableStateOf(state.categories) }
 
     ReorderableEntityScaffold(
-        title = stringResource(Res.string.category),
-        sub = stringResource(Res.string.title_category_management),
+        title = stringResource(Res.string.entity_categories),
         onBack = onBack,
         isReorderMode = state.isReorderShow,
         onStartReorder = { viewModel.onIntent(CategoryIntent.OnToggleReorder) },
@@ -52,18 +52,6 @@ fun CategoriesScreen(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            TypeSwitcher(
-                selectedType = state.type,
-                onTypeSelected = {
-                    viewModel.onIntent(
-                        CategoryIntent.LoadCategoryByType(
-                            it,
-                            isHierarchical = true
-                        )
-                    )
-                }
-            )
-
             val entityItems =
                 remember(reorderedList, state.expandedCategoryIds, state.allCategories) {
                     reorderedList.map {
@@ -84,7 +72,15 @@ fun CategoriesScreen(
                 }
 
             EntityList(
-                title = stringResource(Res.string.category),
+                afterSearch = {
+                    TypeSwitcher(selectedType = state.type) {
+                        viewModel.onIntent(CategoryIntent.LoadCategoryByType(it, isHierarchical = true))
+                    }
+                },
+                addLabel = stringResource(Res.string.entity_new_category),
+                dockAddButton = true,
+                onReorder = { viewModel.onIntent(CategoryIntent.OnToggleReorder) },
+                title = stringResource(Res.string.entity_categories),
                 query = state.query,
                 onQueryChange = { viewModel.onIntent(CategoryIntent.SetQuery(it)) },
                 onAddClick = { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) },

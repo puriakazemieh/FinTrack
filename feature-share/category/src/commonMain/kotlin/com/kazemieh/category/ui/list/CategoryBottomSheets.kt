@@ -2,7 +2,6 @@ package com.kazemieh.category.ui.list
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,7 +37,6 @@ import com.kazemieh.category.ui.delete.DeleteCategoryBottomSheet
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.bottomsheet.SelectableListBottomSheet
@@ -54,7 +51,7 @@ import fintrack.core.designsystem.generated.resources.label_default
 import fintrack.core.designsystem.generated.resources.cancell_
 import fintrack.core.designsystem.generated.resources.category
 import fintrack.core.designsystem.generated.resources.edit
-import fintrack.core.designsystem.generated.resources.label_expense
+import fintrack.core.designsystem.generated.resources.expense_widget
 import fintrack.core.designsystem.generated.resources.label_income
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -391,12 +388,12 @@ fun TypeSwitcher(
     onTypeSelected: (TransactionType) -> Unit
 ) {
     val types = listOf(
-        TransactionType.EXPENSE to stringResource(Res.string.label_expense),
+        TransactionType.EXPENSE to stringResource(Res.string.expense_widget),
         TransactionType.INCOME to stringResource(Res.string.label_income)
     )
 
     FintrackCard(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = com.kazemieh.designsystem.LocalSpacing.current.pageInset, vertical = 8.dp),
         padding = 4.dp
     ) {
         Row(
@@ -406,21 +403,12 @@ fun TypeSwitcher(
             types.forEach { (type, label) ->
                 val active =
                     if (selectedType == TransactionType.ALL) type == TransactionType.EXPENSE else type == selectedType
-                val color = if (type == TransactionType.INCOME) FintrackGreen else FintrackRed
-
+                val palette = LocalFintrackColors.current
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(CircleShape)
-                        .background(if (active) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-                        .then(
-                            if (active) Modifier.border(
-                                1.dp,
-                                color,
-                                CircleShape
-                            )
-                            else Modifier
-                        )
+                        .clip(MaterialTheme.shapes.small)
+                        .background(if (active) palette.action else palette.raisedSurface)
                         .clickable { onTypeSelected(type) }
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
@@ -428,7 +416,7 @@ fun TypeSwitcher(
                     FintrackLabelMediumText(
                         text = label,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        color = if (active) color else LocalFintrackColors.current.text3
+                        color = if (active) palette.onAction else palette.text2
                     )
                 }
             }

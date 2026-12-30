@@ -1,5 +1,7 @@
 package com.kazemieh.check.ui.list
 
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -132,11 +134,15 @@ fun CheckListScreen(
         }
 
     FintrackScreen(
-        title = stringResource(Res.string.title_check_management),
-        sub = stringResource(Res.string.sub_check_list_management_desc),
+        title = stringResource(Res.string.notif_cheque_label),
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            FinancialSummaryCard(
+                title = stringResource(Res.string.label_total_amount),
+                value = if (LocalHideBalance.current) "••••••" else totalAmount.toPersianPrice(),
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+            )
             Tabs(
                 tabs = tabs,
                 active = selectedTab,
@@ -145,7 +151,7 @@ fun CheckListScreen(
                 counts = CheckStatus.entries.map { status -> state.filteredChecks.count { it.status == status } }
             )
             EntityList(
-                title = stringResource(Res.string.title_check_management),
+                title = stringResource(Res.string.notif_cheque_label),
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(CheckListIntent.UpdateSearchQuery(it)) },
                 onAddClick = { selectedCheckId = null; showAddCheck = true },
@@ -154,13 +160,13 @@ fun CheckListScreen(
                 onDeleteClick = { viewModel.onIntent(CheckListIntent.DeleteCheck(it.id)) },
                 showActions = true,
                 itemGroups = checkGroups,
+                dockAddButton = true,
+                addLabel = stringResource(Res.string.list_create_check),
                 searchTrailing = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        CompactSummaryCard(total = totalAmount)
-
                         IconButton(
                             onClick = { viewModel.onIntent(CheckListIntent.OpenFilters) },
                             modifier = Modifier
@@ -261,35 +267,6 @@ private fun CheckTransactionConfirmBottomSheet(
     }
 }
 
-@Composable
-private fun CompactSummaryCard(total: Long) {
-    val surfaceColors = LocalFintrackColors.current
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(surfaceColors.balanceSurface)
-            .border(1.dp, surfaceColors.border, RoundedCornerShape(18.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FintrackLabelSmallText(text = stringResource(Res.string.label_total_amount), fontSize = 12.sp, color = surfaceColors.onBalance)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FintrackLabelMediumText(
-                    text = total.toPersianPrice(),
-                    fontWeight = FontWeight.Bold,
-                    color = surfaceColors.highlight
-                )
-                FintrackLabelSmallText(
-                    text = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                    fontSize = 12.sp,
-                    color = surfaceColors.onBalance,
-                    modifier = Modifier.padding(start = 2.dp)
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun CheckStatusAction(status: CheckStatus, onClick: () -> Unit) {
@@ -328,7 +305,6 @@ private fun CheckStatusBottomSheet(
 ) {
     SheetFrame(
         title = stringResource(Res.string.label_check_status_title),
-        sub = stringResource(Res.string.sub_check_list_management_desc),
         onDismiss = onDismiss,
         isFullScreen = false
     ) {

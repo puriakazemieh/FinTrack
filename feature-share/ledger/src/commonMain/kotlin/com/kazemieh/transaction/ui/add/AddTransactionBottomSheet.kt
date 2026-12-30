@@ -5,6 +5,7 @@ import fintrack.core.designsystem.generated.resources.onboarding_previous
 import com.kazemieh.designsystem.component.model.asString
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 
@@ -255,6 +256,7 @@ private fun BottomSheetContent(
         dragHandle = null
     ) {
         AddFrame(
+            modifier = Modifier.fillMaxHeight(if (compactReview) 0.94f else 0.9f),
             title = if (compactReview) stringResource(Res.string.review_expense_title)
             else if (state.oldTransaction == null) stringResource(Res.string.title_new_transaction) else stringResource(
                 Res.string.edit

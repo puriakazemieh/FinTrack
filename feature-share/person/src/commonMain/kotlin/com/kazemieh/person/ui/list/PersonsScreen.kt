@@ -32,7 +32,6 @@ fun PersonsScreen(
 
     ReorderableEntityScaffold(
         title = stringResource(Res.string.persons),
-        sub = stringResource(Res.string.title_person_management),
         onBack = onBack,
         isReorderMode = state.isReorderShow,
         onStartReorder = { viewModel.onIntent(PersonIntent.OnToggleReorder) },
@@ -46,6 +45,9 @@ fun PersonsScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             EntityList(
+                addLabel = stringResource(Res.string.title_new_person),
+                dockAddButton = true,
+                onReorder = { viewModel.onIntent(PersonIntent.OnToggleReorder) },
                 title = stringResource(Res.string.persons),
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(PersonIntent.UpdateSearchQuery(it)) },

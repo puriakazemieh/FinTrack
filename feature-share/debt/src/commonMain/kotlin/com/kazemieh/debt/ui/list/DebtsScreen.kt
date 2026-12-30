@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FilterList
@@ -23,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -92,10 +90,43 @@ fun DebtsScreen(
 
     FintrackScreen(
         title = stringResource(Res.string.navigation_debts),
-        sub = stringResource(Res.string.title_debts_management),
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            val hide = com.kazemieh.designsystem.LocalHideBalance.current
+            val visibleDebts = remember(state.filteredDebts, state.tab) {
+                state.filteredDebts.filter { state.tab.accepts(it.debt) }
+            }
+            SummaryHeader(
+                summary = listOf(
+                    EntitySummary(
+                        label = UiText.StringResourceText(Res.string.total_credits),
+                        value = if (hide) "••••••" else state.totalCredits.toPersianPrice(),
+                        unit = com.kazemieh.designsystem.LocalCurrency.current.symbol,
+                        color = FintrackGreen
+                    ),
+                    EntitySummary(
+                        label = UiText.StringResourceText(Res.string.total_debts),
+                        value = if (hide) "••••••" else state.totalDebts.toPersianPrice(),
+                        unit = com.kazemieh.designsystem.LocalCurrency.current.symbol,
+                        color = FintrackRed
+                    )
+                )
+            )
+
+            Tabs(
+                tabs = DebtTab.entries.map { tab ->
+                    stringResource(when (tab) {
+                        DebtTab.ALL -> Res.string.all
+                        DebtTab.PAYABLE -> Res.string.debt_tab_payable
+                        DebtTab.RECEIVABLE -> Res.string.debt_tab_receivable
+                        DebtTab.SETTLED -> Res.string.debt_settled
+                    })
+                },
+                active = state.tab.ordinal,
+                onChange = { viewModel.onIntent(DebtIntent.SelectTab(DebtTab.entries[it])) },
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+            )
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -132,33 +163,19 @@ fun DebtsScreen(
                 }
             }
 
-            SummaryHeader(
-                summary = listOf(
-                    EntitySummary(
-                        label = UiText.StringResourceText(Res.string.total_credits),
-                        value = state.totalCredits.toPersianPrice(),
-                        unit = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                        color = FintrackGreen
-                    ),
-                    EntitySummary(
-                        label = UiText.StringResourceText(Res.string.total_debts),
-                        value = state.totalDebts.toPersianPrice(),
-                        unit = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                        color = FintrackRed
-                    )
-                )
-            )
-
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (visibleDebts.isEmpty() && !state.isLoading) {
+                    item { com.kazemieh.designsystem.component.EmptyList() }
+                }
                 items(
-                    count = state.filteredDebts.size,
-                    key = { index -> state.filteredDebts[index].debt.id }
+                    count = visibleDebts.size,
+                    key = { index -> visibleDebts[index].debt.id }
                 ) { index ->
-                    val item = state.filteredDebts[index]
+                    val item = visibleDebts[index]
                     val typeColor = if (item.debt.type == DebtType.OWED_TO_ME) FintrackGreen else FintrackRed
                     val typeLabel = stringResource(
                         if (item.debt.type == DebtType.OWED_TO_ME) Res.string.debt_owed_to_me
@@ -179,7 +196,7 @@ fun DebtsScreen(
                             } else {
                                 null
                             },
-                            badge = item.debt.amount.toPersianPrice(),
+                            badge = if (hide) "••••••" else item.debt.amount.toPersianPrice(),
                             color = typeColor,
                             trailingContent = {
                                 if (item.debt.isSettled) {
@@ -205,14 +222,13 @@ fun DebtsScreen(
             }
         }
 
-        Fab(
-            label = stringResource(Res.string.add_debt),
-            icon = rememberVectorPainter(Icons.Default.Add),
+        ListAddButton(
+            label = stringResource(Res.string.list_create_debt),
             onClick = {
                 selectedDebtForEdit = null
                 showAddDebt = true
             },
-            modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
 
         if (showAddDebt) {

@@ -777,8 +777,8 @@
     <!-- Debt & Credit -->
     <string name="navigation_debts">Debt and demand</string>
     <string name="title_debts_management">Managing your debts and claims</string>
-    <string name="debt_owed_to_me">The claimant.</string>
-    <string name="debt_owed_by_me">Debt (debtor</string>
+    <string name="debt_owed_to_me">Owed to me</string>
+    <string name="debt_owed_by_me">I owe</string>
     <string name="add_debt">Adding debt/demand</string>
     <string name="edit_debt">Debt/demand Editing</string>
     <string name="settle_debt">Settlement</string>
@@ -1739,4 +1739,22 @@
     <string name="server_signed_out">Signed out of the server.</string>
     <string name="server_logout_failed">Sign-out was incomplete. Check your server settings.</string>
     <string name="link_open_failed">Could not open the link.</string>
+    <string name="entity_categories">Categories</string>
+    <string name="entity_new_category">New category</string>
+    <string name="entity_save_changes">Save changes</string>
+    <string name="entity_delete_source">Delete source</string>
+    <string name="entity_delete_category">Delete category</string>
+    <string name="entity_delete_tag">Delete tag</string>
+    <string name="entity_delete_person">Delete person</string>
+    <string name="debt_tab_payable">I owe</string>
+    <string name="debt_tab_receivable">Owed to me</string>
+    <string name="list_create_budget">New budget</string>
+    <string name="list_create_goal">Add goal</string>
+    <string name="list_create_asset">New asset</string>
+    <string name="list_create_loan">New loan</string>
+    <string name="list_create_debt">Record debt</string>
+    <string name="list_create_check">New check</string>
+    <string name="list_create_fixed">New fixed expense</string>
+    <string name="list_create_item">Add item</string>
+    <string name="list_create_note">New note</string>
 </resources>

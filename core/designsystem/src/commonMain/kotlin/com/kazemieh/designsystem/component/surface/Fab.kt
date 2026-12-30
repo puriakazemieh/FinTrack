@@ -1,5 +1,8 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.FintrackButton
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.kazemieh.designsystem.LocalFintrackColors
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
@@ -55,5 +58,15 @@ fun Fab(
                 color = LocalFintrackColors.current.onAction
             )
         }
+    }
+}
+
+@Composable
+fun ListAddButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = LocalSpacing.current.pageInset, vertical = 12.dp)
+    ) {
+        FintrackButton(text = label, onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp))
     }
 }

@@ -235,13 +235,10 @@ fun BudgetScreen(
             }
         }
 
-        Fab(
-            label = stringResource(Res.string.label_add_specific_new_entity, stringResource(Res.string.label_new_budget)),
-            icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Default.Add),
+        ListAddButton(
+            label = stringResource(Res.string.list_create_budget),
             onClick = { viewModel.onIntent(BudgetIntent.ShowAddBudget()) },
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(14.dp)
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
 
         if (state.isAddBudgetShow) {

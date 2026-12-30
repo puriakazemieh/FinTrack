@@ -1,5 +1,9 @@
 package com.kazemieh.designsystem.component.surface
 
+import fintrack.core.designsystem.generated.resources.reorder_list
+import fintrack.core.designsystem.generated.resources.label_management
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import com.kazemieh.designsystem.LocalSpacing
@@ -102,7 +106,10 @@ fun EntityList(
     indentSubCategories: Boolean = false,
     parentId: Long? = null,
     searchTrailing: (@Composable () -> Unit)? = null,
-    itemGroups: List<EntityItemGroup>? = null
+    itemGroups: List<EntityItemGroup>? = null,
+    dockAddButton: Boolean = false,
+    onReorder: (() -> Unit)? = null,
+    afterSearch: (@Composable () -> Unit)? = null
 ) {
     var internalItems by remember(items.map { it.id }) { mutableStateOf(items) }
 
@@ -126,11 +133,12 @@ fun EntityList(
             Column(modifier = Modifier.fillMaxSize()) {
                 SummaryHeader(summary)
                 SearchHeader(query, onQueryChange, title, searchTrailing)
+                afterSearch?.invoke()
 
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     state = lazyListState,
-                    contentPadding = PaddingValues(bottom = 100.dp)
+                    contentPadding = PaddingValues(bottom = if (dockAddButton) 12.dp else 100.dp)
                 ) {
                     items(internalItems, key = { it.id }) { item ->
                         ReorderableItem(state, key = item.id) { isDragging ->
@@ -174,10 +182,11 @@ fun EntityList(
             Column(modifier = Modifier.fillMaxSize()) {
                 SummaryHeader(summary)
                 SearchHeader(query, onQueryChange, title, searchTrailing)
+                afterSearch?.invoke()
 
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = 100.dp)
+                    contentPadding = PaddingValues(bottom = if (dockAddButton) 12.dp else 100.dp)
                 ) {
                     val groups = itemGroups ?: listOf(EntityItemGroup(items = items))
                     if (groups.all { it.items.isEmpty() }) {
@@ -191,7 +200,11 @@ fun EntityList(
                             if (group.title != null && group.items.isNotEmpty()) {
                                 stickyHeader { EntityGroupHeader(group.title) }
                             }
-                            items(group.items) { item ->
+                            val grouped = onReorder != null &&
+                                (!indentSubCategories || group.items.none { it.parentId != null })
+                            itemsIndexed(group.items, key = if (onReorder != null) { _, row -> row.id } else null) { index, item ->
+                                val top = if (index == 0) 22.dp else 0.dp
+                                val bottom = if (index == group.items.lastIndex) 22.dp else 0.dp
                                 AnimatedVisibility(
                                     visible = true,
                                     enter = expandVertically(tween(200)),
@@ -208,17 +221,46 @@ fun EntityList(
                                         onClick = { onItemClick(item) },
                                         onExpand = onExpandClick?.let { callback -> { callback(item) } },
                                         isSubCategory = indentSubCategories && item.parentId != null,
-                                        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 5.dp)
+                                        shape = if (grouped) RoundedCornerShape(top, top, bottom, bottom)
+                                            else MaterialTheme.shapes.large,
+                                        modifier = Modifier.padding(
+                                            horizontal = LocalSpacing.current.pageInset,
+                                            vertical = if (grouped) 0.dp else 5.dp
+                                        )
                                     )
+                                }
+                            }
+                        }
+                        if (onReorder != null && query.isBlank()) {
+                            item {
+                                FintrackBodyLargeText(
+                                    text = stringResource(Res.string.label_management),
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 16.dp)
+                                )
+                                FintrackCard(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset),
+                                    onClick = onReorder
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Icon(Icons.Default.Reorder, contentDescription = null, tint = LocalFintrackColors.current.accent)
+                                        FintrackBodyMediumText(text = stringResource(Res.string.reorder_list))
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                if (dockAddButton && showAddFab) {
+                    ListAddButton(
+                        label = addLabel ?: stringResource(Res.string.label_add_specific_new_entity, title),
+                        onClick = onAddClick
+                    )
+                }
             }
         }
 
-        if (!isReorderMode && showAddFab) {
+        if (!isReorderMode && showAddFab && !dockAddButton) {
             Fab(
                 label = addLabel ?: stringResource(Res.string.label_add_specific_new_entity, title.split(" ").first()),
                 icon = rememberVectorPainter(Icons.Default.Add),
@@ -299,7 +341,8 @@ fun EntityRow(
     isReorderMode: Boolean = false,
     isSubCategory: Boolean = false,
     onMoveUp: () -> Unit = {},
-    onMoveDown: () -> Unit = {}
+    onMoveDown: () -> Unit = {},
+    shape: Shape = MaterialTheme.shapes.large
 ) {
     val surfaceColors = LocalFintrackColors.current
     val color = item.color ?: mainColor
@@ -308,6 +351,7 @@ fun EntityRow(
         modifier = modifier
             .padding(start = if (isSubCategory) 24.dp else 0.dp)
             .clickable(enabled = !isReorderMode, onClick = onClick),
+        shape = shape,
         padding = 10.dp
     ) {
         Row(

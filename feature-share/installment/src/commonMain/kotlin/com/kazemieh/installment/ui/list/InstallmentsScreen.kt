@@ -1,5 +1,7 @@
 package com.kazemieh.installment.ui.list
 
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.money.Currency
 import com.kazemieh.designsystem.component.EmptyList
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -35,7 +37,6 @@ import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.material.icons.filled.*
 import com.kazemieh.common.persiandatetime.domain.PersianDateTime
 import com.kazemieh.common.persiandatetime.domain.PersianMonth
@@ -48,7 +49,6 @@ import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.installment.ui.InstallmentIntent
 import com.kazemieh.installment.ui.InstallmentViewModel
-import com.kazemieh.installment.ui.InstallmentCurrencyTotal
 import com.kazemieh.installment.ui.ScheduledInstallment
 import com.kazemieh.installment.ui.ScheduleRowStatus
 import com.kazemieh.installment.ui.buildFullInstallmentSchedule
@@ -113,6 +113,23 @@ fun InstallmentsScreen(
             modifier = Modifier.fillMaxSize()
         ) {
 
+            val totals = state.totalsByCurrency
+            val hidden = LocalHideBalance.current
+            val fallback = com.kazemieh.designsystem.LocalCurrency.current.symbol
+            FinancialSummaryCard(
+                title = stringResource(Res.string.installments_total),
+                unit = totals.firstOrNull()?.currencySymbol ?: fallback,
+                value = if (hidden) "••••••" else totals.firstOrNull()?.formattedTotal() ?: 0L.toPersianPrice(),
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+            ) {
+                totals.drop(1).forEach { entry ->
+                    val amount = if (hidden) "••••••" else entry.formattedTotal()
+                    FintrackLabelMediumText(
+                        text = "$amount ${entry.currencySymbol}",
+                        color = LocalFintrackColors.current.onBalance
+                    )
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -123,8 +140,6 @@ fun InstallmentsScreen(
                     onQueryChange = { viewModel.onIntent(InstallmentIntent.UpdateSearchQuery(it)) },
                     modifier = Modifier.weight(1f)
                 )
-
-                CompactSummaryCard(totals = state.totalsByCurrency)
 
                 IconButton(
                     onClick = { viewModel.onIntent(InstallmentIntent.OnFilterClick) },
@@ -250,11 +265,10 @@ fun InstallmentsScreen(
             }
         }
 
-        Fab(
-            label = stringResource(Res.string.add_installment),
-            icon = rememberVectorPainter(Icons.Default.Add),
+        ListAddButton(
+            label = stringResource(Res.string.list_create_loan),
             onClick = { selectedInstallmentId = null; showAddInstallment = true },
-            modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
 
         if (showAddInstallment) {
@@ -722,58 +736,6 @@ private fun InstallmentScheduleBottomSheet(
     }
 }
 
-@Composable
-private fun CompactSummaryCard(totals: List<InstallmentCurrencyTotal>) {
-    val surfaceColors = LocalFintrackColors.current
-    val fallbackSymbol = com.kazemieh.designsystem.LocalCurrency.current.symbol
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(surfaceColors.balanceSurface)
-            .border(1.dp, surfaceColors.border, RoundedCornerShape(18.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FintrackLabelSmallText(
-                text = stringResource(Res.string.installments_total),
-                fontSize = 12.sp,
-                color = surfaceColors.onBalance
-            )
-            if (totals.isEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FintrackLabelMediumText(
-                        text = 0L.toPersianPrice(),
-                        fontWeight = FontWeight.Bold,
-                        color = surfaceColors.highlight
-                    )
-                    FintrackLabelSmallText(
-                        text = fallbackSymbol,
-                        fontSize = 12.sp,
-                        color = surfaceColors.onBalance,
-                        modifier = Modifier.padding(start = 2.dp)
-                    )
-                }
-            } else {
-                totals.forEach { entry ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FintrackLabelMediumText(
-                            text = entry.formattedTotal(),
-                            fontWeight = FontWeight.Bold,
-                            color = surfaceColors.highlight
-                        )
-                        FintrackLabelSmallText(
-                            text = entry.currencySymbol,
-                            fontSize = 12.sp,
-                            color = surfaceColors.onBalance,
-                            modifier = Modifier.padding(start = 2.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

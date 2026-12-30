@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.surface
 
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ fun FintrackCard(
     padding: Dp = 16.dp,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
+    shape: Shape = MaterialTheme.shapes.large,
     content: @Composable () -> Unit
 ) {
     val surfaceColors = LocalFintrackColors.current
@@ -31,7 +33,7 @@ fun FintrackCard(
 
     Box(
         modifier = modifier
-            .clip(MaterialTheme.shapes.large)
+            .clip(shape)
             .background(if (enabled) backgroundColor else surfaceColors.raisedSurface)
             .then(if (onClick == null) Modifier else Modifier.clickable(enabled = enabled, onClick = onClick))
             .padding(padding)

@@ -1,5 +1,6 @@
 package com.kazemieh.notes.ui
 
+import com.kazemieh.designsystem.component.surface.ListAddButton
 import androidx.compose.material3.MaterialTheme
 import com.kazemieh.designsystem.component.EmptyList
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,12 +24,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.IconButton
 import com.kazemieh.designsystem.FintrackRed
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,13 +50,13 @@ import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.designsystem.component.surface.Chip
-import com.kazemieh.designsystem.component.surface.Fab
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.SearchBar
 import com.kazemieh.notes.ui.NotesViewModel
 import com.kazemieh.notes.ui.NotesIntent
 import com.kazemieh.notes.ui.edit.MarkdownRenderer
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.list_create_note
 import fintrack.core.designsystem.generated.resources.hint_search_in
 import fintrack.core.designsystem.generated.resources.add_note
 import fintrack.core.designsystem.generated.resources.notes
@@ -137,13 +136,10 @@ fun NotesListScreen(
                 }
             }
 
-            Fab(
-                label = stringResource(Res.string.add_note),
-                icon = rememberVectorPainter(Icons.Default.Add),
+            ListAddButton(
+                label = stringResource(Res.string.list_create_note),
                 onClick = onAddNote,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(14.dp)
+                modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
     }

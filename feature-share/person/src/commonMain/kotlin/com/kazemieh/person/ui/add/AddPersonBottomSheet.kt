@@ -1,5 +1,6 @@
 package com.kazemieh.person.ui.add
 
+import com.kazemieh.designsystem.component.surface.EntityDeleteButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +35,8 @@ import com.kazemieh.designsystem.component.surface.Field
 import com.kazemieh.designsystem.component.model.resolveString
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.btn_save_person
-import fintrack.core.designsystem.generated.resources.delete
+import fintrack.core.designsystem.generated.resources.entity_delete_person
+import fintrack.core.designsystem.generated.resources.entity_save_changes
 import fintrack.core.designsystem.generated.resources.description_label
 import fintrack.core.designsystem.generated.resources.hint_enter_person_name
 import fintrack.core.designsystem.generated.resources.hint_optional_note
@@ -131,10 +133,10 @@ fun AddPersonContent(
         heroName = state.draft.name,
         iconId = 1, // Default icon for person
         colorId = 1,
-        primaryLabel = stringResource(Res.string.btn_save_person),
+        primaryLabel = stringResource(
+            if (state.mode is AddPersonMode.Edit) Res.string.entity_save_changes else Res.string.btn_save_person
+        ),
         onPrimaryClick = { onIntent(AddPersonIntent.Save) },
-        secondaryLabel = if (onDeleteClick != null) stringResource(Res.string.delete) else null,
-        onSecondaryClick = onDeleteClick,
         onClose = { onIntent(AddPersonIntent.OnDismiss) },
         onFilterClick = if (state.mode is AddPersonMode.Edit && onNavigateToTransactions != null) {
             {
@@ -203,6 +205,14 @@ fun AddPersonContent(
                         ),
                         textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
                         modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            if (onDeleteClick != null) {
+                item {
+                    EntityDeleteButton(
+                        label = stringResource(Res.string.entity_delete_person),
+                        onClick = onDeleteClick
                     )
                 }
             }
