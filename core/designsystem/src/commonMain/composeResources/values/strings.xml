@@ -1818,6 +1818,11 @@
     <string name="dashboard_move_widget">جابه‌جایی %1$s</string>
     <string name="dashboard_reset_layout">بازنشانی چیدمان خانه</string>
     <string name="dashboard_recent_label">آخرین تراکنش‌ها</string>
+    <string name="entry_when">زمان</string>
+    <string name="entry_date">تاریخ</string>
+    <string name="entry_take_photo">گرفتن عکس</string>
+    <string name="entry_choose_photo">انتخاب عکس</string>
+    <string name="entry_video_label">ویدیو</string>
     <string name="entry_title">تراکنش جدید</string>
     <string name="entry_amount_unit">مبلغ به %1$s</string>
     <string name="entry_source">منبع</string>

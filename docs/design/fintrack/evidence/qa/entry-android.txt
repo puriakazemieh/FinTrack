@@ -1,0 +1,35 @@
+Android FTDesign (fa), :app:assembleDirectDebug :app:assembleDirectDebugAndroidTest
+TransactionAcceptance
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=10
+INSTRUMENTATION_CODE: -1
+TranslationFormat
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=4
+INSTRUMENTATION_CODE: -1
+
+UI save (synthetic records): id, amount, source, category, person, tag, balance
+Starting: Intent { cmp=com.kazemieh.fintrack/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activ
+saving
+saved
+(4, 480000, 1, 6, 1, 1, 12370000)
+SAVE OK
+
+Pairs with matching dimensions: 108
+108 pairs. Missing:
+Repeated screenshots: []
+Check background (including overlays):
+Opaque contrast checks: 20 minimum 4.606
+Exact pairs 0/108, exact images 0/216, same dimensions 216/216
+compare exit 1
+Matching inset colors: 51/52
+Different inset colors: FILTER-dark
+insets exit 1
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.395s
+
+OK

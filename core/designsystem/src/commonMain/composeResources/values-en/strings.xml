@@ -1782,6 +1782,11 @@
     <string name="dashboard_move_widget">Move %1$s</string>
     <string name="dashboard_reset_layout">Reset home layout</string>
     <string name="dashboard_recent_label">Recent transactions</string>
+    <string name="entry_when">Date</string>
+    <string name="entry_date">Date</string>
+    <string name="entry_take_photo">Take photo</string>
+    <string name="entry_choose_photo">Choose photo</string>
+    <string name="entry_video_label">Video</string>
     <string name="entry_title">New transaction</string>
     <string name="entry_amount_unit">Amount in %1$s</string>
     <string name="entry_source">Account</string>

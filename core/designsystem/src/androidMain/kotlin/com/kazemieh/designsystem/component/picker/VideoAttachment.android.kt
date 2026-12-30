@@ -6,6 +6,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import com.kazemieh.designsystem.component.surface.RecordRow
+import com.kazemieh.designsystem.LocalFintrackColors
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -57,7 +61,15 @@ actual fun VideoAttachment(bytes: ByteArray?, onChange: ((ByteArray?) -> Unit)?)
         }
     }
     Column {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (bytes == null && onChange != null) {
+            RecordRow(stringResource(Res.string.entry_video_label), onClick = if (loading) null else ({
+                failed = false
+                picker.launch("video/mp4")
+            })) {
+                Text(stringResource(Res.string.entry_video), fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold, color = LocalFintrackColors.current.text)
+            }
+        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = {
                     failed = false

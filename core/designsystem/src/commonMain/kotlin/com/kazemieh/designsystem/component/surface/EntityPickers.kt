@@ -111,7 +111,8 @@ fun <T> FrequentChipsRow(
     items: List<FrequentChipItem<T>>,
     onItemClick: (T) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    label: String = stringResource(Res.string.label_most_used)
 ) {
     if (items.isEmpty()) return
     val surfaceColors = LocalFintrackColors.current
@@ -123,7 +124,7 @@ fun <T> FrequentChipsRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         FintrackLabelSmallText(
-            text = stringResource(Res.string.label_most_used),
+            text = label,
             fontSize = 12.sp,
             color = surfaceColors.text3
         )

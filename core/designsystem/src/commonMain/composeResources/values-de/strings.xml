@@ -1772,6 +1772,11 @@
     <string name="dashboard_move_widget">%1$s verschieben</string>
     <string name="dashboard_reset_layout">Startseite zurücksetzen</string>
     <string name="dashboard_recent_label">Letzte Buchungen</string>
+    <string name="entry_when">Datum</string>
+    <string name="entry_date">Datum</string>
+    <string name="entry_take_photo">Foto aufnehmen</string>
+    <string name="entry_choose_photo">Foto auswählen</string>
+    <string name="entry_video_label">Video</string>
     <string name="entry_title">Neue Buchung</string>
     <string name="entry_amount_unit">Betrag in %1$s</string>
     <string name="entry_source">Konto</string>
