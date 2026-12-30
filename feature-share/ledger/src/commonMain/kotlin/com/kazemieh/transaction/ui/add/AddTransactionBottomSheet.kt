@@ -1,6 +1,7 @@
 package com.kazemieh.transaction.ui.add
 
 import fintrack.core.designsystem.generated.resources.transaction_review
+import fintrack.core.designsystem.generated.resources.transaction_amount_positive
 import fintrack.core.designsystem.generated.resources.onboarding_previous
 import com.kazemieh.designsystem.component.model.asString
 
@@ -256,7 +257,13 @@ private fun BottomSheetContent(
         dragHandle = null
     ) {
         AddFrame(
-            modifier = Modifier.fillMaxHeight(if (compactReview) 0.94f else 0.9f),
+            modifier = Modifier.fillMaxHeight(
+                when {
+                    enteringAmount -> 1f
+                    compactReview -> 0.94f
+                    else -> 0.9f
+                }
+            ),
             title = if (compactReview) stringResource(Res.string.review_expense_title)
             else if (state.oldTransaction == null) stringResource(Res.string.title_new_transaction) else stringResource(
                 Res.string.edit
@@ -302,7 +309,9 @@ private fun BottomSheetContent(
                 onIntent(if (compactReview) AddTransactionIntent.ReturnToAmount else AddTransactionIntent.OnDismiss)
             },
             showHero = false,
-            feedbackText = state.submissionError?.asString(),
+            feedbackText = if (enteringAmount && state.isAmountError) {
+                stringResource(Res.string.transaction_amount_positive)
+            } else state.submissionError?.asString(),
             isLoading = state.isLoading
         ) {
             if (compactReview) {
@@ -498,12 +507,20 @@ fun ColumnScope.AddTransactionContent(
             )
         }
 
-        item(key = "amount") {
-            if (enteringAmount) {
-                AmountReadout(state, onIntent)
-            } else LargeAmountCard(
+        if (enteringAmount) {
+            stickyHeader(key = "readout") {
+                Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+                    AmountReadout(state, onIntent)
+                }
+            }
+            item(key = "keypad") { AmountKeypad(state.amount, !state.isLoading, onIntent) }
+        } else item(key = "amount") {
+            LargeAmountCard(
                 amount = state.amount,
-                onAmountChange = { onIntent(AddTransactionIntent.SetAmount(it)) },
+                onAmountChange = { input ->
+                    // The price transformation supplies grouping separators.
+                    if (input.all(Char::isDigit)) onIntent(AddTransactionIntent.SetAmount(input))
+                },
                 onCalcClick = { onIntent(AddTransactionIntent.ToggleSheet(AddTransactionSheet.Calculator)) },
                 autoFocus = state.oldTransaction == null && !state.isReviewing,
                 isError = state.isAmountError,
@@ -687,10 +704,7 @@ fun ColumnScope.AddTransactionContent(
             }
         }
 
-        if (enteringAmount) {
-            item { AmountKeypad(state.amount, !state.isLoading, onIntent) }
-            return@LazyColumn
-        }
+        if (enteringAmount) return@LazyColumn
 
         item {
             SectionContainer(

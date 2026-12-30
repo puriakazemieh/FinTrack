@@ -76,11 +76,9 @@ internal fun AmountKeypad(amount: String, enabled: Boolean, onIntent: (AddTransa
             keys.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { key ->
-                        val next = if (key == null) amount.dropLast(1) else
-                            (amount + key).trimStart('0').ifEmpty { "0" }
                         Surface(
-                            onClick = { onIntent(AddTransactionIntent.SetAmount(next)) },
-                            enabled = enabled && next.length <= 12 && next != amount,
+                            onClick = { onIntent(AddTransactionIntent.AmountKey(key)) },
+                            enabled = enabled && amount.afterKey(key) != amount,
                             shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.weight(1f).heightIn(min = 52.dp)

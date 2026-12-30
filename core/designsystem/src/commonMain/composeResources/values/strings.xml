@@ -1811,4 +1811,5 @@
     <string name="tool_short_title_faq">سؤالات متداول</string>
     <string name="bottombar_save_order">ذخیره چیدمان</string>
     <string name="bottombar_center_hint">دکمه ثبت تراکنش همیشه در مرکز قرار دارد.</string>
+    <string name="transaction_amount_positive">مبلغ باید بیشتر از صفر باشد.</string>
 </resources>

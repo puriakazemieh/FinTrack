@@ -1,0 +1,30 @@
+FTDesign, Android Direct Debug, isolated synthetic accounts.
+Each instrumentation ran with snapshotOwned=true, language=fa and a fresh database copy.
+TransactionAcceptance
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=8
+INSTRUMENTATION_CODE: -1
+FixedExpenseDomain
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=5
+INSTRUMENTATION_CODE: -1
+FixedExpenseAtomic
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=5
+INSTRUMENTATION_CODE: -1
+FixedExpenseForm
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=1
+INSTRUMENTATION_CODE: -1
+FixedExpensePostingUi
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=9
+INSTRUMENTATION_CODE: -1
+DebtReminderForm
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=4
+INSTRUMENTATION_CODE: -1
+TranslationFormat
+INSTRUMENTATION_RESULT: failures=0
+INSTRUMENTATION_RESULT: tests=4
+INSTRUMENTATION_CODE: -1

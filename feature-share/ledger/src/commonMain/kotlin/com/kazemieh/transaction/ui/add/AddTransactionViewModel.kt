@@ -66,6 +66,7 @@ class AddTransactionViewModel(
 
     private val _typeFlow = MutableStateFlow<TransactionType?>(TransactionType.EXPENSE)
     private var prefillGeneration = 0
+    private var categoryGeneration = 0
 
     init {
         _typeFlow
@@ -103,6 +104,14 @@ class AddTransactionViewModel(
                 it.copy(isReviewing = valid, isAmountError = !valid)
             }
             AddTransactionIntent.ReturnToAmount -> _state.update { it.copy(isReviewing = false) }
+            is AddTransactionIntent.AmountKey -> _state.update { current ->
+                // Multiple taps can arrive before Compose has rendered the previous digit.
+                if (current.isLoading || current.isReviewing) return@update current
+                val next = current.amount.afterKey(intent.digits)
+                if (next == current.amount) current
+                else current.copy(amount = next, smsAmountReview = null, isAmountError = false)
+            }
+
             is AddTransactionIntent.SetAmount -> _state.update {
                 it.copy(
                     amount = intent.amount,
@@ -125,16 +134,20 @@ class AddTransactionViewModel(
             AddTransactionIntent.ConfirmEnteredSmsAmount -> _state.update {
                 it.copy(smsAmountReview = null, isAmountError = false)
             }
-            is AddTransactionIntent.SetCategory -> _state.update {
-                it.copy(
-                    category = intent.category,
-                    isCategoryError = false,
-                    sheetStack = it.sheetStack.dropLast(1)
-                )
+            is AddTransactionIntent.SetCategory -> {
+                ++categoryGeneration
+                _state.update {
+                    it.copy(
+                        category = intent.category,
+                        isCategoryError = false,
+                        sheetStack = it.sheetStack.dropLast(1)
+                    )
+                }
             }
 
             is AddTransactionIntent.ApplySmsDraft -> {
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.SmsDraftApplied)
+                if (intent.draft.type != _state.value.transactionType) onTypeChanged(intent.draft.type)
                 _state.update {
                     val currency = Currency.valueOf(
                         preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_CURRENCY, "")
@@ -145,7 +158,6 @@ class AddTransactionViewModel(
                         description = intent.draft.body,
                         timeStamp = intent.draft.timeStamp,
                         date = intent.draft.date,
-                        transactionType = intent.draft.type,
                         smsDraft = intent.draft,
                         smsAmountReview = reviewSmsAmount(intent.draft),
                         relatedSmsDrafts = emptyList() // clear banner
@@ -280,6 +292,7 @@ class AddTransactionViewModel(
         smsDraft: SmsDraft? = null
     ) {
         val generation = ++prefillGeneration
+        val categoryRequest = ++categoryGeneration
         if (transactionWithRelations == null) {
             val today = JalaliCalendar()
             val currencyValue = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_CURRENCY, "")
@@ -310,18 +323,18 @@ class AddTransactionViewModel(
                     resolveSmsSource(draft, transactionUseCaseGroup.observeSourcesUseCase().firstOrNull().orEmpty())
                 }
                 
-                val defaultCategory =
-                    transactionUseCaseGroup.getDefaultCategoryUseCase(_state.value.transactionType)
-                
-                val detectedCategory = smsDraft?.categoryId?.let { 
-                    transactionUseCaseGroup.getCategoryUseCase(it)
-                }
-                
+                // A dashboard shortcut can switch type while the source is still loading.
+                val initialCategory = if (categoryRequest == categoryGeneration) {
+                    smsDraft?.categoryId?.let { transactionUseCaseGroup.getCategoryUseCase(it) }
+                        ?.takeIf { it.type == smsDraft.type }
+                        ?: transactionUseCaseGroup.getDefaultCategoryUseCase(smsDraft?.type ?: TransactionType.EXPENSE)
+                } else null
+
                 _state.update {
                     if (generation != prefillGeneration) it else it.copy(
                         source = if (it.isSourceManuallySelected) it.source else
                             if (smsDraft != null) detectedSource else defaultSource,
-                        category = detectedCategory ?: defaultCategory
+                        category = if (categoryRequest == categoryGeneration) initialCategory else it.category
                     )
                 }
             }
@@ -365,6 +378,7 @@ class AddTransactionViewModel(
      *  (today's date, no [AddTransactionState.oldTransaction]) rather than editing it. */
     private fun prefillFromTemplate(template: TransactionWithRelations) {
         ++prefillGeneration
+        ++categoryGeneration
         val today = JalaliCalendar()
         _state.value = AddTransactionState(
             date = "${today.day.toPersianDigits()} / ${today.monthString} / ${today.year.toPersianDigits()}",
@@ -559,15 +573,14 @@ class AddTransactionViewModel(
         if (type == TransactionType.TRANSFER && _typeFlow.value != TransactionType.TRANSFER) {
             analytics.track(com.kazemieh.common.analytics.ProductEvent.SourceTransferInitiated)
         }
+        val request = ++categoryGeneration
         _typeFlow.value = type
+        _state.update { it.copy(transactionType = type, category = null, isCategoryError = false) }
         viewModelScope.launch {
+            if (request != categoryGeneration) return@launch
             val defaultCategory = transactionUseCaseGroup.getDefaultCategoryUseCase(type)
             _state.update {
-                it.copy(
-                    transactionType = type,
-                    category = defaultCategory,
-                    isCategoryError = false
-                )
+                if (request != categoryGeneration) it else it.copy(category = defaultCategory)
             }
         }
     }
@@ -615,6 +628,8 @@ sealed interface AddTransactionIntent {
     data object ReturnToAmount : AddTransactionIntent
     data object UseSuggestedSmsAmount : AddTransactionIntent
     data object ConfirmEnteredSmsAmount : AddTransactionIntent
+    // A null key is backspace.
+    data class AmountKey(val digits: String?) : AddTransactionIntent
     data class SetAmount(val amount: String) : AddTransactionIntent
     data class SetAmountTransfer(val amount: String) : AddTransactionIntent
     data class SetCategory(val category: Category?) : AddTransactionIntent
@@ -660,5 +675,9 @@ sealed interface AddTransactionEffect {
     data object OnDismiss : AddTransactionEffect
 }
 
-
-
+internal fun String.afterKey(digits: String?): String {
+    if (digits == null) return dropLast(1)
+    if (digits != "000" && (digits.length != 1 || digits[0] !in '0'..'9')) return this
+    val next = (this + digits).trimStart('0').ifEmpty { "0" }
+    return if (next.length <= 12) next else this
+}

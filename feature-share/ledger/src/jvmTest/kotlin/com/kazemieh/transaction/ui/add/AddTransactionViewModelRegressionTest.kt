@@ -110,12 +110,12 @@ class AddTransactionViewModelRegressionTest {
         savedPhotos.clear()
         deletedPhotos.clear()
 
-        val fallbackTx = proxy<TransactionRepository> { name, _ ->
+        val fallbackTx = proxy<TransactionRepository> { name, args ->
             when (name) {
                 "observeMostUsedCategories", "observeMostUsedSources", "observeMostUsedTags", "observeMostUsedPersons" -> flowOf(emptyList<Any>())
                 "observeSources" -> flowOf(listOf(source))
                 "getDefaultSource" -> source
-                "getDefaultCategory" -> category
+                "getDefaultCategory" -> category.copy(type = args.first() as TransactionType)
                 "getTransferCategory" -> Category(id = 15L, name = "Transfer", type = TransactionType.TRANSFER, colorId = 0, iconId = 0)
                 "getTransactionCount" -> 1L
                 else -> error("Unexpected repo call: $name")
@@ -224,6 +224,67 @@ class AddTransactionViewModelRegressionTest {
     fun cleanup() {
         vm.viewModelScope.cancel()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun dashboardShortcutAndManualCategoryTakePriorityOverPendingDefaults() = runTest(dispatcher) {
+        vm.onIntent(AddTransactionIntent.FetchDefaultData(null))
+        vm.onIntent(AddTransactionIntent.SelectedType(TransactionType.INCOME))
+        assertEquals(TransactionType.INCOME, vm.state.value.transactionType)
+        runCurrent()
+        assertEquals(TransactionType.INCOME, vm.state.value.category?.type)
+        assertEquals(source, vm.state.value.source)
+
+        vm.onIntent(AddTransactionIntent.SelectedType(TransactionType.TRANSFER))
+        vm.onIntent(AddTransactionIntent.SelectedType(TransactionType.EXPENSE))
+        val chosen = category.copy(id = 42L)
+        vm.onIntent(AddTransactionIntent.SetCategory(chosen))
+        runCurrent()
+        assertEquals(TransactionType.EXPENSE, vm.state.value.transactionType)
+        assertEquals(chosen, vm.state.value.category)
+    }
+
+    @Test
+    fun applyingIncomeSmsToExpenseFormSwitchesCategory() = runTest(dispatcher) {
+        vm.onIntent(AddTransactionIntent.FetchDefaultData(null))
+        runCurrent()
+        val draft = com.kazemieh.common.model.SmsDraft(
+            sender = "Bank", body = "Deposit", amount = 10000L, bankName = "Bank",
+            type = TransactionType.INCOME, timeStamp = 1000L, date = "1405/01/01"
+        )
+        vm.onIntent(AddTransactionIntent.ApplySmsDraft(draft))
+        runCurrent()
+        assertEquals(TransactionType.INCOME, vm.state.value.category?.type)
+        assertEquals(source, vm.state.value.source)
+    }
+
+    @Test
+    fun consecutiveKeyTapsUseLatestAmountBeforeRecomposition() = runTest(dispatcher) {
+        vm.onIntent(AddTransactionIntent.FetchDefaultData(null))
+        runCurrent()
+        vm.onIntent(AddTransactionIntent.Review)
+        assertTrue(vm.state.value.isAmountError)
+        listOf("1", "2", "5", "000").forEach { vm.onIntent(AddTransactionIntent.AmountKey(it)) }
+        assertEquals("125000", vm.state.value.amount)
+        assertFalse(vm.state.value.isAmountError)
+        vm.onIntent(AddTransactionIntent.AmountKey(null))
+        vm.onIntent(AddTransactionIntent.AmountKey("7"))
+        assertEquals("125007", vm.state.value.amount)
+        vm.onIntent(AddTransactionIntent.Review)
+        vm.onIntent(AddTransactionIntent.AmountKey("9"))
+        assertEquals("125007", vm.state.value.amount)
+        assertEquals(0, addCalls)
+    }
+
+    @Test
+    fun keypadRejectsOverflowAndInvalidKeysButAlwaysAllowsCorrection() {
+        assertEquals("0", "".afterKey("000"))
+        assertEquals("8", "0".afterKey("8"))
+        assertEquals("", "".afterKey(null))
+        assertEquals("12", "12".afterKey("-"))
+        assertEquals("1234567890", "1234567890".afterKey("000"))
+        assertEquals("123456789000", "123456789".afterKey("000"))
+        assertEquals("123456789012", "1234567890123".afterKey(null))
     }
 
     @Test

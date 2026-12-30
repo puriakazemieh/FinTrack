@@ -1775,4 +1775,5 @@
     <string name="tool_short_title_faq">FAQ</string>
     <string name="bottombar_save_order">Save layout</string>
     <string name="bottombar_center_hint">The add transaction button stays in the center.</string>
+    <string name="transaction_amount_positive">Enter an amount greater than zero.</string>
 </resources>
