@@ -138,6 +138,23 @@ class TransactionReportViewModel(
 
     fun onIntent(intent: TransactionReportIntent) {
         when (intent) {
+            TransactionReportIntent.StartSelection -> _state.update { it.copy(selection = emptySet()) }
+            TransactionReportIntent.CancelSelection -> _state.update {
+                if (it.deleting) it else it.copy(selection = null, confirming = false, deleteFailed = false)
+            }
+            is TransactionReportIntent.ToggleSelection -> _state.update { current ->
+                if (current.confirming || current.items.none { it.transaction.id == intent.id }) return@update current
+                val ids = current.selection.orEmpty()
+                current.copy(selection = if (intent.id in ids) ids - intent.id else ids + intent.id)
+            }
+            TransactionReportIntent.ReviewDeletion -> _state.update {
+                if (it.selection.isNullOrEmpty()) it else it.copy(confirming = true, deleteFailed = false)
+            }
+            TransactionReportIntent.DismissDeletion -> _state.update {
+                if (it.deleting) it else it.copy(confirming = false, deleteFailed = false)
+            }
+            TransactionReportIntent.DeleteSelected -> deleteSelection()
+
             is TransactionReportIntent.SelectedType -> {
                 _state.update { s ->
                     s.copy(filterParams = s.filterParams.copy(type = intent.selectedTransactionType.count))
@@ -215,6 +232,23 @@ class TransactionReportViewModel(
         }
     }
 
+    private fun deleteSelection() {
+        val current = _state.value
+        val ids = current.selection.orEmpty()
+        if (!current.confirming || current.deleting || ids.isEmpty()) return
+        _state.update { it.copy(deleting = true, deleteFailed = false) }
+        viewModelScope.launch {
+            try {
+                transactionUseCaseGroup.deleteTransactionUseCase.deleteSelected(ids)
+                _state.update { it.copy(selection = null, deleting = false, confirming = false) }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update { it.copy(deleting = false, deleteFailed = true) }
+            }
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeTransactions() {
         viewModelScope.launch {
@@ -243,6 +277,8 @@ class TransactionReportViewModel(
                     _state.update { s ->
                         s.copy(
                             items = items,
+                            selection = s.selection?.intersect(items.mapTo(mutableSetOf()) { it.transaction.id }),
+                            confirming = s.confirming && items.any { it.transaction.id in s.selection.orEmpty() },
                             endReached = items.size < limit,
                             isRefreshing = false,
                             isAppending = false,
@@ -294,6 +330,7 @@ class TransactionReportViewModel(
     private fun resetPaging() {
         _state.update {
             it.copy(
+                selection = null, confirming = false, deleteFailed = false,
                 isRefreshing = true,
                 isAppending = false,
                 refreshError = null,
@@ -353,6 +390,12 @@ class TransactionReportViewModel(
 }
 
 sealed interface TransactionReportIntent {
+    data object StartSelection : TransactionReportIntent
+    data object CancelSelection : TransactionReportIntent
+    data class ToggleSelection(val id: Long) : TransactionReportIntent
+    data object ReviewDeletion : TransactionReportIntent
+    data object DismissDeletion : TransactionReportIntent
+    data object DeleteSelected : TransactionReportIntent
     data class SelectedType(val selectedTransactionType: TransactionType = TransactionType.ALL) :
         TransactionReportIntent
 
@@ -409,6 +452,10 @@ data class TransactionFilterParamsState(
 )
 
 data class TransactionReportState(
+    val selection: Set<Long>? = null,
+    val confirming: Boolean = false,
+    val deleting: Boolean = false,
+    val deleteFailed: Boolean = false,
     val filterParams: TransactionFilterParamsState = TransactionFilterParamsState(),
     val balance: String = "۰",
     val totalIncome: Long = 0,

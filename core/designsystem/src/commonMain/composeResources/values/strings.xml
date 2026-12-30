@@ -8,7 +8,7 @@
     <string name="check_name_category_source">لطفاً نام دسته‌بندی را وارد کنید</string>
     <string name="category_choose">لطفاً دسته‌بندی را انتخاب کنید</string>
     <string name="tag_choose">لطفاً تگ را انتخاب کنید</string>
-    <string name="person_choose">لطفاً شخض را انتخاب کنید</string>
+    <string name="person_choose">لطفاً شخص را انتخاب کنید</string>
     <string name="source_choose">لطفاً منبع را انتخاب کنید</string>
     <string name="add_category">افزودن دسته‌بندی</string>
     <string name="select_All">انتخاب همه</string>
@@ -77,7 +77,7 @@
     <string name="check_name_person_source">لطفاً نام شخص را وارد کنید</string>
     <string name="add_person">افزودن شخص</string>
     <string name="person_name_label">نام شخص</string>
-    <string name="person_name"> شخص</string>
+    <string name="person_name">شخص</string>
     <string name="save_person">ذخیره</string>
     <string name="confirm">تایید</string>
     <string name="cancell_">لغو</string>
@@ -1856,4 +1856,14 @@
     <string name="entry_play_video">پخش ویدیو</string>
     <string name="entry_video_error">ویدیوی MP4 تا ۲۰ مگابایت انتخاب کنید.</string>
     <string name="entry_video_unavailable">پخش ویدیو ممکن نیست.</string>
+    <string name="loan_overflow">مبلغ بازپرداخت بیش از حد مجاز است.</string>
+    <string name="calendar_empty">برای این روز موردی ثبت نشده است.</string>
+    <string name="calendar_previous">ماه قبل</string>
+    <string name="calendar_next">ماه بعد</string>
+    <string name="calendar_locked">یادداشت قفل‌شده</string>
+    <string name="calendar_error">بارگذاری تقویم ممکن نشد.</string>
+    <string name="bulk_select">انتخاب چندتایی</string>
+    <string name="bulk_count">%1$s انتخاب شده</string>
+    <string name="bulk_delete">حذف انتخاب‌شده‌ها</string>
+    <string name="bulk_confirm">%1$s تراکنش حذف می‌شود و ماندهٔ حساب‌ها تغییر می‌کند. این کار قابل بازگشت نیست.</string>
 </resources>

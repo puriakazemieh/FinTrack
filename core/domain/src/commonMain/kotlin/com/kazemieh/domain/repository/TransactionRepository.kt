@@ -60,6 +60,9 @@ interface TransactionRepository {
         balanceDeltas: Map<Long, Long>
     ): Long
 
+    /** Remove the selected live rows and reverse their stored balance impacts atomically. */
+    suspend fun deleteTransactionsWithBalance(ids: Set<Long>)
+
     suspend fun deleteTransactionWithBalance(
         transaction: Transaction,
         balanceDeltas: Map<Long, Long>

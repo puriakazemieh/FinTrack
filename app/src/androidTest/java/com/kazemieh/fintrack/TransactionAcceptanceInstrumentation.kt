@@ -166,6 +166,34 @@ class TransactionAcceptanceInstrumentation : Instrumentation() {
                 check(repo.observeCategoriesFlat(null).first().filter { it.isDefault }.map { it.id } == oldDefaultCategories)
                 check(repo.getTransactionCount() == beforeCount)
             }
+            scenario("batch delete rolls back on second row and retries only once") {
+                val from = source("batchA", 1000)
+                val to = source("batchB", 0)
+                val one = cases.addTransactionUseCase(
+                    Transaction(0, 100, categoryId = expense.id!!, sourceId = from, type = TransactionType.EXPENSE),
+                    emptyList(), emptyList()
+                )
+                val two = cases.addTransactionUseCase(
+                    Transaction(0, 200, amountTransfer = 5, categoryId = transfer.id!!,
+                        sourceId = from, sourceEndId = to, type = TransactionType.TRANSFER),
+                    emptyList(), emptyList()
+                )
+                val ids = linkedSetOf(one, two)
+                check(balance(from) == 695L && balance(to) == 200L)
+                sql.execSQL("CREATE TRIGGER pp03_batch_rollback BEFORE UPDATE OF syncStatus ON transactions " +
+                    "WHEN NEW.id=$two AND NEW.syncStatus=2 BEGIN SELECT RAISE(ABORT,'batch'); END")
+                try {
+                    check(runCatching { deleterA.deleteSelected(ids) }.isFailure)
+                    check(balance(from) == 695L && balance(to) == 200L)
+                    check(scalar("SELECT syncStatus FROM transactions WHERE id=?", one) != 2L)
+                } finally {
+                    sql.execSQL("DROP TRIGGER IF EXISTS pp03_batch_rollback")
+                }
+                deleterA.deleteSelected(ids)
+                deleterB.deleteSelected(ids)
+                check(balance(from) == 1000L && balance(to) == 0L)
+                ids.forEach { check(scalar("SELECT syncStatus FROM transactions WHERE id=?", it) == 2L) }
+            }
             scenario("SQLite integrity and foreign keys") {
                 sql.rawQuery("PRAGMA integrity_check", null).use { check(it.moveToFirst() && it.getString(0) == "ok") }
                 sql.rawQuery("PRAGMA foreign_key_check", null).use { check(!it.moveToFirst()) }
@@ -176,7 +204,7 @@ class TransactionAcceptanceInstrumentation : Instrumentation() {
                 try { sql.execSQL("DROP TRIGGER IF EXISTS pp03_fail_balance") } finally { sql.close() }
             }
         }
-        finish(if (tests == 8 && failures.isEmpty()) -1 else 0, Bundle().apply {
+        finish(if (tests == 9 && failures.isEmpty()) -1 else 0, Bundle().apply {
             putInt("tests", tests); putInt("failures", failures.size)
             putString("passed_scenarios", passed.joinToString("\n"))
             putString("failure_details", failures.joinToString("\n"))

@@ -5,15 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
@@ -28,7 +25,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
 import com.kazemieh.common.model.DebtType
@@ -38,7 +34,6 @@ import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.FintrackBlue
 import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackGreenDark
 import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
@@ -46,7 +41,6 @@ import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
-import com.kazemieh.designsystem.component.jalali.DatePickerField
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.jalali.JalaliCalendar
@@ -56,7 +50,6 @@ import com.kazemieh.tag.ui.list.TagPickerBottomSheet
 import fintrack.core.designsystem.generated.resources.*
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Instant
-import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -118,7 +111,7 @@ fun AddDebtBottomSheet(
     val colors = FinTrackPickerColors.rainbow()
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -153,7 +146,7 @@ fun AddDebtBottomSheet(
                         amount = state.amount,
                         onAmountChange = { viewModel.onIntent(AddDebtIntent.SetAmount(it)) },
                         label = stringResource(Res.string.debt_amount),
-                        autoFocus = state.debtId == null,
+                        autoFocus = false,
                         onCalcClick = { showCalculator = true }
                     )
                 }
@@ -165,7 +158,20 @@ fun AddDebtBottomSheet(
                             icon = Icons.Default.Person
                         )
                     }
-                    MostUsedPersonChips(items = state.mostUsedPersons, selectedItem = state.person, onItemClick = { viewModel.onIntent(AddDebtIntent.SetPerson(it)) })
+                    FrequentChipsRow(
+                        items = state.mostUsedPersons.take(3).map { person ->
+                            FrequentChipItem(
+                                value = person,
+                                label = person.name,
+                                color = FintrackGreen,
+                                isSelected = state.person?.id == person.id
+                            )
+                        },
+                        onItemClick = {
+                            focusManager.clearFocus()
+                            viewModel.onIntent(AddDebtIntent.SetPerson(it))
+                        }
+                    )
                 }
 
                 item {
@@ -177,7 +183,20 @@ fun AddDebtBottomSheet(
                             icon = FinTrackIcons.findIcon(state.category?.iconId).resource
                         )
                     }
-                    MostUsedCategoryChips(items = state.mostUsedCategories, onItemClick = { viewModel.onIntent(AddDebtIntent.SetCategory(it)) })
+                    FrequentChipsRow(
+                        items = state.mostUsedCategories.take(3).map { category ->
+                            FrequentChipItem(
+                                value = category,
+                                label = category.name,
+                                color = colors.firstOrNull { it.id == category.colorId }?.color ?: FintrackGreen,
+                                isSelected = state.category?.id == category.id
+                            )
+                        },
+                        onItemClick = {
+                            focusManager.clearFocus()
+                            viewModel.onIntent(AddDebtIntent.SetCategory(it))
+                        }
+                    )
                 }
 
                 item {
@@ -188,7 +207,20 @@ fun AddDebtBottomSheet(
                             icon = FinTrackIcons.findIcon(state.source?.iconId).resource
                         )
                     }
-                    MostUsedSourceChips(items = state.mostUsedSources, onItemClick = { viewModel.onIntent(AddDebtIntent.SetSource(it)) })
+                    FrequentChipsRow(
+                        items = state.mostUsedSources.take(3).map { source ->
+                            FrequentChipItem(
+                                value = source,
+                                label = source.name,
+                                color = colors.firstOrNull { it.id == source.colorId }?.color ?: FintrackBlue,
+                                isSelected = state.source?.id == source.id
+                            )
+                        },
+                        onItemClick = {
+                            focusManager.clearFocus()
+                            viewModel.onIntent(AddDebtIntent.SetSource(it))
+                        }
+                    )
                 }
 
                 item {
@@ -207,11 +239,23 @@ fun AddDebtBottomSheet(
                             )
                         }
                     }
-                    MostUsedTagChips(items = state.mostUsedTags, selectedItems = state.tags, onItemClick = { tag ->
-                        val newSet = state.tags.toMutableSet()
-                        if (newSet.contains(tag)) newSet.remove(tag) else newSet.add(tag)
-                        viewModel.onIntent(AddDebtIntent.SetTags(newSet))
-                    })
+                    FrequentChipsRow(
+                        items = state.mostUsedTags.take(3).map { tag ->
+                            FrequentChipItem(
+                                value = tag,
+                                label = stringResource(Res.string.label_tag_prefix, tag.name),
+                                color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue,
+                                isSelected = state.tags.any { it.id == tag.id }
+                            )
+                        },
+                        onItemClick = { tag ->
+                            focusManager.clearFocus()
+                            val tags = if (state.tags.any { it.id == tag.id }) {
+                                state.tags.filterNot { it.id == tag.id }.toSet()
+                            } else state.tags + tag
+                            viewModel.onIntent(AddDebtIntent.SetTags(tags))
+                        }
+                    )
                 }
 
                 item {
@@ -418,76 +462,6 @@ private fun PickerValue(
                     tint = surfaceColors.text3,
                     modifier = Modifier.size(13.dp)
                 )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedCategoryChips(items: List<com.kazemieh.common.model.Category>, onItemClick: (com.kazemieh.common.model.Category) -> Unit) {
-    if (items.isEmpty()) return
-    val colors = FinTrackPickerColors.rainbow()
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
-        FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items.take(3).forEach { category ->
-                val color = colors.firstOrNull { it.id == category.colorId }?.color ?: FintrackGreen
-                Chip(color = color, onClick = { onItemClick(category) }) {
-                    FintrackLabelSmallText(text = category.name, color = color, fontSize = 10.sp)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedSourceChips(items: List<com.kazemieh.common.model.Source>, onItemClick: (com.kazemieh.common.model.Source) -> Unit) {
-    if (items.isEmpty()) return
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
-        FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items.take(3).forEach { source ->
-                Chip(color = FintrackBlue, onClick = { onItemClick(source) }) {
-                    FintrackLabelSmallText(text = source.name, color = FintrackBlue, fontSize = 10.sp)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedTagChips(items: List<com.kazemieh.common.model.Tag>, selectedItems: Set<com.kazemieh.common.model.Tag>, onItemClick: (com.kazemieh.common.model.Tag) -> Unit) {
-    if (items.isEmpty()) return
-    val colors = FinTrackPickerColors.rainbow()
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
-        FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items.take(3).forEach { tag ->
-                val active = selectedItems.contains(tag)
-                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
-                Chip(color = color, active = active, onClick = { onItemClick(tag) }) {
-                    FintrackLabelSmallText(text = "#${tag.name}", color = if (active) Color.White else color, fontSize = 10.sp)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedPersonChips(items: List<com.kazemieh.common.model.Person>, selectedItem: com.kazemieh.common.model.Person?, onItemClick: (com.kazemieh.common.model.Person) -> Unit) {
-    if (items.isEmpty()) return
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
-        FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items.take(3).forEach { person ->
-                val active = selectedItem?.id == person.id
-                Chip(color = FintrackGreen, active = active, onClick = { onItemClick(person) }) {
-                    FintrackLabelSmallText(text = person.name, color = if (active) Color.White else FintrackGreen, fontSize = 10.sp)
-                }
             }
         }
     }

@@ -11,4 +11,8 @@ class DeleteTransactionUseCase(
         val impact = transaction.balanceImpact().mapValues { -it.value }
         repository.deleteTransactionWithBalance(transaction, impact)
     }
+
+    suspend fun deleteSelected(ids: Set<Long>) {
+        if (ids.isNotEmpty()) repository.deleteTransactionsWithBalance(ids)
+    }
 }

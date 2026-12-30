@@ -282,6 +282,8 @@ class DebtViewModelTest {
         override suspend fun addSmsTransactionWithBalance(smsDraftId: Long, transaction: Transaction, tagIds: List<Long>, personIds: List<Long>, balanceDeltas: Map<Long, Long>): Long = 0L
         override suspend fun addTransactionWithBalance(transaction: Transaction, tagIds: List<Long>, personIds: List<Long>, balanceDeltas: Map<Long, Long>): Long = 0L
         override suspend fun updateTransactionWithBalance(transaction: Transaction, tagIds: List<Long>, personIds: List<Long>, balanceDeltas: Map<Long, Long>): Long = 0L
+        override suspend fun deleteTransactionsWithBalance(ids: Set<Long>) = error("Unexpected bulk delete")
+
         override suspend fun deleteTransactionWithBalance(transaction: Transaction, balanceDeltas: Map<Long, Long>) = Unit
         override fun observeTransactions(transactionFilterParams: TransactionFilterParams, request: PageRequest): Flow<Page<TransactionWithRelations>> = emptyFlow()
         override suspend fun addCategory(category: Category): Long = 0L

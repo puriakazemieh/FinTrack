@@ -151,7 +151,7 @@ class MarkInstallmentAsPaidUseCase(
 
         // 2. Calculate next due date
         val nextDueDate = if (!isCompleted) {
-            calculateNextDueDate(installment.nextDueDate, installment.frequency)
+            nextInstallmentDueDate(installment.nextDueDate, installment.frequency)
         } else {
             installment.nextDueDate
         }
@@ -199,15 +199,15 @@ class MarkInstallmentAsPaidUseCase(
             extraId = installment.id
         )
     }
+}
 
-    private fun calculateNextDueDate(currentDueDate: Long, frequency: InstallmentFrequency): Long {
-        val dateTime = PersianDateTime.parse(currentDueDate, TimeZone.currentSystemDefault())
-        val next = when (frequency) {
-            InstallmentFrequency.DAILY -> dateTime.plus(1, DateTimeUnit.DAY)
-            InstallmentFrequency.WEEKLY -> dateTime.plus(7, DateTimeUnit.DAY)
-            InstallmentFrequency.MONTHLY -> dateTime.plus(1, DateTimeUnit.MONTH)
-            InstallmentFrequency.YEARLY -> dateTime.plus(1, DateTimeUnit.YEAR)
-        }
-        return next.toEpochMilliseconds(TimeZone.currentSystemDefault()) + ((currentDueDate % 1000 + 1000) % 1000)
+fun nextInstallmentDueDate(currentDueDate: Long, frequency: InstallmentFrequency): Long {
+    val dateTime = PersianDateTime.parse(currentDueDate, TimeZone.currentSystemDefault())
+    val next = when (frequency) {
+        InstallmentFrequency.DAILY -> dateTime.plus(1, DateTimeUnit.DAY)
+        InstallmentFrequency.WEEKLY -> dateTime.plus(7, DateTimeUnit.DAY)
+        InstallmentFrequency.MONTHLY -> dateTime.plus(1, DateTimeUnit.MONTH)
+        InstallmentFrequency.YEARLY -> dateTime.plus(1, DateTimeUnit.YEAR)
     }
+    return next.toEpochMilliseconds(TimeZone.currentSystemDefault()) + ((currentDueDate % 1000 + 1000) % 1000)
 }

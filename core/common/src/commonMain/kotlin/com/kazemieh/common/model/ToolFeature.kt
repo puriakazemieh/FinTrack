@@ -27,7 +27,9 @@ enum class ToolFeature {
     ACHIEVEMENTS,
     EVENTS,
     FAQ,
-    SUPPORT;
+    SUPPORT,
+    LOAN_CALCULATOR,
+    FINANCIAL_CALENDAR;
 
     companion object {
         /** Persisted as a CSV of disabled feature names; everything absent from it is enabled. */

@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -199,9 +198,7 @@ fun DebtsScreen(
                             badge = if (hide) "••••••" else item.debt.amount.toPersianPrice(),
                             color = typeColor,
                             trailingContent = {
-                                if (item.debt.isSettled) {
-                                    SettledDebtIndicator(item.debt.type)
-                                } else {
+                                if (!item.debt.isSettled) {
                                     SettleDebtAction(
                                         debtType = item.debt.type,
                                         onClick = { viewModel.onIntent(DebtIntent.OpenSettlementSheet(item)) }
@@ -318,17 +315,6 @@ private fun SettleDebtAction(
             maxLines = 1
         )
     }
-}
-
-@Composable
-private fun SettledDebtIndicator(debtType: DebtType) {
-    val color = if (debtType == DebtType.OWED_TO_ME) FintrackGreen else FintrackRed
-    Icon(
-        imageVector = Icons.Default.CheckCircle,
-        contentDescription = stringResource(Res.string.debt_settled),
-        tint = color,
-        modifier = Modifier.size(22.dp)
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

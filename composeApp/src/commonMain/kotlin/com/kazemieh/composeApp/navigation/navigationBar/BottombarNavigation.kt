@@ -1,5 +1,7 @@
 package com.kazemieh.composeApp.navigation.navigationBar
 
+import com.kazemieh.installment.ui.add.LoanCalculatorScreen
+import com.kazemieh.utilities.ui.calendar.FinancialCalendarScreen
 import com.kazemieh.notes.ui.NotesListScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -146,6 +148,8 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
                 onNavigateToNews = { navController.navigate(Screen.News) },
                 onNavigateToFAQ = { navController.navigate(Screen.FAQ) },
                 onNavigateToSupport = { navController.navigate(Screen.Support) },
+                onNavigateToLoanCalculator = { navController.navigate(Screen.LoanCalculator) },
+                onNavigateToFinancialCalendar = { navController.navigate(Screen.FinancialCalendar) },
                 onNavigateToEvents = { navController.navigate(Screen.Events) }
             )
         }
@@ -193,6 +197,14 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
             SupportScreen(
                 onBackClick = { navController.popBackStack() }
             )
+        }
+
+        composable<Screen.LoanCalculator> {
+            LoanCalculatorScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable<Screen.FinancialCalendar> {
+            FinancialCalendarScreen(onBack = { navController.popBackStack() })
         }
 
         composable<Screen.Events> {

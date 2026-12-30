@@ -131,7 +131,7 @@ class PostFixedExpenseAsTransactionUseCase(
         val finalSourceId = if (current.sourceId == 0L) {
             getDefaultFinancialSourceUseCase()?.id ?: 0L
         } else current.sourceId
-        val (nextDue, nextIsActive) = if (repeat) current.nextDueDate to current.isActive else nextOccurrence(current)
+        val (nextDue, nextIsActive) = if (repeat) current.nextDueDate to current.isActive else nextFixedExpenseOccurrence(current)
         val request = FixedExpensePostingRequest(
             operationId = repeatOperationId ?: "fixed-expense:${current.id}:$period",
             expense = current, periodDueDate = period, nextDueDate = nextDue,
@@ -155,28 +155,28 @@ class PostFixedExpenseAsTransactionUseCase(
             fixedExpensePosting = request
         )
     }
+}
 
-    private fun nextOccurrence(expense: FixedExpense): Pair<Long, Boolean> {
-        if (expense.recurrence == RecurrenceType.ONCE || expense.recurrence == RecurrenceType.NONE)
-            return expense.nextDueDate to false
-        val timeZone = TimeZone.currentSystemDefault()
-        val currentDueDate = Instant.fromEpochMilliseconds(expense.nextDueDate).toPersianDateTime(timeZone)
+fun nextFixedExpenseOccurrence(expense: FixedExpense): Pair<Long, Boolean> {
+    if (expense.recurrence == RecurrenceType.ONCE || expense.recurrence == RecurrenceType.NONE)
+        return expense.nextDueDate to false
+    val timeZone = TimeZone.currentSystemDefault()
+    val currentDueDate = Instant.fromEpochMilliseconds(expense.nextDueDate).toPersianDateTime(timeZone)
 
-        val next = when (expense.recurrence) {
-            RecurrenceType.DAILY -> currentDueDate.plus(1, DateTimeUnit.DAY)
-            RecurrenceType.WEEKLY -> currentDueDate.plus(7, DateTimeUnit.DAY)
-            RecurrenceType.MONTHLY -> currentDueDate.plus(1, DateTimeUnit.MONTH)
-            RecurrenceType.YEARLY -> currentDueDate.plus(1, DateTimeUnit.YEAR)
-            RecurrenceType.CUSTOM -> currentDueDate.plus(1, DateTimeUnit.DAY)
-            else -> currentDueDate
-        }
-
-        // PersianDateTime retains whole seconds; keep the persisted subsecond precision.
-        val millisecond = ((expense.nextDueDate % 1000L) + 1000L) % 1000L
-        val nextTimestamp = next.toEpochMilliseconds(timeZone) + millisecond
-        val endDate = expense.endDate
-        return if (endDate != null && nextTimestamp > endDate) expense.nextDueDate to false else nextTimestamp to true
+    val next = when (expense.recurrence) {
+        RecurrenceType.DAILY -> currentDueDate.plus(1, DateTimeUnit.DAY)
+        RecurrenceType.WEEKLY -> currentDueDate.plus(7, DateTimeUnit.DAY)
+        RecurrenceType.MONTHLY -> currentDueDate.plus(1, DateTimeUnit.MONTH)
+        RecurrenceType.YEARLY -> currentDueDate.plus(1, DateTimeUnit.YEAR)
+        RecurrenceType.CUSTOM -> currentDueDate.plus(1, DateTimeUnit.DAY)
+        else -> currentDueDate
     }
+
+    // PersianDateTime retains whole seconds; keep the persisted subsecond precision.
+    val millisecond = ((expense.nextDueDate % 1000L) + 1000L) % 1000L
+    val nextTimestamp = next.toEpochMilliseconds(timeZone) + millisecond
+    val endDate = expense.endDate
+    return if (endDate != null && nextTimestamp > endDate) expense.nextDueDate to false else nextTimestamp to true
 }
 
 /** Until the next due date arrives, the last posted occurrence is the UI's current period. */

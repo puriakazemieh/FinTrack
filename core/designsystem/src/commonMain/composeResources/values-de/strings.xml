@@ -1810,4 +1810,14 @@
     <string name="entry_play_video">Video abspielen</string>
     <string name="entry_video_error">MP4-Video bis 20 MB auswählen.</string>
     <string name="entry_video_unavailable">Video kann nicht abgespielt werden.</string>
+    <string name="loan_overflow">Rückzahlung überschreitet das zulässige Limit.</string>
+    <string name="calendar_empty">Keine Einträge für diesen Tag.</string>
+    <string name="calendar_previous">Vorheriger Monat</string>
+    <string name="calendar_next">Nächster Monat</string>
+    <string name="calendar_locked">Gesperrte Notiz</string>
+    <string name="calendar_error">Kalender konnte nicht geladen werden.</string>
+    <string name="bulk_select">Mehrfachauswahl</string>
+    <string name="bulk_count">%1$s ausgewählt</string>
+    <string name="bulk_delete">Auswahl löschen</string>
+    <string name="bulk_confirm">%1$s Buchungen löschen und Kontostände aktualisieren? Dies kann nicht rückgängig gemacht werden.</string>
 </resources>

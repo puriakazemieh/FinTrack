@@ -1,5 +1,13 @@
 package com.kazemieh.transaction.ui.report
 
+import com.kazemieh.designsystem.component.TxRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
+import com.kazemieh.designsystem.component.localizedInteger
+import fintrack.core.designsystem.generated.resources.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -111,6 +119,7 @@ fun TransactionListByFilterScreen(
     val listState = rememberLazyListState()
 
     TransactionListByFilterContent(
+        onIntent = viewModel::onIntent,
         dateFilterType = dateFilterType,
         state = state,
         listState = listState,
@@ -122,7 +131,7 @@ fun TransactionListByFilterScreen(
 }
 
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionListByFilterContent(
     dateFilterType: com.kazemieh.common.DateFilterType,
@@ -132,6 +141,7 @@ fun TransactionListByFilterContent(
     onEdit: (TransactionWithRelations) -> Unit = {},
     onLoadMore: () -> Unit,
     onRetry: () -> Unit = {},
+    onIntent: (TransactionReportIntent) -> Unit = {},
 ) {
 
     LaunchedEffect(state.items.size, state.endReached, state.isAppending, state.isRefreshing) {
@@ -149,109 +159,157 @@ fun TransactionListByFilterContent(
         state.items.groupBy { formatCalendarDate(it.transaction.timeStamp, calendarSystem) }
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 100.dp)
-    ) {
-        item {
-            SummaryCard(state)
-            Spacer(Modifier.height(16.dp))
-            
-            if (dateFilterType in setOf(
-                    com.kazemieh.common.DateFilterType.THIS_YEAR, 
-                    com.kazemieh.common.DateFilterType.LAST_YEAR, 
-                    com.kazemieh.common.DateFilterType.NEXT_YEAR
-                )) {
-                MonthlyTrendCard(state)
-                Spacer(Modifier.height(16.dp))
+    val selection = state.selection
+    com.kazemieh.designsystem.component.PlatformBackHandler(enabled = selection != null && !state.confirming) {
+        onIntent(TransactionReportIntent.CancelSelection)
+    }
+    if (state.confirming) {
+        DeleteBottomSheet(
+            title = stringResource(Res.string.bulk_delete),
+            message = stringResource(Res.string.bulk_confirm, localizedInteger(selection.orEmpty().size)),
+            confirmButtonText = stringResource(Res.string.delete),
+            confirmEnabled = !state.deleting && !selection.isNullOrEmpty(),
+            dismissEnabled = !state.deleting,
+            isLoading = state.deleting,
+            errorText = if (state.deleteFailed) stringResource(Res.string.transaction_delete_failed) else null,
+            dismissClicked = { onIntent(TransactionReportIntent.DismissDeletion) },
+            confirmClicked = { onIntent(TransactionReportIntent.DeleteSelected) }
+        )
+    }
+    Column(Modifier.fillMaxSize()) {
+        if (selection != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { onIntent(TransactionReportIntent.CancelSelection) }) {
+                    FintrackBodyMediumText(stringResource(Res.string.cancell_))
+                }
+                FintrackBodyMediumText(stringResource(Res.string.bulk_count, localizedInteger(selection.size)), Modifier.weight(1f))
+                TextButton(enabled = selection.isNotEmpty(), onClick = { onIntent(TransactionReportIntent.ReviewDeletion) }) {
+                    FintrackBodyMediumText(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
+                }
             }
-            
-            if (dateFilterType in setOf(
-                    com.kazemieh.common.DateFilterType.THIS_MONTH, 
-                    com.kazemieh.common.DateFilterType.LAST_MONTH, 
-                    com.kazemieh.common.DateFilterType.NEXT_MONTH
-                )) {
-                CashflowCalendarCard(state)
-                Spacer(Modifier.height(16.dp))
-            }
-            
-            CategoryStrip(state)
-            Spacer(Modifier.height(24.dp))
         }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 100.dp)
+        ) {
+            if (state.selection == null) item {
+                SummaryCard(state)
+                Spacer(Modifier.height(16.dp))
 
-        if (state.refreshError != null && state.items.isEmpty()) {
-            item {
-                Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                    androidx.compose.foundation.layout.Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
+                if (dateFilterType in setOf(
+                        com.kazemieh.common.DateFilterType.THIS_YEAR,
+                        com.kazemieh.common.DateFilterType.LAST_YEAR,
+                        com.kazemieh.common.DateFilterType.NEXT_YEAR
+                    )) {
+                    MonthlyTrendCard(state)
+                    Spacer(Modifier.height(16.dp))
+                }
+
+                if (dateFilterType in setOf(
+                        com.kazemieh.common.DateFilterType.THIS_MONTH,
+                        com.kazemieh.common.DateFilterType.LAST_MONTH,
+                        com.kazemieh.common.DateFilterType.NEXT_MONTH
+                    )) {
+                    CashflowCalendarCard(state)
+                    Spacer(Modifier.height(16.dp))
+                }
+
+                CategoryStrip(state)
+                Spacer(Modifier.height(24.dp))
+            }
+
+            if (state.items.isNotEmpty() && selection == null) {
+                item {
+                    TextButton(onClick = { onIntent(TransactionReportIntent.StartSelection) }) {
+                        FintrackBodyMediumText(stringResource(Res.string.bulk_select), color = LocalFintrackColors.current.accent)
+                    }
+                }
+            }
+
+            if (state.refreshError != null && state.items.isEmpty()) {
+                item {
+                    Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.layout.Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            FintrackBodyMediumText(
+                                text = stringResource(Res.string.msg_no_transaction_found),
+                                color = LocalFintrackColors.current.text3
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            FintrackBodyMediumText(
+                                text = stringResource(Res.string.btn_retry),
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { onRetry() }
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            } else if (state.isRefreshing && state.items.isEmpty()) {
+                item {
+                    com.kazemieh.designsystem.component.SkeletonList(
+                        modifier = Modifier.fillMaxWidth(),
+                        count = 6
+                    )
+                }
+            } else if (state.items.isEmpty()) {
+                item {
+                    Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                         FintrackBodyMediumText(
                             text = stringResource(Res.string.msg_no_transaction_found),
                             color = LocalFintrackColors.current.text3
                         )
-                        Spacer(Modifier.height(12.dp))
-                        FintrackBodyMediumText(
-                            text = stringResource(Res.string.btn_retry),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable { onRetry() }
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        )
+                    }
+                }
+            } else {
+                groupedItems.forEach { (date, items) ->
+                    val totalNet = items.sumOf {
+                        when (it.transaction.type) {
+                            TransactionType.INCOME -> it.transaction.amount.toLong()
+                            TransactionType.EXPENSE -> -it.transaction.amount.toLong()
+                            TransactionType.TRANSFER -> -(it.transaction.amountTransfer.toLong())
+                            else -> 0L
+                        }
+                    }
+
+                    stickyHeader {
+                        DayHeader(date = date, count = items.size, netAmount = totalNet)
+                    }
+
+                    items(items, key = { it.transaction.id }) { item ->
+                        val id = item.transaction.id
+                        val toggle = { onIntent(TransactionReportIntent.ToggleSelection(id)) }
+                        if (selection == null) {
+                            SwipeableTxRow(
+                                item = item,
+                                onClick = { onEdit(item) },
+                                onEdit = { onEdit(item) },
+                                onDelete = { onDelete(item) },
+                                onLongClick = toggle
+                            )
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = id in selection, onCheckedChange = { toggle() })
+                                TxRow(item, onClick = { toggle() }, selectionMode = true)
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
                     }
                 }
             }
-        } else if (state.isRefreshing && state.items.isEmpty()) {
-            item {
-                com.kazemieh.designsystem.component.SkeletonList(
-                    modifier = Modifier.fillMaxWidth(),
-                    count = 6
-                )
-            }
-        } else if (state.items.isEmpty()) {
-            item {
-                Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                    FintrackBodyMediumText(
-                        text = stringResource(Res.string.msg_no_transaction_found),
-                        color = LocalFintrackColors.current.text3
-                    )
-                }
-            }
-        } else {
-            groupedItems.forEach { (date, items) ->
-                val totalNet = items.sumOf {
-                    when (it.transaction.type) {
-                        TransactionType.INCOME -> it.transaction.amount.toLong()
-                        TransactionType.EXPENSE -> -it.transaction.amount.toLong()
-                        TransactionType.TRANSFER -> -(it.transaction.amountTransfer.toLong())
-                        else -> 0L
+
+            if (state.isAppending) {
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                     }
-                }
-
-                stickyHeader {
-                    DayHeader(date = date, count = items.size, netAmount = totalNet)
-                }
-
-                items(items, key = { it.transaction.id }) { item ->
-                    SwipeableTxRow(
-                        item = item,
-                        onClick = { onEdit(item) },
-                        onEdit = { onEdit(item) },
-                        onDelete = { onDelete(item) }
-                    )
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
-        }
-
-        if (state.isAppending) {
-            item {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                 }
             }
         }

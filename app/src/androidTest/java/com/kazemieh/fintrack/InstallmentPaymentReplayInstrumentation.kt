@@ -18,14 +18,25 @@ import org.koin.java.KoinJavaComponent.getKoin
 
 /** Real captured PendingIntent replay. Requires a guarded full emulator snapshot on the host. */
 class InstallmentPaymentReplayInstrumentation : Instrumentation() {
-    override fun onCreate(arguments: Bundle?) { super.onCreate(arguments); start() }
+    private var snapshotOwned = false
+
+    override fun onCreate(arguments: Bundle?) {
+        super.onCreate(arguments)
+        snapshotOwned = arguments?.getString("snapshotOwned") == "true"
+        start()
+    }
+
     override fun onStart() {
         val failures = mutableListOf<String>()
         val report = JSONObject()
         var publisher: NotificationManager? = null
         var expenseId = 0L
         try {
-            check(Build.VERSION.SDK_INT == 31 && (Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish")))
+            check(Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"))
+            check(Build.VERSION.SDK_INT == 31 || (Build.VERSION.SDK_INT == 37 && snapshotOwned))
+            check(targetContext.getSystemService(SystemNotifications::class.java).areNotificationsEnabled()) {
+                "Enable notifications on the test emulator before replay"
+            }
             val owned = File(targetContext.filesDir, "qa-installment-payment-owned.json")
             check(!owned.exists()) { "Recover previous owned fixture before re-running" }
             var repository: TransactionRepository? = null

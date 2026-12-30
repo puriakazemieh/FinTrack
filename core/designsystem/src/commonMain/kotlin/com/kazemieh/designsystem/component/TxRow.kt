@@ -73,12 +73,13 @@ fun SwipeableTxRow(
     onClick: (TransactionWithRelations) -> Unit,
     onEdit: (TransactionWithRelations) -> Unit,
     onDelete: (TransactionWithRelations) -> Unit,
+    onLongClick: (() -> Unit)? = null
 ) {
     FintrackSwipeableRow(
         onDelete = { onDelete(item) },
         onEdit = { onEdit(item) },
         backgroundContent = { progress -> TxSwipeBackground(progress) },
-        content = { TxRow(item = item, onClick = onClick, onDelete = onDelete) }
+        content = { TxRow(item = item, onClick = onClick, onDelete = onDelete, onLongClick = onLongClick) }
     )
 }
 
@@ -171,7 +172,9 @@ fun TxRowMinimal(item: TransactionWithRelations, onClick: () -> Unit, onLongClic
 fun TxRow(
     item: TransactionWithRelations,
     onClick: (TransactionWithRelations) -> Unit,
-    onDelete: (TransactionWithRelations) -> Unit = {}
+    onDelete: (TransactionWithRelations) -> Unit = {},
+    onLongClick: (() -> Unit)? = null,
+    selectionMode: Boolean = false
 ) {
     val isExpandable = item.tags.size > 2 ||
             item.persons.size > 2 ||
@@ -198,9 +201,10 @@ fun TxRow(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(surfaceColors.cardSurface)
-            .clickable {
-                if (isExpandable) isExpanded = !isExpanded else onClick(item)
-            }
+            .combinedClickable(
+                onLongClick = onLongClick,
+                onClick = { if (isExpandable && !selectionMode) isExpanded = !isExpanded else onClick(item) }
+            )
             .animateContentSize()
             .padding(14.dp),
     ) {

@@ -1,10 +1,14 @@
 package com.kazemieh.installment.ui.add.component
 
-import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.material3.Button
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.kazemieh.installment.ui.add.AddInstallmentState
+import com.kazemieh.installment.ui.add.AddInstallmentIntent
+import com.kazemieh.designsystem.LocalCurrency
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -14,25 +18,19 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.*
-import androidx.compose.ui.text.input.VisualTransformation
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.CardTone
 import fintrack.core.designsystem.generated.resources.*
@@ -41,109 +39,68 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun LoanCalculatorCard(
-    amount: String,
-    installment: String,
-    count: String,
-    totalPayment: Long,
-    totalInterest: Long,
-    onAmountChange: (String) -> Unit,
-    onInstallmentChange: (String) -> Unit,
-    onCountChange: (String) -> Unit,
-    onApply: () -> Unit
+    state: AddInstallmentState,
+    onIntent: (AddInstallmentIntent) -> Unit,
+    standalone: Boolean = false
 ) {
-    val surfaceColors = LocalFintrackColors.current
-    var expanded by remember { mutableStateOf(false) }
-
-    FintrackCard(padding = 0.dp) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = !expanded }
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Default.Calculate, null, tint = FintrackGreen, modifier = Modifier.size(20.dp))
-                    FintrackLabelMediumText(
-                        text = stringResource(Res.string.loan_calculator),
-                        fontWeight = FontWeight.Bold
-                    )
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val palette = LocalFintrackColors.current
+    val currency = LocalCurrency.current.symbol
+    val focus = LocalFocusManager.current
+    val valid = state.loanTotalPayment > 0L && (state.loanCount.toIntOrNull() ?: 0) > 0
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!standalone) {
+            FintrackCard(padding = 0.dp, onClick = { expanded = !expanded }) {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(Icons.Default.Calculate, null, tint = palette.accent)
+                    FintrackBodyMediumText(stringResource(Res.string.loan_calculator), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                    Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null)
                 }
-                Icon(
-                    if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    null,
-                    tint = surfaceColors.text3
-                )
             }
-
-            if (expanded) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        LoanField(
-                            value = amount,
-                            label = stringResource(Res.string.loan_amount),
-                            onValueChange = onAmountChange,
-                            modifier = Modifier.weight(1f),
-                            visualTransformation = NumberCommaTransformation()
-                        )
-                        LoanField(
-                            value = count,
-                            label = stringResource(Res.string.total_installments),
-                            onValueChange = onCountChange,
-                            modifier = Modifier.weight(0.6f),
-                            visualTransformation = PersianNumberTransformation()
-                        )
+        }
+        if (standalone || expanded) {
+            FintrackCard(padding = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    LoanField(state.loanAmount, stringResource(Res.string.loan_amount), currency) {
+                        onIntent(AddInstallmentIntent.SetLoanAmount(it))
                     }
-                    LoanField(
-                        value = installment,
-                        label = stringResource(Res.string.installment_amount),
-                        onValueChange = onInstallmentChange,
-                        visualTransformation = NumberCommaTransformation()
-                    )
-
-                    HorizontalDivider(color = surfaceColors.border, thickness = 1.dp)
-
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            FintrackLabelSmallText(
-                                text = stringResource(Res.string.loan_total_repayment),
-                                color = surfaceColors.text3
-                            )
-                            FintrackLabelMediumText(text = totalPayment.toPersianPrice() + " " + com.kazemieh.designsystem.LocalCurrency.current.symbol, fontWeight = FontWeight.Bold)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            FintrackLabelSmallText(
-                                text = stringResource(Res.string.loan_total_interest),
-                                color = surfaceColors.text3
-                            )
-                            FintrackLabelMediumText(text = totalInterest.toPersianPrice() + " " + com.kazemieh.designsystem.LocalCurrency.current.symbol, color = FintrackGreen, fontWeight = FontWeight.Bold)
-                        }
+                    LoanField(state.loanCount, stringResource(Res.string.total_installments), null) {
+                        onIntent(AddInstallmentIntent.SetLoanCount(it))
                     }
-
-                    val canApply = totalPayment > 0L && (installment.toLongOrNull() ?: 0L) > 0L && (count.toIntOrNull() ?: 0) > 0
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (canApply) MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface)
-                            .border(
-                                1.dp,
-                                if (canApply) FintrackGreen else surfaceColors.border,
-                                RoundedCornerShape(10.dp)
-                            )
-                            .clickable(enabled = canApply) { onApply() }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        FintrackLabelMediumText(
-                            text = stringResource(Res.string.loan_apply_to_form),
-                            color = if (canApply) FintrackGreen else surfaceColors.text3,
-                            fontWeight = FontWeight.Bold
+                    LoanField(state.loanInstallmentAmount, stringResource(Res.string.installment_amount), currency) {
+                        onIntent(AddInstallmentIntent.SetLoanInstallmentAmount(it))
+                    }
+                }
+            }
+            FintrackCard(padding = 16.dp, tone = CardTone.Strong) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LoanMetric(stringResource(Res.string.loan_total_repayment), state.loanTotalPayment, currency)
+                    HorizontalDivider(color = palette.border)
+                    LoanMetric(stringResource(Res.string.loan_total_interest), state.loanTotalInterest, currency)
+                    if (state.showMismatchWarning && state.loanAmount.isNotEmpty() && state.loanCount.isNotEmpty()) {
+                        FintrackBodySmallText(
+                            stringResource(if (state.loanTotalPayment == 0L && state.loanInstallmentAmount.isNotEmpty())
+                                Res.string.loan_overflow else Res.string.msg_installment_mismatch),
+                            color = MaterialTheme.colorScheme.error
                         )
                     }
+                }
+            }
+            if (!standalone) {
+                Button(
+                    onClick = {
+                        focus.clearFocus()
+                        onIntent(AddInstallmentIntent.ApplyLoanCalculator)
+                        expanded = false
+                    },
+                    enabled = valid, shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) {
+                    FintrackBodyMediumText(stringResource(Res.string.loan_apply_to_form), color = MaterialTheme.colorScheme.onPrimary)
                 }
             }
         }
@@ -151,31 +108,40 @@ fun LoanCalculatorCard(
 }
 
 @Composable
-private fun LoanField(
-    value: String,
-    label: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    visualTransformation: VisualTransformation = VisualTransformation.None
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FintrackLabelSmallText(text = label, color = surfaceColors.text3)
-        TextField(
+private fun LoanMetric(title: String, amount: Long, currency: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        FintrackBodyMediumText(title, Modifier.weight(1f))
+        FintrackBodyMediumText(amount.toPersianPrice() + " " + currency, fontWeight = FontWeight.Bold,
+            color = LocalFintrackColors.current.accent, modifier = Modifier.weight(1.3f, fill = false))
+    }
+}
+
+@Composable
+private fun LoanField(value: String, label: String, currency: String?, change: (String) -> Unit) {
+    val colors = LocalFintrackColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FintrackLabelMediumText(label, color = colors.text2)
+        BasicTextField(
             value = value,
-            onValueChange = { onValueChange(it.filter { c -> c.isDigit() }) },
+            onValueChange = { input ->
+                val digits = input.filter(Char::isDigit).map { it.digitToInt() }.joinToString("")
+                if (digits.isEmpty() || (if (currency == null) digits.toIntOrNull() != null else digits.toLongOrNull() != null)) change(digits)
+            },
+            modifier = Modifier.fillMaxWidth().border(1.dp, colors.border, MaterialTheme.shapes.medium),
             singleLine = true,
-            colors = fintrackTextFieldColors(),
-            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                color = surfaceColors.text,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Start
-            ),
+            textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.text),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-            visualTransformation = visualTransformation,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                FintrackBodyMediumText(text = "۰".toPersianDigits(), color = surfaceColors.text3)
+            visualTransformation = if (currency == null) PersianNumberTransformation() else NumberCommaTransformation(),
+            decorationBox = { editor ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        if (value.isEmpty()) FintrackBodyMediumText(localizedDigits("0"), color = colors.text3)
+                        editor()
+                    }
+                    if (currency != null) FintrackLabelMediumText(currency, color = colors.text2)
+                }
             }
         )
     }

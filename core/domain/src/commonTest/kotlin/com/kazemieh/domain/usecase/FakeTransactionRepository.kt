@@ -107,6 +107,8 @@ open class FakeTransactionRepository : TransactionRepository {
 
     }
 
+    override suspend fun deleteTransactionsWithBalance(ids: Set<Long>) = error("Unexpected bulk delete")
+
     override suspend fun deleteTransactionWithBalance(
         transaction: Transaction,
         balanceDeltas: Map<Long, Long>

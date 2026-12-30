@@ -1820,4 +1820,14 @@
     <string name="entry_play_video">Play video</string>
     <string name="entry_video_error">Select an MP4 video up to 20 MB.</string>
     <string name="entry_video_unavailable">Unable to play video.</string>
+    <string name="loan_overflow">Repayment exceeds the supported limit.</string>
+    <string name="calendar_empty">Nothing scheduled or recorded on this day.</string>
+    <string name="calendar_previous">Previous month</string>
+    <string name="calendar_next">Next month</string>
+    <string name="calendar_locked">Locked note</string>
+    <string name="calendar_error">Unable to load the calendar.</string>
+    <string name="bulk_select">Select multiple</string>
+    <string name="bulk_count">%1$s selected</string>
+    <string name="bulk_delete">Delete selected</string>
+    <string name="bulk_confirm">Delete %1$s transactions and update account balances? This cannot be undone.</string>
 </resources>

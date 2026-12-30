@@ -36,11 +36,11 @@ class AddDebtViewModel(
     private val _effect = Channel<AddDebtEffect>()
     val effect: Flow<AddDebtEffect> = _effect.receiveAsFlow()
 
+    private var mostUsedCategoriesJob: kotlinx.coroutines.Job? = null
+
     init {
         observeMostUsed()
     }
-
-    private var mostUsedCategoriesJob: kotlinx.coroutines.Job? = null
 
     private fun observeMostUsed() {
         updateMostUsedCategories(_state.value.type)
@@ -73,7 +73,8 @@ class AddDebtViewModel(
             is AddDebtIntent.SetPerson -> _state.update { it.copy(person = intent.person) }
             is AddDebtIntent.SetAmount -> _state.update { it.copy(amount = intent.amount) }
             is AddDebtIntent.SetType -> {
-                _state.update { it.copy(type = intent.type) }
+                if (intent.type == _state.value.type) return
+                _state.update { it.copy(type = intent.type, category = null, mostUsedCategories = emptyList()) }
                 updateMostUsedCategories(intent.type)
             }
             is AddDebtIntent.SetCategory -> _state.update { it.copy(category = intent.category) }
@@ -85,7 +86,17 @@ class AddDebtViewModel(
             is AddDebtIntent.SetSource -> _state.update { it.copy(source = intent.source) }
             is AddDebtIntent.SetDescription -> _state.update { it.copy(description = intent.description) }
             AddDebtIntent.Submit -> submit()
-            AddDebtIntent.Reset -> _state.value = AddDebtState()
+            AddDebtIntent.Reset -> {
+                // Reset the draft, not the hot query results that may have arrived before the sheet opened.
+                _state.update { old ->
+                    AddDebtState(
+                        mostUsedSources = old.mostUsedSources,
+                        mostUsedTags = old.mostUsedTags,
+                        mostUsedPersons = old.mostUsedPersons
+                    )
+                }
+                updateMostUsedCategories(_state.value.type)
+            }
             AddDebtIntent.Dismiss -> viewModelScope.launch { _effect.send(AddDebtEffect.OnDismiss) }
         }
     }

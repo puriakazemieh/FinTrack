@@ -125,6 +125,9 @@ class TransactionRepositoryImpl(
         return localDataSource.updateTransactionWithBalance(transaction, tagIds, personIds, balanceDeltas)
     }
 
+    override suspend fun deleteTransactionsWithBalance(ids: Set<Long>) =
+        localDataSource.deleteTransactionsWithBalance(ids)
+
     override suspend fun deleteTransactionWithBalance(
         transaction: Transaction,
         balanceDeltas: Map<Long, Long>

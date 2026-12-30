@@ -90,7 +90,7 @@ fun AddInstallmentBottomSheet(
     }
 
     ModalBottomSheet(
-        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        scrimColor = DesignEffects.sheetScrim,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
@@ -132,17 +132,7 @@ fun AddInstallmentBottomSheet(
                 }
 
                 item {
-                    LoanCalculatorCard(
-                        amount = state.loanAmount,
-                        installment = state.loanInstallmentAmount,
-                        count = state.loanCount,
-                        totalPayment = state.loanTotalPayment,
-                        totalInterest = state.loanTotalInterest,
-                        onAmountChange = { viewModel.onIntent(AddInstallmentIntent.SetLoanAmount(it)) },
-                        onInstallmentChange = { viewModel.onIntent(AddInstallmentIntent.SetLoanInstallmentAmount(it)) },
-                        onCountChange = { viewModel.onIntent(AddInstallmentIntent.SetLoanCount(it)) },
-                        onApply = { viewModel.onIntent(AddInstallmentIntent.ApplyLoanCalculator) }
-                    )
+                    LoanCalculatorCard(state, viewModel::onIntent)
                 }
 
                 item {
@@ -150,7 +140,7 @@ fun AddInstallmentBottomSheet(
                         amount = state.installmentAmount,
                         onAmountChange = { viewModel.onIntent(AddInstallmentIntent.SetInstallmentAmount(it)) },
                         label = stringResource(Res.string.installment_amount),
-                        autoFocus = state.installmentId == null,
+                        autoFocus = false,
                         onCalcClick = { showCalculator = true }
                     )
                 }

@@ -1231,20 +1231,19 @@ class TransactionLocalDataSourceImpl(
     override suspend fun deleteTransactionWithBalance(
         transaction: Transaction,
         balanceDeltas: Map<Long, Long>
-    ) = withContext(Dispatchers.Default) {
+    ) = deleteTransactionsWithBalance(setOf(transaction.id))
+
+    override suspend fun deleteTransactionsWithBalance(ids: Set<Long>) = withContext(Dispatchers.Default) {
+        if (ids.isEmpty()) return@withContext
         db.transaction {
-            val existing = transactionQueries.getTransactionById(transaction.id)
-                .awaitAsOneOrNull()
-            if (existing == null || existing.syncStatus == 2L) {
-                return@transaction
-            }
-            val authoritativeDeltas = existing.toTransaction().balanceImpact().mapValues { -it.value }
-
             val now = Clock.System.now().toEpochMilliseconds()
-            transactionQueries.deleteTransaction(now, transaction.id)
-
-            authoritativeDeltas.forEach { (sourceId, delta) ->
-                sourceQueries.adjustBalance(delta.toLong(), now, 1, sourceId)
+            for (id in ids) {
+                val existing = transactionQueries.getTransactionById(id).awaitAsOneOrNull() ?: continue
+                if (existing.syncStatus == 2L) continue
+                transactionQueries.deleteTransaction(now, id)
+                existing.toTransaction().balanceImpact().forEach { (sourceId, delta) ->
+                    sourceQueries.adjustBalance(-delta, now, 1, sourceId)
+                }
             }
         }
     }

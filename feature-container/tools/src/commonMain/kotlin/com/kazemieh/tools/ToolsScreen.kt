@@ -85,6 +85,8 @@ fun ToolsScreen(
     onNavigateToNews: () -> Unit,
     onNavigateToFAQ: () -> Unit,
     onNavigateToSupport: () -> Unit,
+    onNavigateToLoanCalculator: () -> Unit,
+    onNavigateToFinancialCalendar: () -> Unit,
     onNavigateToEvents: () -> Unit,
     onNavigateToManageTools: () -> Unit
 ) {
@@ -150,6 +152,12 @@ fun ToolsScreen(
         searchLabel = stringResource(Res.string.ai_advisor_title)
     )
     val achievements = ToolEntry(stringResource(Res.string.achievements_title), Icons.Default.EmojiEvents, onNavigateToAchievements)
+    val calendar = ToolEntry(
+        stringResource(Res.string.financial_calendar_title), Icons.Default.CalendarMonth, onNavigateToFinancialCalendar
+    )
+    val loanCalculator = ToolEntry(
+        stringResource(Res.string.loan_calculator), Icons.Default.Calculate, onNavigateToLoanCalculator
+    )
     val events = ToolEntry(
         stringResource(Res.string.tool_short_title_events), Icons.Default.Event, onNavigateToEvents,
         searchLabel = stringResource(Res.string.title_events)
@@ -174,6 +182,7 @@ fun ToolsScreen(
                 fixedExpense.visibleIf(ToolFeature.FIXED_EXPENSE),
                 shopping.visibleIf(ToolFeature.SHOPPING),
                 notes.visibleIf(ToolFeature.NOTES),
+                calendar.visibleIf(ToolFeature.FINANCIAL_CALENDAR),
                 news.visibleIf(ToolFeature.NEWS)
             )
         ),
@@ -182,6 +191,7 @@ fun ToolsScreen(
             tone = ToolTone.Debt,
             items = listOfNotNull(
                 installment.visibleIf(ToolFeature.INSTALLMENT),
+                loanCalculator.visibleIf(ToolFeature.LOAN_CALCULATOR),
                 debt.visibleIf(ToolFeature.DEBT),
                 check.visibleIf(ToolFeature.CHECK)
             )

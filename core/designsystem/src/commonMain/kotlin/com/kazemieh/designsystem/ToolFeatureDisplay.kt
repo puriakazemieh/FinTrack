@@ -1,5 +1,7 @@
 package com.kazemieh.designsystem
 
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Note
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
@@ -52,6 +54,8 @@ fun ToolFeature.displayLabel(): String = when (this) {
     ToolFeature.NEWS -> stringResource(Res.string.title_news)
     ToolFeature.AI_ADVISOR -> stringResource(Res.string.ai_advisor_title)
     ToolFeature.ACHIEVEMENTS -> stringResource(Res.string.achievements_title)
+    ToolFeature.LOAN_CALCULATOR -> stringResource(Res.string.loan_calculator)
+    ToolFeature.FINANCIAL_CALENDAR -> stringResource(Res.string.financial_calendar_title)
     ToolFeature.EVENTS -> stringResource(Res.string.title_events)
     ToolFeature.FAQ -> stringResource(Res.string.title_faq)
     ToolFeature.SUPPORT -> stringResource(Res.string.title_support)
@@ -77,6 +81,8 @@ val ToolFeature.displayIcon: ImageVector
         ToolFeature.NEWS -> Icons.Default.Newspaper
         ToolFeature.AI_ADVISOR -> Icons.Default.AutoAwesome
         ToolFeature.ACHIEVEMENTS -> Icons.Default.EmojiEvents
+        ToolFeature.LOAN_CALCULATOR -> Icons.Default.Calculate
+        ToolFeature.FINANCIAL_CALENDAR -> Icons.Default.CalendarMonth
         ToolFeature.EVENTS -> Icons.Default.Event
         ToolFeature.FAQ -> Icons.Default.Quiz
         ToolFeature.SUPPORT -> Icons.Default.SupportAgent
