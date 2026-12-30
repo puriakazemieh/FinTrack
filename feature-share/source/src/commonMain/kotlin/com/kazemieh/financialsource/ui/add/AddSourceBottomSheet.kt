@@ -1,5 +1,11 @@
 package com.kazemieh.financialsource.ui.add
 
+import fintrack.core.designsystem.generated.resources.choose_icon
+import org.jetbrains.compose.resources.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.foundation.layout.size
 import com.kazemieh.designsystem.component.surface.EntityDeleteButton
 import com.kazemieh.designsystem.component.surface.FormTypeSelector
 import androidx.compose.foundation.background
@@ -12,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -190,15 +197,20 @@ fun AddSourceContent(
     val selectedIconIndex = remember(state.draft.iconId, state.draft.type) {
         val icons =
             if (state.draft.type == TypeSource.CREDIT) FinTrackSourceIcons.icons else FinTrackIcons.icons
-        icons.indexOfFirst { it.id == state.draft.iconId }.coerceAtLeast(0)
+        icons.indexOfFirst { it.id == state.draft.iconId }
     }
+
+    val editingCard = state.mode is AddSourceMode.Edit && state.draft.type == TypeSource.CREDIT
+    val fields = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var pickingCardIcon by remember(editingCard) { mutableStateOf(false) }
 
     AddFrame(
         feedbackText = state.saveError?.asString(),
         title = if (state.mode == AddSourceMode.Add) stringResource(Res.string.title_new_source) else stringResource(
             Res.string.title_edit_source
         ),
-        sub = stringResource(Res.string.title_source_management),
+        sub = if (state.mode is AddSourceMode.Edit) null else stringResource(Res.string.title_source_management),
         primaryLabel = stringResource(
             if (state.mode is AddSourceMode.Edit) Res.string.entity_save_changes else Res.string.btn_save_source
         ),
@@ -223,7 +235,44 @@ fun AddSourceContent(
             }
         } else null,
         hero = {
-            if (state.draft.type == TypeSource.CREDIT) {
+            if (editingCard) {
+                val icon = FinTrackSourceIcons.icons.getOrNull(selectedIconIndex)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.clip(MaterialTheme.shapes.large)
+                        .clickable {
+                            pickingCardIcon = !pickingCardIcon
+                            if (pickingCardIcon) scope.launch { fields.animateScrollToItem(0) }
+                        }
+                ) {
+                    Box(
+                        modifier = Modifier.size(74.dp)
+                            .background(if (icon == null) surfaceColors.balanceSurface else surfaceColors.cardSurface, MaterialTheme.shapes.large),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (icon == null) {
+                            Icon(
+                                imageVector = Icons.Default.AccountBalanceWallet,
+                                contentDescription = null,
+                                tint = surfaceColors.highlight,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(icon.resource),
+                                contentDescription = null,
+                                tint = if (icon.isTintable) surfaceColors.highlight else Color.Unspecified,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+                    FintrackLabelMediumText(
+                        text = stringResource(Res.string.choose_icon),
+                        color = surfaceColors.accent
+                    )
+                }
+            } else if (state.draft.type == TypeSource.CREDIT) {
                 val bank = remember(state.draft.cardNumber) {
                     Bank.fromCardNumber(state.draft.cardNumber.orEmpty())
                 }
@@ -257,10 +306,24 @@ fun AddSourceContent(
         }
     ) {
         LazyColumn(
+            state = fields,
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
+            if (editingCard && pickingCardIcon) {
+                item {
+                    IconGrid(
+                        icons = FinTrackSourceIcons.icons,
+                        pickedIndex = selectedIconIndex,
+                        color = surfaceColors.accent,
+                        onIconPick = { index ->
+                            onIntent(AddSourceIntent.SetColorIcon(state.draft.colorId, FinTrackSourceIcons.icons[index].id))
+                            pickingCardIcon = false
+                        }
+                    )
+                }
+            }
             item {
                 SourceTypeSelector(
                     selectedType = state.draft.type,
@@ -521,7 +584,18 @@ fun AddSourceContent(
                 }
             }
 
-            item {
+            if (editingCard && !state.draft.cardNumber.isNullOrBlank()) {
+                item {
+                    val number = state.draft.cardNumber.orEmpty()
+                    CardItem(
+                        name = state.draft.name,
+                        cardNumber = number,
+                        bank = remember(number) { Bank.fromCardNumber(number) },
+                        iconId = state.draft.iconId
+                    )
+                }
+            }
+            if (!editingCard) item {
                 val isCredit = state.draft.type == TypeSource.CREDIT
                 val iconList = if (isCredit) FinTrackSourceIcons.icons else FinTrackIcons.icons
                 com.kazemieh.designsystem.component.surface.CollapsibleColorIconPickers(
@@ -536,7 +610,7 @@ fun AddSourceContent(
                         )
                     },
                     icons = iconList,
-                    selectedIconIndex = selectedIconIndex,
+                    selectedIconIndex = selectedIconIndex.coerceAtLeast(0),
                     onIconPick = {
                         onIntent(
                             AddSourceIntent.SetColorIcon(
