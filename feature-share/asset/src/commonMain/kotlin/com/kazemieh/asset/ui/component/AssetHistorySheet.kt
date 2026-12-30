@@ -16,7 +16,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import fintrack.core.designsystem.generated.resources.action_edit_asset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +61,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun AssetHistorySheet(
     asset: Asset,
     onDismiss: () -> Unit,
+    onEdit: () -> Unit,
     viewModel: AssetViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -60,32 +72,56 @@ fun AssetHistorySheet(
         }
     }
 
+    val hidden = LocalHideBalance.current
+    var showChart by rememberSaveable(asset.id) { mutableStateOf(false) }
+    val snapshots = remember(state.history, asset.id) {
+        state.history.filter { it.assetId == asset.id }.sortedByDescending { it.date }
+    }
     SheetFrame(
         title = stringResource(Res.string.title_price_history, asset.name),
         onDismiss = onDismiss,
-        isFullScreen = false
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset),
-            verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.mediumSmall)
-        ) {
-            item { AssetProfitLossChart(asset = asset, history = state.history) }
-            items(state.history) { historyItem ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    FintrackBodyMediumText(DateUtils.formatTimestamp(historyItem.date.toEpochMilliseconds()))
-                    FintrackBodyMediumText(historyItem.price.toSignedPersianPrice())
+        primaryButtonText = stringResource(Res.string.action_edit_asset),
+        onPrimaryClick = onEdit,
+        trailingContent = {
+            if (!hidden) {
+                IconButton(onClick = { showChart = !showChart }) {
+                    Icon(Icons.Default.ShowChart, stringResource(Res.string.a11y_asset_history_chart, asset.name))
                 }
             }
-
-            if (state.history.isEmpty()) {
+        }
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                FinancialSummaryCard(
+                    title = asset.name,
+                    value = if (hidden) "••••••" else asset.formattedCurrentValue,
+                    unit = com.kazemieh.money.Currency.valueOf(asset.currency).symbol
+                )
+            }
+            if (showChart && !hidden) {
+                item { AssetProfitLossChart(asset = asset, history = snapshots) }
+            }
+            items(snapshots) { snapshot ->
+                FintrackCard(Modifier.fillMaxWidth(), padding = 16.dp) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        FintrackBodyMediumText(
+                            DateUtils.formatTimestamp(snapshot.date.toEpochMilliseconds()),
+                            modifier = Modifier.weight(1f), color = LocalFintrackColors.current.text2
+                        )
+                        FintrackBodyMediumText(if (hidden) "••••••" else snapshot.price.toSignedPersianPrice())
+                    }
+                }
+            }
+            if (snapshots.isEmpty()) {
                 item {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                         FintrackBodyMediumText(stringResource(Res.string.msg_empty_list))
                     }
                 }
@@ -113,6 +149,7 @@ private fun AssetProfitLossChart(asset: Asset, history: List<com.kazemieh.common
     val positive = asset.profitOrLoss >= 0
     val lineColor = if (positive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
     val textColor = if (positive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    val baseline = LocalFintrackColors.current.border
     val chartDescription = stringResource(Res.string.a11y_asset_history_chart, asset.name)
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -139,7 +176,7 @@ private fun AssetProfitLossChart(asset: Asset, history: List<com.kazemieh.common
             fun y(value: Long) = size.height - ((value - min) / range) * size.height
             val baselineY = y(0)
             drawLine(
-                color = Color.Gray,
+                color = baseline,
                 start = Offset(0f, baselineY),
                 end = Offset(size.width, baselineY),
                 strokeWidth = 1.dp.toPx()

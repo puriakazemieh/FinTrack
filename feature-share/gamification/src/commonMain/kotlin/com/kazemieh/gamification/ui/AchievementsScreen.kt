@@ -3,6 +3,7 @@ package com.kazemieh.gamification.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
@@ -48,39 +49,24 @@ fun AchievementsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val spacing = LocalSpacing.current
 
-    FintrackScreen {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = spacing.pageInset)
+    FintrackScreen(title = stringResource(Res.string.achievements_title), onBack = onBack) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = spacing.pageInset, vertical = 16.dp)
         ) {
-            Spacer(modifier = Modifier.height(spacing.medium))
-
-            LevelHeader(streak = state.streak)
-
-            Spacer(modifier = Modifier.height(spacing.medium))
-
-            StreakHero(streak = state.streak)
-
-            Spacer(modifier = Modifier.height(spacing.large))
-
-            FintrackLabelMediumText(
-                text = stringResource(Res.string.badges_title),
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(spacing.medium))
-
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-                verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 100.dp)
-            ) {
-                items(state.achievements) { achievement ->
-                    AchievementBadge(achievement)
-                }
+            item(span = { GridItemSpan(maxLineSpan) }) { StreakHero(streak = state.streak) }
+            item(span = { GridItemSpan(maxLineSpan) }) { LevelHeader(streak = state.streak) }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                FintrackLabelLargeText(
+                    text = stringResource(Res.string.badges_title),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            items(state.achievements.sortedByDescending { it.isUnlocked }) { achievement ->
+                AchievementBadge(achievement)
             }
         }
     }
@@ -92,7 +78,7 @@ private fun LevelHeader(streak: com.kazemieh.common.model.Streak) {
     val colors = LocalFintrackColors.current
 
     FintrackCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(spacing.mediumLarge)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -112,7 +98,7 @@ private fun LevelHeader(streak: com.kazemieh.common.model.Streak) {
                 progress = { streak.progress },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(10.dp)
+                    .height(8.dp)
                     .clip(MaterialTheme.shapes.small),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = colors.border
@@ -129,13 +115,13 @@ private fun AchievementBadge(achievement: Achievement) {
     val (labelRes, icon, color) = getAchievementDisplay(achievement.type)
 
     FintrackCard(
-        modifier = Modifier.aspectRatio(0.8f),
-        tone = if (achievement.isUnlocked) CardTone.Strong else CardTone.Default
+        modifier = Modifier.heightIn(min = 96.dp),
+        padding = 8.dp,
+        tone = CardTone.Default
     ) {
         Column(
             modifier = Modifier
-                .padding(spacing.small)
-                .fillMaxSize(),
+                .fillMaxWidth().heightIn(min = 80.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -144,7 +130,7 @@ private fun AchievementBadge(achievement: Achievement) {
                     .size(40.dp)
                     .clip(MaterialTheme.shapes.medium)
                     .background(
-                        if (achievement.isUnlocked) MaterialTheme.colorScheme.surfaceVariant else surfaceColors.cardSurface
+                        if (achievement.isUnlocked) MaterialTheme.colorScheme.primaryContainer else surfaceColors.bg0
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -162,7 +148,7 @@ private fun AchievementBadge(achievement: Achievement) {
                 text = stringResource(labelRes),
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 color = if (achievement.isUnlocked) surfaceColors.text else surfaceColors.text2
             )
 

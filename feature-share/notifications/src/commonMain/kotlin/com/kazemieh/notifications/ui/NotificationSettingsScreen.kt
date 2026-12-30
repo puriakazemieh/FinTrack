@@ -6,41 +6,30 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.EventNote
-import androidx.compose.material.icons.filled.SyncAlt
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Paid
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.ConfirmationNumber
-import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Sms
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,8 +60,6 @@ import fintrack.core.designsystem.generated.resources.notif_shopping_label
 import fintrack.core.designsystem.generated.resources.notif_notes_label
 import fintrack.core.designsystem.generated.resources.notif_debt_label
 import fintrack.core.designsystem.generated.resources.notif_channels_title
-import fintrack.core.designsystem.generated.resources.notif_cheque_label
-import fintrack.core.designsystem.generated.resources.notif_installment_label
 import fintrack.core.designsystem.generated.resources.notif_permission_rationale
 import fintrack.core.designsystem.generated.resources.notif_quiet_end_label
 import fintrack.core.designsystem.generated.resources.notif_quiet_hours
@@ -82,7 +69,11 @@ import fintrack.core.designsystem.generated.resources.notif_open_system_settings
 import fintrack.core.designsystem.generated.resources.notif_system_settings_desc
 import fintrack.core.designsystem.generated.resources.notif_system_settings_title
 import fintrack.core.designsystem.generated.resources.setting_push_notifications
-import fintrack.core.designsystem.generated.resources.title_notification_settings
+import fintrack.core.designsystem.generated.resources.section_notifications
+import fintrack.core.designsystem.generated.resources.finance_reminders
+import fintrack.core.designsystem.generated.resources.save_
+import fintrack.core.designsystem.generated.resources.notif_check_due_title
+import fintrack.core.designsystem.generated.resources.notif_installment_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -136,12 +127,21 @@ fun NotificationSettingsScreen(
     )
 
     FintrackScreen(
-        title = stringResource(Res.string.title_notification_settings),
-        onBack = onBack
+        title = stringResource(Res.string.section_notifications),
+        onBack = onBack,
+        floatingActionButton = {
+            FintrackButton(
+                text = stringResource(Res.string.save_),
+                onClick = onBack,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(horizontal = space.pageInset, vertical = 12.dp)
+            )
+        }
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = space.pageInset),
-            verticalArrangement = Arrangement.spacedBy(space.large),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(bottom = 100.dp) // Matching profile content padding
         ) {
             if (state.showPermissionRationale) {
@@ -160,58 +160,73 @@ fun NotificationSettingsScreen(
             }
 
             item {
-                WidgetCard(title = stringResource(Res.string.notif_channels_title)) {
+                WidgetCard(title = stringResource(Res.string.finance_reminders)) {
                     NotificationSettingItem(
-                        title = stringResource(Res.string.notif_budget_label),
-                        icon = Icons.Default.AccountBalanceWallet,
-                        on = state.isBudgetNotifEnabled,
-                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleBudgetNotif) }
+                        title = stringResource(Res.string.notif_check_due_title),
+                        on = state.isChequeNotifEnabled,
+                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleChequeNotif) }
                     )
                     NotificationSettingItem(
-                        title = stringResource(Res.string.notif_fixed_expense_label),
-                        icon = Icons.Default.Paid,
-                        on = state.isFixedExpenseNotifEnabled,
-                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleFixedExpenseNotif) }
-                    )
-                    NotificationSettingItem(
-                        title = stringResource(Res.string.notif_shopping_label),
-                        icon = Icons.Default.ShoppingCart,
-                        on = state.isShoppingNotifEnabled,
-                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleShoppingNotif) }
-                    )
-                    NotificationSettingItem(
-                        title = stringResource(Res.string.notif_notes_label),
-                        icon = Icons.Default.EventNote,
-                        on = state.isNotesNotifEnabled,
-                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleNotesNotif) }
-                    )
-                    NotificationSettingItem(
-                        title = stringResource(Res.string.notif_installment_label),
-                        icon = Icons.Default.EventRepeat,
+                        title = stringResource(Res.string.notif_installment_title),
                         on = state.isInstallmentNotifEnabled,
                         onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleInstallmentNotif) }
                     )
                     NotificationSettingItem(
                         title = stringResource(Res.string.notif_debt_label),
-                        icon = Icons.Default.SyncAlt,
                         on = state.isDebtNotifEnabled,
                         onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleDebtNotif) }
                     )
                     NotificationSettingItem(
-                        title = stringResource(Res.string.notif_cheque_label),
-                        icon = Icons.Default.ConfirmationNumber,
-                        on = state.isChequeNotifEnabled,
-                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleChequeNotif) }
+                        title = stringResource(Res.string.notif_fixed_expense_label),
+                        on = state.isFixedExpenseNotifEnabled,
+                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleFixedExpenseNotif) }
+                    )
+                    NotificationSettingItem(
+                        title = stringResource(Res.string.notif_budget_label),
+                        on = state.isBudgetNotifEnabled,
+                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleBudgetNotif) }
                     )
                     NotificationSettingItem(
                         title = stringResource(Res.string.notif_bank_receipt_label),
-                        icon = Icons.Default.Sms,
                         on = state.isBankReceiptNotifEnabled,
                         onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleBankReceiptNotif) }
                     )
+                }
+            }
+
+            item {
+                FintrackCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+                    NotificationSettingItem(
+                        title = stringResource(Res.string.notif_hide_lockscreen_title),
+                        on = state.isHideLockscreenSensitiveEnabled,
+                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleHideLockscreenSensitive) }
+                    )
+                }
+            }
+            item {
+                FintrackBodySmallText(
+                    text = stringResource(Res.string.notif_hide_lockscreen_desc),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large)
+                        .padding(14.dp)
+                )
+            }
+
+            item {
+                WidgetCard(title = stringResource(Res.string.notif_channels_title)) {
+                    NotificationSettingItem(
+                        title = stringResource(Res.string.notif_shopping_label),
+                        on = state.isShoppingNotifEnabled,
+                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleShoppingNotif) }
+                    )
+                    NotificationSettingItem(
+                        title = stringResource(Res.string.notif_notes_label),
+                        on = state.isNotesNotifEnabled,
+                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleNotesNotif) }
+                    )
                     NotificationSettingItem(
                         title = stringResource(Res.string.label_quick_add_notification),
-                        icon = Icons.Default.AddCircle,
                         on = state.isQuickAddNotifEnabled,
                         onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleQuickAddNotif) }
                     )
@@ -238,23 +253,6 @@ fun NotificationSettingsScreen(
             }
 
             item {
-                WidgetCard(title = stringResource(Res.string.notif_hide_lockscreen_title)) {
-                    Column(modifier = Modifier.padding(horizontal = space.medium, vertical = space.small)) {
-                        FintrackBodySmallText(
-                            text = stringResource(Res.string.notif_hide_lockscreen_desc),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    NotificationSettingItem(
-                        title = stringResource(Res.string.notif_hide_lockscreen_title),
-                        icon = Icons.Default.VisibilityOff,
-                        on = state.isHideLockscreenSensitiveEnabled,
-                        onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleHideLockscreenSensitive) }
-                    )
-                }
-            }
-
-            item {
                 WidgetCard(title = stringResource(Res.string.notif_quiet_hours)) {
                     Column(modifier = Modifier.padding(horizontal = space.medium, vertical = space.small)) {
                         FintrackBodySmallText(
@@ -264,7 +262,6 @@ fun NotificationSettingsScreen(
                     }
                     NotificationSettingItem(
                         title = stringResource(Res.string.notif_quiet_hours),
-                        icon = Icons.Default.Bedtime,
                         on = state.isQuietHoursEnabled,
                         onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleQuietHours) }
                     )
@@ -295,7 +292,6 @@ fun NotificationSettingsScreen(
 @Composable
 fun NotificationSettingItem(
     title: String,
-    icon: ImageVector,
     on: Boolean,
     onToggle: (Boolean) -> Unit
 ) {
@@ -308,16 +304,9 @@ fun NotificationSettingItem(
                 role = Role.Switch,
                 onValueChange = { onToggle(!on) }
             )
-            .padding(space.medium),
+            .heightIn(min = 54.dp).padding(horizontal = space.medium),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.width(space.medium))
         FintrackBodyLargeText(
             text = title,
             modifier = Modifier.weight(1f)

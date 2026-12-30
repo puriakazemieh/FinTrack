@@ -42,6 +42,10 @@ kotlin {
     jvm()
 
     sourceSets {
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
+        }
+
         commonMain {
             dependencies {
                 implementation(libs.kotlinx.serialization)

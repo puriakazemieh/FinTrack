@@ -52,7 +52,7 @@
     <string name="delete_confirm_question">Are you sure you want to delete %1$s %2$s?</string>
     <string name="delete_named_item_question">Are you sure you want to delete “%1$s”?</string>
     <string name="delete_transaction_title">Delete this transaction?</string>
-    <string name="delete_transaction_summary">%1$s · %2$s\nCategory: %3$s\nSource: %4$s\nDate: %5$s</string>
+    <string name="delete_transaction_summary">%1$s · %2$s · %3$s\n%4$s · %5$s</string>
     <string name="transaction_deleted">Transaction deleted</string>
     <string name="recent_transactions">Recent transactions</string>
     <string name="balance_total">Total inventory:</string>
@@ -1798,4 +1798,18 @@
     <string name="rate_week">Week</string>
     <string name="rate_month">Month</string>
     <string name="rate_convert">Convert %1$s</string>
+    <string name="delete_balance_warning">Deleting the transaction updates account balances. This cannot be undone.</string>
+    <string name="clone_budget_note">Only the limits are copied. Expenses stay in the previous period.</string>
+    <string name="savings_increase">Increase savings</string>
+    <string name="savings_auto">Automatic savings</string>
+    <string name="savings_after">Progress after saving</string>
+    <string name="streak_record">Best streak of %1$s days</string>
+    <string name="streak_heading">Consecutive days of tracking</string>
+    <string name="freedom_title">Financial freedom</string>
+    <string name="freedom_step">Stage %1$s of %2$s</string>
+    <string name="savings_invalid">Enter a valid amount above zero.</string>
+    <string name="finance_reminders">Financial reminders</string>
+    <string name="delete_expense_warning">Deleting this expense restores %1$s to the account. This cannot be undone.</string>
+    <string name="receipt_title">Transaction receipt</string>
+    <string name="receipt_recorded">%1$s recorded</string>
 </resources>

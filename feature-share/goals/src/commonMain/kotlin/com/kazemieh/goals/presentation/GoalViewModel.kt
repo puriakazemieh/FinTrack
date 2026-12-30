@@ -160,8 +160,9 @@ class GoalViewModel(
         viewModelScope.launch {
             val goal = goalUseCases.getGoalById(id)
             if (goal != null) {
+                val balance = balanceAfterContribution(goal.savedAmount, amount) ?: return@launch
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.GoalUpdated)
-                val updatedGoal = goal.copy(savedAmount = goal.savedAmount + amount)
+                val updatedGoal = goal.copy(savedAmount = balance)
                 goalUseCases.updateGoal(updatedGoal)
             }
         }

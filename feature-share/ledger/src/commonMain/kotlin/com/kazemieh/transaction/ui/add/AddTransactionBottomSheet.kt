@@ -115,6 +115,7 @@ import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.person.ui.list.PersonPickerBottomSheet
 import com.kazemieh.tag.ui.list.TagPickerBottomSheet
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.btn_delete_transaction
 import fintrack.core.designsystem.generated.resources.btn_add_person
 import fintrack.core.designsystem.generated.resources.btn_add_tag
 import fintrack.core.designsystem.generated.resources.btn_edit_transaction
@@ -439,6 +440,8 @@ private fun BottomSheetContent(
         AddTransactionSheet.DeleteConfirmation -> {
             DeleteBottomSheet(
                 title = stringResource(Res.string.delete_transaction_title),
+                warning = com.kazemieh.transaction.ui.delete.transactionDeletionWarning(state.oldTransaction),
+                confirmButtonText = stringResource(Res.string.btn_delete_transaction),
                 message = state.oldTransaction?.let { saved ->
                     com.kazemieh.transaction.ui.delete.transactionDeletionMessage(saved,
                         state.category?.takeIf { it.id == saved.categoryId }?.name,

@@ -8,6 +8,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -298,105 +299,57 @@ fun BudgetScreen(
         }
 
         state.cloneCandidates?.let { candidates ->
-            val surfaceColors = LocalFintrackColors.current
             SheetFrame(
                 title = stringResource(Res.string.budget_clone_dialog_title),
-                sub = stringResource(Res.string.budget_clone_dialog_message),
                 onDismiss = { viewModel.onIntent(BudgetIntent.CancelCloneBudgets) },
-                isFullScreen = false
+                primaryButtonText = stringResource(
+                    Res.string.budget_clone_confirm_btn,
+                    state.selectedCloneBudgetIds.size.toLong().toPersianDigits()
+                ),
+                primaryEnabled = state.selectedCloneBudgetIds.isNotEmpty() && !state.isLoading,
+                onPrimaryClick = { viewModel.onIntent(BudgetIntent.ConfirmCloneBudgets) }
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    FintrackLabelMediumText(
-                        text = stringResource(
-                            Res.string.budget_clone_count_summary,
-                            candidates.size.toLong().toPersianDigits(),
-                            state.selectedCloneBudgetIds.size.toLong().toPersianDigits()
-                        ),
-                        fontWeight = FontWeight.SemiBold,
-                        color = surfaceColors.text2
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 320.dp)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        candidates.forEach { candidate ->
-                            val isSelected = candidate.budget.id in state.selectedCloneBudgetIds
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(surfaceColors.cardSurface)
-                                    .border(
-                                        1.dp,
-                                        if (isSelected) FintrackGreen else surfaceColors.border,
-                                        RoundedCornerShape(12.dp)
+                    FintrackCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+                        Column {
+                            candidates.forEach { candidate ->
+                                val id = candidate.budget.id
+                                val selected = id in state.selectedCloneBudgetIds
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 54.dp)
+                                        .toggleable(
+                                            value = selected,
+                                            enabled = id != null && !state.isLoading,
+                                            role = androidx.compose.ui.semantics.Role.Switch,
+                                            onValueChange = { id?.let { viewModel.onIntent(BudgetIntent.ToggleCloneSelection(it)) } }
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        FintrackBodyLargeText(
+                                            text = candidate.category?.name ?: stringResource(Res.string.label_unknown),
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        MoneyText(amount = candidate.budget.amount, size = 13)
+                                    }
+                                    com.kazemieh.designsystem.component.surface.Switch(
+                                        on = selected, onToggle = {}, interactive = false
                                     )
-                                    .clickable {
-                                        candidate.budget.id?.let {
-                                            viewModel.onIntent(BudgetIntent.ToggleCloneSelection(it))
-                                        }
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Checkbox(
-                                    checked = isSelected,
-                                    onCheckedChange = {
-                                        candidate.budget.id?.let {
-                                            viewModel.onIntent(BudgetIntent.ToggleCloneSelection(it))
-                                        }
-                                    }
-                                )
-                                FintrackBodyLargeText(
-                                    text = candidate.category?.name ?: stringResource(Res.string.label_unknown),
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                MoneyText(amount = candidate.budget.amount, size = 13)
+                                }
                             }
                         }
                     }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { viewModel.onIntent(BudgetIntent.CancelCloneBudgets) },
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(99.dp)
-                        ) {
-                            FintrackTitleSmallText(
-                                text = stringResource(Res.string.cancell_),
-                                fontWeight = FontWeight.W500,
-                                color = LocalContentColor.current
-                            )
-                        }
-                        Button(
-                            onClick = { viewModel.onIntent(BudgetIntent.ConfirmCloneBudgets) },
-                            enabled = state.selectedCloneBudgetIds.isNotEmpty() && !state.isLoading,
-                            modifier = Modifier.weight(1.4f).heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(99.dp)
-                        ) {
-                            FintrackBodyLargeText(
-                                text = stringResource(
-                                    Res.string.budget_clone_confirm_btn,
-                                    state.selectedCloneBudgetIds.size.toLong().toPersianDigits()
-                                ),
-                                color = LocalContentColor.current,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
-                        }
-                    }
+                    FintrackBodyMediumText(
+                        stringResource(Res.string.clone_budget_note),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large)
+                            .padding(14.dp)
+                    )
                 }
             }
         }

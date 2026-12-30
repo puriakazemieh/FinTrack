@@ -608,7 +608,6 @@ private fun EntityTransactionDetailSheet(
                 editingTx = tx
             },
             onDelete = {
-                onDismiss()
                 deletingTx = tx
             },
             onDismiss = onDismiss
@@ -627,7 +626,10 @@ private fun EntityTransactionDetailSheet(
         com.kazemieh.transaction.ui.delete.DeleteTransactionBottomSheet(
             transactionWithRelations = tx,
             onDismiss = { deletingTx = null },
-            transactionDeleted = { deletingTx = null }
+            transactionDeleted = {
+                deletingTx = null
+                onDismiss()
+            }
         )
     }
 }

@@ -3,7 +3,10 @@ package com.kazemieh.tools
 import com.kazemieh.designsystem.component.localizedInteger
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Icon
@@ -270,6 +273,7 @@ fun ToolsScreen(
                     query = query,
                     entries = groups.flatMap { it.items },
                     recent = recent,
+                    favorites = favorites.items,
                     onSearch = { query = it },
                     onClear = { recent = emptyList() },
                     onOpen = { term ->
@@ -290,7 +294,8 @@ fun ToolSearchResults(
     recent: List<String>,
     onSearch: (String) -> Unit,
     onClear: () -> Unit,
-    onOpen: (String) -> Unit
+    onOpen: (String) -> Unit,
+    favorites: List<ToolEntry> = emptyList()
 ) {
     val colors = LocalFintrackColors.current
     val term = query.trim()
@@ -327,11 +332,25 @@ fun ToolSearchResults(
                     FintrackBodyMediumText(stringResource(Res.string.btn_clear_all), color = colors.accent)
                 }
             }
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
-                recent.forEach { term ->
-                    TextButton(onClick = { onSearch(term) }) { FintrackBodyMediumText(term) }
+            FintrackCard(Modifier.fillMaxWidth(), padding = 10.dp) {
+                Column {
+                    recent.forEach { previous ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 54.dp)
+                                .clickable { onSearch(previous) }.padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(Icons.Default.History, null, tint = colors.accent)
+                            FintrackBodyMediumText(previous, Modifier.weight(1f))
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.text2)
+                        }
+                    }
                 }
             }
+        }
+        if (favorites.isNotEmpty()) {
+            ToolGroupSection(title = stringResource(Res.string.tools_group_favorites), items = favorites)
         }
     }
 }

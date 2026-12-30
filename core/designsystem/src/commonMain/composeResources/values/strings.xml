@@ -52,7 +52,7 @@
     <string name="delete_confirm_question">آیا از حذف %1$s %2$s مطمئن هستید؟</string>
     <string name="delete_named_item_question">آیا از حذف «%1$s» مطمئن هستید؟</string>
     <string name="delete_transaction_title">حذف این تراکنش؟</string>
-    <string name="delete_transaction_summary">%1$s · %2$s\nدسته: %3$s\nمنبع: %4$s\nتاریخ: %5$s</string>
+    <string name="delete_transaction_summary">%1$s · %2$s · %3$s\n%4$s · %5$s</string>
     <string name="transaction_deleted">تراکنش حذف شد</string>
     <string name="recent_transactions">تراکنش‌های اخیر</string>
     <string name="balance_total">موجودی کل:</string>
@@ -1834,4 +1834,18 @@
     <string name="rate_week">هفته</string>
     <string name="rate_month">ماه</string>
     <string name="rate_convert">تبدیل %1$s</string>
+    <string name="delete_balance_warning">با حذف تراکنش، ماندهٔ حساب‌ها اصلاح می‌شود. این کار قابل بازگشت نیست.</string>
+    <string name="clone_budget_note">سقف‌های قبلی بدون انتقال هزینه‌ها کپی می‌شوند.</string>
+    <string name="savings_increase">افزایش پس‌انداز</string>
+    <string name="savings_auto">پس‌انداز خودکار</string>
+    <string name="savings_after">پیشرفت بعد از ثبت</string>
+    <string name="streak_record">بهترین رکورد شما %1$s روز</string>
+    <string name="streak_heading">روزهای پیاپی ثبت هزینه</string>
+    <string name="freedom_title">آزادی مالی</string>
+    <string name="freedom_step">مرحلهٔ %1$s از %2$s</string>
+    <string name="savings_invalid">مبلغ معتبر و بیشتر از صفر وارد کنید.</string>
+    <string name="finance_reminders">یادآوری‌های مالی</string>
+    <string name="delete_expense_warning">با حذف هزینه، %1$s به ماندهٔ حساب برمی‌گردد. این کار قابل بازگشت نیست.</string>
+    <string name="receipt_title">رسید تراکنش</string>
+    <string name="receipt_recorded">%1$s ثبت شد</string>
 </resources>

@@ -51,6 +51,7 @@ fun SheetFrame(
     onSecondaryClick: (() -> Unit)? = null,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     scrimColor: androidx.compose.ui.graphics.Color = DesignEffects.sheetScrim,
+    primaryEnabled: Boolean = true,
     trailingContent: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -104,6 +105,7 @@ fun SheetFrame(
                     ) {
                         Button(
                             onClick = { onPrimaryClick?.invoke() },
+                            enabled = primaryEnabled,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                             shape = MaterialTheme.shapes.medium,
                             colors = ButtonDefaults.buttonColors(
@@ -113,7 +115,7 @@ fun SheetFrame(
                         ) {
                             FintrackTitleMediumText(
                                 text = primaryButtonText,
-                                color = LocalFintrackColors.current.onAction,
+                                color = androidx.compose.material3.LocalContentColor.current,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.W600
                             )

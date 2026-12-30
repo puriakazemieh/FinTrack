@@ -79,6 +79,7 @@ fun DeleteBottomSheet(
     isLoading: Boolean = false,
     message: String? = null,
     errorText: String? = null,
+    warning: String? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
     val space = LocalSpacing.current
@@ -117,8 +118,23 @@ fun DeleteBottomSheet(
                 )
 
                 message?.let {
-                    FintrackBodyMediumText(text = it, color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset))
+                    val inset = Modifier.fillMaxWidth().padding(horizontal = space.pageInset)
+                    if (warning == null) {
+                        FintrackBodyMediumText(text = it, color = MaterialTheme.colorScheme.onSurface, modifier = inset)
+                    } else {
+                        FintrackCard(modifier = inset, padding = 14.dp) {
+                            FintrackBodyMediumText(text = it)
+                        }
+                    }
+                }
+                warning?.let {
+                    FintrackBodyMediumText(
+                        text = it,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = space.pageInset).padding(top = 14.dp)
+                            .background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.large)
+                            .padding(14.dp)
+                    )
                 }
                 content?.let { body ->
                     Box(Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset)) { body() }
@@ -200,6 +216,34 @@ fun DeleteBottomSheet(
                                     color = LocalContentColor.current
                                 )
                             }
+                        }
+                    }
+                } else if (warning != null) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = space.pageInset, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Button(
+                            onClick = dismissClicked,
+                            enabled = dismissEnabled && !isLoading,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            FintrackTitleSmallText(dismissButtonText, color = LocalContentColor.current)
+                        }
+                        Button(
+                            onClick = confirmClicked,
+                            enabled = confirmEnabled && !isLoading,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = confirmButtonColors
+                        ) {
+                            if (isLoading) CircularProgressIndicator(Modifier.size(20.dp), color = LocalContentColor.current)
+                            else FintrackTitleMediumText(confirmButtonText, color = LocalContentColor.current)
                         }
                     }
                 } else {

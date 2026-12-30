@@ -39,6 +39,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import fintrack.core.designsystem.generated.resources.a11y_close
+import fintrack.core.designsystem.generated.resources.list_create_budget
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.GridView
@@ -813,106 +818,58 @@ private fun DashboardWidgetMenu(
 ) {
     SheetFrame(
         title = stringResource(widget.label),
-        sub = stringResource(Res.string.dashboard_customize_hint),
-        onDismiss = onDismiss,
-        isFullScreen = false,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+        scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+        onDismiss = onDismiss
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (onAddItem != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onAddItem)
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    com.kazemieh.designsystem.component.FintrackBodyLargeText(
-                        text = stringResource(Res.string.add_new_item),
-                        fontWeight = FontWeight.SemiBold
-                    )
+            FintrackCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (onAddItem != null) {
+                        WidgetAction(
+                            stringResource(if (widget == DashboardWidget.BUDGET) Res.string.list_create_budget else Res.string.add_new_item),
+                            Icons.Default.Add, onAddItem
+                        )
+                    }
+                    WidgetAction(stringResource(Res.string.view_all), Icons.AutoMirrored.Filled.List, onOpenList)
+                    WidgetAction(stringResource(Res.string.dashboard_customize_title), Icons.Default.GridView, onOpenSettings)
+                    WidgetAction(stringResource(Res.string.dashboard_widget_hide), Icons.Default.VisibilityOff, onHide)
                 }
             }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onOpenList)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 54.dp)
+                    .clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.primaryContainer)
+                    .clickable(onClick = onDismiss),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.List,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                com.kazemieh.designsystem.component.FintrackBodyLargeText(
-                    text = stringResource(Res.string.view_all),
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onOpenSettings)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.GridView,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-                com.kazemieh.designsystem.component.FintrackBodyLargeText(
-                    text = stringResource(Res.string.dashboard_customize_title),
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onHide)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.VisibilityOff,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(20.dp)
-                )
-                com.kazemieh.designsystem.component.FintrackBodyLargeText(
-                    text = stringResource(Res.string.dashboard_widget_hide),
-                    color = MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.SemiBold
+                FintrackBodyMediumText(
+                    stringResource(Res.string.a11y_close), color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun WidgetAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit) {
+    val colors = LocalFintrackColors.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = action).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+        }
+        FintrackBodyMediumText(label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.text2, modifier = Modifier.size(18.dp))
     }
 }
 

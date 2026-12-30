@@ -52,7 +52,7 @@
     <string name="delete_confirm_question">Möchten Sie %1$s %2$s wirklich löschen?</string>
     <string name="delete_named_item_question">Möchten Sie „%1$s“ wirklich löschen?</string>
     <string name="delete_transaction_title">Diese Transaktion löschen?</string>
-    <string name="delete_transaction_summary">%1$s · %2$s\nKategorie: %3$s\nQuelle: %4$s\nDatum: %5$s</string>
+    <string name="delete_transaction_summary">%1$s · %2$s · %3$s\n%4$s · %5$s</string>
     <string name="transaction_deleted">Transaktion gelöscht</string>
     <string name="recent_transactions">Letzte Transaktionen</string>
     <string name="balance_total">Gesamtbestand:</string>
@@ -1788,4 +1788,18 @@
     <string name="rate_week">Woche</string>
     <string name="rate_month">Monat</string>
     <string name="rate_convert">%1$s umrechnen</string>
+    <string name="delete_balance_warning">Das Löschen ändert die Kontostände und kann nicht rückgängig gemacht werden.</string>
+    <string name="clone_budget_note">Nur die Limits werden kopiert. Ausgaben bleiben im vorherigen Zeitraum.</string>
+    <string name="savings_increase">Sparbetrag erhöhen</string>
+    <string name="savings_auto">Automatisch sparen</string>
+    <string name="savings_after">Fortschritt nach dem Speichern</string>
+    <string name="streak_record">Beste Serie von %1$s Tagen</string>
+    <string name="streak_heading">Tage in Folge erfasst</string>
+    <string name="freedom_title">Finanzielle Freiheit</string>
+    <string name="freedom_step">Stufe %1$s von %2$s</string>
+    <string name="savings_invalid">Gib einen gültigen Betrag über null ein.</string>
+    <string name="finance_reminders">Finanzielle Erinnerungen</string>
+    <string name="delete_expense_warning">Durch das Löschen werden dem Konto %1$s gutgeschrieben. Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="receipt_title">Transaktionsbeleg</string>
+    <string name="receipt_recorded">%1$s erfasst</string>
 </resources>

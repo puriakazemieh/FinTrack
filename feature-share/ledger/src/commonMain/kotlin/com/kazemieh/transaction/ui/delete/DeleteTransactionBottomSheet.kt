@@ -53,6 +53,8 @@ fun DeleteTransactionBottomSheet(
 
     DeleteBottomSheet(
         title = stringResource(Res.string.delete_transaction_title),
+        warning = transactionDeletionWarning(transactionWithRelations?.transaction),
+        confirmButtonText = stringResource(Res.string.btn_delete_transaction),
         message = details,
         dismissClicked = { viewModel.onIntent(DeleteTransactionIntent.OnDismiss) },
         confirmClicked = { viewModel.onIntent(DeleteTransactionIntent.Submit) },

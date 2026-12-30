@@ -386,46 +386,53 @@ fun MonthlyTrendCard(
                 color = surfaceColors.text2
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(154.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                trend.forEach { point ->
-                    val summary = listOf(
-                        point.label,
-                        stringResource(Res.string.label_income), point.income.toPersianPrice(),
-                        stringResource(Res.string.label_expense), point.expense.toPersianPrice()
-                    ).joinToString(" ")
-                    Column(
-                        modifier = Modifier.width(44.dp).fillMaxHeight().semantics {
-                            contentDescription = summary
-                        },
-                        verticalArrangement = Arrangement.Bottom,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Row(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            verticalAlignment = Alignment.Bottom
+            // Keep the whole year visible at the reference width. Larger text can still scroll.
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val gap = 5.dp
+                val monthWidth = ((maxWidth - gap * (trend.size - 1)) / trend.size)
+                    .coerceAtLeast(21.dp * fontScale.coerceAtLeast(1f))
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(154.dp),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    trend.forEach { point ->
+                        val summary = listOf(
+                            point.label,
+                            stringResource(Res.string.label_income), point.income.toPersianPrice(),
+                            stringResource(Res.string.label_expense), point.expense.toPersianPrice()
+                        ).joinToString(" ")
+                        Column(
+                            modifier = Modifier.width(monthWidth).fillMaxHeight().semantics {
+                                contentDescription = summary
+                            },
+                            verticalArrangement = Arrangement.Bottom,
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            TrendBar(
-                                fraction = point.income.toFloat() / maxValue,
-                                color = surfaceColors.accent,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TrendBar(
-                                fraction = point.expense.toFloat() / maxValue,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.weight(1f)
+                            Row(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                TrendBar(
+                                    fraction = point.income.toFloat() / maxValue,
+                                    color = surfaceColors.accent,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TrendBar(
+                                    fraction = point.expense.toFloat() / maxValue,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            FintrackLabelSmallText(
+                                text = localizedInteger(point.month),
+                                fontSize = 11.sp,
+                                color = surfaceColors.text3
                             )
                         }
-                        Spacer(Modifier.height(6.dp))
-                        FintrackLabelSmallText(
-                            text = point.label,
-                            fontSize = 12.sp,
-                            color = surfaceColors.text3
-                        )
                     }
                 }
             }

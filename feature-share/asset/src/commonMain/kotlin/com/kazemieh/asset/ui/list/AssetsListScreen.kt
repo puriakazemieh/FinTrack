@@ -240,7 +240,12 @@ fun AssetsListScreen(
     selectedAssetForHistory?.let { asset ->
         AssetHistorySheet(
             asset = asset,
-            onDismiss = { selectedAssetForHistory = null }
+            onDismiss = { selectedAssetForHistory = null },
+            onEdit = {
+                selectedAssetForHistory = null
+                viewModel.onIntent(AssetIntent.ActionSelected("edit"))
+                onAddAsset(asset.id)
+            }
         )
     }
 

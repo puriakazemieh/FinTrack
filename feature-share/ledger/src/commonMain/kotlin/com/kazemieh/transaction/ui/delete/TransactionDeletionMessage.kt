@@ -37,3 +37,13 @@ internal fun transactionDeletionMessage(
     }
     return listOfNotNull(summary, transaction.description?.trim()?.takeIf { it.isNotEmpty() }).joinToString("\n")
 }
+
+@Composable
+internal fun transactionDeletionWarning(transaction: Transaction?): String {
+    if (transaction == null || transaction.type != TransactionType.EXPENSE) {
+        return stringResource(Res.string.delete_balance_warning)
+    }
+    val unit = Currency.valueOf(transaction.currencyCode).symbol
+    val amount = stringResource(Res.string.label_amount_with_unit, transaction.amount.toPersianPrice(), unit)
+    return stringResource(Res.string.delete_expense_warning, amount)
+}
