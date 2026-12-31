@@ -36,6 +36,8 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun ToolFeature.displayLabel(): String = when (this) {
+    ToolFeature.GROUP_SPLIT -> stringResource(Res.string.plan_groups)
+    ToolFeature.BALANCE_FORECAST -> stringResource(Res.string.plan_forecast)
     ToolFeature.SOURCES -> stringResource(Res.string.financial_sources)
     ToolFeature.CATEGORIES -> stringResource(Res.string.category)
     ToolFeature.TAGS -> stringResource(Res.string.tags)
@@ -77,6 +79,8 @@ val ToolFeature.displayIcon: ImageVector
         ToolFeature.CHECK -> Icons.Default.Description
         ToolFeature.ASSETS -> Icons.Default.AccountBalance
         ToolFeature.FX_RATES -> Icons.Default.Language
+        ToolFeature.GROUP_SPLIT -> Icons.Default.Handshake
+        ToolFeature.BALANCE_FORECAST -> Icons.Default.TrackChanges
         ToolFeature.CONVERTER -> Icons.Default.Transform
         ToolFeature.NEWS -> Icons.Default.Newspaper
         ToolFeature.AI_ADVISOR -> Icons.Default.AutoAwesome

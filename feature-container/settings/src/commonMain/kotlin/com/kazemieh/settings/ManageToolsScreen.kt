@@ -135,9 +135,9 @@ private val toolGroups = ToolFeature.entries.groupBy { feature ->
         ToolFeature.SOURCES, ToolFeature.CATEGORIES, ToolFeature.TAGS, ToolFeature.PERSONS,
         ToolFeature.BUDGETS, ToolFeature.FIXED_EXPENSE, ToolFeature.SHOPPING, ToolFeature.NOTES,
         ToolFeature.GOALS, ToolFeature.FINANCIAL_CALENDAR, ToolFeature.NEWS -> Res.string.tools_group_money
-        ToolFeature.LOAN_CALCULATOR, ToolFeature.INSTALLMENT, ToolFeature.DEBT, ToolFeature.CHECK -> Res.string.tools_group_debt
+        ToolFeature.GROUP_SPLIT, ToolFeature.LOAN_CALCULATOR, ToolFeature.INSTALLMENT, ToolFeature.DEBT, ToolFeature.CHECK -> Res.string.tools_group_debt
         ToolFeature.ASSETS, ToolFeature.FX_RATES, ToolFeature.CONVERTER -> Res.string.tools_group_assets
-        ToolFeature.AI_ADVISOR, ToolFeature.ACHIEVEMENTS, ToolFeature.EVENTS -> Res.string.tools_group_insights
+        ToolFeature.BALANCE_FORECAST, ToolFeature.AI_ADVISOR, ToolFeature.ACHIEVEMENTS, ToolFeature.EVENTS -> Res.string.tools_group_insights
         ToolFeature.FAQ, ToolFeature.SUPPORT -> Res.string.tools_group_support
     }
 }

@@ -29,7 +29,9 @@ enum class ToolFeature {
     FAQ,
     SUPPORT,
     LOAN_CALCULATOR,
-    FINANCIAL_CALENDAR;
+    FINANCIAL_CALENDAR,
+    GROUP_SPLIT,
+    BALANCE_FORECAST;
 
     companion object {
         /** Persisted as a CSV of disabled feature names; everything absent from it is enabled. */

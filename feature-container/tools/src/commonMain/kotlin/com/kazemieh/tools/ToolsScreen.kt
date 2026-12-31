@@ -71,6 +71,8 @@ fun ToolsScreen(
     onNavigateToAIAdvisor: () -> Unit,
     onNavigateToAchievements: () -> Unit,
     onNavigateToFxRates: () -> Unit,
+    onOpenSplit: () -> Unit,
+    onOpenForecast: () -> Unit,
     onNavigateToCurrencyConverter: () -> Unit,
     onNavigateToNews: () -> Unit,
     onNavigateToFAQ: () -> Unit,
@@ -182,7 +184,9 @@ fun ToolsScreen(
                 installment.visibleIf(ToolFeature.INSTALLMENT),
                 loanCalculator.visibleIf(ToolFeature.LOAN_CALCULATOR),
                 debt.visibleIf(ToolFeature.DEBT),
-                check.visibleIf(ToolFeature.CHECK)
+                check.visibleIf(ToolFeature.CHECK),
+                ToolEntry(stringResource(Res.string.plan_groups), DesignIcons.Users, onOpenSplit)
+                    .visibleIf(ToolFeature.GROUP_SPLIT)
             )
         ),
         ToolGroup(
@@ -198,6 +202,8 @@ fun ToolsScreen(
             title = stringResource(Res.string.tools_group_insights),
             tone = ToolTone.Insights,
             items = listOfNotNull(
+                ToolEntry(stringResource(Res.string.plan_forecast), DesignIcons.ChartPie, onOpenForecast)
+                    .visibleIf(ToolFeature.BALANCE_FORECAST),
                 aiAdvisor.visibleIf(ToolFeature.AI_ADVISOR),
                 achievements.visibleIf(ToolFeature.ACHIEVEMENTS),
                 events.visibleIf(ToolFeature.EVENTS)

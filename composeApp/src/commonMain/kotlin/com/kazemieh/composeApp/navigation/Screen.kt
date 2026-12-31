@@ -153,6 +153,12 @@ sealed class Screen {
     data class CurrencyConverter(val marketCode: String? = null) : Screen()
 
     @Serializable
+    data object GroupSplit : Screen()
+
+    @Serializable
+    data object BalanceForecast : Screen()
+
+    @Serializable
     data object News : Screen()
 
     @Serializable

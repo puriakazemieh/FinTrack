@@ -13,6 +13,8 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.io.File
+import com.kazemieh.common.model.Source
+import com.kazemieh.domain.usecase.*
 
 /** Persian FTDesign fixture, 390 × 844 dp, default tool order. Persistence scenarios require a disposable fixture. */
 class RecordDetailsInstrumentation : Instrumentation() {
@@ -156,6 +158,105 @@ class RecordDetailsInstrumentation : Instrumentation() {
                 capture("tools")
             }
             when (section) {
+                "planningMath" -> {
+                    check(billShares(1_200_000, ShareMode.EQUAL, List(3) { "" }) == List(3) { 400_000L })
+                    check(billShares(1000, ShareMode.PERCENT, listOf("25", "75")) == listOf(250L, 750L))
+                    check(billShares(1000, ShareMode.PERCENT, listOf("80", "30")) == null)
+                    check(billShares(1000, ShareMode.AMOUNT, listOf("1", "999")) == listOf(1L, 999L))
+                    check(billShares(Long.MAX_VALUE, ShareMode.AMOUNT, listOf(Long.MAX_VALUE.toString(), "1")) == null)
+                    passed++
+                    val base = Source(1, "QA", 42_850_000, colorId = 0, iconId = 0)
+                    val schedule = BalanceSchedule(listOf(base, base.copy(id = 2, currencyCode = "USD")),
+                        listOf(-3_000_000L, -4_000_000L, -6_000_000L, -350_000L, 7_000_000L).mapIndexed { i, n ->
+                            ScheduledAmount(i.toLong(), 1, "IRT", "QA", n, if (n > 0) 17 else null)
+                        })
+                    val original = schedule.project("IRT", null, true, emptySet())
+                    check(original.closing == 36_500_000L)
+                    check(original.steps.first { it.balance < 30_000_000 }.balance == 29_850_000L)
+                    check(original.shortfall(30_000_000) == 500_000L)
+                    check(schedule.project("IRT", 1, true, setOf(17)).closing == 29_500_000L)
+                    check(schedule.project("IRT", 1, false, emptySet()).closing == 29_500_000L)
+                    check(base.balance == 42_850_000L)
+                    passed++
+                }
+                "split", "forecast", "splitRestore", "forecastRestore" -> {
+                    stage = section
+                    val label = if (section.startsWith("split")) "تقسیم هزینه" else "پیش‌بینی مانده"
+                    check(await("search") { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                        putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, label)
+                    }))
+                    SystemClock.sleep(650)
+                    tap(label)
+                    if (section == "splitRestore") {
+                        await("شام همکاران")
+                        tap("شام همکاران")
+                        await("همه سهم‌ها پرداخت شد")
+                        check(nodes().none { it.matches("ثبت دریافت از علی") })
+                        passed++
+                    } else if (section == "forecastRestore") {
+                        await("کاهش مانده")
+                        tap("کاهش مانده")
+                        await("دیدن سررسیدها")
+                        passed++
+                    } else if (section == "split") {
+                        await("گروه جدید")
+                        tap("تقسیم یک تراکنش")
+                        await("ثبت سهم‌ها")
+                        tap("ثبت سهم‌ها")
+                        await("نام، اعضا و مجموع سهم‌ها را بررسی کنید.")
+                        passed++
+                        enter("نام گروه", "شام همکاران")
+                        repeat(2) { if (nodes().none { it.matches("نام عضو") }) scroll() }
+                        enter("نام عضو", "علی")
+                        if (nodes().none { it.matches("افزودن عضو") }) scroll()
+                        tap("افزودن عضو")
+                        await("علی")
+                        capture("P2")
+                        tap("ثبت سهم‌ها")
+                        await("ثبت دریافت از علی")
+                        capture("P3")
+                        passed++
+                        tap("ثبت دریافت از علی")
+                        tap("لغو")
+                        await("ثبت دریافت از علی")
+                        tap("ثبت دریافت از علی")
+                        await("تأیید تسویه")
+                        val button = nodes().last { it.matches("تأیید تسویه") }
+                        val bounds = Rect()
+                        button.getBoundsInScreen(bounds)
+                        tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+                        await("همه سهم‌ها پرداخت شد")
+                        capture("P4")
+                        tap("بازگشت به گروه‌ها")
+                        await("شام همکاران")
+                        capture("P1")
+                        tap("تسویه‌ها")
+                        await("شام همکاران")
+                        passed++
+                    } else {
+                        await("بررسی تأخیر چک")
+                        tap("با دریافت‌ها")
+                        capture("P5")
+                        tap("بررسی تأخیر چک")
+                        await("سناریوی تأخیر چک")
+                        capture("P6")
+                        passed++
+                        tap("تنظیم هشدار مانده")
+                        await("ذخیره هشدار")
+                        enter("حد امن • تومان", "50000000")
+                        val toggle = await("balance switch") { it.isCheckable && !it.isChecked }
+                        check(toggle.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                        SystemClock.sleep(400)
+                        capture("P7")
+                        tap("ذخیره هشدار")
+                        await("کسری نسبت به حد امن") { it.text?.startsWith("کسری نسبت به حد امن") == true }
+                        capture("P8")
+                        tap("دیدن سررسیدها")
+                        await("بررسی تأخیر چک")
+                        await("کاهش مانده")
+                        passed++
+                    }
+                }
                 "notifications" -> {
                     stage = "046"
                     tap("تنظیمات")

@@ -49,6 +49,8 @@ import com.kazemieh.shopping.ui.ShoppingListScreen
 import com.kazemieh.tag.ui.list.TagsScreen
 import com.kazemieh.tools.ToolsScreen
 import com.kazemieh.transactions.TransactionsScreen
+import com.kazemieh.utilities.ui.planning.GroupSplitScreen
+import com.kazemieh.utilities.ui.planning.BalanceForecastScreen
 import com.kazemieh.utilities.ui.converter.CurrencyConverterScreen
 import com.kazemieh.utilities.ui.events.EventsScreen
 import com.kazemieh.utilities.ui.faq.FAQScreen
@@ -152,6 +154,8 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
                 onNavigateToTag = { navController.navigate(Screen.Tags) },
                 onNavigateToAIAdvisor = { navController.navigate(Screen.AIAdvisor) },
                 onNavigateToFxRates = { navController.navigate(Screen.FxRates) },
+                onOpenSplit = { navController.navigate(Screen.GroupSplit) },
+                onOpenForecast = { navController.navigate(Screen.BalanceForecast) },
                 onNavigateToCurrencyConverter = { navController.navigate(Screen.CurrencyConverter()) },
                 onNavigateToNews = { navController.navigate(Screen.News) },
                 onNavigateToFAQ = { navController.navigate(Screen.FAQ) },
@@ -177,6 +181,14 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
                 initialMarketCode = backStackEntry.toRoute<Screen.CurrencyConverter>().marketCode,
                 onBackClick = { navController.popBackStack() }
             )
+        }
+
+        composable<Screen.GroupSplit> {
+            GroupSplitScreen { navController.popBackStack() }
+        }
+
+        composable<Screen.BalanceForecast> {
+            BalanceForecastScreen { navController.popBackStack() }
         }
 
         composable<Screen.News> {
