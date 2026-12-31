@@ -1,13 +1,17 @@
 package com.kazemieh.asset.ui.list
 
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.designsystem.component.localizedDigits
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,39 +28,47 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.asset.ui.AssetFilter
 import com.kazemieh.asset.ui.AssetIntent
 import com.kazemieh.asset.ui.AssetViewModel
-import com.kazemieh.common.analytics.RefreshTrigger
 import com.kazemieh.asset.ui.component.AssetActionsSheet
+import com.kazemieh.asset.ui.component.AssetCompositionBar
 import com.kazemieh.asset.ui.component.AssetHistorySheet
 import com.kazemieh.asset.ui.component.StocksPortfolio
 import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
+import com.kazemieh.common.analytics.RefreshTrigger
 import com.kazemieh.common.model.Asset
 import com.kazemieh.common.model.AssetType
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.common.model.aggregateByMarket
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.common.toSignedPersianPrice
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
+import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.EntityItem
 import com.kazemieh.designsystem.component.surface.EntityList
 import com.kazemieh.designsystem.component.surface.EntitySummary
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.SheetFrame
-import com.kazemieh.designsystem.component.model.UiText
+import com.kazemieh.designsystem.component.surface.Tabs
+import com.kazemieh.designsystem.component.surface.ToolTone
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
 import com.kazemieh.tag.ui.list.TagFilterSelectionContent
+import fintrack.core.designsystem.generated.resources.*
 import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.list_create_asset
 import fintrack.core.designsystem.generated.resources.asset_type_crypto
 import fintrack.core.designsystem.generated.resources.asset_type_custom
 import fintrack.core.designsystem.generated.resources.asset_type_fx_physical
@@ -74,9 +86,9 @@ import fintrack.core.designsystem.generated.resources.label_retry
 import fintrack.core.designsystem.generated.resources.label_total_assets_value
 import fintrack.core.designsystem.generated.resources.label_type
 import fintrack.core.designsystem.generated.resources.label_units_count
+import fintrack.core.designsystem.generated.resources.list_create_asset
 import fintrack.core.designsystem.generated.resources.persons
 import fintrack.core.designsystem.generated.resources.tags
-import fintrack.core.designsystem.generated.resources.title_add_asset
 import fintrack.core.designsystem.generated.resources.title_assets_management
 import fintrack.core.designsystem.generated.resources.title_delete_linked_transaction
 import fintrack.core.designsystem.generated.resources.title_quick_filters
@@ -126,33 +138,22 @@ fun AssetsListScreen(
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            val positions = state.assets.aggregateByMarket()
-            val totalPurchaseValue = positions.sumOf { it.totalPurchaseValue }
-            val totalProfitOrLoss = state.totalValue - totalPurchaseValue
-            val totalValueStr = state.totalValue.toPersianPrice()
-            val currencySymbol = com.kazemieh.designsystem.LocalCurrency.current.symbol
-            val resultColor = if (totalProfitOrLoss >= 0L) FintrackGreen else FintrackRed
-            val totalSummary = remember(
-                resultColor,
-                state.totalValue,
-                totalProfitOrLoss,
-                currencySymbol
-            ) {
-                listOf(
-                    EntitySummary(
-                        label = UiText.StringResourceText(Res.string.label_total_assets_value),
-                        value = totalValueStr,
-                        unit = currencySymbol
-                    ),
-                    EntitySummary(
-                        label = UiText.StringResourceText(Res.string.label_asset_profit_loss_short),
-                        value = totalProfitOrLoss.toSignedPersianPrice(),
-                        unit = currencySymbol,
-                        color = resultColor
-                    )
+            val positions = state.aggregatedAssets
+            val hidden = LocalHideBalance.current
+            val currencySymbol = localizedCurrencyUnit()
+            val totalSummary = listOf(
+                EntitySummary(
+                    label = UiText.StringResourceText(Res.string.label_total_assets_value),
+                    value = if (hidden) "••••••" else state.totalValue.toPersianPrice(),
+                    unit = currencySymbol,
+                    symbol = DesignIcons.Gem
                 )
-            }
-
+            )
+            var showProfit by rememberSaveable { mutableStateOf(false) }
+            val groups = listOf(
+                emptySet(), setOf(AssetType.GOLD), setOf(AssetType.FX),
+                AssetType.entries.toSet() - AssetType.GOLD - AssetType.FX
+            )
             val visibleAssets = state.filteredAssets
             val hasStocks = positions.any { it.type == AssetType.STOCK }
 
@@ -166,23 +167,46 @@ fun AssetsListScreen(
                 emptyHint = stringResource(Res.string.title_assets_management),
                 modifier = if (hasStocks) Modifier.weight(1f) else Modifier.fillMaxSize(),
                 summary = totalSummary,
+                beforeSearch = {
+                    Tabs(
+                        tabs = listOf(Res.string.all, Res.string.asset_type_gold, Res.string.asset_type_fx,
+                            Res.string.asset_others).map { stringResource(it) },
+                        active = groups.indexOf(state.filter.types),
+                        onChange = { index ->
+                            viewModel.onIntent(AssetIntent.UpdateFilter(state.filter.copy(types = groups[index])))
+                        },
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                    )
+                },
+                afterSearch = {
+                    AssetComposition(state.composition, hidden, currencySymbol, showProfit, state.totalProfitOrLoss) {
+                        showProfit = !showProfit
+                    }
+                },
                 items = visibleAssets.map { asset ->
                     val displayName = asset.name.ifBlank { asset.type.getLabel() }
                     EntityItem(
                         id = asset.id ?: 0L,
                         name = displayName,
-                        sub = "${asset.type.getLabel()} · ${
-                            stringResource(
-                                Res.string.label_units_count,
-                                asset.quantity.formatAssetQuantity()
-                            )
-                        }",
-                        badge = stringResource(
-                            Res.string.label_percentage,
-                            asset.profitOrLossPercentage.formatOneDecimal().toPersianDigits()
+                        sub = if (hidden) null else stringResource(
+                            Res.string.label_units_count, localizedDigits(asset.quantity.formatAssetQuantity())
+                        ),
+                        badge = if (hidden || !showProfit) null else stringResource(
+                            Res.string.label_percentage, localizedDigits(asset.profitOrLossPercentage.formatOneDecimal())
                         ),
                         color = if (asset.profitOrLoss >= 0) FintrackGreen else FintrackRed,
-                        sub2 = "${asset.totalCurrentValue.toPersianPrice()} $currencySymbol"
+                        tone = if (asset.type == AssetType.GOLD) ToolTone.Debt else ToolTone.Default,
+                        symbol = when (asset.type) {
+                            AssetType.GOLD -> DesignIcons.Gem
+                            AssetType.FX -> DesignIcons.Banknote
+                            AssetType.STOCK -> DesignIcons.ChartLine
+                            AssetType.CRYPTO -> DesignIcons.Coins
+                            AssetType.CUSTOM -> null
+                        },
+                        iconId = asset.iconId,
+                        trailingContent = {
+                            FintrackBodyMediumText(if (hidden) "••••••" else localizedDigits(asset.totalCurrentValue.toPersianPrice()))
+                        }
                     )
                 },
                 onItemClick = { item ->
@@ -426,5 +450,38 @@ private fun AssetFilterSection(
     ) {
         com.kazemieh.designsystem.component.FintrackLabelMediumText(title)
         content()
+    }
+}
+
+@Composable
+private fun AssetComposition(
+    composition: Map<AssetType, Double>,
+    hidden: Boolean,
+    currency: String,
+    showProfit: Boolean,
+    profit: Long,
+    onToggle: () -> Unit
+) {
+    if (composition.isEmpty()) return
+    val colors = LocalFintrackColors.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AssetCompositionBar(composition, Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth().clickable(enabled = !hidden, onClick = onToggle),
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FintrackBodyMediumText(stringResource(Res.string.asset_mix))
+                if (!hidden) Icon(if (showProfit) DesignIcons.ChevronUp else DesignIcons.ChevronDown,
+                    stringResource(Res.string.label_asset_profit_loss_short), tint = colors.accent)
+            }
+            FintrackBodyMediumText(currency, color = colors.accent)
+        }
+        if (showProfit && !hidden) {
+            FintrackBodyMediumText(
+                listOf(stringResource(Res.string.label_asset_profit_loss_short),
+                    localizedDigits(profit.toSignedPersianPrice()), currency).joinToString(" "),
+                color = if (profit >= 0) FintrackGreen else FintrackRed
+            )
+        }
     }
 }

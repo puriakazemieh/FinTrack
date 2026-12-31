@@ -1,20 +1,20 @@
 package com.kazemieh.notes.ui
 
-import com.kazemieh.designsystem.DesignIcons
-import com.kazemieh.designsystem.component.surface.WidgetRecord
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Note
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.surface.WidgetCard
 import com.kazemieh.designsystem.component.surface.WidgetEmptyState
+import com.kazemieh.designsystem.component.surface.WidgetRecord
 import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.notes
 import fintrack.core.designsystem.generated.resources.calendar_locked
+import fintrack.core.designsystem.generated.resources.notes
 import fintrack.core.designsystem.generated.resources.notes_empty
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -29,9 +29,8 @@ fun NotesWidget(
     viewModel: NotesViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val pinnedNotes = state.notes.filter { it.isPinned }
-    // Pinned notes lead; fall back to the most recent when nothing is pinned.
-    val displayNotes = if (pinnedNotes.isNotEmpty()) pinnedNotes else state.notes
+    val displayNotes = state.notes.sortedByDescending { it.isPinned }
+
 
     WidgetCard(
         title = stringResource(Res.string.notes),

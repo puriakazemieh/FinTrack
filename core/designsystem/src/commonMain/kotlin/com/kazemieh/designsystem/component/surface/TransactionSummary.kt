@@ -35,7 +35,12 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 @Composable
-fun TransactionSummary(row: TransactionWithRelations, modifier: Modifier = Modifier, recent: Boolean = false) {
+fun TransactionSummary(
+    row: TransactionWithRelations,
+    modifier: Modifier = Modifier,
+    recent: Boolean = false,
+    groupedByDate: Boolean = false
+) {
     val palette = LocalFintrackColors.current
     val tx = row.transaction
     val expense = tx.type == TransactionType.EXPENSE
@@ -75,16 +80,16 @@ fun TransactionSummary(row: TransactionWithRelations, modifier: Modifier = Modif
             } ?: row.source.name
             val fullDate = localizedDigits(formatCalendarDate(tx.timeStamp, LocalCalendarSystem.current))
             val time = localizedDigits(DateUtils.timeOfDay(tx.timeStamp))
-            val subtitle = if (recent) {
+            val subtitle = if (recent || groupedByDate) {
                 val zone = TimeZone.currentSystemDefault()
                 val today = Clock.System.now().toLocalDateTime(zone).date
                 val day = Instant.fromEpochMilliseconds(tx.timeStamp).toLocalDateTime(zone).date
                 val date = when (today.toEpochDays().toLong() - day.toEpochDays().toLong()) {
                     0L -> stringResource(Res.string.today)
                     1L -> stringResource(Res.string.yesterday)
-                    else -> fullDate
+                    else -> if (groupedByDate) "" else fullDate
                 }
-                listOf(route, "$date $time").joinToString(" • ")
+                listOf(route, "$date $time".trim()).joinToString(" • ")
             } else {
                 val category = row.category.name.takeIf { !tx.description.isNullOrBlank() && it != tx.description }
                 listOfNotNull(category, route, fullDate, time).joinToString(" • ")

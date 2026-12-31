@@ -151,11 +151,204 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (section != "transaction") {
+            if (section !in setOf("transaction", "notifications")) {
                 tap("ابزارها")
                 capture("tools")
             }
             when (section) {
+                "notifications" -> {
+                    stage = "046"
+                    tap("تنظیمات")
+                    repeat(5) {
+                        if (nodes().none { it.matches("تنظیمات اعلان") }) scroll()
+                    }
+                    tap("تنظیمات اعلان")
+                    await("یادآوری‌های مالی")
+                    if (nodes().any { it.matches("لغو") }) {
+                        capture("046-rationale")
+                        tap("لغو")
+                    }
+                    await("صفحه قفل")
+                    capture(stage)
+                    tap("تنظیمات بیشتر")
+                    await("ساعات سکوت")
+                    capture("046-more")
+                    tap("تنظیمات بیشتر")
+                    tap("ذخیره تنظیمات")
+                    await("تنظیمات")
+                    passed++
+                }
+                "copy" -> {
+                    stage = "100"
+                    tapAt(390f, 775f)
+                    tap("کپی از ماه‌های قبل")
+                    await("کپی ۳ بودجه")
+                    capture(stage)
+                    tap("اجاره / وام")
+                    await("کپی ۲ بودجه")
+                    back()
+                    await("کپی از ماه‌های قبل")
+                    passed++
+                }
+                "recurring" -> {
+                    stage = "101"
+                    tapAt(620f, 974f)
+                    tap("اجاره خانه")
+                    tap("افزودن به تراکنش‌ها")
+                    await("تأیید و ثبت")
+                    capture(stage)
+                    back()
+                    await("افزودن به تراکنش‌ها")
+                    passed++
+                }
+                "schedule" -> {
+                    stage = "039"
+                    scroll()
+                    tap("اقساط")
+                    tap("جدول")
+                    await("پرداخت قسط بعدی")
+                    capture(stage)
+                    tap("پرداخت قسط بعدی")
+                    await("ثبت پرداخت")
+                    capture("039-review")
+                    back()
+                    await("پرداخت قسط بعدی")
+                    back()
+                    await("وام مسکن")
+                    passed++
+                }
+                "status" -> {
+                    stage = "078"
+                    scroll()
+                    tap("چک‌ها")
+                    tap("تغییر وضعیت")
+                    tap("وصول‌شده")
+                    tap("ثبت به عنوان تراکنش")
+                    capture(stage)
+                    back()
+                    await("تغییر وضعیت")
+                    passed++
+                }
+                "lists" -> {
+                    stage = "023"
+                    tapAt(620f, 974f)
+                    await("هزینه ثابت جدید")
+                    capture(stage)
+                    tap("ثبت‌شده")
+                    check(nodes().none { it.matches("اجاره خانه") })
+                    tap("ماه بعد")
+                    tap("این ماه")
+                    await("اجاره خانه")
+                    passed++
+                    back()
+
+                    stage = "033"
+                    tapAt(390f, 974f)
+                    await("شیر")
+                    capture(stage)
+                    tap("مانده")
+                    await("شیر")
+                    tap("خریداری‌شده")
+                    check(nodes().none { it.matches("شیر") })
+                    tap("همه")
+                    await("شیر")
+                    tap("مرتب‌سازی خریدها")
+                    tap("اولویت")
+                    passed++
+                    back()
+                    scroll()
+
+                    stage = "017"
+                    tap("اقساط")
+                    await("وام جدید")
+                    capture(stage)
+                    tap("نمایش قراردادها و سررسیدها")
+                    tap("قراردادها")
+                    await("وام مسکن")
+                    passed++
+                    back()
+
+                    stage = "019"
+                    tap("بدهی و طلب")
+                    await("ثبت بدهی")
+                    capture(stage)
+                    tap("طلب‌ها")
+                    await("مجموع مطالبات • تومان")
+                    tap("همه")
+                    await("تسویه آزمایشی") { it.text?.toString()?.contains("تسویه آزمایشی") == true }
+                    passed++
+                    back()
+
+                    stage = "021"
+                    tap("چک‌ها")
+                    await("پرداختی")
+                    capture(stage)
+                    tap("دریافتی")
+                    tap("وصول‌شده")
+                    tap("وضعیت چک")
+                    await("ابطال شده")
+                    passed++
+                }
+                "collections" -> {
+                    stage = "035"
+                    tapAt(150f, 974f)
+                    await("یادداشت قفل‌شده")
+                    check(nodes().none { it.matches("PRIVATE_NOTE") || it.matches("PRIVATE_TEXT") })
+                    capture(stage)
+                    tap("مرتب‌سازی یادداشت‌ها")
+                    tap("عنوان")
+                    await("یادداشت قفل‌شده")
+                    passed++
+                    back()
+                    stage = "013"
+                    scroll()
+                    tap("دارایی‌ها")
+                    await("طلای ۱۸ عیار")
+                    capture(stage)
+                    tap("ارز")
+                    check(nodes().none { it.matches("طلای ۱۸ عیار") })
+                    tap("طلا")
+                    await("طلای ۱۸ عیار")
+                    tap("ترکیب دارایی‌ها")
+                    await("profit") { it.text?.toString()?.startsWith("سود / زیان") == true }
+                    tap("ترکیب دارایی‌ها")
+                    tap("همه")
+                    passed++
+                    stage = "087"
+                    tap("طلای ۱۸ عیار")
+                    tap("مشاهده تاریخچه")
+                    await("ویرایش دارایی")
+                    capture(stage)
+                    tap("نمودار سود و زیان طلای ۱۸ عیار")
+                    await("سود / زیان بر اساس قیمت خرید")
+                    capture("087-chart")
+                    passed++
+                }
+                "converter", "favorite" -> {
+                    stage = "058"
+                    scroll()
+                    tap("مبدل ارز")
+                    await("جابه‌جایی ارزها")
+                    tap("جابه‌جایی ارزها")
+                    if (section == "converter") {
+                        await("افزودن به منتخب‌ها")
+                        val field = await("amount") { it.isEditable }
+                        check(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "۲۵۰")
+                        }))
+                        SystemClock.sleep(400)
+                        tap("جابه‌جایی ارزها")
+                        await("حذف از منتخب‌ها")
+                        capture(stage)
+                        tap("جابه‌جایی ارزها")
+                        tap("افزودن به منتخب‌ها")
+                        await("حذف از منتخب‌ها")
+                    } else {
+                        tap("حذف از منتخب‌ها")
+                        await("افزودن به منتخب‌ها")
+                    }
+                    passed++
+                }
                 "fixture" -> {
                     // Category 6 has child QAchild. Asset 1 has the note QAoriginal.
                     stage = "children"
@@ -174,7 +367,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     stage = "asset-edit"
                     scroll()
                     tap("دارایی‌ها")
-                    tapAt(530f, 800f)
+                    tap("طلای ۱۸ عیار")
                     tap("ویرایش دارایی")
                     tap(more)
                     await("existing description") { it.hasValue("QAoriginal") }

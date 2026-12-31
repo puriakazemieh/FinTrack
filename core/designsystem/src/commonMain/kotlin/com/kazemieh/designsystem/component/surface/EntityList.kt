@@ -1,6 +1,9 @@
 package com.kazemieh.designsystem.component.surface
 
-import com.kazemieh.designsystem.DesignIcons
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -11,8 +14,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,7 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kazemieh.common.toPersianDigits
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
@@ -103,6 +106,7 @@ fun EntityList(
     initialSelectionId: Long? = null,
     onConfirmItem: ((EntityItem) -> Unit)? = null,
     selectable: (EntityItem) -> Boolean = { true },
+    beforeSearch: (@Composable () -> Unit)? = null,
     afterSearch: (@Composable () -> Unit)? = null
 ) {
     var pendingId by remember(initialSelectionId) { mutableStateOf(initialSelectionId) }
@@ -128,6 +132,7 @@ fun EntityList(
 
             Column(modifier = Modifier.fillMaxSize()) {
                 SummaryHeader(summary)
+                beforeSearch?.invoke()
                 if (showActions || showAddFab || query.isNotBlank()) SearchHeader(query, onQueryChange, title, searchTrailing)
                 afterSearch?.invoke()
 
@@ -177,6 +182,7 @@ fun EntityList(
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
                 SummaryHeader(summary)
+                beforeSearch?.invoke()
                 if (showActions || showAddFab || query.isNotBlank()) SearchHeader(query, onQueryChange, title, searchTrailing)
                 afterSearch?.invoke()
 
@@ -200,8 +206,22 @@ fun EntityList(
                     val groups = itemGroups ?: listOf(EntityItemGroup(items = items))
                     if (groups.all { it.items.isEmpty() }) {
                         item {
-                            Box(modifier = Modifier.fillMaxWidth().padding(top = 40.dp)) {
-                                EmptyList(emptyHint ?: stringResource(Res.string.msg_empty_list))
+                            // A large illustration can push the empty message below the fixed action.
+                            BoxWithConstraints(
+                                modifier = Modifier.fillParentMaxSize(),
+                                contentAlignment = Alignment.TopCenter
+                            ) {
+                                val compact = maxHeight < 240.dp * LocalDensity.current.fontScale
+                                if (compact) {
+                                    FintrackBodyMediumText(
+                                        text = stringResource(Res.string.msg_empty_list),
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                                        textAlign = TextAlign.Center,
+                                        color = LocalFintrackColors.current.text2
+                                    )
+                                } else {
+                                    EmptyList(emptyHint, Modifier.padding(top = 40.dp))
+                                }
                             }
                         }
                     } else {
@@ -303,13 +323,14 @@ fun SummaryHeader(summary: List<EntitySummary>?) {
     val main = summary.first()
     FinancialSummaryCard(
         title = main.label.asString(),
-        value = main.value.toPersianDigits(),
+        value = localizedDigits(main.value),
         unit = main.unit,
+        titleIcon = { main.symbol?.let { Icon(it, null, Modifier.size(20.dp), tint = surfaceColors.onBalance) } },
         modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
     ) {
         summary.drop(1).forEach { item ->
             FintrackBodyMediumText(
-                text = listOfNotNull(item.label.asString(), item.value.toPersianDigits(), item.unit).joinToString(" "),
+                text = listOfNotNull(item.label.asString(), localizedDigits(item.value), item.unit).joinToString(" "),
                 color = surfaceColors.onBalance
             )
         }
@@ -558,7 +579,8 @@ data class EntitySummary(
     val label: UiText,
     val value: String,
     val unit: String? = null,
-    val color: Color? = null
+    val color: Color? = null,
+    val symbol: ImageVector? = null
 )
 
 data class EntityItem(

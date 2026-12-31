@@ -1,5 +1,7 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kazemieh.designsystem.LocalFintrackColors
-import com.kazemieh.designsystem.LocalCurrency
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackDisplayLargeText
@@ -22,7 +23,7 @@ import com.kazemieh.designsystem.component.FintrackDisplayLargeText
 fun FinancialSummaryCard(
     title: String,
     value: String,
-    unit: String? = LocalCurrency.current.symbol,
+    unit: String? = localizedCurrencyUnit(),
     modifier: Modifier = Modifier,
     titleIcon: (@Composable () -> Unit)? = null,
     details: @Composable ColumnScope.() -> Unit = {}
@@ -39,7 +40,7 @@ fun FinancialSummaryCard(
                 modifier = Modifier.weight(1f), color = colors.onBalance)
             titleIcon?.invoke()
         }
-        FintrackDisplayLargeText(value, color = colors.onBalance)
+        FintrackDisplayLargeText(localizedDigits(value), color = colors.onBalance)
         details()
     }
 }

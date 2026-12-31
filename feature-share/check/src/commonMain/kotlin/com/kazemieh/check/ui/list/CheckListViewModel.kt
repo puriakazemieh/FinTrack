@@ -10,19 +10,19 @@ import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.Transaction
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.domain.usecase.CheckUseCaseGroup
 import com.kazemieh.domain.usecase.AddTransactionUseCase
+import com.kazemieh.domain.usecase.CheckUseCaseGroup
 import com.kazemieh.domain.usecase.GetDefaultCategoryUseCase
 import com.kazemieh.domain.usecase.GetDefaultFinancialSourceUseCase
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.check_passed_transaction_description
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
 import org.jetbrains.compose.resources.getString
 
 class CheckListViewModel(
@@ -67,7 +67,13 @@ class CheckListViewModel(
             is CheckListIntent.UpdateStatus -> {
                 val check = _state.value.checks.find { it.id == intent.checkId }
                 if (check?.status == CheckStatus.PENDING && intent.newStatus == CheckStatus.PASSED) {
-                    _state.update { it.copy(confirmTransactionForCheckId = intent.checkId, confirmTransactionForNewStatus = intent.newStatus) }
+                    if (intent.recordTransaction == null) {
+                        _state.update {
+                            it.copy(confirmTransactionForCheckId = intent.checkId, confirmTransactionForNewStatus = intent.newStatus)
+                        }
+                    } else {
+                        updateStatus(intent.checkId, intent.newStatus, intent.recordTransaction)
+                    }
                 } else {
                     updateStatus(intent.checkId, intent.newStatus, false)
                 }
@@ -199,7 +205,11 @@ sealed interface CheckListIntent {
         val tags: Set<Tag>,
         val persons: Set<Person>
     ) : CheckListIntent
-    data class UpdateStatus(val checkId: Long, val newStatus: CheckStatus) : CheckListIntent
+    data class UpdateStatus(
+        val checkId: Long,
+        val newStatus: CheckStatus,
+        val recordTransaction: Boolean? = null
+    ) : CheckListIntent
     data class SubmitStatusUpdate(val checkId: Long, val newStatus: CheckStatus, val createTransaction: Boolean) : CheckListIntent
     data object CancelStatusUpdate : CheckListIntent
     data class DeleteCheck(val checkId: Long) : CheckListIntent

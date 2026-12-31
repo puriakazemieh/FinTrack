@@ -1,25 +1,30 @@
 package com.kazemieh.installment.ui.widget
 
-import com.kazemieh.designsystem.DesignIcons
-import com.kazemieh.designsystem.component.surface.WidgetRecord
-import com.kazemieh.designsystem.component.surface.widgetAmount
-import com.kazemieh.designsystem.component.surface.ToolTone
-import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.surface.ToolTone
 import com.kazemieh.designsystem.component.surface.WidgetCard
 import com.kazemieh.designsystem.component.surface.WidgetEmptyState
+import com.kazemieh.designsystem.component.surface.WidgetRecord
+import com.kazemieh.designsystem.component.surface.WidgetSummary
+import com.kazemieh.designsystem.component.surface.widgetAmount
+import com.kazemieh.designsystem.formatCalendarDate
 import com.kazemieh.installment.ui.InstallmentIntent
-import com.kazemieh.installment.ui.ScheduledInstallment
 import com.kazemieh.installment.ui.InstallmentViewModel
+import com.kazemieh.installment.ui.ScheduledInstallment
+import com.kazemieh.installment.ui.remainingLoanBalance
 import com.kazemieh.installment.ui.toDisplayInfo
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.installment_number_of_total
 import fintrack.core.designsystem.generated.resources.installment_widget_title
-import fintrack.core.designsystem.generated.resources.remaining_installments
 import fintrack.core.designsystem.generated.resources.msg_empty_list
+import fintrack.core.designsystem.generated.resources.widget_loan_remaining
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -45,8 +50,9 @@ fun InstallmentWidget(
         modifier = modifier
     ) {
         // The widget shows one actionable, nearest due date per installment plan.
-        val displayItems = (state.overdue + state.upcomingMonth)
+        val displayItems = (state.overdue + state.upcomingMonth + state.future)
             .sortedBy { it.dueDate }
+            .distinctBy { it.installmentWithRelations.installment.id }
             .take(3)
         if (displayItems.isEmpty()) {
             WidgetEmptyState(
@@ -68,10 +74,14 @@ private fun InstallmentRowMinimal(scheduledInstallment: ScheduledInstallment) {
 
     WidgetRecord(
         title = installment.title,
-        subtitle = localizedDigits(stringResource(Res.string.remaining_installments, displayInfo.remainingCount)),
+        subtitle = localizedDigits(stringResource(Res.string.installment_number_of_total,
+            scheduledInstallment.installmentNumber.toString(), installment.totalInstallments.toString()) +
+            " • " + formatCalendarDate(scheduledInstallment.dueDate, LocalCalendarSystem.current)),
         icon = DesignIcons.CalendarDays,
         tone = ToolTone.Debt,
         value = widgetAmount(displayInfo.installmentAmount, installment.currencyCode),
         progress = displayInfo.progress
     )
+    WidgetSummary(stringResource(Res.string.widget_loan_remaining),
+        widgetAmount(installment.remainingLoanBalance, installment.currencyCode))
 }

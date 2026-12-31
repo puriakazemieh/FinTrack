@@ -1,34 +1,32 @@
 package com.kazemieh.utilities.ui.converter
 
+import com.kazemieh.designsystem.component.localizedDigits
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,28 +39,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.AssetRate
-import com.kazemieh.common.toPersianDigits
-import com.kazemieh.common.toSignedPersianPrice
-import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.common.toEnglishDigits
+import com.kazemieh.common.toPersianPrice
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.FintrackBodySmallText
-import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
+import com.kazemieh.designsystem.component.FintrackDisplayLargeText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.surface.FintrackScreen
-import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.NumberCommaTransformation
 import com.kazemieh.designsystem.component.surface.CardTone
-import fintrack.core.designsystem.generated.resources.Res
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.ListAddButton
 import fintrack.core.designsystem.generated.resources.*
+import fintrack.core.designsystem.generated.resources.Res
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -92,7 +93,11 @@ fun CurrencyConverterScreen(
 
     FintrackScreen(
         title = stringResource(Res.string.title_currency_converter),
-        sub = stringResource(Res.string.sub_currency_converter),
+        trailingContent = {
+            IconButton(enabled = !state.isLoading, onClick = { viewModel.onIntent(CurrencyConverterIntent.RefreshRates) }) {
+                Icon(DesignIcons.RotateCcw, stringResource(Res.string.label_retry))
+            }
+        },
         onBack = onBackClick
     ) {
         if (state.isLoading && state.availableRates.isEmpty()) {
@@ -104,203 +109,128 @@ fun CurrencyConverterScreen(
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            ) {
-            // Live market rates come from an online source; when only the built-in Toman
-            // fallback is present, conversions aren't meaningful, so we say so and offer retry
-            // instead of showing a misleading 1:1 rate.
-            if (!state.isLoading && state.availableRates.size <= 1) {
-                FintrackCard(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = space.pageInset, vertical = space.large),
-                    onClick = { viewModel.onIntent(CurrencyConverterIntent.RefreshRates) }
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(space.medium),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FintrackBodyMediumText(
-                            text = stringResource(Res.string.msg_rates_unavailable),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(Modifier.width(space.small))
-                        FintrackLabelMediumText(
-                            text = stringResource(Res.string.label_retry),
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            // Display Area
-            FintrackCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(space.medium),
-                tone = CardTone.Strong
+                modifier = Modifier.fillMaxSize()
             ) {
                 Column(
-                    modifier = Modifier.padding(space.medium),
-                    horizontalAlignment = Alignment.End
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
                 ) {
-                    // From
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
+                    // Live market rates come from an online source; when only the built-in Toman
+                    // fallback is present, conversions aren't meaningful, so we say so and offer retry
+                    // instead of showing a misleading 1:1 rate.
+                    if (!state.isLoading && state.availableRates.size <= 1) {
+                        FintrackCard(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = space.pageInset, vertical = space.large),
+                            onClick = { viewModel.onIntent(CurrencyConverterIntent.RefreshRates) }
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(space.medium),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FintrackBodyMediumText(
+                                    text = stringResource(Res.string.msg_rates_unavailable),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(space.small))
+                                FintrackLabelMediumText(
+                                    text = stringResource(Res.string.label_retry),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    val from = state.fromRate
+                    val to = state.toRate
+                    val ink = surfaceColors.onBalance
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = space.pageInset, vertical = 8.dp)
+                            .background(surfaceColors.balanceSurface, MaterialTheme.shapes.large)
+                            .padding(space.pageInset)
+                    ) {
+                        FintrackBodyMediumText(from?.name.orEmpty(), color = ink,
+                            modifier = Modifier.fillMaxWidth().clickable {
                                 viewModel.onIntent(CurrencyConverterIntent.OpenPicker("from"))
                                 showFromPicker = true
-                            }
-                            .padding(bottom = space.small),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            FintrackLabelMediumText(
-                                text = (state.fromRate?.code?.let { getFlag(it) } ?: "") + " ",
-                                fontSize = 20.sp
-                            )
-                            FintrackLabelMediumText(
-                                text = state.fromRate?.name ?: "",
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    com.kazemieh.designsystem.component.FintrackOutlinedTextField(
-                        value = state.amount,
-                        onValueChange = { viewModel.onIntent(CurrencyConverterIntent.InputAmount(it)) },
-                        isPrice = true,
-                        label = { FintrackBodyMediumText(stringResource(Res.string.amount)) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = space.small),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        IconButton(onClick = { viewModel.onIntent(CurrencyConverterIntent.SwapRates) }) {
-                            Icon(
-                                Icons.Default.SwapVert,
-                                contentDescription = stringResource(Res.string.action_swap_currencies),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        HorizontalDivider(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = surfaceColors.border,
-                            thickness = 0.5.dp
-                        )
-                    }
-
-                    // To
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                viewModel.onIntent(CurrencyConverterIntent.OpenPicker("to"))
-                                showToPicker = true
+                            }.padding(vertical = 10.dp))
+                        val amount = stringResource(Res.string.amount)
+                        BasicTextField(
+                            value = state.amount,
+                            onValueChange = { raw ->
+                                val digits = raw.toEnglishDigits().filter { it in '0'..'9' }
+                                if (digits.isEmpty() || digits.toLongOrNull() != null) {
+                                    viewModel.onIntent(CurrencyConverterIntent.InputAmount(
+                                        digits.trimStart('0').ifEmpty { if (digits.isEmpty()) "" else "0" }
+                                    ))
+                                }
                             },
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            FintrackLabelMediumText(
-                                text = (state.toRate?.code?.let { getFlag(it) } ?: "") + " ",
-                                fontSize = 20.sp
-                            )
-                            FintrackLabelMediumText(
-                                text = state.toRate?.name ?: "",
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        FintrackHeadlineSmallText(
-                            text = state.result.toLong().toSignedPersianPrice(),
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Black
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            visualTransformation = NumberCommaTransformation(),
+                            singleLine = true,
+                            cursorBrush = SolidColor(ink),
+                            textStyle = MaterialTheme.typography.headlineLarge.copy(color = ink, fontWeight = FontWeight.Bold),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = amount }
                         )
-                    }
-                }
-            }
-
-            // Rate Info
-            if (state.fromRate != null && state.toRate != null) {
-                val rate = state.fromRate!!.price.toDouble() / state.toRate!!.price.toDouble()
-                FintrackCard(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = space.medium),
-                    padding = space.small
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(space.small),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            FintrackBodySmallText(
-                                text = stringResource(Res.string.currency_conversion_rate),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            FintrackTitleMediumText(
-                                text = stringResource(
-                                    Res.string.currency_converter_rate_equation,
-                                    state.fromRate!!.code.uppercase(),
-                                    rate.toString().toPersianDigits(),
-                                    state.toRate!!.name
-                                ),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
-
-
-
-            // Favorite Pairs
-            FintrackLabelMediumText(
-                text = stringResource(Res.string.currency_converter_favorite_pairs),
-                modifier = Modifier.padding(space.medium),
-                fontWeight = FontWeight.Bold
-            )
-            Column(
-                modifier = Modifier.padding(horizontal = space.medium),
-                verticalArrangement = Arrangement.spacedBy(space.small)
-            ) {
-                state.favoritePairs.forEach { pair ->
-                    FintrackCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { viewModel.onIntent(CurrencyConverterIntent.SelectFavoritePair(pair)) }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(space.medium),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(space.small)
+                        IconButton(
+                            onClick = { viewModel.onIntent(CurrencyConverterIntent.SwapRates) },
+                            modifier = Modifier.align(Alignment.End)
                         ) {
-                            FintrackBodyMediumText(text = "${pair.fromCode.uppercase()} → ${pair.toCode.uppercase()}", fontWeight = FontWeight.Bold)
-                            FintrackBodySmallText(
-                                text = stringResource(
-                                    Res.string.currency_converter_pair_names,
-                                    pair.fromName,
-                                    pair.toName
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            Icon(Icons.Default.SwapVert, stringResource(Res.string.action_swap_currencies),
+                                tint = surfaceColors.onBalance)
+                        }
+                        Column(Modifier.fillMaxWidth().clickable {
+                            viewModel.onIntent(CurrencyConverterIntent.OpenPicker("to"))
+                            showToPicker = true
+                        }) {
+                            FintrackBodyMediumText(to?.name.orEmpty(), color = ink)
+                            FintrackDisplayLargeText(localizedDigits(state.result.toLong().toPersianPrice()), color = ink)
+                        }
+                    }
+                    if (from != null && to != null && to.price > 0 && from.code != to.code) {
+                        val rate = from.price.toDouble() / to.price
+                        val displayRate = if (rate == rate.toLong().toDouble()) rate.toLong().toString() else rate.toString()
+                        FintrackCard(Modifier.fillMaxWidth().padding(horizontal = space.pageInset, vertical = 8.dp),
+                            tone = CardTone.Strong, padding = 16.dp) {
+                            FintrackBodyMediumText(
+                                stringResource(Res.string.currency_converter_rate_equation,
+                                    from.code.uppercase(), localizedDigits(displayRate), to.name),
+                                color = surfaceColors.accent
                             )
-                            Spacer(modifier = Modifier.weight(1f))
-                            Icon(Icons.Default.Star, contentDescription = null, tint = Color.Yellow, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    if (state.favoritePairs.isNotEmpty()) {
+                        FintrackTitleMediumText(stringResource(Res.string.pair_title),
+                            modifier = Modifier.padding(space.pageInset), fontWeight = FontWeight.Bold)
+                        FintrackCard(Modifier.fillMaxWidth().padding(horizontal = space.pageInset), padding = 0.dp) {
+                            Column {
+                                state.favoritePairs.forEach { pair ->
+                                    Row(Modifier.fillMaxWidth().clickable {
+                                        viewModel.onIntent(CurrencyConverterIntent.SelectFavoritePair(pair))
+                                    }.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Icon(DesignIcons.Star, null, tint = surfaceColors.accent)
+                                        FintrackBodyMediumText(
+                                            stringResource(Res.string.currency_converter_pair_names, pair.fromName, pair.toName),
+                                            modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold
+                                        )
+                                        Icon(DesignIcons.ChevronRight, null, tint = surfaceColors.text2)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(space.medium))
-
-
+                if (state.fromRate != null && state.toRate != null && state.fromRate?.code != state.toRate?.code) {
+                    val favorite = state.favoritePairs.any {
+                        it.fromCode == state.fromRate?.code && it.toCode == state.toRate?.code
+                    }
+                    ListAddButton(
+                        label = stringResource(if (favorite) Res.string.pair_remove else Res.string.pair_add),
+                        onClick = { viewModel.onIntent(CurrencyConverterIntent.ToggleFavorite) }
+                    )
+                }
             }
         }
     }

@@ -2,41 +2,41 @@ package com.kazemieh.asset.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kazemieh.common.analytics.RefreshTrigger
 import com.kazemieh.common.model.Asset
 import com.kazemieh.common.model.AssetHistory
 import com.kazemieh.common.model.AssetRate
 import com.kazemieh.common.model.AssetType
-import com.kazemieh.common.model.aggregateByMarket
 import com.kazemieh.common.model.Category
-import com.kazemieh.common.model.Source
-import com.kazemieh.common.model.Transaction
-import com.kazemieh.common.model.TransactionType
-import com.kazemieh.common.model.Person
 import com.kazemieh.common.model.PageRequest
-import com.kazemieh.common.model.Tag
+import com.kazemieh.common.model.Person
+import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.SyncStatus
+import com.kazemieh.common.model.Tag
+import com.kazemieh.common.model.Transaction
 import com.kazemieh.common.model.TransactionFilterParams
+import com.kazemieh.common.model.TransactionType
+import com.kazemieh.common.model.aggregateByMarket
 import com.kazemieh.designsystem.component.model.UiText
-import com.kazemieh.domain.usecase.AssetUseCases
-import com.kazemieh.domain.usecase.AddTransactionUseCase
-import com.kazemieh.common.analytics.RefreshTrigger
 import com.kazemieh.domain.repository.TransactionRepository
+import com.kazemieh.domain.usecase.AddTransactionUseCase
+import com.kazemieh.domain.usecase.AssetUseCases
 import com.kazemieh.domain.util.balanceImpact
+import fintrack.core.designsystem.generated.resources.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import fintrack.core.designsystem.generated.resources.*
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 data class AssetState(
@@ -265,8 +265,11 @@ class AssetViewModel(
         }
     }
 
+    private var historyJob: kotlinx.coroutines.Job? = null
+
     private fun loadHistory(id: Long, type: AssetType) {
-        viewModelScope.launch {
+        historyJob?.cancel()
+        historyJob = viewModelScope.launch {
             analytics.track(com.kazemieh.common.analytics.ProductEvent.AssetHistoryViewed(type.name))
             assetUseCases.observeAssetHistory(id).collect { history ->
                 _state.update { it.copy(history = history) }

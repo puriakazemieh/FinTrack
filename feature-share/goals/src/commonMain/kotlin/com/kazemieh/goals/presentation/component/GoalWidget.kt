@@ -1,22 +1,27 @@
 package com.kazemieh.goals.presentation.component
 
-import com.kazemieh.designsystem.DesignIcons
-import com.kazemieh.designsystem.component.surface.WidgetRecord
-import com.kazemieh.designsystem.component.surface.widgetAmount
-import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kazemieh.goals.presentation.GoalViewModel
-import com.kazemieh.designsystem.component.surface.WidgetEmptyState
+import com.kazemieh.common.toPersianPrice
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.surface.MoneyText
+import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.component.surface.WidgetCard
+import com.kazemieh.designsystem.component.surface.WidgetEmptyState
+import com.kazemieh.designsystem.component.surface.WidgetRecord
+import com.kazemieh.designsystem.component.surface.WidgetSummary
+import com.kazemieh.designsystem.component.surface.widgetAmount
+import com.kazemieh.goals.presentation.GoalViewModel
+import com.kazemieh.money.Currency
 import fintrack.core.designsystem.generated.resources.*
+import fintrack.core.designsystem.generated.resources.goal_progress_amount
+import fintrack.core.designsystem.generated.resources.goal_progress_million
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -42,20 +47,26 @@ fun GoalWidget(
         } else {
             state.goals.take(2).forEach { goal ->
                 val progress = if (goal.targetAmount > 0) goal.savedAmount.toFloat() / goal.targetAmount else 0f
+                val useMillions = goal.targetAmount >= 1_000_000L &&
+                    goal.targetAmount % 1_000_000L == 0L && goal.savedAmount % 1_000_000L == 0L
+                val divisor = if (useMillions) 1_000_000L else 1L
                 WidgetRecord(
                     title = goal.name,
-                    subtitle = widgetAmount(goal.savedAmount, goal.currencyCode) + " / " +
-                        widgetAmount(goal.targetAmount, goal.currencyCode),
+                    subtitle = if (LocalHideBalance.current) "••••••" else localizedDigits(stringResource(
+                        if (useMillions) Res.string.goal_progress_million else Res.string.goal_progress_amount,
+                        (goal.savedAmount / divisor).toPersianPrice(),
+                        (goal.targetAmount / divisor).toPersianPrice(),
+                        localizedCurrencyUnit(Currency.valueOf(goal.currencyCode))
+                    )),
                     icon = DesignIcons.Target,
                     value = localizedDigits(stringResource(Res.string.percentage_format, (progress * 100).toInt())),
+                    valueColor = LocalFintrackColors.current.accent,
                     progress = progress
                 )
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                FintrackLabelSmallText(stringResource(Res.string.label_total_saved), Modifier.weight(1f))
-                MoneyText(amount = state.totalSavedAmount, size = 14)
+            state.goals.groupBy { it.currencyCode }.forEach { (currency, goals) ->
+                WidgetSummary(stringResource(Res.string.label_total_saved),
+                    widgetAmount(goals.sumOf { it.savedAmount }, currency))
             }
         }
     }

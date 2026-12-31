@@ -55,6 +55,9 @@ internal fun summarizeInstallmentTotalsByCurrency(
         }
 }
 
+internal val Installment.remainingLoanBalance: Long
+    get() = (totalAmount - paidInstallments.toLong() * installmentAmount).coerceAtLeast(0L)
+
 internal fun Installment.toDisplayInfo(): InstallmentDisplayInfo {
     val total = totalInstallments.coerceAtLeast(0)
     val paid = if (isCompleted) total else paidInstallments.coerceIn(0, total)

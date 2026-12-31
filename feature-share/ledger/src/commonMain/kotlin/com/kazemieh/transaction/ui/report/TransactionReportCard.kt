@@ -1,5 +1,7 @@
 package com.kazemieh.transaction.ui.report
 
+import com.kazemieh.designsystem.LocalHideBalance
+import androidx.compose.foundation.layout.heightIn
 import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.DesignIcons
@@ -42,7 +44,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.FintrackBlue
 import com.kazemieh.designsystem.LocalFintrackColors
@@ -488,24 +489,29 @@ fun CashflowCalendarCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Icon(DesignIcons.CalendarDays, null, tint = surfaceColors.accent)
+                Spacer(Modifier.width(10.dp))
                 FintrackLabelMediumText(
                     text = stringResource(Res.string.label_cashflow_calendar, cashflow.monthLabel),
-                    color = surfaceColors.text2
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                    color = surfaceColors.text
                 )
                 Icon(
                     imageVector = if (expanded) DesignIcons.ChevronUp else DesignIcons.ChevronDown,
                     contentDescription = null,
-                    tint = surfaceColors.text3
+                    tint = surfaceColors.accent
                 )
             }
 
             if (expanded) {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    weekdays.forEach { wd ->
+                    weekdays.forEachIndexed { index, wd ->
                         FintrackLabelSmallText(
                             text = wd,
-                            fontSize = 12.sp,
-                            color = surfaceColors.text3,
+                            fontSize = 15.sp,
+                            color = if (index == 6) MaterialTheme.colorScheme.error else surfaceColors.text,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
                         )
@@ -523,7 +529,8 @@ fun CashflowCalendarCard(
                             if (day in 1..cashflow.daysInMonth) {
                                 CashflowDayCell(
                                     day = day,
-                                    net = cashflow.netByDay[day],
+                                    net = if (LocalHideBalance.current) null else cashflow.netByDay[day],
+                                    friday = col == 6,
                                     modifier = Modifier.weight(1f)
                                 )
                             } else {
@@ -538,26 +545,29 @@ fun CashflowCalendarCard(
 }
 
 @Composable
-private fun CashflowDayCell(day: Int, net: Long?, modifier: Modifier = Modifier) {
+private fun CashflowDayCell(day: Int, net: Long?, friday: Boolean, modifier: Modifier = Modifier) {
     val surfaceColors = LocalFintrackColors.current
     val (bg, fg) = when {
-        net == null || net == 0L -> surfaceColors.divider to surfaceColors.text3
-        net > 0L -> MaterialTheme.colorScheme.primaryContainer to surfaceColors.accent
+        net == null || net == 0L -> surfaceColors.cardSurface to
+            (if (friday) MaterialTheme.colorScheme.error else surfaceColors.text)
+        net > 0L -> surfaceColors.action to surfaceColors.onAction
         else -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.error
     }
+    val label = localizedInteger(day)
+    val description = localizedDigits(listOfNotNull(label, net?.toPersianPrice()).joinToString(" "))
     Box(
         modifier = modifier
-            .height(40.dp)
+            .heightIn(min = 36.dp)
             .semantics {
-                contentDescription = listOfNotNull(day.toString().toPersianDigits(), net?.toPersianPrice()).joinToString(" ")
+                contentDescription = description
             }
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(bg),
         contentAlignment = Alignment.Center
     ) {
         FintrackLabelSmallText(
-            text = day.toString().toPersianDigits(),
-            fontSize = 12.sp,
+            text = label,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = fg
         )

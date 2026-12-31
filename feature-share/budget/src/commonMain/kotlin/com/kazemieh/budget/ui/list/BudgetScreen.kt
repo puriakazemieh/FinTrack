@@ -1,20 +1,20 @@
 package com.kazemieh.budget.ui.list
 
-import com.kazemieh.designsystem.component.EmptyList
-import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
-import com.kazemieh.designsystem.LocalSpacing
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,9 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,16 +39,19 @@ import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.*
+import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.*
+import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.designsystem.component.surface.*
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.*
+import fintrack.core.designsystem.generated.resources.clone_selected
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -300,10 +300,16 @@ fun BudgetScreen(
 
         state.cloneCandidates?.let { candidates ->
             SheetFrame(
-                title = stringResource(Res.string.budget_clone_dialog_title),
+                title = stringResource(when (state.cloneTargetPeriod) {
+                    BudgetPeriod.DAILY -> Res.string.budget_clone_daily
+                    BudgetPeriod.WEEKLY -> Res.string.budget_clone_weekly
+                    BudgetPeriod.MONTHLY -> Res.string.budget_clone_monthly
+                    BudgetPeriod.YEARLY -> Res.string.budget_clone_yearly
+                    null -> Res.string.budget_clone_dialog_title
+                }),
                 onDismiss = { viewModel.onIntent(BudgetIntent.CancelCloneBudgets) },
                 primaryButtonText = stringResource(
-                    Res.string.budget_clone_confirm_btn,
+                    Res.string.clone_selected,
                     state.selectedCloneBudgetIds.size.toLong().toPersianDigits()
                 ),
                 primaryEnabled = state.selectedCloneBudgetIds.isNotEmpty() && !state.isLoading,

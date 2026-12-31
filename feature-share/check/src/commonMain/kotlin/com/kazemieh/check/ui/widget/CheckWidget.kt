@@ -1,22 +1,24 @@
 package com.kazemieh.check.ui.widget
 
-import com.kazemieh.designsystem.DesignIcons
-import com.kazemieh.designsystem.component.surface.WidgetRecord
-import com.kazemieh.designsystem.component.surface.widgetAmount
-import com.kazemieh.designsystem.component.surface.ToolTone
-import com.kazemieh.designsystem.component.localizedDigits
-import com.kazemieh.designsystem.LocalCalendarSystem
-import com.kazemieh.designsystem.formatCalendarDate
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.check.ui.list.CheckListViewModel
 import com.kazemieh.common.model.CheckStatus
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.surface.ToolTone
 import com.kazemieh.designsystem.component.surface.WidgetCard
 import com.kazemieh.designsystem.component.surface.WidgetEmptyState
+import com.kazemieh.designsystem.component.surface.WidgetRecord
+import com.kazemieh.designsystem.component.surface.widgetAmount
+import com.kazemieh.designsystem.formatCalendarDate
 import fintrack.core.designsystem.generated.resources.*
+import fintrack.core.designsystem.generated.resources.check_in_tab
+import fintrack.core.designsystem.generated.resources.check_out_tab
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -29,7 +31,7 @@ fun CheckWidget(
     viewModel: CheckListViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val pendingChecks = state.checks.filter { it.status == CheckStatus.PENDING }
+    val pendingChecks = state.checks.filter { it.status == CheckStatus.PENDING }.sortedBy { it.dueDate }
 
     WidgetCard(
         title = stringResource(Res.string.title_ongoing_checks_label),
@@ -46,11 +48,12 @@ fun CheckWidget(
         } else {
             Column {
                 pendingChecks.take(2).forEach { check ->
-                    val type = if (check.isIncoming) Res.string.label_incoming_check else Res.string.label_outgoing_check
+                    val type = if (check.isIncoming) Res.string.check_in_tab else Res.string.check_out_tab
                     WidgetRecord(
-                        title = check.personName ?: stringResource(Res.string.label_unknown_person),
-                        subtitle = stringResource(type) + " • " +
-                            localizedDigits(formatCalendarDate(check.dueDate, LocalCalendarSystem.current)),
+                        title = check.description?.takeIf { it.isNotBlank() } ?: check.personName
+                            ?: stringResource(Res.string.label_unknown_person),
+                        subtitle = localizedDigits(formatCalendarDate(check.dueDate, LocalCalendarSystem.current)) +
+                            " • " + stringResource(type),
                         icon = DesignIcons.Banknote,
                         tone = if (check.isIncoming) ToolTone.Default else ToolTone.Debt,
                         value = widgetAmount(check.amount, check.currencyCode),

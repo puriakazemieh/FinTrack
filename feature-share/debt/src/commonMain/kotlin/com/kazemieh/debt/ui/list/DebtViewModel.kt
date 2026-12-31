@@ -349,7 +349,7 @@ enum class DebtTab {
 
 data class DebtState(
     val debts: List<DebtWithRelations> = emptyList(),
-    val tab: DebtTab = DebtTab.ALL,
+    val tab: DebtTab = DebtTab.PAYABLE,
     val filteredDebts: List<DebtWithRelations> = emptyList(),
     val isLoading: Boolean = false,
     val searchQuery: String = "",

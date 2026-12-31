@@ -1,9 +1,6 @@
 package com.kazemieh.installment.ui.list
 
-import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
-import com.kazemieh.designsystem.LocalHideBalance
-import com.kazemieh.money.Currency
-import com.kazemieh.designsystem.component.EmptyList
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.*
@@ -23,41 +21,48 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
 import com.kazemieh.common.model.*
-import com.kazemieh.common.toPersianPrice
-import com.kazemieh.designsystem.FintrackBlue
-import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackRed
-import com.kazemieh.designsystem.LocalFintrackColors
-import com.kazemieh.designsystem.LocalSpacing
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material.icons.filled.*
 import com.kazemieh.common.persiandatetime.domain.PersianDateTime
 import com.kazemieh.common.persiandatetime.domain.PersianMonth
 import com.kazemieh.common.toPersianDigits
+import com.kazemieh.common.toPersianPrice
 import com.kazemieh.common.util.DateUtils
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.FintrackRed
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
+import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
+import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
+import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.component.surface.*
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.designsystem.formatCalendarDate
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.installment.ui.InstallmentIntent
 import com.kazemieh.installment.ui.InstallmentViewModel
-import com.kazemieh.installment.ui.ScheduledInstallment
 import com.kazemieh.installment.ui.ScheduleRowStatus
-import com.kazemieh.installment.ui.buildFullInstallmentSchedule
-import com.kazemieh.installment.ui.toDisplayInfo
+import com.kazemieh.installment.ui.ScheduledInstallment
 import com.kazemieh.installment.ui.add.AddInstallmentBottomSheet
-import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
+import com.kazemieh.installment.ui.buildFullInstallmentSchedule
+import com.kazemieh.installment.ui.remainingLoanBalance
+import com.kazemieh.installment.ui.toDisplayInfo
+import com.kazemieh.money.Currency
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
 import com.kazemieh.tag.ui.list.TagFilterSelectionContent
 import fintrack.core.designsystem.generated.resources.*
+import fintrack.core.designsystem.generated.resources.installment_modes
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -73,7 +78,8 @@ fun InstallmentsScreen(
     val space = LocalSpacing.current
     val surfaceColors = LocalFintrackColors.current
 
-    var selectedTabIndex by remember { mutableStateOf(0) }
+    var selectedTabIndex by rememberSaveable { mutableStateOf(0) }
+    var showModes by rememberSaveable { mutableStateOf(false) }
     var showContractsView by rememberSaveable { mutableStateOf(false) }
     var scheduleInstallment by remember { mutableStateOf<Installment?>(null) }
     var showAddInstallment by rememberSaveable(initialInstallmentId) { mutableStateOf(false) }
@@ -107,6 +113,12 @@ fun InstallmentsScreen(
 
     FintrackScreen(
         title = stringResource(Res.string.navigation_installment),
+        trailingContent = {
+            IconButton(onClick = { showModes = !showModes }) {
+                Icon(com.kazemieh.designsystem.DesignIcons.SlidersHorizontal,
+                    stringResource(Res.string.installment_modes))
+            }
+        },
         onBack = onBack
     ) {
         Column(
@@ -117,6 +129,10 @@ fun InstallmentsScreen(
             val hidden = LocalHideBalance.current
             val fallback = com.kazemieh.designsystem.LocalCurrency.current.symbol
             FinancialSummaryCard(
+                titleIcon = {
+                    androidx.compose.material3.Icon(com.kazemieh.designsystem.DesignIcons.Calendar, null,
+                        tint = com.kazemieh.designsystem.LocalFintrackColors.current.onBalance)
+                },
                 title = stringResource(Res.string.installments_total),
                 unit = totals.firstOrNull()?.currencySymbol ?: fallback,
                 value = if (hidden) "••••••" else totals.firstOrNull()?.formattedTotal() ?: 0L.toPersianPrice(),
@@ -129,6 +145,14 @@ fun InstallmentsScreen(
                         color = LocalFintrackColors.current.onBalance
                     )
                 }
+            }
+            if (!showContractsView) {
+                Tabs(
+                    tabs = tabs,
+                    active = selectedTabIndex,
+                    onChange = { selectedTabIndex = it },
+                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
@@ -166,7 +190,7 @@ fun InstallmentsScreen(
                 }
             }
 
-            Row(
+            if (showModes || showContractsView) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp),
@@ -215,19 +239,6 @@ fun InstallmentsScreen(
                     }
                 }
             } else {
-                Tabs(
-                    tabs = tabs,
-                    active = selectedTabIndex,
-                    onChange = { selectedTabIndex = it },
-                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
-                    counts = listOf(
-                        state.filteredUpcomingMonth.size,
-                        state.filteredFuture.size,
-                        state.filteredOverdue.size,
-                        state.filteredCompleted.size
-                    )
-                )
-
                 val items = when (selectedTabIndex) {
                     0 -> state.filteredUpcomingMonth
                     1 -> state.filteredFuture
@@ -293,6 +304,10 @@ fun InstallmentsScreen(
         scheduleInstallment?.let { installment ->
             InstallmentScheduleBottomSheet(
                 installment = installment,
+                canPay = (state.upcomingMonth + state.future + state.overdue).any {
+                    it.installmentWithRelations.installment.id == installment.id && it.isPayable
+                },
+                onRequestReview = { payment = it },
                 onDismiss = { scheduleInstallment = null }
             )
         }
@@ -303,11 +318,7 @@ fun InstallmentsScreen(
             if (item != null) {
                 val loan = item.installmentWithRelations.installment
                 PaymentReviewSheet(
-                    title = stringResource(
-                        Res.string.installment_number_of_total,
-                        item.installmentNumber.toString().toPersianDigits(),
-                        loan.totalInstallments.toString().toPersianDigits()
-                    ),
+                    title = stringResource(Res.string.payment_for, localizedDigits(item.installmentNumber.toString())),
                     name = loan.title,
                     amount = loan.installmentAmount,
                     currency = Currency.valueOf(loan.currencyCode),
@@ -319,6 +330,7 @@ fun InstallmentsScreen(
                     onDismiss = { payment = null },
                     onConfirm = {
                         payment = null
+                        scheduleInstallment = null
                         viewModel.onIntent(request)
                     }
                 )
@@ -410,6 +422,8 @@ private fun InstallmentItemRow(
 
     EntityRow(
         item = EntityItem(
+            tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
+            symbol = com.kazemieh.designsystem.DesignIcons.Calendar,
             id = installment.id,
             name = installment.title,
             sub = "$occurrenceLabel  ·  " + stringResource(
@@ -419,7 +433,7 @@ private fun InstallmentItemRow(
             badge = "$percentage%",
             color = mainColor,
             sub2 = DateUtils.formatDate(scheduledInstallment.dueDate) + "  |  " +
-                    displayInfo.formattedAmount(),
+                    (if (LocalHideBalance.current) "••••••" else displayInfo.formattedAmount()),
             trailingContent = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -493,7 +507,7 @@ private fun InstallmentContractCard(
     val paymentDesc = stringResource(Res.string.payment_for, installment.title)
     val reminderTitle = stringResource(Res.string.notif_installment_title)
     val reminderMsg = stringResource(Res.string.notif_installment_desc, installment.title)
-    val remainingAmount = (installment.totalAmount - (installment.paidInstallments.toLong() * installment.installmentAmount)).coerceAtLeast(0L)
+    val remainingAmount = installment.remainingLoanBalance
     val progressFraction = (displayInfo.percentage / 100f).coerceIn(0f, 1f)
     var menuExpanded by remember(installment.id) { mutableStateOf(false) }
 
@@ -663,79 +677,83 @@ private fun FacilityInfoRow(
 @Composable
 private fun InstallmentScheduleBottomSheet(
     installment: Installment,
+    canPay: Boolean,
+    onRequestReview: (InstallmentIntent.MarkAsPaid) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val surfaceColors = LocalFintrackColors.current
-    val displayInfo = installment.toDisplayInfo()
-    val rows = remember(installment) { buildFullInstallmentSchedule(installment) }
-
+    val colors = LocalFintrackColors.current
+    val info = installment.toDisplayInfo()
+    val rows = remember(installment) {
+        // Keep the upcoming payments first and the complete paid history accessible below them.
+        val (paid, outstanding) = buildFullInstallmentSchedule(installment).partition {
+            it.status == ScheduleRowStatus.PAID
+        }
+        outstanding + paid
+    }
+    val hidden = LocalHideBalance.current
+    val paymentRequest = InstallmentIntent.MarkAsPaid(
+        installment.id,
+        stringResource(Res.string.payment_for, installment.title),
+        stringResource(Res.string.notif_installment_title),
+        stringResource(Res.string.notif_installment_desc, installment.title)
+    )
     SheetFrame(
-        title = stringResource(Res.string.installment_schedule_title),
-        sub = installment.title,
+        title = stringResource(Res.string.schedule_overview),
         onDismiss = onDismiss,
-        isFullScreen = false
+        isFullScreen = true,
+        primaryButtonText = if (canPay) stringResource(Res.string.schedule_pay_next) else null,
+        onPrimaryClick = { onRequestReview(paymentRequest) }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 420.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            rows.forEach { row ->
-                val (statusText, statusColor) = when (row.status) {
-                    ScheduleRowStatus.PAID -> Res.string.installment_status_paid to FintrackGreen
-                    ScheduleRowStatus.PAYABLE -> Res.string.installment_status_due to FintrackBlue
-                    ScheduleRowStatus.UPCOMING -> Res.string.installment_status_pending to surfaceColors.text3
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .border(1.dp, statusColor, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        FintrackLabelMediumText(
-                            text = stringResource(
-                                Res.string.installment_number_of_total,
-                                row.number.toString().toPersianDigits(),
-                                installment.totalInstallments.toString().toPersianDigits()
-                            ),
-                            fontWeight = FontWeight.SemiBold,
-                            color = surfaceColors.text
+            item {
+                FinancialSummaryCard(
+                    title = installment.title,
+                    value = if (hidden) "••••••" else installment.remainingLoanBalance.toPersianPrice(),
+                    unit = localizedCurrencyUnit(Currency.valueOf(installment.currencyCode)),
+                    titleIcon = { Icon(DesignIcons.Calendar, null, tint = colors.onBalance) }
+                )
+            }
+            item {
+                FintrackCard(modifier = Modifier.fillMaxWidth(), padding = 16.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        WidgetSummary(
+                            stringResource(Res.string.schedule_progress, localizedDigits(info.paidCount.toString()),
+                                localizedDigits(installment.totalInstallments.toString())),
+                            localizedDigits("${info.percentage}%")
                         )
-                        FintrackLabelSmallText(
-                            text = DateUtils.formatDate(row.dueDate),
-                            color = surfaceColors.text2
-                        )
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        FintrackLabelMediumText(
-                            text = "${row.amount.toPersianPrice()} ${displayInfo.currencySymbol}",
-                            fontWeight = FontWeight.Bold,
-                            color = surfaceColors.text
-                        )
-                        FintrackLabelSmallText(
-                            text = stringResource(statusText),
-                            color = statusColor,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        WidgetProgress(info.progress)
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            items(rows.size, key = { rows[it].number }) { index ->
+                val row = rows[index]
+                if (row.status == ScheduleRowStatus.PAID && rows.getOrNull(index - 1)?.status != ScheduleRowStatus.PAID) {
+                    SectionHeader(stringResource(Res.string.paid_installments))
+                }
+                val status = when (row.status) {
+                    ScheduleRowStatus.PAID -> Res.string.installment_status_paid
+                    ScheduleRowStatus.PAYABLE -> Res.string.installment_status_due
+                    ScheduleRowStatus.UPCOMING -> Res.string.installment_status_pending
+                }
+                val date = formatCalendarDate(row.dueDate, LocalCalendarSystem.current)
+                FintrackCard(modifier = Modifier.fillMaxWidth(), padding = 12.dp) {
+                    WidgetRecord(
+                        title = stringResource(Res.string.installment_number_of_total,
+                            localizedDigits(row.number.toString()), localizedDigits(installment.totalInstallments.toString())),
+                        subtitle = localizedDigits(date) + " • " + stringResource(status),
+                        icon = if (row.status == ScheduleRowStatus.PAID) DesignIcons.Check else DesignIcons.Calendar,
+                        tone = if (row.status == ScheduleRowStatus.PAYABLE) ToolTone.Debt else ToolTone.Default,
+                        value = if (hidden) "••••••" else localizedDigits(row.amount.toPersianPrice())
+                    )
+                }
+            }
         }
     }
 }
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

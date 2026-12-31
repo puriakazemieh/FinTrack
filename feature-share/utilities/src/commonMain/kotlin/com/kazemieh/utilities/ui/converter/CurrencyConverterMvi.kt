@@ -22,6 +22,7 @@ data class FavoritePair(
 )
 
 sealed interface CurrencyConverterIntent {
+    data object ToggleFavorite : CurrencyConverterIntent
     data class InputAmount(val amount: String) : CurrencyConverterIntent
     data class OpenPicker(val side: String) : CurrencyConverterIntent
     data class SelectFavoritePair(val pair: FavoritePair) : CurrencyConverterIntent

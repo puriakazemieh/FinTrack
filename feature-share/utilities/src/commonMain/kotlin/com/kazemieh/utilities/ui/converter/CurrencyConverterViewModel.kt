@@ -2,20 +2,38 @@ package com.kazemieh.utilities.ui.converter
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kazemieh.common.analytics.RefreshTrigger
 import com.kazemieh.common.model.AssetRate
 import com.kazemieh.common.model.AssetType
-import com.kazemieh.common.analytics.RefreshTrigger
 import com.kazemieh.domain.repository.AssetRepository
+import com.kazemieh.domain.usecase.PreferenceUseCases
+import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.currency_toman
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
+import org.jetbrains.compose.resources.getString
 
 class CurrencyConverterViewModel(
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
-    private val assetRepository: AssetRepository
+    private val assetRepository: AssetRepository,
+    private val preferences: PreferenceUseCases
 ) : ViewModel() {
+
+    private val favoriteKey = "currency_converter_pairs"
+    private val favoriteCodes = preferences.getStringPreference(favoriteKey, "usd:irt,eur:irt,btc:usd")
+        .split(',').filter { it.isNotBlank() }.toMutableSet()
+
+    private fun favorites(rates: List<AssetRate>): List<FavoritePair> {
+        val byCode = rates.associateBy { it.code }
+        return favoriteCodes.mapNotNull { key ->
+            val from = byCode[key.substringBefore(':')] ?: return@mapNotNull null
+            val to = byCode[key.substringAfter(':')] ?: return@mapNotNull null
+            FavoritePair(from.code, to.code, from.name, to.name, 0.0)
+        }
+    }
 
     private val _state = MutableStateFlow(CurrencyConverterState())
     val state = _state.asStateFlow()
@@ -37,18 +55,16 @@ class CurrencyConverterViewModel(
                 val hasMarketRates = rates.isNotEmpty()
                 // All market prices are normalized to toman, so IRT is the converter base unit.
                 if (rates.none { it.code == "irt" }) {
-                    rates.add(0, AssetRate(AssetType.FX, "irt", "تومان", 1, Clock.System.now()))
+                    rates.add(0, AssetRate(AssetType.FX, "irt", getString(Res.string.currency_toman), 1, Clock.System.now()))
                 }
                 _state.update {
                     it.copy(
                         availableRates = rates,
-                        fromRate = rates.find { r -> r.code == "usd" } ?: rates.firstOrNull(),
-                        toRate = rates.find { r -> r.code == "irt" } ?: rates.lastOrNull(),
-                        favoritePairs = listOf(
-                            FavoritePair("usd", "irt", "دلار", "تومان", 0.0, "🇺🇸"),
-                            FavoritePair("eur", "irt", "یورو", "تومان", 0.0, "🇪🇺"),
-                            FavoritePair("btc", "usd", "بیت‌کوین", "دلار", 0.0, "₿")
-                        ),
+                        fromRate = rates.find { r -> r.code == it.fromRate?.code }
+                            ?: rates.find { r -> r.code == "usd" } ?: rates.firstOrNull(),
+                        toRate = rates.find { r -> r.code == it.toRate?.code }
+                            ?: rates.find { r -> r.code == "irt" } ?: rates.lastOrNull(),
+                        favoritePairs = favorites(rates),
                         isLoading = false
                     )
                 }
@@ -67,6 +83,15 @@ class CurrencyConverterViewModel(
 
     fun onIntent(intent: CurrencyConverterIntent) {
         when (intent) {
+            CurrencyConverterIntent.ToggleFavorite -> {
+                val from = state.value.fromRate ?: return
+                val to = state.value.toRate ?: return
+                if (from.code == to.code) return
+                val key = "${from.code}:${to.code}"
+                if (!favoriteCodes.add(key)) favoriteCodes.remove(key)
+                preferences.setStringPreference(favoriteKey, favoriteCodes.joinToString(","))
+                _state.update { it.copy(favoritePairs = favorites(it.availableRates)) }
+            }
             is CurrencyConverterIntent.InputAmount -> {
                 if (!hasTrackedAmountInput && intent.amount.toDoubleOrNull()?.let { it > 0.0 } == true) {
                     hasTrackedAmountInput = true

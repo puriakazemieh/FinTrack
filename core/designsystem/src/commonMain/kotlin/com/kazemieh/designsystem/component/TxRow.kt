@@ -60,13 +60,14 @@ fun SwipeableTxRow(
     onClick: (TransactionWithRelations) -> Unit,
     onEdit: (TransactionWithRelations) -> Unit,
     onDelete: (TransactionWithRelations) -> Unit,
+    groupedByDate: Boolean = false,
     onLongClick: (() -> Unit)? = null
 ) {
     FintrackSwipeableRow(
         onDelete = { onDelete(item) },
         onEdit = { onEdit(item) },
         backgroundContent = { progress -> TxSwipeBackground(progress) },
-        content = { TxRow(item = item, onClick = onClick, onDelete = onDelete, onLongClick = onLongClick) }
+        content = { TxRow(item = item, onClick = onClick, onDelete = onDelete, onLongClick = onLongClick, groupedByDate = groupedByDate) }
     )
 }
 
@@ -137,7 +138,8 @@ fun TxRow(
     onClick: (TransactionWithRelations) -> Unit,
     onDelete: (TransactionWithRelations) -> Unit = {},
     onLongClick: (() -> Unit)? = null,
-    selectionMode: Boolean = false
+    selectionMode: Boolean = false,
+    groupedByDate: Boolean = false
 ) {
     val isExpandable = item.tags.size > 2 ||
             item.persons.size > 2 ||
@@ -150,16 +152,16 @@ fun TxRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
+            .then(if (groupedByDate) Modifier else Modifier.clip(MaterialTheme.shapes.medium))
             .background(surfaceColors.cardSurface)
             .combinedClickable(
                 onLongClick = onLongClick,
                 onClick = { if (isExpandable && !selectionMode) isExpanded = !isExpanded else onClick(item) }
             )
             .animateContentSize()
-            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .padding(horizontal = 14.dp, vertical = if (groupedByDate) 0.dp else 4.dp)
     ) {
-        TransactionSummary(item)
+        TransactionSummary(item, groupedByDate = groupedByDate)
         if (isExpanded) {
             ExpandedContent(item, onClick, onDelete)
         } else {

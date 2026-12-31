@@ -1,9 +1,17 @@
 package com.kazemieh.fixed_expense.ui.list
 
-import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
-import com.kazemieh.designsystem.LocalHideBalance
-import com.kazemieh.designsystem.component.EmptyList
-import com.kazemieh.designsystem.LocalSpacing
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.formatCalendarDate
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.surface.widgetAmount
+import com.kazemieh.designsystem.DesignIcons
+import fintrack.core.designsystem.generated.resources.label_next_due
+import com.kazemieh.designsystem.component.surface.Tabs
+import fintrack.core.designsystem.generated.resources.fixed_already_recorded
+import fintrack.core.designsystem.generated.resources.next_month
+import fintrack.core.designsystem.generated.resources.this_month
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,7 +28,6 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +36,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
 import com.kazemieh.common.DateFilterType
 import com.kazemieh.common.Direction
@@ -38,15 +46,19 @@ import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.*
+import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
-import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.model.resolveString
+import com.kazemieh.designsystem.component.surface.*
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.fixed_expense.ui.component.FixedExpensePostingAction
 import com.kazemieh.fixed_expense.ui.component.FixedExpenseRepeatConfirmation
-import com.kazemieh.money.Currency
-import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.fixed_expense.ui.detail.AddFixedExpenseBottomSheet
+import com.kazemieh.money.Currency
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
 import com.kazemieh.tag.ui.list.TagFilterSelectionContent
 import fintrack.core.designsystem.generated.resources.*
@@ -89,6 +101,16 @@ fun FixedExpenseListScreen(
 
     val displayLabel = dateRangeLabelText(state.dateRange?.label)
     val range = state.dateRange
+    var recordedOnly by rememberSaveable { mutableStateOf(false) }
+    val groups = if (!recordedOnly) state.grouped else state.grouped.mapValues { (_, expenses) ->
+        expenses.filter { state.postingStatuses[it.id]?.hasPrimaryPosting == true }
+    }
+    val selectedPeriod = when {
+        recordedOnly -> 2
+        range?.filterType == DateFilterType.THIS_MONTH -> 0
+        range?.filterType == DateFilterType.NEXT_MONTH -> 1
+        else -> -1
+    }
     val periodSubLabel = if (range != null && range.start > 0L && range.end > 0L) {
         val startText = DateUtils.formatDate(range.start)
         val endText = DateUtils.formatDate(range.end)
@@ -114,7 +136,10 @@ fun FixedExpenseListScreen(
                 currentPeriod = state.dateRange?.filterType ?: DateFilterType.THIS_MONTH,
                 periodLabel = displayLabel,
                 periodSubLabel = periodSubLabel,
-                onPeriodSelected = { viewModel.onIntent(FixedExpenseListIntent.ChangeFilterType(it)) },
+                onPeriodSelected = {
+                    recordedOnly = false
+                    viewModel.onIntent(FixedExpenseListIntent.ChangeFilterType(it))
+                },
                 onPrevClick = { viewModel.onIntent(FixedExpenseListIntent.ShiftRange(Direction.PREVIOUS)) },
                 onNextClick = { viewModel.onIntent(FixedExpenseListIntent.ShiftRange(Direction.NEXT)) },
                 modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
@@ -122,8 +147,25 @@ fun FixedExpenseListScreen(
             )
 
             FinancialSummaryCard(
+                titleIcon = {
+                    androidx.compose.material3.Icon(com.kazemieh.designsystem.DesignIcons.Repeat, null,
+                        tint = com.kazemieh.designsystem.LocalFintrackColors.current.onBalance)
+                },
                 title = stringResource(Res.string.label_approx_monthly_total),
                 value = if (LocalHideBalance.current) "••••••" else state.totalApprox.toPersianPrice(),
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+            )
+            Tabs(
+                tabs = listOf(Res.string.this_month, Res.string.next_month, Res.string.fixed_already_recorded)
+                    .map { stringResource(it) },
+                active = selectedPeriod,
+                onChange = { tab ->
+                    recordedOnly = tab == 2
+                    if (!recordedOnly) {
+                        val type = if (tab == 0) DateFilterType.THIS_MONTH else DateFilterType.NEXT_MONTH
+                        viewModel.onIntent(FixedExpenseListIntent.ChangeFilterType(type))
+                    }
+                },
                 modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
             )
             Row(
@@ -134,7 +176,7 @@ fun FixedExpenseListScreen(
                 SearchBar(
                     query = state.searchQuery,
                     onQueryChange = { viewModel.onIntent(FixedExpenseListIntent.UpdateSearchQuery(it)) },
-                    placeholder = stringResource(Res.string.hint_search_in, ""),
+                    placeholder = stringResource(Res.string.hint_search_in, stringResource(Res.string.title_fixed_expense_management)),
                     modifier = Modifier.weight(1f)
                 )
 
@@ -167,9 +209,12 @@ fun FixedExpenseListScreen(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(bottom = 100.dp)
             ) {
+                if (groups.values.all { it.isEmpty() } && (recordedOnly || !state.canCloneOnce)) {
+                    item { EmptyList() }
+                }
                 SECTION_ORDER.forEach { recurrence ->
-                    val expenses = state.grouped[recurrence].orEmpty()
-                    val showClone = recurrence == RecurrenceType.ONCE && state.canCloneOnce
+                    val expenses = groups[recurrence].orEmpty()
+                    val showClone = !recordedOnly && recurrence == RecurrenceType.ONCE && state.canCloneOnce
                     if (expenses.isNotEmpty() || showClone) {
                         stickyHeader {
                             SectionHeader(
@@ -340,40 +385,49 @@ private fun FixedExpenseRow(
     onRegister: () -> Unit
 ) {
     val surfaceColors = LocalFintrackColors.current
-    val color = if (expense.isActive) MaterialTheme.colorScheme.primary else surfaceColors.text3
+    var expanded by rememberSaveable(expense.id) { mutableStateOf(false) }
+    val title = expense.title.ifBlank {
+        expense.categoryName ?: expense.description?.takeIf { it.isNotBlank() }
+            ?: stringResource(Res.string.label_unknown_person)
+    }
+    val due = postingState.postingStatuses[expense.id]?.periodDueDate ?: expense.nextDueDate
+    val feedback = postingState.postingMessages[expense.id]
+    LaunchedEffect(feedback) {
+        if (feedback != null) expanded = true
+    }
     FintrackCard(
         modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp),
-        padding = 10.dp
+        padding = 12.dp
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).toggleable(
+                    expanded, role = Role.Button, onValueChange = { expanded = it }
+                ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                FinTrackLeadingIcon(
-                    colorId = null,
-                    iconId = null,
-                    style = LeadingIconStyle.Badge,
-                    size = 38.dp,
-                    iconSize = 16.dp,
-                    corner = 12.dp
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    FintrackTitleSmallText(
-                        text = expense.title.takeIf { it.isNotBlank() }
-                            ?: expense.categoryName
-                            ?: expense.description?.takeIf { it.isNotBlank() }
-                            ?: stringResource(Res.string.label_unknown_person),
-                        fontWeight = FontWeight.SemiBold,
-                        color = surfaceColors.text,
-                        maxLines = Int.MAX_VALUE
+                Box(Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer,
+                    RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) {
+                    Icon(DesignIcons.Repeat, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
+                }
+                Column(Modifier.weight(1f)) {
+                    FintrackTitleSmallText(title, fontWeight = FontWeight.SemiBold,
+                        color = if (expense.isActive) surfaceColors.text else surfaceColors.text3)
+                    FintrackLabelSmallText(
+                        stringResource(Res.string.label_next_due,
+                            localizedDigits(formatCalendarDate(due, LocalCalendarSystem.current))),
+                        color = surfaceColors.text2
                     )
-                    MoneyText(amount = expense.amount, currency = Currency.valueOf(expense.currencyCode), color = color)
-
+                }
+                FintrackLabelMediumText(widgetAmount(expense.amount, expense.currencyCode),
+                    modifier = Modifier.widthIn(max = 116.dp), fontWeight = FontWeight.Bold)
+                Icon(if (expanded) DesignIcons.ChevronUp else DesignIcons.ChevronDown,
+                    null, Modifier.size(18.dp), tint = surfaceColors.text2)
+            }
+            if (!expanded) return@Column
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (expense.tagNames.isNotEmpty() || expense.personNames.isNotEmpty()) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -438,7 +492,7 @@ private fun FixedExpenseRow(
                 busy = expense.id in postingState.postingIds,
                 enabled = postingState.postingIds.isEmpty(),
                 statusFailed = postingState.postingStatusFailed,
-                feedback = postingState.postingMessages[expense.id],
+                feedback = feedback,
                 failed = expense.id in postingState.postingFailures,
                 onRegister = onRegister,
                 modifier = Modifier.padding(top = 8.dp)

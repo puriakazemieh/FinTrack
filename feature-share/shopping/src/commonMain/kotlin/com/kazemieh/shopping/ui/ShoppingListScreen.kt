@@ -1,43 +1,26 @@
 package com.kazemieh.shopping.ui
 
-import com.kazemieh.designsystem.component.surface.recordDetailsHeader
-import com.kazemieh.designsystem.component.surface.rememberRecordDetails
-import com.kazemieh.designsystem.component.localizedDigits
-import com.kazemieh.designsystem.LocalHideBalance
-import com.kazemieh.designsystem.LocalCurrency
-import androidx.compose.foundation.progressSemantics
-import androidx.compose.foundation.layout.height
-import com.kazemieh.designsystem.component.surface.ListAddButton
-import com.kazemieh.designsystem.component.EmptyList
-import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.animation.core.animateDpAsState
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.ShoppingCart
-import fintrack.core.designsystem.generated.resources.record_save_item
-import fintrack.core.designsystem.generated.resources.record_purchase_sum
-import fintrack.core.designsystem.generated.resources.estimated_price
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,15 +29,16 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,21 +50,20 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -88,16 +71,21 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
+import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.ShoppingItem
 import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
-import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
@@ -105,62 +93,71 @@ import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
+import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
 import com.kazemieh.designsystem.component.surface.AddFrame
 import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.Field
-import com.kazemieh.designsystem.component.surface.FintrackScreen
-import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.ListAddButton
 import com.kazemieh.designsystem.component.surface.RecordAmount
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordInput
 import com.kazemieh.designsystem.component.surface.SearchBar
 import com.kazemieh.designsystem.component.surface.SheetFrame
-import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
-import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
-import com.kazemieh.tag.ui.list.TagPickerBottomSheet
+import com.kazemieh.designsystem.component.surface.Tabs
+import com.kazemieh.designsystem.component.surface.recordDetailsHeader
+import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import com.kazemieh.tag.ui.list.TagFilterSelectionContent
-import kotlinx.datetime.Instant
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import com.kazemieh.tag.ui.list.TagPickerBottomSheet
+import fintrack.core.designsystem.generated.resources.*
 import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.list_create_item
-import fintrack.core.designsystem.generated.resources.delete
-import fintrack.core.designsystem.generated.resources.entity_actions
 import fintrack.core.designsystem.generated.resources.add_and_next
 import fintrack.core.designsystem.generated.resources.all
 import fintrack.core.designsystem.generated.resources.btn_clear_all
 import fintrack.core.designsystem.generated.resources.category
-import fintrack.core.designsystem.generated.resources.currency_toman
+import fintrack.core.designsystem.generated.resources.delete
 import fintrack.core.designsystem.generated.resources.edit
+import fintrack.core.designsystem.generated.resources.entity_actions
+import fintrack.core.designsystem.generated.resources.estimated_price
 import fintrack.core.designsystem.generated.resources.filter
 import fintrack.core.designsystem.generated.resources.hint_optional_note
 import fintrack.core.designsystem.generated.resources.label_most_used
 import fintrack.core.designsystem.generated.resources.label_note
+import fintrack.core.designsystem.generated.resources.list_create_item
 import fintrack.core.designsystem.generated.resources.msg_filters_combined
 import fintrack.core.designsystem.generated.resources.priority_high
 import fintrack.core.designsystem.generated.resources.priority_normal
+import fintrack.core.designsystem.generated.resources.record_purchase_sum
+import fintrack.core.designsystem.generated.resources.record_save_item
 import fintrack.core.designsystem.generated.resources.reminder
 import fintrack.core.designsystem.generated.resources.report
 import fintrack.core.designsystem.generated.resources.save_
 import fintrack.core.designsystem.generated.resources.select_category
 import fintrack.core.designsystem.generated.resources.shopping_add_title
+import fintrack.core.designsystem.generated.resources.shopping_drag_handle
 import fintrack.core.designsystem.generated.resources.shopping_list
+import fintrack.core.designsystem.generated.resources.shopping_move_down
+import fintrack.core.designsystem.generated.resources.shopping_move_up
 import fintrack.core.designsystem.generated.resources.shopping_purchased
-import fintrack.core.designsystem.generated.resources.shopping_title_label
-import fintrack.core.designsystem.generated.resources.tags
-import fintrack.core.designsystem.generated.resources.total_sum
-import fintrack.core.designsystem.generated.resources.shopping_list_empty
-import fintrack.core.designsystem.generated.resources.shopping_sort_manual
 import fintrack.core.designsystem.generated.resources.shopping_sort_date
+import fintrack.core.designsystem.generated.resources.shopping_sort_manual
 import fintrack.core.designsystem.generated.resources.shopping_sort_name
 import fintrack.core.designsystem.generated.resources.shopping_sort_price
 import fintrack.core.designsystem.generated.resources.shopping_sort_priority
-import fintrack.core.designsystem.generated.resources.shopping_move_up
-import fintrack.core.designsystem.generated.resources.shopping_move_down
-import fintrack.core.designsystem.generated.resources.shopping_drag_handle
+import fintrack.core.designsystem.generated.resources.shopping_title_label
+import fintrack.core.designsystem.generated.resources.tags
+import kotlinx.coroutines.launch
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -169,7 +166,7 @@ fun ShoppingListScreen(
     onBack: () -> Unit,
     initialShoppingId: Long? = null
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val surfaceColors = LocalFintrackColors.current
     var initialShoppingOpened by rememberSaveable(initialShoppingId) { mutableStateOf(false) }
 
@@ -183,13 +180,20 @@ fun ShoppingListScreen(
         }
     }
 
-    val active = state.filteredItems.filter { !it.isChecked }
-    val purchased = state.filteredItems.filter { it.isChecked }
+    var selectedGroup by rememberSaveable { mutableStateOf(0) }
+    var showSort by rememberSaveable { mutableStateOf(false) }
+    val active = state.filteredItems.filter { selectedGroup != 2 && !it.isChecked }
+    val purchased = state.filteredItems.filter { selectedGroup != 1 && it.isChecked }
     val total = state.items.filter { !it.isChecked }.sumOf { it.estimatedPrice }
     val canReorder = state.sortOrder == ShoppingSortOrder.MANUAL && active.size > 1
 
     FintrackScreen(
         title = stringResource(Res.string.shopping_list),
+        trailingContent = {
+            IconButton(onClick = { showSort = !showSort }) {
+                Icon(DesignIcons.Ellipsis, stringResource(Res.string.shopping_order))
+            }
+        },
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -221,12 +225,18 @@ fun ShoppingListScreen(
             }
 
             ShoppingSummary(
-                total = total.toLong(),
                 checked = state.items.count { it.isChecked },
                 count = state.items.size
             )
 
-            Row(
+            Tabs(
+                tabs = listOf(Res.string.all, Res.string.shopping_remaining, Res.string.shopping_purchased)
+                    .map { stringResource(it) },
+                active = selectedGroup,
+                onChange = { selectedGroup = it },
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+            )
+            if (showSort) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
@@ -329,6 +339,15 @@ fun ShoppingListScreen(
                         }
                     }
                 }
+                item {
+                    val amount = if (LocalHideBalance.current) "••••••" else localizedDigits(total.toLong().toPersianPrice())
+                    FintrackBodyMediumText(
+                        text = "${stringResource(Res.string.shopping_estimate)} • $amount ${localizedCurrencyUnit()}",
+                        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer,
+                            MaterialTheme.shapes.large).padding(16.dp),
+                        color = surfaceColors.accent
+                    )
+                }
             }
         }
 
@@ -388,21 +407,20 @@ fun ShoppingListScreen(
 }
 
 @Composable
-private fun ShoppingSummary(total: Long, checked: Int, count: Int) {
+private fun ShoppingSummary(checked: Int, count: Int) {
     val colors = LocalFintrackColors.current
     val progress = if (count == 0) 0f else checked.toFloat() / count
-    val amount = if (LocalHideBalance.current) "••••••" else localizedDigits(total.toPersianPrice())
     FintrackCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 FintrackBodyMediumText(
-                    text = stringResource(Res.string.shopping_purchased),
+                    text = stringResource(Res.string.shopping_progress),
                     modifier = Modifier.weight(1f),
                     fontWeight = FontWeight.Bold
                 )
-                FintrackBodyMediumText(text = localizedDigits("$checked / $count"), color = colors.accent)
+                FintrackBodyMediumText(text = localizedDigits("${(progress * 100).toInt()}%"), color = colors.accent)
             }
             Box(
                 Modifier.fillMaxWidth().height(8.dp).clip(MaterialTheme.shapes.small)
@@ -411,7 +429,7 @@ private fun ShoppingSummary(total: Long, checked: Int, count: Int) {
                 Box(Modifier.fillMaxWidth(progress).height(8.dp).background(colors.action))
             }
             FintrackBodySmallText(
-                text = "${stringResource(Res.string.total_sum)} • $amount ${LocalCurrency.current.symbol}",
+                text = localizedDigits("$checked / $count • ${stringResource(Res.string.shopping_purchased)}"),
                 color = colors.text2
             )
         }

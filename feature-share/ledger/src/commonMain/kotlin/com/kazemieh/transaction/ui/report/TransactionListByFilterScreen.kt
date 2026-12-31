@@ -313,12 +313,13 @@ fun TransactionListByFilterContent(
                                     onClick = { onEdit(item) },
                                     onEdit = { onEdit(item) },
                                     onDelete = { onDelete(item) },
+                                    groupedByDate = showOverview,
                                     onLongClick = toggle
                                 )
                             } else {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(checked = id in selection, onCheckedChange = { toggle() })
-                                    TxRow(item, onClick = { toggle() }, selectionMode = true)
+                                    TxRow(item, onClick = { toggle() }, selectionMode = true, groupedByDate = showOverview)
                                 }
                             }
                         }
@@ -352,7 +353,7 @@ private fun DayHeader(date: String, count: Int, netAmount: Long) {
         )
     ).withLRM()
     Row(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

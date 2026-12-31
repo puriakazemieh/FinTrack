@@ -2,6 +2,18 @@
 
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.FintrackDisplayLargeText
+import com.kazemieh.money.MoneyFormatter
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -34,20 +46,48 @@ fun PaymentReviewSheet(
         primaryButtonText = action,
         onPrimaryClick = onConfirm
     ) {
-        MoneyText(amount, currency = currency, size = 30, color = MaterialTheme.colorScheme.primary)
-        FintrackCard(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                FintrackBodyMediumText(name)
-                ReviewRow(stringResource(Res.string.date), formatCalendarDate(dueDate, LocalCalendarSystem.current))
-                source?.let { ReviewRow(stringResource(Res.string.source), it) }
-                category?.let { ReviewRow(stringResource(Res.string.category), it) }
+        val colors = LocalFintrackColors.current
+        val hidden = LocalHideBalance.current
+        val date = localizedDigits(formatCalendarDate(dueDate, LocalCalendarSystem.current))
+        val amountText = if (hidden) "••••••" else localizedDigits(MoneyFormatter.format(amount, currency, false))
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (remaining == null) {
+                FintrackCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+                    WidgetRecord(
+                        title = name,
+                        subtitle = date,
+                        icon = DesignIcons.Repeat,
+                        value = if (hidden) amountText else "$amountText ${localizedCurrencyUnit(currency)}"
+                    )
+                }
+            } else {
+                FintrackBodyMediumText(stringResource(Res.string.entry_amount_unit, localizedCurrencyUnit(currency)), color = colors.text2)
+                FintrackDisplayLargeText(amountText, color = colors.accent)
             }
-        }
-        remaining?.let {
-            FintrackCard(Modifier.fillMaxWidth()) {
-                Column {
-                    FintrackBodyMediumText(stringResource(Res.string.review_balance))
-                    MoneyText(it, currency = currency, size = 18)
+            if (remaining != null || source != null || category != null) {
+                FintrackCard(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        if (remaining != null) {
+                            ReviewRow(stringResource(Res.string.label_title), name)
+                            ReviewRow(stringResource(Res.string.date), date)
+                        }
+                        source?.let { ReviewRow(stringResource(Res.string.entry_source), it) }
+                        category?.let { ReviewRow(stringResource(Res.string.category), it) }
+                    }
+                }
+            }
+            if (remaining != null) {
+                val balance = if (hidden) "••••••" else localizedDigits(MoneyFormatter.format(remaining, currency, false)) + " " + localizedCurrencyUnit(currency)
+                FintrackCard(Modifier.fillMaxWidth(), tone = CardTone.Strong) {
+                    FintrackBodyMediumText(
+                        text = "${stringResource(Res.string.review_balance)} • $balance",
+                        color = colors.accent,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
@@ -58,6 +98,6 @@ fun PaymentReviewSheet(
 private fun ReviewRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         FintrackBodyMediumText(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FintrackBodyMediumText(value, modifier = Modifier.weight(2f))
+        FintrackBodyMediumText(value, modifier = Modifier.weight(2f), textAlign = TextAlign.End, fontWeight = FontWeight.SemiBold)
     }
 }

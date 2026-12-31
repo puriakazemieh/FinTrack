@@ -1,51 +1,50 @@
 package com.kazemieh.asset.ui.component
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.kazemieh.asset.ui.list.formatAssetQuantity
-import com.kazemieh.designsystem.DesignIcons
-import com.kazemieh.designsystem.LocalCurrency
-import com.kazemieh.designsystem.LocalHideBalance
-import com.kazemieh.designsystem.component.surface.WidgetRecord
-import com.kazemieh.designsystem.component.surface.WidgetSummary
-import com.kazemieh.designsystem.component.surface.ToolTone
-import com.kazemieh.designsystem.component.surface.widgetAmount
-import androidx.compose.foundation.background
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.asset.ui.AssetViewModel
+import com.kazemieh.asset.ui.list.formatAssetQuantity
 import com.kazemieh.asset.ui.list.formatOneDecimal
 import com.kazemieh.common.model.Asset
 import com.kazemieh.common.model.AssetType
-import com.kazemieh.common.model.aggregateByMarket
 import com.kazemieh.common.toPersianDigits
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.FintrackAmber
 import com.kazemieh.designsystem.FintrackBlue
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.FintrackPurple
+import com.kazemieh.designsystem.LocalCurrency
+import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.surface.MoneyText
+import com.kazemieh.designsystem.component.surface.ToolTone
 import com.kazemieh.designsystem.component.surface.WidgetCard
+import com.kazemieh.designsystem.component.surface.WidgetRecord
+import com.kazemieh.designsystem.component.surface.WidgetSummary
+import com.kazemieh.designsystem.component.surface.widgetAmount
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun AssetWidget(
@@ -77,26 +76,7 @@ fun AssetWidget(
         var expanded by remember { mutableStateOf(false) }
         Column {
             WidgetSummary(stringResource(Res.string.label_total_value), widgetAmount(state.totalValue, code))
-            // Mini Composition Bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                val gold = state.composition[AssetType.GOLD] ?: 0.0
-                val fx = state.composition[AssetType.FX] ?: 0.0
-                val stock = state.composition[AssetType.STOCK] ?: 0.0
-                val crypto = state.composition[AssetType.CRYPTO] ?: 0.0
-                val custom = state.composition[AssetType.CUSTOM] ?: 0.0
-
-                if (gold > 0) Box(Modifier.weight(gold.toFloat()).fillMaxHeight().background(FintrackAmber))
-                if (fx > 0) Box(Modifier.weight(fx.toFloat()).fillMaxHeight().background(FintrackGreen))
-                if (crypto > 0) Box(Modifier.weight(crypto.toFloat()).fillMaxHeight().background(com.kazemieh.designsystem.FintrackGold))
-                if (stock > 0) Box(Modifier.weight(stock.toFloat()).fillMaxHeight().background(FintrackBlue))
-                if (custom > 0) Box(Modifier.weight(custom.toFloat()).fillMaxHeight().background(FintrackPurple))
-            }
+            AssetCompositionBar(state.composition, Modifier.height(5.dp))
 
             positions.sortedByDescending { it.totalCurrentValue }.take(2).forEach { asset ->
                 val gold = asset.type == AssetType.GOLD
@@ -218,6 +198,27 @@ private fun PortfolioProfitLossChart(assets: List<Asset>, color: Color) {
                 topLeft = Offset(index * slotWidth + slotWidth * 0.2f, top),
                 size = androidx.compose.ui.geometry.Size(slotWidth * 0.6f, magnitude)
             )
+        }
+    }
+}
+
+@Composable
+internal fun AssetCompositionBar(composition: Map<AssetType, Double>, modifier: Modifier) {
+    if (LocalHideBalance.current || composition.values.none { it > 0 }) return
+    Row(modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.CircleShape),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        AssetType.entries.forEach { type ->
+            val weight = composition[type]?.toFloat() ?: 0f
+            if (weight > 0f) {
+                val color = when (type) {
+                    AssetType.GOLD -> FintrackAmber
+                    AssetType.FX -> FintrackGreen
+                    AssetType.CRYPTO -> com.kazemieh.designsystem.FintrackGold
+                    AssetType.STOCK -> FintrackBlue
+                    AssetType.CUSTOM -> FintrackPurple
+                }
+                Box(Modifier.weight(weight).fillMaxHeight().background(color))
+            }
         }
     }
 }

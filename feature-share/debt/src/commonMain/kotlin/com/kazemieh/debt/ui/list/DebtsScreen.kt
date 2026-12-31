@@ -1,6 +1,9 @@
 package com.kazemieh.debt.ui.list
 
-import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.formatCalendarDate
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,14 +40,15 @@ import com.kazemieh.designsystem.FintrackBlue
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackInlineFeedback
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
-import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.designsystem.component.model.asString
+import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
@@ -96,25 +100,29 @@ fun DebtsScreen(
             val visibleDebts = remember(state.filteredDebts, state.tab) {
                 state.filteredDebts.filter { state.tab.accepts(it.debt) }
             }
-            SummaryHeader(
-                summary = listOf(
-                    EntitySummary(
-                        label = UiText.StringResourceText(Res.string.total_credits),
-                        value = if (hide) "••••••" else state.totalCredits.toPersianPrice(),
-                        unit = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                        color = FintrackGreen
-                    ),
-                    EntitySummary(
-                        label = UiText.StringResourceText(Res.string.total_debts),
-                        value = if (hide) "••••••" else state.totalDebts.toPersianPrice(),
-                        unit = com.kazemieh.designsystem.LocalCurrency.current.symbol,
-                        color = FintrackRed
-                    )
-                )
+            val unit = localizedCurrencyUnit()
+            val debts = EntitySummary(
+                label = UiText.StringResourceText(Res.string.total_debts),
+                value = if (hide) "••••••" else state.totalDebts.toPersianPrice(),
+                unit = unit,
+                symbol = com.kazemieh.designsystem.DesignIcons.Handshake
             )
-
+            val credits = EntitySummary(
+                label = UiText.StringResourceText(Res.string.total_credits),
+                value = if (hide) "••••••" else state.totalCredits.toPersianPrice(),
+                unit = unit,
+                symbol = com.kazemieh.designsystem.DesignIcons.Handshake
+            )
+            SummaryHeader(
+                when (state.tab) {
+                    DebtTab.PAYABLE -> listOf(debts)
+                    DebtTab.RECEIVABLE -> listOf(credits)
+                    DebtTab.SETTLED, DebtTab.ALL -> listOf(debts, credits)
+                }
+            )
+            val tabs = listOf(DebtTab.PAYABLE, DebtTab.RECEIVABLE, DebtTab.SETTLED, DebtTab.ALL)
             Tabs(
-                tabs = DebtTab.entries.map { tab ->
+                tabs = tabs.map { tab ->
                     stringResource(when (tab) {
                         DebtTab.ALL -> Res.string.all
                         DebtTab.PAYABLE -> Res.string.debt_tab_payable
@@ -122,8 +130,8 @@ fun DebtsScreen(
                         DebtTab.SETTLED -> Res.string.debt_settled
                     })
                 },
-                active = state.tab.ordinal,
-                onChange = { viewModel.onIntent(DebtIntent.SelectTab(DebtTab.entries[it])) },
+                active = tabs.indexOf(state.tab),
+                onChange = { viewModel.onIntent(DebtIntent.SelectTab(tabs[it])) },
                 modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
             )
             Row(
@@ -183,10 +191,15 @@ fun DebtsScreen(
 
                     EntityRow(
                         item = EntityItem(
+                            tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
+                            symbol = com.kazemieh.designsystem.DesignIcons.Handshake,
                             id = item.debt.id,
                             name = item.person.name,
-                            sub = listOfNotNull(typeLabel, item.debt.description?.takeIf { it.isNotBlank() })
-                                .joinToString("  |  "),
+                            sub = listOfNotNull(
+                                typeLabel.takeIf { state.tab == DebtTab.ALL || state.tab == DebtTab.SETTLED },
+                                item.debt.dueDate?.let { localizedDigits(formatCalendarDate(it, LocalCalendarSystem.current)) },
+                                item.debt.description?.takeIf { it.isNotBlank() }
+                            ).joinToString(" • ").ifBlank { null },
                             sub2 = if (item.debt.isSettled) {
                                 stringResource(
                                     if (item.debt.type == DebtType.OWED_TO_ME) Res.string.credit_collected
@@ -195,7 +208,7 @@ fun DebtsScreen(
                             } else {
                                 null
                             },
-                            badge = if (hide) "••••••" else item.debt.amount.toPersianPrice(),
+                            badge = if (hide) "••••••" else localizedDigits(item.debt.amount.toPersianPrice()),
                             color = typeColor,
                             trailingContent = {
                                 if (!item.debt.isSettled) {
