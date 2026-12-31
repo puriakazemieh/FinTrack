@@ -1,5 +1,7 @@
 package com.kazemieh.transaction.ui.add
 
+import com.kazemieh.designsystem.component.surface.recordDetailsHeader
+import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -422,9 +424,8 @@ private fun ColumnScope.AddTransactionContent(
     val colors = FinTrackPickerColors.rainbow()
 
     var showKeypad by rememberSaveable(openKeypad) { mutableStateOf(openKeypad) }
-    var detailsExpanded by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    val scrollScope = rememberCoroutineScope()
+    val details = rememberRecordDetails(listState)
     val transfer = state.transactionType == TransactionType.TRANSFER
     fun dispatch(intent: AddTransactionIntent) {
         focusManager.clearFocus()
@@ -621,28 +622,8 @@ private fun ColumnScope.AddTransactionContent(
             item(key = "balanceNote") { TransactionBalanceNote(state) }
         }
 
-        item(key = "details") {
-            TextButton(
-                onClick = {
-                    focusManager.clearFocus()
-                    keyboardController?.hide()
-                    detailsExpanded = !detailsExpanded
-                    if (detailsExpanded) {
-                        val index = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "details" }?.index
-                        if (index != null) scrollScope.launch { listState.animateScrollToItem(index) }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                FintrackBodyMediumText(
-                    stringResource(Res.string.entry_details),
-                    modifier = Modifier.weight(1f),
-                    color = LocalFintrackColors.current.accent
-                )
-                Icon(if (detailsExpanded) DesignIcons.ChevronUp else DesignIcons.ChevronDown, null)
-            }
-        }
-        if (!detailsExpanded) return@LazyColumn
+        recordDetailsHeader(details, Res.string.entry_details)
+        if (!details.expanded) return@LazyColumn
 
         item(key = "extraFields") {
             RecordGroup {

@@ -1,5 +1,7 @@
 package com.kazemieh.designsystem.component.surface
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -165,5 +167,43 @@ fun RecordAmount(
         IconButton(onClick = onCalculator) {
             Icon(DesignIcons.Calculator, stringResource(Res.string.label_calculator), tint = LocalFintrackColors.current.accent)
         }
+    }
+}
+
+@Composable
+fun <T> RecordChoice(
+    label: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var choosing by remember { mutableStateOf(false) }
+    val colors = LocalFintrackColors.current
+    Column(modifier) {
+        RecordRow(label, onClick = { choosing = !choosing }) {
+            Text(options.firstOrNull { it.first == selected }?.second.orEmpty(),
+                color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        }
+        if (choosing) {
+            FormTypeSelector(options, selected) {
+                onSelect(it)
+                choosing = false
+            }
+        }
+    }
+}
+
+@Composable
+fun RecordSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val colors = LocalFintrackColors.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 54.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, Modifier.weight(1f), fontSize = 14.sp, color = colors.text2)
+        Switch(on = checked, onToggle = onChange, interactive = false)
     }
 }

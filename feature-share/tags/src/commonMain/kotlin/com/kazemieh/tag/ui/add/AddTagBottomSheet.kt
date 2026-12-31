@@ -1,5 +1,16 @@
 package com.kazemieh.tag.ui.add
 
+import com.kazemieh.designsystem.component.surface.recordDetailsHeader
+import com.kazemieh.designsystem.component.surface.rememberRecordDetails
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import org.jetbrains.compose.resources.painterResource
+import fintrack.core.designsystem.generated.resources.label_color
+import fintrack.core.designsystem.generated.resources.label_icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Tag
@@ -128,7 +138,9 @@ fun AddTagContent(
     }
 
     val surfaceColors = LocalFintrackColors.current
-    var picking by remember(state.mode) { mutableStateOf(false) }
+    var picking by remember(state.mode) { mutableStateOf<TagAppearance?>(null) }
+    val icon = FinTrackIcons.findIcon(state.draft.iconId)
+    val swatch = colors.getOrNull(selectedColorIndex) ?: surfaceColors.accent
     AddFrame(
         showHero = false,
         backInsteadOfClose = true,
@@ -159,37 +171,58 @@ fun AddTagContent(
             }
         } else null,
     ) {
+        val details = rememberRecordDetails(record = state.mode)
         LazyColumn(
+            state = details.list,
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
                 RecordHero(
-                    icon = FinTrackIcons.findIcon(state.draft.iconId),
-                    onClick = { picking = !picking },
+                    icon = icon,
+                    onClick = { picking = if (picking == null) TagAppearance.All else null },
                     swatch = state.draft.colorId?.let { colors.getOrNull(selectedColorIndex) }
                 )
-            }
-            if (picking) item {
-                RecordGroup {
-                    ColorSwatches(colors, selectedColorIndex, {
-                        onIntent(AddTagIntent.SetColorIcon(rainbowColors[it].id, state.draft.iconId))
-                    })
-                    IconGrid(FinTrackIcons.icons, selectedIconIndex, surfaceColors.accent, {
-                        onIntent(AddTagIntent.SetColorIcon(state.draft.colorId, FinTrackIcons.icons[it].id))
-                        picking = false
-                    })
-                }
             }
             item {
                 RecordGroup {
                     RecordInput(stringResource(Res.string.record_name), state.draft.name,
                         stringResource(Res.string.tag_name_label)) { onIntent(AddTagIntent.UpdateName(it)) }
-                    RecordInput(stringResource(Res.string.description_label), state.draft.description.orEmpty(),
-                        stringResource(Res.string.hint_optional_note), multiline = true) {
-                        onIntent(AddTagIntent.UpdateDescription(it))
+                    RecordRow(stringResource(Res.string.label_color), onClick = {
+                        picking = if (picking == TagAppearance.Color) null else TagAppearance.Color
+                    }) {
+                        Box(Modifier.size(24.dp).background(swatch, CircleShape))
                     }
+                    if (picking == TagAppearance.Color || picking == TagAppearance.All) {
+                        ColorSwatches(colors, selectedColorIndex, {
+                            onIntent(AddTagIntent.SetColorIcon(rainbowColors[it].id, state.draft.iconId))
+                            if (picking == TagAppearance.Color) picking = null
+                        })
+                    }
+                    RecordRow(stringResource(Res.string.label_icon), onClick = {
+                        picking = if (picking == TagAppearance.Icon) null else TagAppearance.Icon
+                    }) {
+                        Icon(painterResource(icon.resource), null, Modifier.size(24.dp),
+                            tint = if (icon.isTintable) surfaceColors.accent else Color.Unspecified)
+                    }
+                    if (picking == TagAppearance.Icon || picking == TagAppearance.All) {
+                        IconGrid(FinTrackIcons.icons, selectedIconIndex, surfaceColors.accent, {
+                            onIntent(AddTagIntent.SetColorIcon(state.draft.colorId, FinTrackIcons.icons[it].id))
+                            picking = null
+                        })
+                    }
+                }
+            }
+            recordDetailsHeader(details)
+            if (details.expanded) item {
+                RecordGroup {
+                    RecordInput(
+                        label = stringResource(Res.string.description_label),
+                        value = state.draft.description.orEmpty(),
+                        placeholder = stringResource(Res.string.hint_optional_note),
+                        multiline = true
+                    ) { onIntent(AddTagIntent.UpdateDescription(it)) }
                 }
             }
             if (onDeleteClick != null) {
@@ -203,3 +236,5 @@ fun AddTagContent(
         }
     }
 }
+
+private enum class TagAppearance { Color, Icon, All }

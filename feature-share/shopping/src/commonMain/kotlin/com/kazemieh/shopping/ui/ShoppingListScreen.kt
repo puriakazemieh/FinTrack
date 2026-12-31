@@ -1,5 +1,7 @@
 package com.kazemieh.shopping.ui
 
+import com.kazemieh.designsystem.component.surface.recordDetailsHeader
+import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.LocalCurrency
@@ -687,6 +689,7 @@ fun ShoppingItemSheet(
                 }
             }
         ) {
+            val details = rememberRecordDetails(fields, item?.id)
             LazyColumn(
                 state = fields,
                 modifier = Modifier.fillMaxWidth(),
@@ -758,6 +761,10 @@ fun ShoppingItemSheet(
                         )
                     }
                 }
+
+
+                recordDetailsHeader(details)
+                if (!details.expanded) return@LazyColumn
 
                 item {
                     TitledInput(

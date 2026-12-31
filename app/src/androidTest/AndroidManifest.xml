@@ -27,4 +27,5 @@
     <instrumentation android:name="com.kazemieh.fintrack.ReminderCohortInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
     <instrumentation android:name="com.kazemieh.fintrack.BudgetNotificationAcceptanceInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
     <instrumentation android:name="com.kazemieh.fintrack.ToolSearchInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
+    <instrumentation android:name="com.kazemieh.fintrack.RecordDetailsInstrumentation" android:targetPackage="com.kazemieh.fintrack" />
 </manifest>

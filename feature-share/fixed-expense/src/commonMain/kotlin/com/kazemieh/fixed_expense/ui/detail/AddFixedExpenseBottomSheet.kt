@@ -1,10 +1,11 @@
 package com.kazemieh.fixed_expense.ui.detail
 
+import com.kazemieh.designsystem.component.surface.RecordSwitch
+import com.kazemieh.designsystem.component.surface.RecordChoice
+import com.kazemieh.designsystem.component.surface.recordDetailsHeader
+import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.LocalSpacing
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.semantics.Role
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
 import com.kazemieh.money.CurrencyProvider
 import kotlinx.datetime.LocalDateTime
@@ -69,7 +70,6 @@ import com.kazemieh.designsystem.FintrackGreenDark
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import androidx.compose.material3.TextField
 import androidx.compose.foundation.shape.CircleShape
@@ -82,7 +82,6 @@ import com.kazemieh.designsystem.component.surface.Field
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.LargeAmountCard
 import com.kazemieh.designsystem.component.surface.RemovableChip
-import com.kazemieh.designsystem.component.surface.AddChip
 import com.kazemieh.designsystem.component.surface.SectionContainer
 import com.kazemieh.designsystem.component.surface.Switch
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
@@ -94,7 +93,6 @@ import com.kazemieh.tag.ui.list.TagPickerBottomSheet
 import com.kazemieh.jalali.JalaliCalendar
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.action_clear
-import fintrack.core.designsystem.generated.resources.action_register_transaction
 import fintrack.core.designsystem.generated.resources.btn_add_person
 import fintrack.core.designsystem.generated.resources.btn_add_tag
 import fintrack.core.designsystem.generated.resources.category
@@ -199,7 +197,9 @@ fun AddFixedExpenseBottomSheet(
                 showHero = false
             ) {
                 if (!isTargetReady || state.isLoading || state.isUnavailable) return@AddFrame
+                val details = rememberRecordDetails(record = state.expenseId)
                 LazyColumn(
+                    state = details.list,
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
@@ -236,6 +236,12 @@ fun AddFixedExpenseBottomSheet(
                                     ),
                                 )
                             }
+                            RecurrenceSelector(
+                                selected = state.recurrence,
+                                onSelect = { type ->
+                                    viewModel.onIntent(AddFixedExpenseIntent.SetRecurrence(type))
+                                }
+                            )
                             Field(
                                 label = stringResource(Res.string.start),
                                 onClick = { showStartDatePicker.value = true }
@@ -245,6 +251,66 @@ fun AddFixedExpenseBottomSheet(
                                     icon = Icons.Default.CalendarMonth
                                 )
                             }
+                            Field(
+                                label = stringResource(Res.string.category),
+                                required = false,
+                                onClick = { showCategoryPicker = true }
+                            ) {
+                                PickerValue(
+                                    label = state.category?.name ?: stringResource(Res.string.select_category),
+                                    icon = FinTrackIcons.findIcon(state.category?.iconId).resource
+                                )
+                            }
+                            Field(
+                                label = stringResource(Res.string.source),
+                                required = false,
+                                onClick = { showSourcePicker = true }
+                            ) {
+                                PickerValue(
+                                    label = state.source?.name ?: stringResource(Res.string.select_source),
+                                    icon = FinTrackIcons.findIcon(state.source?.iconId).resource
+                                )
+                            }
+                            RecordSwitch(stringResource(Res.string.reminder), state.reminderEnabled) {
+                                viewModel.onIntent(AddFixedExpenseIntent.SetReminderEnabled(it))
+                            }
+                            if (state.reminderEnabled) {
+                                Field(label = stringResource(Res.string.action_select_date),
+                                    onClick = { showReminderDatePicker.value = true }) {
+                                    PickerValue(label = reminderAt.toPersianDate(), icon = Icons.Default.CalendarMonth)
+                                }
+                                Field(label = stringResource(Res.string.label_time),
+                                    onClick = { showReminderTimePicker.value = true }) {
+                                    FintrackBodyMediumText(text = (
+                                        reminderDateTime.hour.toString().padStart(2, '0') + ":" +
+                                            reminderDateTime.minute.toString().padStart(2, '0')
+                                        ).toPersianDigits())
+                                }
+                            }
+                        }
+                    }
+
+                    recordDetailsHeader(details)
+                    if (!details.expanded) return@LazyColumn
+
+                    if (state.mostUsedSources.isNotEmpty()) item {
+                        RecordGroup {
+                            MostUsedSourceChips(
+                                items = state.mostUsedSources,
+                                onItemClick = { viewModel.onIntent(AddFixedExpenseIntent.SetSource(it)) }
+                            )
+                        }
+                    }
+                    if (state.mostUsedCategories.isNotEmpty()) item {
+                        RecordGroup {
+                            MostUsedCategoryChips(
+                                items = state.mostUsedCategories,
+                                onItemClick = { viewModel.onIntent(AddFixedExpenseIntent.SetCategory(it)) }
+                            )
+                        }
+                    }
+                    item {
+                        RecordGroup(inset = false) {
                             Field(
                                 label = stringResource(Res.string.label_end_date),
                                 onClick = { showEndDatePicker.value = true }
@@ -269,46 +335,8 @@ fun AddFixedExpenseBottomSheet(
                                     }
                                 }
                             }
-                            Field(
-                                label = stringResource(Res.string.source),
-                                required = false,
-                                onClick = { showSourcePicker = true }
-                            ) {
-                                PickerValue(
-                                    label = state.source?.name ?: stringResource(Res.string.select_source),
-                                    icon = FinTrackIcons.findIcon(state.source?.iconId).resource
-                                )
-                            }
-                            MostUsedSourceChips(
-                                items = state.mostUsedSources,
-                                onItemClick = { viewModel.onIntent(AddFixedExpenseIntent.SetSource(it)) }
-                            )
-                            Field(
-                                label = stringResource(Res.string.category),
-                                required = false,
-                                onClick = { showCategoryPicker = true }
-                            ) {
-                                PickerValue(
-                                    label = state.category?.name ?: stringResource(Res.string.select_category),
-                                    icon = FinTrackIcons.findIcon(state.category?.iconId).resource
-                                )
-                            }
-                            MostUsedCategoryChips(
-                                items = state.mostUsedCategories,
-                                onItemClick = { viewModel.onIntent(AddFixedExpenseIntent.SetCategory(it)) }
-                            )
                         }
                     }
-
-                    item {
-                        RecurrenceSelector(
-                            selected = state.recurrence,
-                            onSelect = { type ->
-                                viewModel.onIntent(AddFixedExpenseIntent.SetRecurrence(type))
-                            }
-                        )
-                    }
-
                     item {
                         val colors = FinTrackPickerColors.rainbow()
                         SectionContainer(
@@ -380,40 +408,6 @@ fun AddFixedExpenseBottomSheet(
                                 viewModel.onIntent(AddFixedExpenseIntent.SetPersons(newSet))
                             }
                         )
-                    }
-
-                    item(key = "reminder") {
-                        FintrackCard(padding = 14.dp) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
-                                        value = state.reminderEnabled,
-                                        role = Role.Switch,
-                                        onValueChange = { viewModel.onIntent(AddFixedExpenseIntent.SetReminderEnabled(it)) }
-                                    ),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    FintrackBodyMediumText(text = stringResource(Res.string.reminder), fontWeight = FontWeight.SemiBold)
-                                    Switch(on = state.reminderEnabled, onToggle = {
-                                        viewModel.onIntent(AddFixedExpenseIntent.SetReminderEnabled(it))
-                                    })
-                                }
-                                if (state.reminderEnabled) {
-                                    Field(label = stringResource(Res.string.action_select_date),
-                                        onClick = { showReminderDatePicker.value = true }) {
-                                        PickerValue(label = reminderAt.toPersianDate(), icon = Icons.Default.CalendarMonth)
-                                    }
-                                    Field(label = stringResource(Res.string.label_time),
-                                        onClick = { showReminderTimePicker.value = true }) {
-                                        FintrackBodyMediumText(text = (
-                                            reminderDateTime.hour.toString().padStart(2, '0') + ":" +
-                                                reminderDateTime.minute.toString().padStart(2, '0')
-                                            ).toPersianDigits())
-                                    }
-                                }
-                            }
-                        }
                     }
 
                     // Auto post
@@ -572,28 +566,13 @@ private fun RecurrenceSelector(
         RecurrenceType.MONTHLY to Res.string.frequency_monthly,
         RecurrenceType.YEARLY to Res.string.frequency_yearly
     )
-    Column {
-        FintrackLabelMediumText(
-            text = stringResource(Res.string.installment_frequency),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        FintrackCard(padding = 10.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                types.forEach { (type, labelRes) ->
-                    Chip(
-                        active = selected == type,
-                        onClick = { onSelect(type) },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        FintrackLabelSmallText(text = stringResource(labelRes))
-                    }
-                }
-            }
-        }
-    }
+    RecordChoice(
+        label = stringResource(Res.string.installment_frequency),
+        options = types.map { (value, label) -> value to stringResource(label) },
+        selected = selected,
+        onSelect = onSelect,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
 }
 
 @Composable

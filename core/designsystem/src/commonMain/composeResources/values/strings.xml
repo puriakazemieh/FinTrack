@@ -1932,4 +1932,11 @@
     <string name="next_badge">نشان بعدی</string>
     <string name="badge_days_progress">%1$s روز از %2$s روز</string>
     <string name="days_until_badge">%1$s روز تا نشان بعدی</string>
+    <string name="invalid_paid_count">تعداد اقساط پرداخت‌شده باید بین صفر و تعداد کل اقساط باشد.</string>
+    <string name="category_children">زیردسته‌ها</string>
+    <string name="category_child_count">%1$s مورد</string>
+    <string name="asset_trade_side">معامله</string>
+    <string name="asset_buy_value">ارزش خرید</string>
+    <string name="asset_sell_value">ارزش فروش</string>
+    <string name="asset_market">بازار</string>
 </resources>

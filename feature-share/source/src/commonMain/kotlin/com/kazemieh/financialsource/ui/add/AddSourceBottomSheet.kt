@@ -1,5 +1,7 @@
 package com.kazemieh.financialsource.ui.add
 
+import com.kazemieh.designsystem.component.surface.recordDetailsHeader
+import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -150,7 +152,7 @@ fun AddSourceContent(
 
     val credit = state.draft.type == TypeSource.CREDIT
     val fields = rememberLazyListState()
-    var details by remember(state.mode) { mutableStateOf(false) }
+    val details = rememberRecordDetails(fields, state.mode)
     val icons = if (credit) FinTrackSourceIcons.icons else FinTrackIcons.icons
     val draft = state.draft
     val number = KeyboardType.Number
@@ -238,43 +240,49 @@ fun AddSourceContent(
                     }
                 }
             }
-            if (credit || state.mode is AddSourceMode.Edit) item {
-                RecordGroup {
-                    RecordRow(stringResource(Res.string.record_more), { details = !details }, showArrow = false) {
-                        Icon(if (details) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null, tint = surfaceColors.accent)
-                    }
-                    if (details && state.mode is AddSourceMode.Edit) {
-                        SourceTypeSelector(draft.type) { onIntent(AddSourceIntent.UpdateType(it)) }
-                    }
-                    if (details && credit) {
-                        RecordInput(stringResource(Res.string.label_cvv2), draft.cvv2.orEmpty(), keyboard = number,
-                            transformation = androidx.compose.ui.text.input.PasswordVisualTransformation()) { onIntent(AddSourceIntent.UpdateCvv2(it)) }
-                        RecordInput(stringResource(Res.string.label_exp_month), draft.expirationMonth.orEmpty(), keyboard = number) {
-                            onIntent(AddSourceIntent.UpdateExpirationMonth(it))
+            recordDetailsHeader(details)
+            if (details.expanded) {
+                item {
+                    RecordGroup {
+                        if (state.mode is AddSourceMode.Edit) {
+                            SourceTypeSelector(draft.type) { onIntent(AddSourceIntent.UpdateType(it)) }
                         }
-                        RecordInput(stringResource(Res.string.label_exp_year), draft.expirationYear.orEmpty(), keyboard = number) {
-                            onIntent(AddSourceIntent.UpdateExpirationYear(it))
-                        }
-                        RecordInput(stringResource(Res.string.label_shaba_no_ir), draft.shabaNumber.orEmpty(),
-                            keyboard = number, transformation = FourDigitGroupingTransformation()) { onIntent(AddSourceIntent.UpdateShabaNumber(it)) }
-                        RecordInput(stringResource(Res.string.label_account_number), draft.accountNumber.orEmpty(),
-                            keyboard = number, transformation = FourDigitGroupingTransformation()) { onIntent(AddSourceIntent.UpdateAccountNumber(it)) }
-                        RecordRow(stringResource(Res.string.onboarding_perm_sms_title), { showSmsSenderPicker.value = true }) {
-                            FintrackBodyMediumText(bankSenders.find { it.first == draft.smsSender }?.second
-                                ?: stringResource(Res.string.label_auto_detect), color = surfaceColors.text)
-                        }
-                        RecordInput(stringResource(Res.string.label_branch_code), draft.branchCode.orEmpty(), keyboard = number) {
-                            onIntent(AddSourceIntent.UpdateBranchCode(it))
-                        }
-                        RecordInput(stringResource(Res.string.label_branch_name), draft.branchName.orEmpty()) {
-                            onIntent(AddSourceIntent.UpdateBranchName(it))
+                        RecordInput(
+                            label = stringResource(Res.string.description_label),
+                            value = draft.description.orEmpty(),
+                            placeholder = stringResource(Res.string.hint_optional_note),
+                            multiline = true
+                        ) { onIntent(AddSourceIntent.UpdateDescription(it)) }
+                        if (credit) {
+                            RecordInput(stringResource(Res.string.label_cvv2), draft.cvv2.orEmpty(), keyboard = number,
+                                transformation = androidx.compose.ui.text.input.PasswordVisualTransformation()) { onIntent(AddSourceIntent.UpdateCvv2(it)) }
+                            RecordInput(stringResource(Res.string.label_exp_month), draft.expirationMonth.orEmpty(), keyboard = number) {
+                                onIntent(AddSourceIntent.UpdateExpirationMonth(it))
+                            }
+                            RecordInput(stringResource(Res.string.label_exp_year), draft.expirationYear.orEmpty(), keyboard = number) {
+                                onIntent(AddSourceIntent.UpdateExpirationYear(it))
+                            }
+                            RecordInput(stringResource(Res.string.label_shaba_no_ir), draft.shabaNumber.orEmpty(),
+                                keyboard = number, transformation = FourDigitGroupingTransformation()) { onIntent(AddSourceIntent.UpdateShabaNumber(it)) }
+                            RecordInput(stringResource(Res.string.label_account_number), draft.accountNumber.orEmpty(),
+                                keyboard = number, transformation = FourDigitGroupingTransformation()) { onIntent(AddSourceIntent.UpdateAccountNumber(it)) }
+                            RecordRow(stringResource(Res.string.onboarding_perm_sms_title), { showSmsSenderPicker.value = true }) {
+                                FintrackBodyMediumText(bankSenders.find { it.first == draft.smsSender }?.second
+                                    ?: stringResource(Res.string.label_auto_detect), color = surfaceColors.text)
+                            }
+                            RecordInput(stringResource(Res.string.label_branch_code), draft.branchCode.orEmpty(), keyboard = number) {
+                                onIntent(AddSourceIntent.UpdateBranchCode(it))
+                            }
+                            RecordInput(stringResource(Res.string.label_branch_name), draft.branchName.orEmpty()) {
+                                onIntent(AddSourceIntent.UpdateBranchName(it))
+                            }
                         }
                     }
                 }
-            }
-            if (details && credit && !draft.cardNumber.isNullOrBlank()) item {
-                val card = draft.cardNumber.orEmpty()
-                CardItem(name = draft.name, cardNumber = card, bank = remember(card) { Bank.fromCardNumber(card) }, iconId = draft.iconId)
+                if (credit && !draft.cardNumber.isNullOrBlank()) item {
+                    val card = draft.cardNumber.orEmpty()
+                    CardItem(name = draft.name, cardNumber = card, bank = remember(card) { Bank.fromCardNumber(card) }, iconId = draft.iconId)
+                }
             }
             if (onDeleteClick != null) item {
                 EntityDeleteButton(stringResource(Res.string.entity_delete_source), onDeleteClick)

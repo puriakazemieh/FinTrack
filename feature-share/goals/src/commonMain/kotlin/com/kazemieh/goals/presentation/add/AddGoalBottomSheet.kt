@@ -1,5 +1,7 @@
 package com.kazemieh.goals.presentation.add
 
+import com.kazemieh.designsystem.component.surface.recordDetailsHeader
+import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -104,7 +106,9 @@ fun AddGoalContent(
         showCloseAction = true,
         showHero = false
     ) {
+        val details = rememberRecordDetails(record = state.id)
         LazyColumn(
+            state = details.list,
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
@@ -161,19 +165,6 @@ fun AddGoalContent(
                         )
                     }
                     Field(
-                        label = stringResource(Res.string.start),
-                        onClick = { openStartDatePicker.value = true },
-                        trailingAction = {
-                            Icon(Icons.Default.Info, null, modifier = Modifier.size(14.dp).clickable { helpTextRes = Res.string.help_start_date }, tint = surfaceColors.text3)
-                        }
-                    ) {
-                        PickerValue(
-                            label = DateUtils.formatDate(state.startDate),
-                            icon = Icons.Default.CalendarMonth
-                        )
-                    }
-
-                    Field(
                         label = stringResource(Res.string.label_end_date),
                         onClick = { openEndDatePicker.value = true },
                         trailingAction = {
@@ -224,6 +215,26 @@ fun AddGoalContent(
                 }
             }
 
+
+            recordDetailsHeader(details)
+            if (!details.expanded) return@LazyColumn
+
+            item {
+                RecordGroup(inset = false) {
+                    Field(
+                        label = stringResource(Res.string.start),
+                        onClick = { openStartDatePicker.value = true },
+                        trailingAction = {
+                            Icon(Icons.Default.Info, null, modifier = Modifier.size(14.dp).clickable { helpTextRes = Res.string.help_start_date }, tint = surfaceColors.text3)
+                        }
+                    ) {
+                        PickerValue(
+                            label = DateUtils.formatDate(state.startDate),
+                            icon = Icons.Default.CalendarMonth
+                        )
+                    }
+                }
+            }
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(space.medium)) {
                     Column(modifier = Modifier.weight(1f)) {

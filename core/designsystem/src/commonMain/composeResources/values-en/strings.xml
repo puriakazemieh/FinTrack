@@ -1896,4 +1896,11 @@
     <string name="next_badge">Next badge</string>
     <string name="badge_days_progress">%1$s of %2$s days</string>
     <string name="days_until_badge">Days until the next badge: %1$s</string>
+    <string name="invalid_paid_count">Paid installments must be between zero and the total number of installments.</string>
+    <string name="category_children">Subcategories</string>
+    <string name="category_child_count">%1$s</string>
+    <string name="asset_trade_side">Trade</string>
+    <string name="asset_buy_value">Purchase value</string>
+    <string name="asset_sell_value">Sale value</string>
+    <string name="asset_market">Market</string>
 </resources>

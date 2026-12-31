@@ -1,10 +1,12 @@
 package com.kazemieh.check.ui.add
 
+import com.kazemieh.designsystem.component.surface.RecordSwitch
+import com.kazemieh.designsystem.component.surface.RecordChoice
+import com.kazemieh.designsystem.component.surface.recordDetailsHeader
+import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,10 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.foundation.text.BasicTextField
@@ -36,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -53,12 +52,9 @@ import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.FintrackBlue
 import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
-import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.FintrackOutlinedTextField
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.surface.AddFrame
 import com.kazemieh.designsystem.component.surface.Chip
@@ -67,7 +63,6 @@ import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.LargeAmountCard
 import com.kazemieh.designsystem.component.surface.RemovableChip
 import com.kazemieh.designsystem.component.surface.SectionContainer
-import com.kazemieh.designsystem.component.surface.Switch
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
 import com.kazemieh.designsystem.picker.FinTrackIcons
@@ -119,7 +114,9 @@ fun AddCheckBottomSheet(
             showCloseAction = true,
             showHero = false
         ) {
+            val details = rememberRecordDetails(record = state.checkId)
             LazyColumn(
+                state = details.list,
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
@@ -133,30 +130,16 @@ fun AddCheckBottomSheet(
                     )
                 }
                 item {
-                    CheckTypeSelector(
-                        isIncoming = state.isIncoming,
-                        onIncomingChange = { viewModel.onIntent(AddCheckIntent.SetIsIncoming(it)) }
-                    )
-                }
-                item {
                     RecordGroup(inset = false) {
-                        Field(label = stringResource(Res.string.source), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.SourcePicker)) }) {
-                            CheckPickerValue(
-                                label = state.source?.name ?: stringResource(Res.string.select_source),
-                                drawable = FinTrackIcons.findIcon(state.source?.iconId).resource
-                            )
-                        }
-                        MostUsedRow(state.mostUsedSources.map { it.name }, color = FintrackBlue) { index ->
-                            state.mostUsedSources.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetSource(it)) }
-                        }
+                        CheckTypeSelector(
+                            isIncoming = state.isIncoming,
+                            onIncomingChange = { viewModel.onIntent(AddCheckIntent.SetIsIncoming(it)) }
+                        )
                         Field(label = stringResource(Res.string.label_counterparty), required = true, onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.PersonPicker)) }) {
                             CheckPickerValue(
                                 label = state.person?.name ?: stringResource(Res.string.person_choose),
                                 icon = Icons.Default.Person
                             )
-                        }
-                        MostUsedRow(state.mostUsedPersons.map { it.name }) { index ->
-                            state.mostUsedPersons.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetPerson(it)) }
                         }
                         Field(label = stringResource(Res.string.label_issue_date), required = true, onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.IssueDatePicker)) }) {
                             CheckPickerValue(
@@ -170,6 +153,45 @@ fun AddCheckBottomSheet(
                                 icon = Icons.Default.CalendarMonth
                             )
                         }
+                        Field(label = stringResource(Res.string.source), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.SourcePicker)) }) {
+                            CheckPickerValue(
+                                label = state.source?.name ?: stringResource(Res.string.select_source),
+                                drawable = FinTrackIcons.findIcon(state.source?.iconId).resource
+                            )
+                        }
+                        RecordSwitch(stringResource(Res.string.reminder), state.reminderEnabled) {
+                            viewModel.onIntent(AddCheckIntent.SetReminderEnabled(it))
+                        }
+                    }
+                }
+                if (state.reminderEnabled) item {
+                    Field(label = stringResource(Res.string.label_time), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.ReminderTimePicker)) }) {
+                        CheckPickerValue(
+                            label = DateUtils.formatTime(state.dueDate).toPersianDigits(),
+                            icon = Icons.Default.Schedule
+                        )
+                    }
+                }
+
+                recordDetailsHeader(details)
+                if (!details.expanded) return@LazyColumn
+
+                if (state.mostUsedPersons.isNotEmpty()) item {
+                    RecordGroup {
+                        MostUsedRow(state.mostUsedPersons.map { it.name }) { index ->
+                            state.mostUsedPersons.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetPerson(it)) }
+                        }
+                    }
+                }
+                if (state.mostUsedSources.isNotEmpty()) item {
+                    RecordGroup {
+                        MostUsedRow(state.mostUsedSources.map { it.name }, color = FintrackBlue) { index ->
+                            state.mostUsedSources.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetSource(it)) }
+                        }
+                    }
+                }
+                item {
+                    RecordGroup(inset = false) {
                         Field(label = stringResource(Res.string.category), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.CategoryPicker)) }) {
                             CheckPickerValue(
                                 label = state.category?.name ?: stringResource(Res.string.select_category),
@@ -181,7 +203,6 @@ fun AddCheckBottomSheet(
                         }
                     }
                 }
-
                 item {
                     SectionContainer(
                         title = stringResource(Res.string.tags),
@@ -204,29 +225,6 @@ fun AddCheckBottomSheet(
                             if (!tags.add(tag)) tags.remove(tag)
                             viewModel.onIntent(AddCheckIntent.SetTags(tags))
                         }
-                    }
-                }
-                item {
-                    FintrackCard(padding = 14.dp) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Notifications, null, tint = FintrackGreen, modifier = Modifier.size(20.dp))
-                                FintrackBodyLargeText(stringResource(Res.string.reminder), fontWeight = FontWeight.SemiBold)
-                            }
-                            Switch(on = state.reminderEnabled, onToggle = { viewModel.onIntent(AddCheckIntent.SetReminderEnabled(it)) })
-                        }
-                    }
-                }
-                if (state.reminderEnabled) item {
-                    Field(label = stringResource(Res.string.label_time), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.ReminderTimePicker)) }) {
-                        CheckPickerValue(
-                            label = DateUtils.formatTime(state.dueDate).toPersianDigits(),
-                            icon = Icons.Default.Schedule
-                        )
                     }
                 }
                 item {
@@ -337,33 +335,16 @@ private fun CheckDatePicker(initialDate: Long, onConfirm: (Long) -> Unit) {
 
 @Composable
 private fun CheckTypeSelector(isIncoming: Boolean, onIncomingChange: (Boolean) -> Unit) {
-    val surfaceColors = LocalFintrackColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(surfaceColors.cardSurface)
-            .border(1.dp, surfaceColors.border, RoundedCornerShape(14.dp))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        CheckTypeOption(stringResource(Res.string.label_outgoing_check), !isIncoming, FintrackRed, Modifier.weight(1f)) { onIncomingChange(false) }
-        CheckTypeOption(stringResource(Res.string.label_incoming_check), isIncoming, FintrackGreen, Modifier.weight(1f)) { onIncomingChange(true) }
-    }
-}
-
-@Composable
-private fun CheckTypeOption(text: String, selected: Boolean, color: Color, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        FintrackBodyMediumText(text, color = if (selected) color else LocalFintrackColors.current.text2, fontWeight = FontWeight.SemiBold)
-    }
+    RecordChoice(
+        label = stringResource(Res.string.label_type),
+        options = listOf(
+            false to stringResource(Res.string.label_outgoing_check),
+            true to stringResource(Res.string.label_incoming_check)
+        ),
+        selected = isIncoming,
+        onSelect = onIncomingChange,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
 }
 
 @Composable

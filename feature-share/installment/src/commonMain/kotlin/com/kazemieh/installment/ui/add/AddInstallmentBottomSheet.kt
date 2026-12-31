@@ -2,21 +2,17 @@ package com.kazemieh.installment.ui.add
 
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -30,7 +26,6 @@ import com.kazemieh.common.toSignedPersianPrice
 import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.FintrackBlue
 import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackGreenDark
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
@@ -63,6 +58,11 @@ fun AddInstallmentBottomSheet(
     val surfaceColors = LocalFintrackColors.current
     val coroutineScope = rememberCoroutineScope()
 
+    var submissionError by remember(installmentId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.title, state.installmentAmount, state.totalAmount, state.totalInstallments,
+        state.paidInstallments, state.source, state.category) {
+        submissionError = null
+    }
     LaunchedEffect(installmentId) {
         if (installmentId != null) {
             viewModel.onIntent(AddInstallmentIntent.LoadInstallment(installmentId))
@@ -82,8 +82,7 @@ fun AddInstallmentBottomSheet(
                         }
                     }
                 }
-                is AddInstallmentEffect.Error -> {
-                }
+                is AddInstallmentEffect.Error -> submissionError = effect.message
             }
         }
     }
@@ -104,10 +103,20 @@ fun AddInstallmentBottomSheet(
         var showPersonPicker by remember { mutableStateOf(false) }
         var showCalculator by remember { mutableStateOf(false) }
 
+        val paid = state.paidInstallments.ifEmpty { "0" }.toIntOrNull()
+        val invalidPaid = paid == null || paid !in 0..(state.totalInstallments.toIntOrNull() ?: Int.MAX_VALUE)
+        val details = rememberRecordDetails(record = state.installmentId)
         AddFrame(
+            feedbackText = if (invalidPaid) stringResource(Res.string.invalid_paid_count) else submissionError,
             title = if (state.installmentId == null) stringResource(Res.string.add_installment) else stringResource(Res.string.edit),
             primaryLabel = stringResource(Res.string.save_),
             onPrimaryClick = {
+                if (invalidPaid) {
+                    details.reveal()
+                    coroutineScope.launch { details.list.animateScrollToItem(2) }
+                    return@AddFrame
+                }
+                submissionError = null
                 val reminderTitle = state.title
                 val reminderMessage = state.installmentAmount.toLongOrNull()?.toSignedPersianPrice() ?: "0"
                 viewModel.onIntent(AddInstallmentIntent.Submit(reminderTitle, reminderMessage))
@@ -118,6 +127,7 @@ fun AddInstallmentBottomSheet(
             showHero = false
         ) {
             LazyColumn(
+                state = details.list,
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
@@ -187,22 +197,45 @@ fun AddInstallmentBottomSheet(
                             val dateStr = "${jalali.day.toPersianDigits()} / ${jalali.monthString} / ${jalali.year.toPersianDigits()}"
                             PickerValue(label = dateStr, color = surfaceColors.text, icon = Icons.Default.CalendarMonth)
                         }
+                        RecurrenceSelector(selected = state.frequency, onSelect = { viewModel.onIntent(AddInstallmentIntent.SetFrequency(it)) })
                         Field(label = stringResource(Res.string.source), required = true, onClick = { showSourcePicker = true }) {
                             PickerValue(label = state.source?.name ?: stringResource(Res.string.select_source), color = FintrackBlue, icon = FinTrackIcons.findIcon(state.source?.iconId).resource)
                         }
-                        MostUsedSourceChips(items = state.mostUsedSources, onItemClick = { viewModel.onIntent(AddInstallmentIntent.SetSource(it)) })
                         Field(label = stringResource(Res.string.category), required = true, onClick = { showCategoryPicker = true }) {
                             val color = colors.firstOrNull { it.id == state.category?.colorId }?.color ?: FintrackGreen
                             PickerValue(label = state.category?.name ?: stringResource(Res.string.select_category), color = color, icon = FinTrackIcons.findIcon(state.category?.iconId).resource)
                         }
-                        MostUsedCategoryChips(items = state.mostUsedCategories, onItemClick = { viewModel.onIntent(AddInstallmentIntent.SetCategory(it)) })
+                        RecordSwitch(stringResource(Res.string.reminder), state.reminderEnabled) {
+                            viewModel.onIntent(AddInstallmentIntent.SetReminderEnabled(it))
+                        }
                     }
                 }
 
-                item {
-                    RecurrenceSelector(selected = state.frequency, onSelect = { viewModel.onIntent(AddInstallmentIntent.SetFrequency(it)) })
-                }
+                recordDetailsHeader(details)
+                if (!details.expanded) return@LazyColumn
 
+                item {
+                    RecordGroup {
+                        RecordInput(
+                            label = stringResource(Res.string.paid_installments),
+                            value = state.paidInstallments,
+                            transformation = PersianNumberTransformation(),
+                            keyboard = KeyboardType.Number
+                        ) { text ->
+                            if (text.all { it.isDigit() }) viewModel.onIntent(AddInstallmentIntent.SetPaidInstallments(text))
+                        }
+                    }
+                }
+                if (state.mostUsedSources.isNotEmpty()) item {
+                    RecordGroup {
+                        MostUsedSourceChips(items = state.mostUsedSources, onItemClick = { viewModel.onIntent(AddInstallmentIntent.SetSource(it)) })
+                    }
+                }
+                if (state.mostUsedCategories.isNotEmpty()) item {
+                    RecordGroup {
+                        MostUsedCategoryChips(items = state.mostUsedCategories, onItemClick = { viewModel.onIntent(AddInstallmentIntent.SetCategory(it)) })
+                    }
+                }
                 item {
                     LoanCalculatorCard(state, viewModel::onIntent)
                 }
@@ -261,18 +294,6 @@ fun AddInstallmentBottomSheet(
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             FintrackBodyLargeText(text = stringResource(Res.string.label_post_as_transaction), fontWeight = FontWeight.SemiBold)
                             Switch(on = state.postAsTransaction, onToggle = { viewModel.onIntent(AddInstallmentIntent.SetPostAsTransaction(it)) })
-                        }
-                    }
-                }
-
-                item {
-                    FintrackCard(padding = 14.dp) {
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(Icons.Default.Notifications, null, tint = FintrackGreen, modifier = Modifier.size(20.dp))
-                                FintrackBodyLargeText(text = stringResource(Res.string.reminder), fontWeight = FontWeight.SemiBold)
-                            }
-                            Switch(on = state.reminderEnabled, onToggle = { viewModel.onIntent(AddInstallmentIntent.SetReminderEnabled(it)) })
                         }
                     }
                 }
@@ -374,18 +395,13 @@ private fun RecurrenceSelector(selected: InstallmentFrequency, onSelect: (Instal
         InstallmentFrequency.MONTHLY to Res.string.frequency_monthly,
         InstallmentFrequency.YEARLY to Res.string.frequency_yearly
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelMediumText(text = stringResource(Res.string.installment_frequency), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FintrackCard(padding = 10.dp) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                types.forEach { (type, labelRes) ->
-                    Chip(active = selected == type, onClick = { onSelect(type) }, modifier = Modifier.weight(1f)) {
-                        FintrackLabelSmallText(text = stringResource(labelRes))
-                    }
-                }
-            }
-        }
-    }
+    RecordChoice(
+        label = stringResource(Res.string.installment_frequency),
+        options = types.map { (value, label) -> value to stringResource(label) },
+        selected = selected,
+        onSelect = onSelect,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

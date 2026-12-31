@@ -1,40 +1,32 @@
 package com.kazemieh.debt.ui.add
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
 import com.kazemieh.common.model.DebtType
 import com.kazemieh.common.model.TransactionType
+import com.kazemieh.common.persiandatetime.extensions.toEpochMilliseconds
 import com.kazemieh.common.persiandatetime.extensions.toDateString
 import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.FintrackBlue
 import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.*
@@ -105,6 +97,7 @@ fun AddDebtBottomSheet(
     var showSourcePicker by remember { mutableStateOf(false) }
     var showCategoryPicker by remember { mutableStateOf(false) }
     var showTagPicker by remember { mutableStateOf(false) }
+    var showDueDatePicker by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
@@ -130,7 +123,9 @@ fun AddDebtBottomSheet(
             showCloseAction = true,
             showHero = false
         ) {
+            val details = rememberRecordDetails(record = state.debtId)
             LazyColumn(
+                state = details.list,
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
@@ -146,20 +141,82 @@ fun AddDebtBottomSheet(
                 }
 
                 item {
-                    DebtTypeSelector(
-                        selected = state.type,
-                        onSelect = { viewModel.onIntent(AddDebtIntent.SetType(it)) }
-                    )
-                }
-
-                item {
                     RecordGroup(inset = false) {
+                        DebtTypeSelector(
+                            selected = state.type,
+                            onSelect = { viewModel.onIntent(AddDebtIntent.SetType(it)) }
+                        )
                         Field(label = stringResource(Res.string.person_name), required = true, onClick = { showPersonPicker = true }) {
                             PickerValue(
                                 label = state.person?.name ?: stringResource(Res.string.person_choose),
                                 icon = Icons.Default.Person
                             )
                         }
+                        Field(label = stringResource(Res.string.label_due_date), onClick = { showDueDatePicker = true }) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                PickerValue(
+                                    label = state.dueDate?.let { com.kazemieh.common.util.DateUtils.formatDate(it) }
+                                        ?: stringResource(Res.string.label_optional),
+                                    color = surfaceColors.text,
+                                    icon = Icons.Default.CalendarMonth
+                                )
+                                if (state.dueDate != null && !state.reminderEnabled) {
+                                    TextButton(onClick = { viewModel.onIntent(AddDebtIntent.SetDueDate(null)) }) {
+                                        FintrackLabelSmallText(stringResource(Res.string.action_clear))
+                                    }
+                                }
+                            }
+                        }
+                        Box(Modifier.padding(horizontal = 16.dp)) {
+                            RecordInput(
+                                label = stringResource(Res.string.label_note),
+                                value = state.description,
+                                placeholder = stringResource(Res.string.hint_transaction_description),
+                                multiline = true
+                            ) { if (it.length <= 250) viewModel.onIntent(AddDebtIntent.SetDescription(it)) }
+                        }
+                        if (state.description.isNotEmpty()) {
+                            FintrackLabelSmallText(
+                                text = stringResource(Res.string.label_char_count_limit,
+                                    state.description.length.toLong().toPersianDigits(), 250.toLong().toPersianDigits()),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
+                        Field(label = stringResource(Res.string.source), onClick = { showSourcePicker = true }) {
+                            PickerValue(
+                                label = state.source?.name ?: stringResource(Res.string.select_source),
+                                color = FintrackBlue,
+                                icon = FinTrackIcons.findIcon(state.source?.iconId).resource
+                            )
+                        }
+                        RecordSwitch(stringResource(Res.string.reminder), state.reminderEnabled) {
+                            viewModel.onIntent(AddDebtIntent.SetReminderEnabled(it))
+                        }
+                    }
+                }
+
+                if (state.reminderEnabled) {
+                    item {
+                        Field(label = stringResource(Res.string.label_time), onClick = { showTimePicker = true }) {
+                            val timeStr = com.kazemieh.common.util.DateUtils.formatTime(state.dueDate ?: state.date)
+                            PickerValue(label = timeStr.toPersianDigits(), color = surfaceColors.text, icon = Icons.Default.Schedule)
+                        }
+                    }
+                }
+
+                recordDetailsHeader(details)
+                if (!details.expanded) return@LazyColumn
+
+                item {
+                    Field(label = stringResource(Res.string.date), required = true, onClick = { showDatePicker = true }) {
+                        val dateStr = Instant.fromEpochMilliseconds(state.date)
+                            .toPersianDateTime(TimeZone.currentSystemDefault()).toDateString()
+                        PickerValue(label = dateStr, color = surfaceColors.text, icon = Icons.Default.CalendarMonth)
+                    }
+                }
+
+                if (state.mostUsedPersons.isNotEmpty()) item {
+                    RecordGroup {
                         FrequentChipsRow(
                             items = state.mostUsedPersons.take(3).map { person ->
                                 FrequentChipItem(
@@ -174,18 +231,10 @@ fun AddDebtBottomSheet(
                                 viewModel.onIntent(AddDebtIntent.SetPerson(it))
                             }
                         )
-                        Field(label = stringResource(Res.string.date), required = true, onClick = { showDatePicker = true }) {
-                            val dateStr = Instant.fromEpochMilliseconds(state.date)
-                                .toPersianDateTime(TimeZone.currentSystemDefault()).toDateString()
-                            PickerValue(label = dateStr, color = surfaceColors.text, icon = Icons.Default.CalendarMonth)
-                        }
-                        Field(label = stringResource(Res.string.source), onClick = { showSourcePicker = true }) {
-                            PickerValue(
-                                label = state.source?.name ?: stringResource(Res.string.select_source),
-                                color = FintrackBlue,
-                                icon = FinTrackIcons.findIcon(state.source?.iconId).resource
-                            )
-                        }
+                    }
+                }
+                if (state.mostUsedSources.isNotEmpty()) item {
+                    RecordGroup {
                         FrequentChipsRow(
                             items = state.mostUsedSources.take(3).map { source ->
                                 FrequentChipItem(
@@ -200,6 +249,10 @@ fun AddDebtBottomSheet(
                                 viewModel.onIntent(AddDebtIntent.SetSource(it))
                             }
                         )
+                    }
+                }
+                item {
+                    RecordGroup(inset = false) {
                         Field(label = stringResource(Res.string.category), onClick = { showCategoryPicker = true }) {
                             val color = colors.firstOrNull { it.id == state.category?.colorId }?.color ?: FintrackGreen
                             PickerValue(
@@ -224,7 +277,6 @@ fun AddDebtBottomSheet(
                         )
                     }
                 }
-
                 item {
                     SectionContainer(
                         title = stringResource(Res.string.tags),
@@ -258,52 +310,6 @@ fun AddDebtBottomSheet(
                             viewModel.onIntent(AddDebtIntent.SetTags(tags))
                         }
                     )
-                }
-
-                item {
-                    FintrackCard(padding = 14.dp) {
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(Icons.Default.Notifications, null, tint = FintrackGreen, modifier = Modifier.size(20.dp))
-                                FintrackBodyLargeText(text = stringResource(Res.string.reminder), fontWeight = FontWeight.SemiBold)
-                            }
-                            Switch(on = state.reminderEnabled, onToggle = { viewModel.onIntent(AddDebtIntent.SetReminderEnabled(it)) })
-                        }
-                    }
-                }
-
-                if (state.reminderEnabled) {
-                    item {
-                        Field(label = stringResource(Res.string.label_time), onClick = { showTimePicker = true }) {
-                            val timeStr = com.kazemieh.common.util.DateUtils.formatTime(state.dueDate ?: state.date)
-                            PickerValue(label = timeStr.toPersianDigits(), color = surfaceColors.text, icon = Icons.Default.Schedule)
-                        }
-                    }
-                }
-
-                item {
-                    FintrackCard(padding = 14.dp) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                FintrackLabelSmallText(text = stringResource(Res.string.label_note))
-                                FintrackLabelSmallText(text = stringResource(Res.string.label_char_count_limit, state.description.length.toLong().toPersianDigits(), 250.toLong().toPersianDigits()))
-                            }
-                            BasicTextField(
-                                value = state.description,
-                                onValueChange = { if (it.length <= 250) viewModel.onIntent(AddDebtIntent.SetDescription(it)) },
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                                cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
-                                modifier = Modifier.fillMaxWidth(),
-                                decorationBox = @Composable { innerTextField ->
-                                    Box {
-                                        if (state.description.isEmpty()) FintrackBodyMediumText(text = stringResource(Res.string.hint_transaction_description))
-                                        innerTextField()
-                                    }
-                                }
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -340,6 +346,22 @@ fun AddDebtBottomSheet(
                 }
             )
         }
+        if (showDueDatePicker) {
+            val open = remember { mutableStateOf(true) }
+            LaunchedEffect(open.value) { if (!open.value) showDueDatePicker = false }
+            JalaliDatePickerBottomSheet(
+                openSheet = open,
+                initialDate = JalaliCalendar.fromTimestamp(state.dueDate ?: state.date),
+                onConfirm = { day ->
+                    val zone = TimeZone.currentSystemDefault()
+                    val time = Instant.fromEpochMilliseconds(state.dueDate ?: state.date).toPersianDateTime(zone)
+                    val selected = Instant.fromEpochMilliseconds(day.toTimestamp()).toPersianDateTime(zone)
+                    val due = selected.copy(hour = time.hour, minute = time.minute, second = 0)
+                    viewModel.onIntent(AddDebtIntent.SetDueDate(due.toEpochMilliseconds(zone)))
+                    showDueDatePicker = false
+                }
+            )
+        }
         if (showDatePicker) {
             val open = remember { mutableStateOf(true) }
             LaunchedEffect(open.value) { if (!open.value) showDatePicker = false }
@@ -370,48 +392,16 @@ private fun DebtTypeSelector(
     selected: DebtType,
     onSelect: (DebtType) -> Unit
 ) {
-    val surfaceColors = LocalFintrackColors.current
-    val types = listOf(
-        DebtType.OWED_BY_ME to stringResource(Res.string.debt_owed_by_me),
-        DebtType.OWED_TO_ME to stringResource(Res.string.debt_owed_to_me)
+    RecordChoice(
+        label = stringResource(Res.string.label_type),
+        options = listOf(
+            DebtType.OWED_BY_ME to stringResource(Res.string.debt_owed_by_me),
+            DebtType.OWED_TO_ME to stringResource(Res.string.debt_owed_to_me)
+        ),
+        selected = selected,
+        onSelect = onSelect,
+        modifier = Modifier.padding(horizontal = 16.dp)
     )
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(surfaceColors.cardSurface, RoundedCornerShape(14.dp))
-            .border(1.dp, surfaceColors.border, RoundedCornerShape(14.dp))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        types.forEach { (type, label) ->
-            val active = type == selected
-            val color = when (type) {
-                DebtType.OWED_TO_ME -> FintrackGreen
-                else -> FintrackRed
-            }
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .then(
-                        if (active) Modifier
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .border(1.dp, color, RoundedCornerShape(10.dp))
-                        else Modifier
-                    )
-                    .clickable { onSelect(type) }
-                    .padding(vertical = 9.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                FintrackBodyMediumText(
-                    text = label,
-                    color = if (active) color else surfaceColors.text3
-                )
-            }
-        }
-    }
 }
 
 @Composable

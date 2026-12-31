@@ -1886,4 +1886,11 @@
     <string name="next_badge">Nächstes Abzeichen</string>
     <string name="badge_days_progress">%1$s von %2$s Tagen</string>
     <string name="days_until_badge">Tage bis zum nächsten Abzeichen: %1$s</string>
+    <string name="invalid_paid_count">Die Anzahl bezahlter Raten muss zwischen null und der Gesamtzahl der Raten liegen.</string>
+    <string name="category_children">Unterkategorien</string>
+    <string name="category_child_count">%1$s</string>
+    <string name="asset_trade_side">Geschäft</string>
+    <string name="asset_buy_value">Kaufwert</string>
+    <string name="asset_sell_value">Verkaufswert</string>
+    <string name="asset_market">Markt</string>
 </resources>

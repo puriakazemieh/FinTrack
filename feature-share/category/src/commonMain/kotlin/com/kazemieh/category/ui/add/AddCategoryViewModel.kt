@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -47,6 +48,18 @@ class AddCategoryViewModel(
             }
             .onEach { categories ->
                 _state.update { it.copy(parentCategories = categories) }
+            }
+            .launchIn(viewModelScope)
+
+        _state.map { it.mode.categoryIdOrNull }
+            .distinctUntilChanged()
+            .flatMapLatest { id ->
+                if (id == null) flowOf(emptyList()) else observeCategoriesUseCase(parentId = id)
+            }
+            .onEach { children ->
+                _state.update { state ->
+                    state.copy(children = children.filter { it.parentId == state.mode.categoryIdOrNull })
+                }
             }
             .launchIn(viewModelScope)
     }
@@ -114,6 +127,7 @@ class AddCategoryViewModel(
             it.copy(
                 mode = AddCategoryMode.Edit(category.id ?: 0),
                 draft = category.toDraft(),
+                children = emptyList(),
                 existingCategory = category,
                 saveError = null,
                 isPickerOpen = false
@@ -177,6 +191,7 @@ data class AddCategoryState(
     val existingCategory: Category? = null,
     val isPickerOpen: Boolean = false,
     val parentCategories: List<Category> = emptyList(),
+    val children: List<Category> = emptyList(),
     val saveError: UiText? = null
 )
 

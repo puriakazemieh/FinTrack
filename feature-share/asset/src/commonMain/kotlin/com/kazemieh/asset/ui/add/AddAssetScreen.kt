@@ -1,14 +1,14 @@
 package com.kazemieh.asset.ui.add
 
+import com.kazemieh.designsystem.component.surface.recordDetailsHeader
+import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -17,12 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -40,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.asset.ui.AssetEffect
@@ -60,9 +54,6 @@ import com.kazemieh.common.toSignedPersianPrice
 import com.kazemieh.designsystem.FintrackBlue
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.FintrackGreenDark
-import com.kazemieh.designsystem.FintrackGreenSoft
-import com.kazemieh.designsystem.FintrackRed
-import com.kazemieh.designsystem.FintrackRedSoft
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
@@ -78,16 +69,24 @@ import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.component.surface.RecordAmount
 import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordChoice
+import com.kazemieh.designsystem.component.surface.RecordSwitch
+import com.kazemieh.designsystem.component.surface.RecordRow
+import fintrack.core.designsystem.generated.resources.asset_trade_side
+import fintrack.core.designsystem.generated.resources.asset_buy_value
+import fintrack.core.designsystem.generated.resources.asset_sell_value
+import fintrack.core.designsystem.generated.resources.asset_market
 import com.kazemieh.designsystem.component.surface.RecordInput
 import com.kazemieh.designsystem.component.surface.RemovableChip
 import com.kazemieh.designsystem.component.surface.SectionContainer
-import com.kazemieh.designsystem.component.surface.Switch
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.person.ui.list.PersonPickerBottomSheet
 import com.kazemieh.tag.ui.list.TagPickerBottomSheet
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.description_label
+import fintrack.core.designsystem.generated.resources.hint_optional_note
 import fintrack.core.designsystem.generated.resources.action_save
 import fintrack.core.designsystem.generated.resources.asset_type_crypto
 import fintrack.core.designsystem.generated.resources.asset_type_custom
@@ -108,7 +107,6 @@ import fintrack.core.designsystem.generated.resources.label_register_as_transact
 import fintrack.core.designsystem.generated.resources.label_related_persons
 import fintrack.core.designsystem.generated.resources.label_retry
 import fintrack.core.designsystem.generated.resources.label_tag_prefix
-import fintrack.core.designsystem.generated.resources.label_total_value
 import fintrack.core.designsystem.generated.resources.label_unit_price
 import fintrack.core.designsystem.generated.resources.asset_unit_count
 import fintrack.core.designsystem.generated.resources.asset_unit_gram
@@ -147,6 +145,8 @@ fun AddAssetScreen(
         onBack()
     }
 
+    val existing = state.selectedAsset?.takeIf { isEdit && it.id == assetId }
+    var description by remember(assetId) { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
     var type by remember { mutableStateOf(AssetType.GOLD) }
     var quantity by remember { mutableStateOf("") }
@@ -209,8 +209,9 @@ fun AddAssetScreen(
         }
     }
 
-    LaunchedEffect(state.selectedAsset) {
-        state.selectedAsset?.let { asset ->
+    LaunchedEffect(existing) {
+        existing?.let { asset ->
+            description = asset.description
             name = asset.name
             type = asset.type
             quantity = kotlin.math.abs(asset.quantity).toString()
@@ -250,16 +251,21 @@ fun AddAssetScreen(
             showCloseAction = true,
             showHero = false,
             primaryLabel = stringResource(if (isEdit) Res.string.action_save else Res.string.record_save_asset),
+            primaryEnabled = !isEdit || existing != null,
             onPrimaryClick = {
-                val asset = Asset(
-                    id = if (assetId == 0L) null else assetId,
+                val draft = existing ?: Asset(
+                    name = name, type = type, quantity = q, purchasePrice = p, colorId = 1, iconId = 1
+                )
+                val sameMarket = draft.marketCode == marketCode && draft.type == type
+                val asset = draft.copy(
+                    description = description,
                     name = name,
                     type = type,
                     quantity = if (isBuy) q else -q,
                     purchasePrice = p,
                     marketCode = marketCode,
-                    colorId = 1,
-                    iconId = 1
+                    currentPrice = draft.currentPrice.takeIf { sameMarket },
+                    lastUpdate = draft.lastUpdate.takeIf { sameMarket }
                 )
                 viewModel.onIntent(
                     AssetIntent.AddAsset(
@@ -276,103 +282,43 @@ fun AddAssetScreen(
             onClose = dismissForm,
             onFilterClick = null
         ) {
+            val details = rememberRecordDetails(record = assetId)
             LazyColumn(
+                state = details.list,
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item {
                     FinancialSummaryCard(
-                        title = stringResource(Res.string.label_total_value),
+                        title = stringResource(if (isBuy) Res.string.asset_buy_value else Res.string.asset_sell_value),
                         value = totalPrice.toPersianPrice(),
                         titleIcon = { AssetSymbolBadge(marketCode = marketCode, type = type, size = 28.dp) }
                     )
                 }
                 item {
-                    // Buy / Sell Toggle
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(MaterialTheme.shapes.medium)
-                            .background(if (isBuy) FintrackRedSoft else FintrackGreenSoft)
-                            .selectableGroup(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .padding(4.dp)
-                                .clip(MaterialTheme.shapes.small)
-                                .background(if (isBuy) FintrackRed else Color.Transparent)
-                                .selectable(selected = isBuy, role = Role.Tab, onClick = { isBuy = true }),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            FintrackTitleMediumText(
-                                text = stringResource(Res.string.label_asset_purchase),
-                                color = if (isBuy) Color.White else MaterialTheme.colorScheme.onSurface
-                            )
+                    RecordGroup {
+                        RecordRow(stringResource(Res.string.label_asset_type), onClick = { showTypePicker = true }) {
+                            FintrackBodyMediumText(type.label(), fontWeight = FontWeight.SemiBold)
                         }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .padding(4.dp)
-                                .clip(MaterialTheme.shapes.small)
-                                .background(if (!isBuy) FintrackGreen else Color.Transparent)
-                                .selectable(selected = !isBuy, role = Role.Tab, onClick = { isBuy = false }),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            FintrackTitleMediumText(
-                                text = stringResource(Res.string.label_asset_sale),
-                                color = if (!isBuy) Color.White else MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    Field(
-                        label = stringResource(Res.string.label_asset_type),
-                        required = true,
-                        onClick = { showTypePicker = true }
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            FintrackBodyMediumText(text = type.label())
-                            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-                        }
-                    }
-                }
-
-                if (type != AssetType.CUSTOM) {
-                    item {
-                        FintrackCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
+                        if (type != AssetType.CUSTOM) {
+                            RecordRow(stringResource(Res.string.asset_market), onClick = {
                                 viewModel.onIntent(AssetIntent.MarketPickerOpened(type))
                                 showMarketPicker = true
-                            }
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    AssetSymbolBadge(marketCode = marketCode, type = type, size = 30.dp)
-                                    Spacer(Modifier.size(8.dp))
-                                    FintrackBodyMediumText(
-                                        text = selectedMarketRate?.name
-                                            ?: stringResource(Res.string.hint_asset_market_code)
-                                    )
-                                }
+                            }) {
+                                FintrackBodyMediumText(
+                                    selectedMarketRate?.name ?: marketCode ?: stringResource(Res.string.hint_asset_market_code)
+                                )
                             }
                         }
-                    }
-                }
-
-                item {
-                    RecordGroup {
+                        RecordChoice(
+                            label = stringResource(Res.string.asset_trade_side),
+                            options = listOf(
+                                true to stringResource(Res.string.label_asset_purchase),
+                                false to stringResource(Res.string.label_asset_sale)
+                            ),
+                            selected = isBuy,
+                            onSelect = { isBuy = it }
+                        )
                         RecordInput(
                             label = stringResource(Res.string.label_asset_name), value = name,
                             placeholder = stringResource(Res.string.hint_asset_example_gold),
@@ -391,32 +337,13 @@ fun AddAssetScreen(
                     }
                 }
 
-                if (assetId == null || assetId == 0L) {
+                if (!isEdit) {
                     item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .toggleable(
-                                    value = registerTransaction,
-                                    role = Role.Switch,
-                                    onValueChange = {
-                                        registerTransaction = it
-                                        viewModel.onIntent(AssetIntent.AssetTransactionPromptAnswered(it))
-                                    }
-                                )
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            FintrackTitleMediumText(stringResource(Res.string.label_register_as_transaction))
-                            Switch(
-                                on = registerTransaction,
-                                onToggle = {
-                                    registerTransaction = it
-                                    viewModel.onIntent(AssetIntent.AssetTransactionPromptAnswered(it))
-                                },
-                                interactive = false
-                            )
+                        RecordGroup(inset = false) {
+                            RecordSwitch(stringResource(Res.string.label_register_as_transaction), registerTransaction) {
+                                registerTransaction = it
+                                viewModel.onIntent(AssetIntent.AssetTransactionPromptAnswered(it))
+                            }
                         }
                     }
 
@@ -516,104 +443,117 @@ fun AddAssetScreen(
                                 }
                             }
                         }
-
-                        // Persons
-                        item {
-                            SectionContainer(
-                                title = stringResource(Res.string.label_related_persons),
-                                sub = stringResource(Res.string.title_person_management),
-                                onAddClick = { showPersonPicker = true },
-                                addLabel = stringResource(Res.string.btn_add_person)
-                            ) {
-                                selectedPersons.forEach { person ->
-                                    RemovableChip(
-                                        label = person.name, color = FintrackGreen,
-                                        onRemove = {
-                                            selectedPersons =
-                                                selectedPersons.filter { it.id != person.id }
-                                                    .toSet()
-                                        },
-                                        icon = {
-                                            Box(
-                                                modifier = Modifier.size(18.dp).clip(CircleShape)
-                                                    .background(FintrackGreen),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                FintrackLabelSmallText(
-                                                    text = person.name.take(1),
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = FintrackGreenDark
-                                                )
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-                            if (state.mostUsedPersons.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    items(state.mostUsedPersons) { p ->
-                                        val selected = selectedPersons.contains(p)
-                                        Chip(
-                                            active = selected,
-                                            color = FintrackGreen,
-                                            onClick = {
-                                                selectedPersons =
-                                                    if (selected) selectedPersons - p else selectedPersons + p
-                                            }
+                    }
+                }
+                recordDetailsHeader(details)
+                if (!details.expanded) return@LazyColumn
+                item {
+                    RecordGroup {
+                        RecordInput(
+                            label = stringResource(Res.string.description_label),
+                            value = description.orEmpty(),
+                            placeholder = stringResource(Res.string.hint_optional_note),
+                            multiline = true
+                        ) { description = it }
+                    }
+                }
+                if (!isEdit && registerTransaction) {
+                    // Persons
+                    item {
+                        SectionContainer(
+                            title = stringResource(Res.string.label_related_persons),
+                            sub = stringResource(Res.string.title_person_management),
+                            onAddClick = { showPersonPicker = true },
+                            addLabel = stringResource(Res.string.btn_add_person)
+                        ) {
+                            selectedPersons.forEach { person ->
+                                RemovableChip(
+                                    label = person.name, color = FintrackGreen,
+                                    onRemove = {
+                                        selectedPersons =
+                                            selectedPersons.filter { it.id != person.id }
+                                                .toSet()
+                                    },
+                                    icon = {
+                                        Box(
+                                            modifier = Modifier.size(18.dp).clip(CircleShape)
+                                                .background(FintrackGreen),
+                                            contentAlignment = Alignment.Center
                                         ) {
-                                            FintrackBodyMediumText(
-                                                text = p.name,
-                                                color = if (selected) FintrackGreen else surfaceColors.text
+                                            FintrackLabelSmallText(
+                                                text = person.name.take(1),
+                                                fontWeight = FontWeight.Bold,
+                                                color = FintrackGreenDark
                                             )
                                         }
+                                    }
+                                )
+                            }
+                        }
+                        if (state.mostUsedPersons.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(state.mostUsedPersons) { p ->
+                                    val selected = selectedPersons.contains(p)
+                                    Chip(
+                                        active = selected,
+                                        color = FintrackGreen,
+                                        onClick = {
+                                            selectedPersons =
+                                                if (selected) selectedPersons - p else selectedPersons + p
+                                        }
+                                    ) {
+                                        FintrackBodyMediumText(
+                                            text = p.name,
+                                            color = if (selected) FintrackGreen else surfaceColors.text
+                                        )
                                     }
                                 }
                             }
                         }
+                    }
 
-                        // Tags
-                        item {
-                            SectionContainer(
-                                title = stringResource(Res.string.tags),
-                                sub = stringResource(Res.string.title_tag_management),
-                                onAddClick = { showTagPicker = true },
-                                addLabel = stringResource(Res.string.btn_add_tag)
-                            ) {
-                                val colors = FinTrackPickerColors.rainbow()
-                                selectedTags.forEach { tag ->
-                                    val color = colors.firstOrNull { it.id == tag.colorId }?.color
-                                        ?: FintrackBlue
-                                    RemovableChip(
-                                        label = stringResource(
-                                            Res.string.label_tag_prefix,
-                                            tag.name
-                                        ), color = color,
-                                        onRemove = {
-                                            selectedTags =
-                                                selectedTags.filter { it.id != tag.id }.toSet()
-                                        }
-                                    )
-                                }
+                    // Tags
+                    item {
+                        SectionContainer(
+                            title = stringResource(Res.string.tags),
+                            sub = stringResource(Res.string.title_tag_management),
+                            onAddClick = { showTagPicker = true },
+                            addLabel = stringResource(Res.string.btn_add_tag)
+                        ) {
+                            val colors = FinTrackPickerColors.rainbow()
+                            selectedTags.forEach { tag ->
+                                val color = colors.firstOrNull { it.id == tag.colorId }?.color
+                                    ?: FintrackBlue
+                                RemovableChip(
+                                    label = stringResource(
+                                        Res.string.label_tag_prefix,
+                                        tag.name
+                                    ), color = color,
+                                    onRemove = {
+                                        selectedTags =
+                                            selectedTags.filter { it.id != tag.id }.toSet()
+                                    }
+                                )
                             }
-                            if (state.mostUsedTags.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    items(state.mostUsedTags) { t ->
-                                        val selected = selectedTags.contains(t)
-                                        Chip(
-                                            active = selected,
-                                            color = FintrackGreen,
-                                            onClick = {
-                                                selectedTags =
-                                                    if (selected) selectedTags - t else selectedTags + t
-                                            }
-                                        ) {
-                                            FintrackBodyMediumText(
-                                                text = t.name,
-                                                color = if (selected) FintrackGreen else surfaceColors.text
-                                            )
+                        }
+                        if (state.mostUsedTags.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(state.mostUsedTags) { t ->
+                                    val selected = selectedTags.contains(t)
+                                    Chip(
+                                        active = selected,
+                                        color = FintrackGreen,
+                                        onClick = {
+                                            selectedTags =
+                                                if (selected) selectedTags - t else selectedTags + t
                                         }
+                                    ) {
+                                        FintrackBodyMediumText(
+                                            text = t.name,
+                                            color = if (selected) FintrackGreen else surfaceColors.text
+                                        )
                                     }
                                 }
                             }

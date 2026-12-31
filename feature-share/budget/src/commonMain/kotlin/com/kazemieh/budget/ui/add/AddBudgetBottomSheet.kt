@@ -1,5 +1,7 @@
 package com.kazemieh.budget.ui.add
 
+import com.kazemieh.designsystem.component.surface.recordDetailsHeader
+import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -87,7 +89,10 @@ fun AddBudgetBottomSheet(
             showCloseAction = true,
             showHero = false
         ) {
+            val pickerColors = FinTrackPickerColors.rainbow()
+            val details = rememberRecordDetails(record = state.id)
             LazyColumn(
+                state = details.list,
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(space.medium),
                 contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
@@ -103,7 +108,6 @@ fun AddBudgetBottomSheet(
 
                 item {
                     RecordGroup(inset = false) {
-                        val pickerColors = FinTrackPickerColors.rainbow()
                         EntityPickerField(
                             label = stringResource(Res.string.category),
                             valueText = state.selectedCategory?.name ?: stringResource(Res.string.category_choose),
@@ -122,25 +126,6 @@ fun AddBudgetBottomSheet(
                             },
                             onClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.CategoryPicker)) },
                             onFrequentItemClick = { viewModel.onIntent(AddBudgetIntent.SelectCategory(it)) }
-                        )
-                        EntityPickerField(
-                            label = stringResource(Res.string.source),
-                            valueText = state.selectedSource?.name ?: stringResource(Res.string.all_source),
-                            required = false,
-                            selectedIconRes = state.selectedSource?.let { FinTrackIcons.findIcon(it.iconId).resource },
-                            selectedIconTint = state.selectedSource?.let { src ->
-                                pickerColors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue
-                            } ?: LocalFintrackColors.current.text,
-                            frequentItems = state.mostUsedSources.take(3).map { src ->
-                                FrequentChipItem(
-                                    value = src,
-                                    label = src.name,
-                                    color = pickerColors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue,
-                                    isSelected = src.id == state.selectedSource?.id
-                                )
-                            },
-                            onClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.SourcePicker)) },
-                            onFrequentItemClick = { viewModel.onIntent(AddBudgetIntent.SelectSource(it)) }
                         )
                     }
                 }
@@ -177,6 +162,33 @@ fun AddBudgetBottomSheet(
                     }
                 }
 
+
+                recordDetailsHeader(details)
+                if (!details.expanded) return@LazyColumn
+
+                item {
+                    RecordGroup(inset = false) {
+                        EntityPickerField(
+                            label = stringResource(Res.string.source),
+                            valueText = state.selectedSource?.name ?: stringResource(Res.string.all_source),
+                            required = false,
+                            selectedIconRes = state.selectedSource?.let { FinTrackIcons.findIcon(it.iconId).resource },
+                            selectedIconTint = state.selectedSource?.let { src ->
+                                pickerColors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue
+                            } ?: LocalFintrackColors.current.text,
+                            frequentItems = state.mostUsedSources.take(3).map { src ->
+                                FrequentChipItem(
+                                    value = src,
+                                    label = src.name,
+                                    color = pickerColors.firstOrNull { it.id == src.colorId }?.color ?: FintrackBlue,
+                                    isSelected = src.id == state.selectedSource?.id
+                                )
+                            },
+                            onClick = { viewModel.onIntent(AddBudgetIntent.ToggleSheet(AddBudgetSheet.SourcePicker)) },
+                            onFrequentItemClick = { viewModel.onIntent(AddBudgetIntent.SelectSource(it)) }
+                        )
+                    }
+                }
                 item {
                     SectionContainer(
                         title = stringResource(Res.string.label_related_persons),

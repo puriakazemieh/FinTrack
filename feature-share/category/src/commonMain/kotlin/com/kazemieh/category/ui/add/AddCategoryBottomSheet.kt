@@ -20,7 +20,6 @@ import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.surface.EntityDeleteButton
-import com.kazemieh.designsystem.component.surface.FormTypeSelector
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.*
@@ -144,7 +143,9 @@ fun AddCategoryContent(
             }
         } else null,
     ) {
+        val details = rememberRecordDetails(record = state.mode)
         LazyColumn(
+            state = details.list,
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
@@ -181,6 +182,37 @@ fun AddCategoryContent(
                         currentCategoryId = (state.mode as? AddCategoryMode.Edit)?.categoryId,
                         onParentSelected = { onIntent(AddCategoryIntent.UpdateParentId(it)) }
                     )
+                    if (state.mode is AddCategoryMode.Edit) {
+                        var showChildren by remember(state.mode) { mutableStateOf(false) }
+                        RecordRow(
+                            label = stringResource(Res.string.category_children),
+                            onClick = if (state.children.isEmpty()) null else ({ showChildren = !showChildren })
+                        ) {
+                            FintrackBodyMediumText(
+                                stringResource(Res.string.category_child_count, localizedInteger(state.children.size))
+                            )
+                        }
+                        if (showChildren) {
+                            state.children.forEach { child ->
+                                FintrackBodyMediumText(
+                                    text = child.name,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                    color = LocalFintrackColors.current.text2
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            recordDetailsHeader(details)
+            if (details.expanded) item {
+                RecordGroup {
+                    RecordInput(
+                        label = stringResource(Res.string.description_label),
+                        value = state.draft.description.orEmpty(),
+                        placeholder = stringResource(Res.string.hint_optional_note),
+                        multiline = true
+                    ) { onIntent(AddCategoryIntent.UpdateDescription(it)) }
                 }
             }
             if (onDeleteClick != null) {
@@ -279,7 +311,8 @@ private fun TypeSelector(
         TransactionType.INCOME to stringResource(Res.string.label_income)
     )
 
-    FormTypeSelector(
+    RecordChoice(
+        label = stringResource(Res.string.label_type),
         options = types,
         selected = selectedType,
         onSelect = onTypeSelected
