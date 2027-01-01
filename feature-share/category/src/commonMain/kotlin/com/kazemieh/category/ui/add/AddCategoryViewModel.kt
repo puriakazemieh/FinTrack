@@ -146,7 +146,7 @@ class AddCategoryViewModel(
         viewModelScope.launch {
             val name = draft.name.trim()
             if (name.isBlank()) {
-                SnackbarController.showMessage(UiText.StringResourceText(Res.string.check_name_category_source))
+                _state.update { it.copy(saveError = UiText.StringResourceText(Res.string.check_name_category_source)) }
                 return@launch
             }
 

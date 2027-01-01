@@ -16,6 +16,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.surface.Tabs
+import com.kazemieh.designsystem.component.surface.activityMonthLabel
+import com.kazemieh.designsystem.component.surface.currentActivityWindow
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -93,6 +100,17 @@ fun CategoryPickerBottomSheet(
         }
     }
 
+    if (!state.loaded || state.type != transactionType) return
+    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+    val month = activityMonthLabel(currentActivityWindow().first)
+    val summary = stringResource(if (transactionType == TransactionType.INCOME)
+        Res.string.label_income else Res.string.expense_widget) + " " + month
+    val height = when {
+        isEditMode || state.isReorderShow -> androidx.compose.ui.unit.Dp.Infinity
+        largeText -> 560.dp
+        state.allCategories.size <= 2 -> 410.dp
+        else -> 518.dp
+    }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val surfaceColors = LocalFintrackColors.current
 
@@ -109,7 +127,7 @@ fun CategoryPickerBottomSheet(
     ) {
         Box(
             modifier = Modifier
-                .heightIn(max = 518.dp)
+                .heightIn(max = height)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
@@ -119,33 +137,36 @@ fun CategoryPickerBottomSheet(
             ) {
                 ScreenHeader(
                     title = stringResource(Res.string.record_category),
-                    onClose = {
-                        viewModel.onIntent(CategoryIntent.ResetFlags)
-                        onDismiss()
-                    },
+                    titleMaxLines = 2,
                     trailingContent = {
-                        if (showEditButton) {
-                            Row {
-                                IconButton(onClick = { viewModel.onIntent(CategoryIntent.OnToggleReorder) }) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.Sort,
-                                        contentDescription = null,
-                                        tint = if (state.isReorderShow) FintrackGreen else LocalFintrackColors.current.text2
-                                    )
+                        if (state.isReorderShow) {
+                            IconButton(onClick = { viewModel.onIntent(CategoryIntent.OnToggleReorder) }) {
+                                Icon(DesignIcons.Check, stringResource(Res.string.label_done))
+                            }
+                        } else if (showEditButton) {
+                            var menu by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { menu = true }) {
+                                    Icon(DesignIcons.Ellipsis, stringResource(Res.string.record_manage))
                                 }
-                                TextButton(onClick = { isEditMode = !isEditMode }) {
-                                    FintrackLabelMediumText(
-                                        text = if (isEditMode) stringResource(Res.string.cancell_)
-                                        else stringResource(Res.string.edit)
-                                    )
+                                DropdownMenu(menu, { menu = false }) {
+                                    DropdownMenuItem(text = {
+                                        Text(stringResource(if (isEditMode) Res.string.cancell_ else Res.string.edit))
+                                    }, onClick = { menu = false; isEditMode = !isEditMode })
+                                    DropdownMenuItem(text = { Text(stringResource(Res.string.record_reorder)) },
+                                        onClick = { menu = false; viewModel.onIntent(CategoryIntent.OnToggleReorder) })
                                 }
                             }
                         }
+                        IconButton(onClick = {
+                            viewModel.onIntent(CategoryIntent.ResetFlags)
+                            onDismiss()
+                        }) { Icon(DesignIcons.X, stringResource(Res.string.a11y_close)) }
                     }
                 )
 
                 val entityItems =
-                    remember(state.categories, state.expandedCategoryIds, state.allCategories, excludedCategoryIds) {
+                    remember(state.categories, state.expandedCategoryIds, state.allCategories, excludedCategoryIds, summary, isEditMode) {
                         state.categories
                             .filter { it.id == null || (it.id !in excludedCategoryIds && it.parentId !in excludedCategoryIds) }
                             .map {
@@ -155,11 +176,13 @@ fun CategoryPickerBottomSheet(
                                 EntityItem(
                                     id = it.id ?: 0,
                                     name = it.name,
+                                    sub = summary,
+                                    tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
                                     iconId = it.iconId,
                                     colorId = it.colorId,
                                     parentId = it.parentId,
                                     badge = if (hasChildren && it.parentId == null) (if (isExpanded) "−" else "+") else null,
-                                    isDefault = false
+                                    isDefault = isEditMode && it.isDefault
                                 )
                             }
                     }
@@ -167,6 +190,7 @@ fun CategoryPickerBottomSheet(
                 EntityList(
                     title = stringResource(Res.string.entity_categories),
                     initialSelectionId = selectedId,
+                    dockAddButton = true,
                     query = state.query,
                     onQueryChange = { viewModel.onIntent(CategoryIntent.SetQuery(it)) },
                     onAddClick = { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) },
@@ -179,6 +203,12 @@ fun CategoryPickerBottomSheet(
                     showActions = isEditMode && !state.isReorderShow,
                     isReorderMode = state.isReorderShow,
                     indentSubCategories = true,
+                    onMove = { from, to ->
+                        val reordered = entityItems.toMutableList().apply { add(to, removeAt(from)) }
+                        viewModel.onIntent(CategoryIntent.UpdatePositions(
+                            reordered.mapIndexed { index, item -> item.id to index }.toMap()
+                        ))
+                    },
                     onFilterClick = onNavigateToTransactions?.let { callback ->
                         { item ->
                             state.categories.find { it.id == item.id }?.let { callback(it) }
@@ -201,7 +231,8 @@ fun CategoryPickerBottomSheet(
                         if (hasChildren && category?.parentId == null) {
                             viewModel.onIntent(CategoryIntent.ToggleExpand(item.id))
                         } else if (category != null) {
-                            onCategoryClick(category)
+                            if (isEditMode) viewModel.onIntent(CategoryIntent.OnEditClick(category))
+                            else onCategoryClick(category)
                         }
                     }
                 )
@@ -216,7 +247,7 @@ fun CategoryPickerBottomSheet(
             onDismiss = { viewModel.onIntent(CategoryIntent.ResetFlags) },
             onNavigateToTransactions = onNavigateToTransactions,
             setCategory = {
-                viewModel.onIntent(CategoryIntent.SelectedCategory(it))
+                viewModel.onIntent(if (isEditMode) CategoryIntent.ResetFlags else CategoryIntent.SelectedCategory(it))
             }
         )
     }
@@ -235,19 +266,20 @@ fun CategoryPickerBottomSheet(
 fun CategoryManageBottomSheet(
     viewModel: CategoryViewModel = koinViewModel(key = "CategoryManageBottomSheet"),
     onDismiss: () -> Unit,
+    initialType: TransactionType = TransactionType.EXPENSE,
     onNavigateToTransactions: ((Category) -> Unit)? = null
 ) {
     LaunchedEffect(Unit) {
         viewModel.onIntent(
             CategoryIntent.LoadCategoryByType(
-                TransactionType.INCOME,
+                initialType,
                 isHierarchical = true
             )
         )
     }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var isEditMode by remember { mutableStateOf(false) }
+
 
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
@@ -279,13 +311,13 @@ fun CategoryManageBottomSheet(
                     .fillMaxSize()
             ) {
                 ScreenHeader(
-                    title = stringResource(Res.string.category),
+                    title = stringResource(Res.string.entity_categories),
                     onClose = { viewModel.onIntent(CategoryIntent.OnDismiss) },
                     trailingContent = {
                         IconButton(onClick = { viewModel.onIntent(CategoryIntent.OnToggleReorder) }) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Sort,
-                                contentDescription = null,
+                                imageVector = if (state.isReorderShow) DesignIcons.Check else DesignIcons.Settings2,
+                                contentDescription = stringResource(if (state.isReorderShow) Res.string.label_done else Res.string.record_reorder),
                                 tint = if (state.isReorderShow) FintrackGreen else LocalFintrackColors.current.text2
                             )
                         }
@@ -316,14 +348,18 @@ fun CategoryManageBottomSheet(
                                 iconId = it.iconId,
                                 colorId = it.colorId,
                                 parentId = it.parentId,
-                                badge = if (hasChildren && it.parentId == null) (if (isExpanded) "−" else "+") else null,
+                                tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
+                                isExpandable = hasChildren && it.parentId == null,
+                                isExpanded = isExpanded,
                                 isDefault = it.isDefault
                             )
                         }
                     }
 
                 EntityList(
-                    title = stringResource(Res.string.category),
+                    dockAddButton = true,
+                    addLabel = stringResource(Res.string.entity_new_category),
+                    title = stringResource(Res.string.entity_categories),
                     query = state.query,
                     onQueryChange = { viewModel.onIntent(CategoryIntent.SetQuery(it)) },
                     onAddClick = { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) },
@@ -361,7 +397,7 @@ fun CategoryManageBottomSheet(
                         if (hasChildren && category?.parentId == null) {
                             viewModel.onIntent(CategoryIntent.ToggleExpand(item.id))
                         } else if (category != null) {
-                            viewModel.onIntent(CategoryIntent.SelectedCategory(category))
+                            viewModel.onIntent(CategoryIntent.OnEditClick(category))
                         }
                     }
                 )
@@ -403,36 +439,12 @@ fun TypeSwitcher(
         TransactionType.INCOME to stringResource(Res.string.label_income)
     )
 
-    FintrackCard(
-        modifier = Modifier.padding(horizontal = com.kazemieh.designsystem.LocalSpacing.current.pageInset, vertical = 8.dp),
-        padding = 4.dp
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            types.forEach { (type, label) ->
-                val active =
-                    if (selectedType == TransactionType.ALL) type == TransactionType.EXPENSE else type == selectedType
-                val palette = LocalFintrackColors.current
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(if (active) palette.action else palette.raisedSurface)
-                        .clickable { onTypeSelected(type) }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    FintrackLabelMediumText(
-                        text = label,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        color = if (active) palette.onAction else palette.text2
-                    )
-                }
-            }
-        }
-    }
+    Tabs(
+        tabs = types.map { it.second },
+        active = types.indexOfFirst { it.first == selectedType },
+        onChange = { onTypeSelected(types[it].first) },
+        modifier = Modifier.padding(horizontal = com.kazemieh.designsystem.LocalSpacing.current.pageInset, vertical = 8.dp)
+    )
 }
 
 

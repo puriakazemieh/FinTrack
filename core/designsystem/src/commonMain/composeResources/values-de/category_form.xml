@@ -1,0 +1,6 @@
+<resources>
+    <string name="category_form_edit">Kategorie bearbeiten</string>
+    <string name="category_form_parent">Oberkategorie</string>
+    <string name="category_form_root">Ohne Oberkategorie</string>
+    <string name="category_form_save">Kategorie speichern</string>
+</resources>

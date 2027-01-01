@@ -1,0 +1,6 @@
+<resources>
+    <string name="category_form_edit">ویرایش دسته</string>
+    <string name="category_form_parent">دسته والد</string>
+    <string name="category_form_root">بدون والد</string>
+    <string name="category_form_save">ذخیره دسته</string>
+</resources>

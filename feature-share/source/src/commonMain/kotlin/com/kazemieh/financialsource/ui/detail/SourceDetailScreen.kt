@@ -67,7 +67,7 @@ fun SourceDetailScreen(
         } else {
             RecordDetail(
                 name = record.name,
-                sourceHistory = true,
+                monthlyHistory = true,
                 description = record.description,
                 onBack = onBack,
                 transactions = state.transactions,

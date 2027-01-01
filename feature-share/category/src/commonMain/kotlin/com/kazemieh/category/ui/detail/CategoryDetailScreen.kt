@@ -78,13 +78,15 @@ fun CategoryDetailScreen(
                 onDelete = if (record.isDefault) null else ({ deleting = true }),
                 onAdd = { adding = true },
                 relatedTitles = tabs,
+                monthlyHistory = true,
 
                 summary = {
                     MonthlyActivityCard(
-                items = state.transactions,
-                type = state.category?.type ?: TransactionType.EXPENSE,
-                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
-            )
+                        items = state.transactions,
+                        type = record.type,
+                        categoryIcon = record.iconId,
+                        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp)
+                    )
                 }
             ) { section ->
                 val selectedTabIndex = section + 1

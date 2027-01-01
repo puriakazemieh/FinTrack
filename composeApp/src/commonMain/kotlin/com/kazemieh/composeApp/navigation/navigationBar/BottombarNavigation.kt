@@ -664,7 +664,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
         composable<Screen.Search> {
             SearchScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateToCategory = { cat -> navigateToTransactions(cat) },
+                onNavigateToCategory = { cat -> cat.id?.let { navController.navigate(Screen.CategoryDetail(it)) } },
                 onNavigateToSource = { src -> src.id?.let { navController.navigate(Screen.SourceDetail(it)) } },
                 onNavigateToPerson = { p -> navigateToTransactions(p) },
                 onNavigateToTag = { t -> navigateToTransactions(t) },

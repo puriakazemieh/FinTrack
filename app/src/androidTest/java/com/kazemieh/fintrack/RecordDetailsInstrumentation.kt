@@ -29,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -244,6 +244,87 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             back()
                             passed++
                         }
+                    }
+                }
+                "categories", "categoryForm" -> {
+                    stage = section
+                    tap("دسته‌ها")
+                    await("خوراک")
+                    if (section == "categories") {
+                        capture("027")
+                        tap("درآمد")
+                        await("حقوق")
+                        check(nodes().none { it.matches("خوراک") })
+                        capture("027-income")
+                        tap("هزینه")
+                        await("خوراک")
+                        check(nodes().none { it.matches("حقوق") })
+                        passed++
+                        tap("خوراک")
+                        await("تعهدات")
+                        capture("028")
+                        tap("اطلاعات")
+                        await("نام")
+                        tap("تعهدات")
+                        await("اقساط")
+                        capture("028-related")
+                        passed++
+                        tap("ثبت تراکنش")
+                        tap("تمام")
+                        await("خوراک")
+                        tap("دسته")
+                        await("تأیید انتخاب")
+                        await("رفت‌وآمد")
+                        capture("082")
+                        tap("رفت‌وآمد")
+                        tap("تأیید انتخاب")
+                        await("رفت‌وآمد")
+                        passed++
+                    } else {
+                        if (nodes().none { it.matches("ویرایش و مرتب‌سازی") }) scroll()
+                        tap("ویرایش و مرتب‌سازی")
+                        await("عملیات خوراک")
+                        capture("category-manage")
+                        back()
+                        tap("خوراک")
+                        await("تعهدات")
+                        tap("ویرایش")
+                        await("ذخیره تغییرات")
+                        capture("066")
+                        tap(more)
+                        enter("توضیحات", "QA-category")
+                        tap(more)
+                        tap("ذخیره تغییرات")
+                        await("تعهدات")
+                        tap("اطلاعات")
+                        await("QA-category")
+                        passed++
+                        back()
+                        tap("دسته جدید")
+                        await("ذخیره دسته")
+                        capture("category-add")
+                        tap("ذخیره دسته")
+                        await("لطفاً نام دسته‌بندی را وارد کنید")
+                        passed++
+                        enter("نام", "QA-snack")
+                        tap("دسته والد")
+                        tap("خوراک")
+                        tap("ذخیره دسته")
+                        await("دسته جدید")
+                        check(await("search") { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "QA-snack")
+                        }))
+                        await("saved child") { it.matches("QA-snack") && !it.isEditable }
+                        tap("QA-snack")
+                        await("تعهدات")
+                        capture("category-empty")
+                        val ledger = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.TransactionRepository>()
+                        kotlinx.coroutines.runBlocking {
+                            val child = ledger.searchCategories("QA-snack").first().single()
+                            check(child.type == com.kazemieh.common.model.TransactionType.EXPENSE)
+                            check(ledger.getCategoryById(checkNotNull(child.parentId))?.name == "خوراک")
+                        }
+                        passed++
                     }
                 }
                 "sourceHome" -> {

@@ -120,41 +120,25 @@ fun AddCategoryContent(
         backInsteadOfClose = true,
         showCloseAction = true,
         feedbackText = state.saveError?.asString(),
-        title = if (state.mode == AddCategoryMode.Add) stringResource(Res.string.title_new_category) else stringResource(Res.string.title_edit_category),
+        title = if (state.mode == AddCategoryMode.Add) stringResource(Res.string.entity_new_category) else stringResource(Res.string.category_form_edit),
         primaryLabel = stringResource(
-            if (state.mode is AddCategoryMode.Edit) Res.string.entity_save_changes else Res.string.btn_save_category
+            if (state.mode is AddCategoryMode.Edit) Res.string.entity_save_changes else Res.string.category_form_save
         ),
         onPrimaryClick = { onIntent(AddCategoryIntent.Save) },
         onClose = { onIntent(AddCategoryIntent.OnDismiss) },
-        onFilterClick = if (state.mode is AddCategoryMode.Edit && onNavigateToTransactions != null) {
-            {
-                state.mode.categoryId.let { id ->
-                    onNavigateToTransactions(
-                        Category(
-                            id = id,
-                            name = state.draft.name,
-                            type = state.draft.type,
-                            colorId = state.draft.colorId ?: 1,
-                            iconId = state.draft.iconId ?: 1
-                        )
-                    )
-                    onIntent(AddCategoryIntent.OnDismiss)
-                }
-            }
-        } else null,
     ) {
         val details = rememberRecordDetails(record = state.mode)
         LazyColumn(
             state = details.list,
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 24.dp)
+            contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)
         ) {
             item {
                 RecordHero(
                     icon = FinTrackIcons.findIcon(state.draft.iconId),
                     onClick = { picking = !picking },
-                    swatch = state.draft.colorId?.let { colors.getOrNull(selectedColorIndex) }
+                    swatch = if (picking) colors.getOrNull(selectedColorIndex) else null
                 )
             }
             if (picking) item {
@@ -204,23 +188,30 @@ fun AddCategoryContent(
                     }
                 }
             }
-            recordDetailsHeader(details)
-            if (details.expanded) item {
-                RecordGroup {
-                    RecordInput(
-                        label = stringResource(Res.string.description_label),
-                        value = state.draft.description.orEmpty(),
-                        placeholder = stringResource(Res.string.hint_optional_note),
-                        multiline = true
-                    ) { onIntent(AddCategoryIntent.UpdateDescription(it)) }
-                }
-            }
             if (onDeleteClick != null) {
                 item {
                     EntityDeleteButton(
                         label = stringResource(Res.string.entity_delete_category),
                         onClick = onDeleteClick
                     )
+                }
+            }
+            recordDetailsHeader(details)
+            if (details.expanded) item {
+                RecordGroup {
+                    val original = state.existingCategory
+                    if (original != null && onNavigateToTransactions != null) {
+                        RecordRow(stringResource(Res.string.entity_view_transactions), onClick = {
+                            onNavigateToTransactions(original)
+                            onIntent(AddCategoryIntent.OnDismiss)
+                        }) { FintrackBodyMediumText(original.name) }
+                    }
+                    RecordInput(
+                        label = stringResource(Res.string.description_label),
+                        value = state.draft.description.orEmpty(),
+                        placeholder = stringResource(Res.string.hint_optional_note),
+                        multiline = true
+                    ) { onIntent(AddCategoryIntent.UpdateDescription(it)) }
                 }
             }
         }
@@ -241,9 +232,9 @@ private fun ParentCategorySelector(
 
     val surfaceColors = LocalFintrackColors.current
     Column {
-        RecordRow(stringResource(Res.string.label_parent_category), { expanded = !expanded }) {
+        RecordRow(stringResource(Res.string.category_form_parent), { expanded = !expanded }) {
             FintrackBodyMediumText(
-                text = selectedParent?.name ?: stringResource(Res.string.label_no_parent_category),
+                text = selectedParent?.name ?: stringResource(Res.string.category_form_root),
                 color = surfaceColors.text
             )
         }
@@ -256,7 +247,7 @@ private fun ParentCategorySelector(
             ) {
                 // Option for "None"
                 ParentCategoryItem(
-                    name = stringResource(Res.string.label_no_parent_category),
+                    name = stringResource(Res.string.category_form_root),
                     isSelected = selectedParentId == null,
                     onClick = {
                         onParentSelected(null)
@@ -307,7 +298,7 @@ private fun TypeSelector(
     onTypeSelected: (TransactionType) -> Unit
 ) {
     val types = listOf(
-        TransactionType.EXPENSE to stringResource(Res.string.label_expense),
+        TransactionType.EXPENSE to stringResource(Res.string.expense_widget),
         TransactionType.INCOME to stringResource(Res.string.label_income)
     )
 

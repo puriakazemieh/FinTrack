@@ -1,6 +1,11 @@
 package com.kazemieh.designsystem.component.surface
 
 import androidx.compose.runtime.Composable
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.picker.FinTrackIcons
+import androidx.compose.material3.Icon
+import org.jetbrains.compose.resources.painterResource
+import fintrack.core.designsystem.generated.resources.expense_widget
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.kazemieh.common.model.Transaction
@@ -59,15 +64,24 @@ internal fun monthlyTotal(
 }
 
 @Composable
-fun MonthlyActivityCard(items: List<TransactionWithRelations>, type: TransactionType, modifier: Modifier = Modifier) {
+fun MonthlyActivityCard(items: List<TransactionWithRelations>, type: TransactionType, modifier: Modifier = Modifier, categoryIcon: Int? = null) {
     val currency = LocalCurrency.current
     val window = monthWindow(Clock.System.now(), LocalCalendarSystem.current, TimeZone.currentSystemDefault())
     val total = remember(items, type, currency.code, window) {
         monthlyTotal(items.asSequence().map { it.transaction }, type, currency.code, window)
     }
-    val label = if (type == TransactionType.INCOME) Res.string.label_income else Res.string.label_expense
+    val label = when {
+        type == TransactionType.INCOME -> Res.string.label_income
+        categoryIcon != null -> Res.string.expense_widget
+        else -> Res.string.label_expense
+    }
+    val period = if (categoryIcon != null) activityMonthLabel(window.first) else stringResource(Res.string.this_month)
     FinancialSummaryCard(
-        title = stringResource(label) + " " + stringResource(Res.string.this_month),
+        title = stringResource(label) + " " + period,
+        titleIcon = categoryIcon?.let { id ->
+            @Composable { Icon(painterResource(FinTrackIcons.findIcon(id).resource), null,
+                tint = LocalFintrackColors.current.onBalance) }
+        },
         value = when {
             LocalHideBalance.current -> "••••••"
             total == null -> "—"
@@ -80,3 +94,13 @@ fun MonthlyActivityCard(items: List<TransactionWithRelations>, type: Transaction
 
 @Composable
 fun activityCurrencyCode(): String = LocalCurrency.current.code
+
+@Composable
+fun activityMonthLabel(timestamp: Long): String {
+    val zone = TimeZone.currentSystemDefault()
+    return when (LocalCalendarSystem.current) {
+        CalendarSystem.JALALI -> JalaliCalendar.fromTimestamp(timestamp, zone).monthString
+        CalendarSystem.GREGORIAN -> localizedDigits(Instant.fromEpochMilliseconds(timestamp)
+            .toLocalDateTime(zone).monthNumber.toString().padStart(2, '0'))
+    }
+}

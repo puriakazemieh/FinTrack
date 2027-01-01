@@ -46,7 +46,7 @@ fun RecordDetail(
     onAdd: () -> Unit,
     summary: @Composable () -> Unit,
     relatedTitles: List<String>,
-    sourceHistory: Boolean = false,
+    monthlyHistory: Boolean = false,
     information: @Composable ColumnScope.() -> Unit = {},
     related: @Composable (Int) -> Unit
 ) {
@@ -69,7 +69,7 @@ fun RecordDetail(
     if (showActions) EntityActionsBottomSheet(name, isDefault = onDelete == null,
         onDismiss = { showActions = false }, onEdit = onEdit, onDelete = onDelete ?: {}, onFilter = onFilter)
     FintrackScreen(title = name, onBack = onBack, trailingContent = {
-        if (sourceHistory) IconButton(onClick = { showActions = true }) {
+        if (monthlyHistory) IconButton(onClick = { showActions = true }) {
             Icon(DesignIcons.Ellipsis, stringResource(Res.string.entity_actions, name), tint = palette.text)
         }
     }) {
@@ -80,11 +80,11 @@ fun RecordDetail(
                 page, { page = it }, Modifier.padding(horizontal = inset, vertical = 8.dp))
             Box(Modifier.weight(1f)) {
                 when (page) {
-                    0 -> LazyColumn(contentPadding = PaddingValues(horizontal = inset, vertical = if (sourceHistory) 0.dp else 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (sourceHistory) 6.dp else 10.dp)) {
+                    0 -> LazyColumn(contentPadding = PaddingValues(horizontal = inset, vertical = if (monthlyHistory) 0.dp else 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (monthlyHistory) 6.dp else 10.dp)) {
                         item {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                val heading = if (sourceHistory && transactions.isNotEmpty())
+                                val heading = if (monthlyHistory && transactions.isNotEmpty())
                                     localizedDigits(month(transactions.first())) else stringResource(Res.string.recent_transactions)
                                 Text(heading, Modifier.weight(1f),
                                     color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -96,13 +96,13 @@ fun RecordDetail(
                         if (transactions.isEmpty()) item { EmptyList() }
                         val count = when {
                             transactions.size < 2 -> transactions.size
-                            sourceHistory && month(transactions[0]) != month(transactions[1]) -> 1
+                            monthlyHistory && month(transactions[0]) != month(transactions[1]) -> 1
                             else -> 2
                         }
                         if (count > 0) item {
                             RecordGroup {
                                 transactions.take(count).forEach { row ->
-                                    TransactionSummary(row, Modifier.clickable { onTransactionClick(row) }, recent = sourceHistory)
+                                    TransactionSummary(row, Modifier.clickable { onTransactionClick(row) }, recent = monthlyHistory)
                                 }
                             }
                         }
@@ -115,11 +115,11 @@ fun RecordDetail(
                         }
                         items(transactions.size - count) { index ->
                             val row = transactions[index + count]
-                            if (sourceHistory && month(row) != month(transactions[index + count - 1])) {
+                            if (monthlyHistory && month(row) != month(transactions[index + count - 1])) {
                                 Text(localizedDigits(month(row)), Modifier.padding(vertical = 8.dp),
                                     color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                             }
-                            RecordGroup { TransactionSummary(row, Modifier.clickable { onTransactionClick(row) }, recent = sourceHistory) }
+                            RecordGroup { TransactionSummary(row, Modifier.clickable { onTransactionClick(row) }, recent = monthlyHistory) }
                         }
                     }
                     1 -> Column(Modifier.fillMaxSize()) {

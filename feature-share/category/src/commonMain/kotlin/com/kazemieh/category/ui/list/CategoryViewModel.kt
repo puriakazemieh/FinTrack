@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -46,6 +46,7 @@ class CategoryViewModel(
     private val _effect = Channel<CategoryEffect>()
     val effect = _effect.receiveAsFlow()
 
+    private var categoriesJob: kotlinx.coroutines.Job? = null
     private var activityJob: kotlinx.coroutines.Job? = null
 
     fun onIntent(intent: CategoryIntent) {
@@ -156,9 +157,21 @@ class CategoryViewModel(
             }
 
             is CategoryIntent.UpdatePositions -> {
+                // Replace only visible sibling slots. Search, collapsed branches and picker
+                // exclusions must not move hidden categories or change a parent relationship.
+                val order = intent.positions
+                val categories = state.value.allCategories
+                val slots = categories.withIndex().filter { it.value.id in order }.groupBy { it.value.parentId }
+                val positions = categories.mapIndexedNotNull { index, row -> row.id?.let { it to index } }.toMap().toMutableMap()
+                for (siblings in slots.values) {
+                    siblings.sortedBy { order[it.value.id] }.forEachIndexed { index, row ->
+                        positions[requireNotNull(row.value.id)] = siblings[index].index
+                    }
+                }
+                if (slots.isEmpty()) return
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.CategoryReordered)
                 viewModelScope.launch {
-                    updateCategoryPositionsUseCase(intent.positions)
+                    updateCategoryPositionsUseCase(positions)
                 }
             }
         }
@@ -171,8 +184,10 @@ class CategoryViewModel(
         parentId: Long? = null,
         isHierarchical: Boolean = false
     ) {
-        _state.update { it.copy(type = type, query = "", parentId = parentId) }
-        viewModelScope.launch {
+        categoriesJob?.cancel()
+        _state.update { it.copy(type = type, query = "", parentId = parentId, loaded = false,
+            isReorderShow = false, expandedCategoryIds = emptySet(), categories = emptyList(), allCategories = emptyList()) }
+        categoriesJob = viewModelScope.launch {
             val baseFlow = if (isHierarchical) {
                 observeCategoriesFlatUseCase(type).map { all ->
                     _state.update { it.copy(allCategories = all) }
@@ -225,11 +240,12 @@ class CategoryViewModel(
 
                 _state.update {
                     it.copy(
+                        loaded = true,
                         categories = finalCategories,
                         items = finalCategories.map { it.toItemUi() }.toSet()
                     )
                 }
-            }.stateIn(viewModelScope)
+            }.collect()
         }
     }
 
@@ -244,6 +260,7 @@ class CategoryViewModel(
 }
 
 data class CategoryState(
+    val loaded: Boolean = false,
     val activity: Map<Long, RecordActivity> = emptyMap(),
     val categories: List<Category> = emptyList(),
     val allCategories: List<Category> = emptyList(), // Store all for hierarchical view
