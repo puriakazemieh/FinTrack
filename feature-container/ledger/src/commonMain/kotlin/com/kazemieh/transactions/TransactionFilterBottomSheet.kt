@@ -1,5 +1,6 @@
 package com.kazemieh.transactions
 
+import com.kazemieh.designsystem.component.surface.datePeriodLabelText
 import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import androidx.compose.material3.rememberModalBottomSheetState
 import com.kazemieh.designsystem.component.surface.DesignEffects
@@ -55,7 +56,6 @@ import fintrack.core.designsystem.generated.resources.label_type
 import fintrack.core.designsystem.generated.resources.msg_filters_combined
 import fintrack.core.designsystem.generated.resources.persons
 import fintrack.core.designsystem.generated.resources.tags
-import fintrack.core.designsystem.generated.resources.this_month
 import fintrack.core.designsystem.generated.resources.this_week
 import fintrack.core.designsystem.generated.resources.today
 import fintrack.core.designsystem.generated.resources.type_expense
@@ -103,7 +103,7 @@ fun TransactionFilterBottomSheet(
                 val periods = listOf(
                     DateFilterType.TODAY to stringResource(Res.string.today),
                     DateFilterType.THIS_WEEK to stringResource(Res.string.this_week),
-                    DateFilterType.THIS_MONTH to stringResource(Res.string.this_month),
+                    DateFilterType.THIS_MONTH to datePeriodLabelText(DateFilterType.THIS_MONTH),
                     DateFilterType.THIS_YEAR to stringResource(Res.string.label_this_year)
                 )
 

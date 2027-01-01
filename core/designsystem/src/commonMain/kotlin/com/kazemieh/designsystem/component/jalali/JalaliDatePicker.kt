@@ -1,6 +1,7 @@
 package com.kazemieh.designsystem.component.jalali
 
 
+import com.kazemieh.designsystem.jalaliMonthNameResource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -60,18 +61,6 @@ import fintrack.core.designsystem.generated.resources.dp_dow_wed
 import fintrack.core.designsystem.generated.resources.dp_select_month
 import fintrack.core.designsystem.generated.resources.dp_select_year
 import fintrack.core.designsystem.generated.resources.dp_today
-import fintrack.core.designsystem.generated.resources.month_aban
-import fintrack.core.designsystem.generated.resources.month_azar
-import fintrack.core.designsystem.generated.resources.month_bahman
-import fintrack.core.designsystem.generated.resources.month_dey
-import fintrack.core.designsystem.generated.resources.month_esfand
-import fintrack.core.designsystem.generated.resources.month_farvardin
-import fintrack.core.designsystem.generated.resources.month_khordad
-import fintrack.core.designsystem.generated.resources.month_mehr
-import fintrack.core.designsystem.generated.resources.month_mordad
-import fintrack.core.designsystem.generated.resources.month_ordibehesht
-import fintrack.core.designsystem.generated.resources.month_shahrivar
-import fintrack.core.designsystem.generated.resources.month_tir
 import org.jetbrains.compose.resources.stringResource
 
 
@@ -328,26 +317,9 @@ fun JalaliCalendarView(
                     )
                 }
 
-                val monthRows = listOf(
-                    listOf(
-                        4 to stringResource(Res.string.month_tir),
-                        3 to stringResource(Res.string.month_khordad),
-                        2 to stringResource(Res.string.month_ordibehesht),
-                        1 to stringResource(Res.string.month_farvardin)
-                    ),
-                    listOf(
-                        8 to stringResource(Res.string.month_aban),
-                        7 to stringResource(Res.string.month_mehr),
-                        6 to stringResource(Res.string.month_shahrivar),
-                        5 to stringResource(Res.string.month_mordad)
-                    ),
-                    listOf(
-                        12 to stringResource(Res.string.month_esfand),
-                        11 to stringResource(Res.string.month_bahman),
-                        10 to stringResource(Res.string.month_dey),
-                        9 to stringResource(Res.string.month_azar)
-                    )
-                )
+                val monthRows = (1..12).chunked(4).map { row ->
+                    row.asReversed().map { month -> month to stringResource(jalaliMonthNameResource(month)) }
+                }
 
                 for (row in monthRows) {
                     Row(

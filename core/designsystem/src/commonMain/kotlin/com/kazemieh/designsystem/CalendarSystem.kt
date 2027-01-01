@@ -1,5 +1,23 @@
 package com.kazemieh.designsystem
 
+import androidx.compose.runtime.Composable
+import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.gregorian_month_names
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
+import fintrack.core.designsystem.generated.resources.month_farvardin
+import fintrack.core.designsystem.generated.resources.month_ordibehesht
+import fintrack.core.designsystem.generated.resources.month_khordad
+import fintrack.core.designsystem.generated.resources.month_tir
+import fintrack.core.designsystem.generated.resources.month_mordad
+import fintrack.core.designsystem.generated.resources.month_shahrivar
+import fintrack.core.designsystem.generated.resources.month_mehr
+import fintrack.core.designsystem.generated.resources.month_aban
+import fintrack.core.designsystem.generated.resources.month_azar
+import fintrack.core.designsystem.generated.resources.month_dey
+import fintrack.core.designsystem.generated.resources.month_bahman
+import fintrack.core.designsystem.generated.resources.month_esfand
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.jalali.JalaliCalendar
@@ -48,6 +66,35 @@ fun formatCalendarDayAndMonth(
         "${it.day.toPersianDigits()} ${it.monthString}"
     }
     CalendarSystem.GREGORIAN -> formatCalendarDate(timestamp, calendarSystem, timeZone)
+}
+
+fun jalaliMonthNameResource(month: Int): StringResource = when (month) {
+    1 -> Res.string.month_farvardin
+    2 -> Res.string.month_ordibehesht
+    3 -> Res.string.month_khordad
+    4 -> Res.string.month_tir
+    5 -> Res.string.month_mordad
+    6 -> Res.string.month_shahrivar
+    7 -> Res.string.month_mehr
+    8 -> Res.string.month_aban
+    9 -> Res.string.month_azar
+    10 -> Res.string.month_dey
+    11 -> Res.string.month_bahman
+    12 -> Res.string.month_esfand
+    else -> error("Invalid Jalali month: $month")
+}
+
+@Composable
+fun calendarMonthName(
+    timestamp: Long,
+    calendarSystem: CalendarSystem = LocalCalendarSystem.current,
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): String = when (calendarSystem) {
+    CalendarSystem.JALALI -> stringResource(jalaliMonthNameResource(JalaliCalendar.fromTimestamp(timestamp, timeZone).month))
+    CalendarSystem.GREGORIAN -> {
+        val date = Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(timeZone).date
+        stringArrayResource(Res.array.gregorian_month_names)[date.month.ordinal]
+    }
 }
 
 /** Month length for the proleptic Gregorian calendar, independent of platform APIs. */

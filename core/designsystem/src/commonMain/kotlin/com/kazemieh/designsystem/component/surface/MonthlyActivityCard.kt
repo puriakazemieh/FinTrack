@@ -1,5 +1,6 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.calendarMonthName
 import androidx.compose.runtime.Composable
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.picker.FinTrackIcons
@@ -21,7 +22,6 @@ import com.kazemieh.jalali.JalaliCalendar
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.label_expense
 import fintrack.core.designsystem.generated.resources.label_income
-import fintrack.core.designsystem.generated.resources.this_month
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -78,7 +78,7 @@ fun MonthlyActivityCard(items: List<TransactionWithRelations>, type: Transaction
         hasSymbol -> Res.string.expense_widget
         else -> Res.string.label_expense
     }
-    val period = if (hasSymbol) activityMonthLabel(window.first) else stringResource(Res.string.this_month)
+    val period = activityMonthLabel(window.first)
     FinancialSummaryCard(
         title = stringResource(label) + " " + period,
         titleIcon = symbol?.let { vector ->
@@ -101,11 +101,4 @@ fun MonthlyActivityCard(items: List<TransactionWithRelations>, type: Transaction
 fun activityCurrencyCode(): String = LocalCurrency.current.code
 
 @Composable
-fun activityMonthLabel(timestamp: Long): String {
-    val zone = TimeZone.currentSystemDefault()
-    return when (LocalCalendarSystem.current) {
-        CalendarSystem.JALALI -> JalaliCalendar.fromTimestamp(timestamp, zone).monthString
-        CalendarSystem.GREGORIAN -> localizedDigits(Instant.fromEpochMilliseconds(timestamp)
-            .toLocalDateTime(zone).monthNumber.toString().padStart(2, '0'))
-    }
-}
+fun activityMonthLabel(timestamp: Long): String = calendarMonthName(timestamp)

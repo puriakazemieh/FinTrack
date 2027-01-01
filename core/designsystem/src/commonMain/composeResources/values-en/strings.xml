@@ -495,16 +495,16 @@
     <string name="placeholder_user_initial">P</string>
     <string name="placeholder_user_name">User</string>
 
-    <string name="month_farvardin">Ferdinand</string>
-    <string name="month_ordibehesht">Paradise</string>
-    <string name="month_khordad">Khartoum</string>
-    <string name="month_tir">Arrow</string>
-    <string name="month_mordad">The spring.</string>
-    <string name="month_shahrivar">September</string>
-    <string name="month_mehr">Seal</string>
+    <string name="month_farvardin">Farvardin</string>
+    <string name="month_ordibehesht">Ordibehesht</string>
+    <string name="month_khordad">Khordad</string>
+    <string name="month_tir">Tir</string>
+    <string name="month_mordad">Mordad</string>
+    <string name="month_shahrivar">Shahrivar</string>
+    <string name="month_mehr">Mehr</string>
     <string name="month_aban">Aban</string>
     <string name="month_azar">Azar</string>
-    <string name="month_dey">Dee</string>
+    <string name="month_dey">Dey</string>
     <string name="month_bahman">Bahman</string>
     <string name="month_esfand">Esfand</string>
 

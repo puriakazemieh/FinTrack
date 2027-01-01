@@ -1,6 +1,7 @@
 package com.kazemieh.transactions
 
 
+import com.kazemieh.designsystem.component.surface.monthFilterNameResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.DateFilterHelper
@@ -29,11 +30,8 @@ import com.kazemieh.domain.usecase.TransactionUseCaseGroup
 import com.kazemieh.preferences.FinTrackPreferences
 import fintrack.core.designsystem.generated.resources.*
 import fintrack.core.designsystem.generated.resources.label_year_short
-import fintrack.core.designsystem.generated.resources.last_month
 import fintrack.core.designsystem.generated.resources.last_week
-import fintrack.core.designsystem.generated.resources.next_month
 import fintrack.core.designsystem.generated.resources.next_week
-import fintrack.core.designsystem.generated.resources.this_month
 import fintrack.core.designsystem.generated.resources.this_week
 import fintrack.core.designsystem.generated.resources.today
 import fintrack.core.designsystem.generated.resources.tomorrow
@@ -383,10 +381,10 @@ class TransactionsViewModel(
         timeZone: TimeZone = TimeZone.currentSystemDefault()
     ): Pair<DateRange?, UiText> {
         val range = getRange(type, customFrom, customTo, timeZone)
-        return Pair(range, range?.label?.toUiText(range.start) ?: UiText.DynamicString(""))
+        return Pair(range, range?.label?.toUiText(range.start, timeZone) ?: UiText.DynamicString(""))
     }
 
-    private fun DateRangeLabel?.toUiText(currentStart: Long? = null): UiText {
+    private fun DateRangeLabel?.toUiText(currentStart: Long? = null, timeZone: TimeZone = TimeZone.currentSystemDefault()): UiText {
         return when (val label = this) {
             is DateRangeLabel.Text -> UiText.DynamicString(label.value)
             is DateRangeLabel.Filter -> {
@@ -397,9 +395,8 @@ class TransactionsViewModel(
                     DateFilterType.THIS_WEEK -> UiText.StringResourceText(Res.string.this_week)
                     DateFilterType.LAST_WEEK -> UiText.StringResourceText(Res.string.last_week)
                     DateFilterType.NEXT_WEEK -> UiText.StringResourceText(Res.string.next_week)
-                    DateFilterType.THIS_MONTH -> UiText.StringResourceText(Res.string.this_month)
-                    DateFilterType.LAST_MONTH -> UiText.StringResourceText(Res.string.last_month)
-                    DateFilterType.NEXT_MONTH -> UiText.StringResourceText(Res.string.next_month)
+                    DateFilterType.THIS_MONTH, DateFilterType.LAST_MONTH, DateFilterType.NEXT_MONTH ->
+                        UiText.StringResourceText(monthFilterNameResource(label.type, currentStart, timeZone))
                     DateFilterType.THIS_YEAR -> UiText.StringResourceText(Res.string.label_this_year)
                     DateFilterType.LAST_YEAR,
                     DateFilterType.NEXT_YEAR -> {
@@ -475,7 +472,7 @@ data class TransactionsState(
     val endDate: String? = null,
     val startDateTimeStamp: Long? = null,
     val endDateTimeStamp: Long? = null,
-    val textDate: UiText = UiText.StringResourceText(Res.string.this_month),
+    val textDate: UiText = UiText.StringResourceText(monthFilterNameResource(DateFilterType.THIS_MONTH)),
     val textPeriodRange: UiText = UiText.DynamicString(""),
 
     val isSourceSheetVisible: Boolean = false,

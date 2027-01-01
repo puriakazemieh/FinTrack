@@ -1,5 +1,6 @@
 package com.kazemieh.fixed_expense.ui.list
 
+import com.kazemieh.designsystem.component.surface.datePeriodLabelText
 import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.formatCalendarDate
 import com.kazemieh.designsystem.component.localizedDigits
@@ -81,7 +82,7 @@ fun FixedExpenseListScreen(
         }
     }
 
-    val displayLabel = dateRangeLabelText(state.dateRange?.label)
+    val displayLabel = dateRangeLabelText(state.dateRange?.label, state.dateRange?.start)
     val range = state.dateRange
     var recordedOnly by rememberSaveable { mutableStateOf(false) }
     val groups = if (!recordedOnly) state.grouped else state.grouped.mapValues { (_, expenses) ->
@@ -153,8 +154,11 @@ fun FixedExpenseListScreen(
                 }
             }
             Tabs(
-                tabs = listOf(Res.string.this_month, Res.string.fixed_upcoming, Res.string.fixed_already_recorded)
-                    .map { stringResource(it) },
+                tabs = listOf(
+                    datePeriodLabelText(DateFilterType.THIS_MONTH),
+                    stringResource(Res.string.fixed_upcoming),
+                    stringResource(Res.string.fixed_already_recorded)
+                ),
                 active = selectedPeriod,
                 onChange = { tab ->
                     recordedOnly = tab == 2

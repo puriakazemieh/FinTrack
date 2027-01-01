@@ -9,6 +9,10 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import com.kazemieh.common.DateFilterHelper
+import com.kazemieh.common.DateFilterType
+import com.kazemieh.common.persiandatetime.extensions.persianMonth
+import kotlinx.datetime.TimeZone
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -30,7 +34,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -157,11 +161,17 @@ class RecordDetailsInstrumentation : Instrumentation() {
         await("ابزارها")
     }
 
+    private fun monthName(type: DateFilterType = DateFilterType.THIS_MONTH): String {
+        val zone = TimeZone.currentSystemDefault()
+        val start = checkNotNull(DateFilterHelper.getRange(type, timeZone = zone)).start
+        return DateFilterHelper.persianDateFromMillis(start, zone).persianMonth().displayName
+    }
+
     override fun onStart() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (section !in setOf("transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (section !in setOf("periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -661,6 +671,59 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     capture("sms-design-ignored")
                     tap(pending)
                     awaitSelectedTab(pending)
+                    passed++
+                }
+                "periodMonthNames" -> {
+                    stage = section
+                    val currentMonth = monthName()
+                    val previousMonth = monthName(DateFilterType.LAST_MONTH)
+                    val tab = await("transactions tab") { it.matches("تراکنش‌ها") || it.matches("تراکنش") }
+                    tap(checkNotNull(tab.text).toString())
+                    await(currentMonth)
+                    check(nodes().none { it.matches("این ماه") })
+                    tap(currentMonth)
+                    tap("بازه قبلی")
+                    await(previousMonth)
+                    check(nodes().none { it.matches("ماه قبل") })
+                    capture("period-month-previous")
+                    tap("بازه بعدی")
+                    await(currentMonth)
+                    tap("امروز")
+                    await("today in period header") { it.contentDescription?.toString()?.endsWith(": امروز") == true }
+                    tap("این هفته")
+                    await("week in period header") { it.contentDescription?.toString()?.endsWith(": این هفته") == true }
+                    tap("امسال")
+                    await("year in period header") { it.contentDescription?.toString()?.endsWith(": امسال") == true }
+                    tap(currentMonth)
+                    await("month in period header") { it.contentDescription?.toString()?.endsWith(": $currentMonth") == true }
+                    tap("فیلتر")
+                    await(currentMonth)
+                    check(nodes().none { it.matches("این ماه") })
+                    capture("period-month-filter")
+                    passed++
+                }
+                "periodMonthTools" -> {
+                    stage = section
+                    val currentMonth = monthName()
+                    fun openTool(name: String) {
+                        setField(await("tool search") { it.isEditable }, name)
+                        tap(name)
+                    }
+                    openTool("بودجه‌ها")
+                    tap("فیلتر")
+                    await(currentMonth)
+                    check(nodes().none { it.matches("این ماه") })
+                    capture("period-month-budget")
+                    back()
+                    openTool("هزینه ثابت")
+                    await("هزینه ثابت جدید")
+                    await(currentMonth)
+                    check(nodes().none { it.matches("این ماه") })
+                    tap("فیلتر")
+                    await("بازه قبلی")
+                    tap("بازه قبلی")
+                    await(monthName(DateFilterType.LAST_MONTH))
+                    capture("period-month-fixed")
                     passed++
                 }
                 "transactionSelection" -> {
@@ -1395,7 +1458,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("ثبت‌شده")
                     check(nodes().none { it.matches("اینترنت خانه") })
                     tap("آینده")
-                    tap("این ماه")
+                    tap(monthName())
                     tap("اینترنت خانه")
                     await("افزودن به تراکنش‌ها")
                     capture("fixed-detail")
@@ -1832,7 +1895,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("ثبت‌شده")
                     check(nodes().none { it.matches("اجاره خانه") })
                     tap("آینده")
-                    tap("این ماه")
+                    tap(monthName())
                     await("اجاره خانه")
                     passed++
                     back()

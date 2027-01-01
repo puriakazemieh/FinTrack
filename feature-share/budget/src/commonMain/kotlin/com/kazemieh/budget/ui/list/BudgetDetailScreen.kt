@@ -16,7 +16,8 @@ import androidx.compose.ui.unit.dp
 import com.kazemieh.common.budgetPeriodRange
 import com.kazemieh.common.model.BudgetPeriod
 import com.kazemieh.designsystem.component.surface.TransactionSummary
-import com.kazemieh.designsystem.component.surface.activityMonthLabel
+import com.kazemieh.designsystem.CalendarSystem
+import com.kazemieh.designsystem.calendarMonthName
 import com.kazemieh.common.model.BudgetWithProgress
 import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianDigits
@@ -64,7 +65,7 @@ internal fun BudgetDetailScreen(
     val currency = Currency.valueOf(budget.currencyCode)
     fun money(amount: Long, unit: Boolean = true) =
         if (hidden) "••••••" else MoneyFormatter.format(amount, currency, unit).withLRM()
-    val periodEnd = if (budget.period == BudgetPeriod.MONTHLY) activityMonthLabel(budget.startAt) else null
+    val periodEnd = if (budget.period == BudgetPeriod.MONTHLY) calendarMonthName(budget.startAt, CalendarSystem.JALALI) else null
     val remaining = budget.amount - item.spentAmount
     val percent = item.exactPercentage()
     val zone = TimeZone.currentSystemDefault()

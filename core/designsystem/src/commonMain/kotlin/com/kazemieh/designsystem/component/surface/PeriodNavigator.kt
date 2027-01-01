@@ -32,7 +32,6 @@ import fintrack.core.designsystem.generated.resources.label_next_period
 import fintrack.core.designsystem.generated.resources.label_previous_period
 import fintrack.core.designsystem.generated.resources.label_range
 import fintrack.core.designsystem.generated.resources.label_this_year
-import fintrack.core.designsystem.generated.resources.this_month
 import fintrack.core.designsystem.generated.resources.this_week
 import fintrack.core.designsystem.generated.resources.today
 import org.jetbrains.compose.resources.stringResource
@@ -124,7 +123,7 @@ fun PeriodNavigator(
     val periods = listOfNotNull(
         DateFilterType.TODAY to stringResource(Res.string.today),
         DateFilterType.THIS_WEEK to stringResource(Res.string.this_week),
-        DateFilterType.THIS_MONTH to stringResource(Res.string.this_month),
+        DateFilterType.THIS_MONTH to datePeriodLabelText(DateFilterType.THIS_MONTH),
         DateFilterType.THIS_YEAR to stringResource(Res.string.label_this_year),
         if (excludeCustomRange) null else DateFilterType.CUSTOM_RANGE to stringResource(Res.string.label_range)
     )

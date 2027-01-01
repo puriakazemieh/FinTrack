@@ -1,5 +1,6 @@
 package com.kazemieh.transactions
 
+import com.kazemieh.designsystem.component.surface.datePeriodLabelText
 import com.kazemieh.designsystem.DesignIcons
 import fintrack.core.designsystem.generated.resources.filter_date_order_error
 import fintrack.core.designsystem.generated.resources.label_search
@@ -250,17 +251,8 @@ fun DateFilterBottomSheet(
         )
 
         filters.forEach { type ->
-            val label = when (type) {
-                DateFilterType.TODAY -> Res.string.today
-                DateFilterType.YESTERDAY -> Res.string.yesterday
-                DateFilterType.THIS_WEEK -> Res.string.this_week
-                DateFilterType.LAST_WEEK -> Res.string.last_week
-                DateFilterType.THIS_MONTH -> Res.string.this_month
-                DateFilterType.LAST_MONTH -> Res.string.last_month
-                else -> Res.string.all
-            }
             FintrackBodyLargeText(
-                text = stringResource(label).toPersianDigits(),
+                text = datePeriodLabelText(type).toPersianDigits(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onDateRange(type) }

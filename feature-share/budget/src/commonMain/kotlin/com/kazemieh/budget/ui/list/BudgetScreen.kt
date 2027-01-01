@@ -131,8 +131,7 @@ fun BudgetScreen(
     val inset = LocalSpacing.current.pageInset
     val hidden = LocalHideBalance.current
     val range = state.dateRange
-    val displayLabel = dateRangeLabelText(range?.label)
-    val periodText = if (period == BudgetPeriod.MONTHLY && range != null) activityMonthLabel(range.start) else displayLabel
+    val displayLabel = dateRangeLabelText(range?.label, range?.start)
     var actions by remember { mutableStateOf<BudgetWithProgress?>(null) }
     LaunchedEffect(period, range?.start, state.searchQuery) { listState.scrollToItem(0) }
 
@@ -180,7 +179,7 @@ fun BudgetScreen(
                     val total = rows.sumOf { it.budget.amount }
                     val spent = rows.sumOf { it.spentAmount }
                     FinancialSummaryCard(
-                        title = stringResource(Res.string.budget_form_remaining, periodText),
+                        title = stringResource(Res.string.budget_form_remaining, displayLabel),
                         titleIcon = { Icon(DesignIcons.ChartPie, null, tint = colors.onBalance) },
                         value = if (hidden) "••••••" else localizedDigits((total - spent).coerceAtLeast(0).toPersianPrice())
                     ) {
