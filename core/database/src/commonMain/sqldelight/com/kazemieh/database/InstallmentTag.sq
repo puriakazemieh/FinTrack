@@ -20,3 +20,10 @@ getTagsForInstallment:
 SELECT t.* FROM tag t
 INNER JOIN installment_tag it ON t.id = it.tagId
 WHERE it.installmentId = ?;
+
+copyTagRefs:
+INSERT OR IGNORE INTO installment_tag(installmentId, tagId)
+SELECT installmentId, :toId FROM installment_tag WHERE tagId = :fromId;
+
+deleteTagRefs:
+DELETE FROM installment_tag WHERE tagId = :fromId;

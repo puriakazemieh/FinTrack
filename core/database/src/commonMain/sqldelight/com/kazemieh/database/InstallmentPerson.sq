@@ -20,3 +20,10 @@ getPersonsForInstallment:
 SELECT p.* FROM person p
 INNER JOIN installment_person ip ON p.id = ip.personId
 WHERE ip.installmentId = ?;
+
+copyPersonRefs:
+INSERT OR IGNORE INTO installment_person(installmentId, personId)
+SELECT installmentId, :toId FROM installment_person WHERE personId = :fromId;
+
+deletePersonRefs:
+DELETE FROM installment_person WHERE personId = :fromId;

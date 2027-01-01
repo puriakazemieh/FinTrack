@@ -4,11 +4,13 @@ import com.kazemieh.designsystem.ThemeMode
 import com.kazemieh.designsystem.AppTheme
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kazemieh.common.toEnglishDigits
 import com.kazemieh.domain.usecase.PreferenceUseCases
 import com.kazemieh.domain.usecase.SeedDataUseCase
 import com.kazemieh.preferences.FinTrackPreferences
 import com.kazemieh.notifications.ui.PermissionSnapshot
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -67,7 +69,7 @@ class OnboardingViewModel(
                 }
             }
             is OnboardingIntent.UpdateSourceDetails -> {
-                val cleanBalance = normalizeDigits(intent.balance)
+                val cleanBalance = intent.balance.toEnglishDigits().replace('−', '-')
                 _state.update { it.copy(sourceName = intent.name, sourceBalance = cleanBalance) }
             }
             is OnboardingIntent.SelectCurrency -> {
@@ -153,8 +155,9 @@ class OnboardingViewModel(
     }
 
     private fun finishOnboarding(useDefault: Boolean = false) {
+        if (_state.value.isLoading) return
+        _state.update { it.copy(isLoading = true) }
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
             try {
                 // Save theme preference
                 preferenceUseCases.setStringPreference(
@@ -170,7 +173,7 @@ class OnboardingViewModel(
                     _state.value.selectedCurrency
                 )
 
-                val balanceValue = normalizeDigits(_state.value.sourceBalance).toLongOrNull() ?: 0L
+                val balanceValue = _state.value.sourceBalance.toLongOrNull() ?: 0L
                 val customSource = if (useDefault || (_state.value.sourceName.isBlank() && balanceValue == 0L)) {
                     null
                 } else {
@@ -232,10 +235,12 @@ class OnboardingViewModel(
                 )
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.OnboardingCompleted)
                 _effect.send(OnboardingEffect.NavigateToDashboard)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 crashReporter.recordException(e, "onboarding_seed_failed")
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureActionFailed("onboarding", "seed_failed"))
-                _effect.send(OnboardingEffect.ShowError(e.message ?: "Unknown Error"))
+                _effect.send(OnboardingEffect.SaveFailed)
             } finally {
                 _state.update { it.copy(isLoading = false) }
             }
@@ -283,15 +288,5 @@ sealed interface OnboardingIntent {
 
 sealed interface OnboardingEffect {
     data object NavigateToDashboard : OnboardingEffect
-    data class ShowError(val message: String) : OnboardingEffect
-}
-
-private fun normalizeDigits(input: String): String = buildString(input.length) {
-    for (ch in input) {
-        when (ch) {
-            in '0'..'9' -> append(ch)
-            in '۰'..'۹' -> append(('0'.code + (ch.code - '۰'.code)).toChar())
-            in '٠'..'٩' -> append(('0'.code + (ch.code - '٠'.code)).toChar())
-        }
-    }
+    data object SaveFailed : OnboardingEffect
 }

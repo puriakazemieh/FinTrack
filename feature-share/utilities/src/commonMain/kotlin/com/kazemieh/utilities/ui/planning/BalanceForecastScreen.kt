@@ -34,6 +34,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun BalanceForecastScreen(
     vm: BalanceForecastViewModel = koinViewModel(),
+    showAlert: Boolean = false,
     onDue: (ScheduledAmount) -> Unit,
     permissionLauncher: @Composable (Boolean, (Boolean) -> Unit) -> Unit,
     onBack: () -> Unit
@@ -47,7 +48,10 @@ fun BalanceForecastScreen(
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val start = ForecastIntent.Start(LocalCurrency.current.code, LocalCalendarSystem.current)
-    LaunchedEffect(start) { vm.onIntent(start) }
+    LaunchedEffect(start, showAlert) {
+        vm.onIntent(start)
+        if (showAlert) vm.onIntent(ForecastIntent.Open(ForecastPage.DETAIL))
+    }
     val options = state.options
     val schedule = state.schedule
     val page = state.page

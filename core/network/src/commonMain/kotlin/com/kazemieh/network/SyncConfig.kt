@@ -1,5 +1,7 @@
 package com.kazemieh.network
 
+import com.kazemieh.domain.repository.PreferenceRepository
+
 /**
  * Central, overridable configuration for server sync. Values default to the local
  * development server (the Android emulator maps host localhost to 10.0.2.2). A real
@@ -27,5 +29,14 @@ object SyncConfig {
         baseUrl = url.trim()
         apiKey = token.trim()
         enabled = wantEnabled && baseUrl.isNotBlank() && apiKey.isNotBlank()
+    }
+
+    /** Workers and manual sync can start before the settings screen is opened. */
+    fun loadSaved(preferences: PreferenceRepository) {
+        apply(
+            preferences.getString(PREF_SERVER_URL, ""),
+            preferences.getString(PREF_TOKEN, ""),
+            preferences.getBoolean(PREF_ENABLED, false)
+        )
     }
 }

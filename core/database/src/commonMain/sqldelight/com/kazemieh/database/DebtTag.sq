@@ -17,3 +17,10 @@ SELECT tagId FROM debt_tag WHERE debtId = ?;
 
 deleteTagsByDebtId:
 DELETE FROM debt_tag WHERE debtId = ?;
+
+copyTagRefs:
+INSERT OR IGNORE INTO debt_tag(debtId, tagId)
+SELECT debtId, :toId FROM debt_tag WHERE tagId = :fromId;
+
+deleteTagRefs:
+DELETE FROM debt_tag WHERE tagId = :fromId;

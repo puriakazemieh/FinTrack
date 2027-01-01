@@ -1152,6 +1152,8 @@
     <string name="notif_channel_debt">Mahnung von Schulden und Forderungen</string>
     <string name="notif_channel_desc">Ankündigungen des Fintrak-Programms</string>
     <string name="notif_action_register">Schnelle Aufzeichnung</string>
+    <string name="sms_restore_pending">Zurück zu offenen SMS</string>
+    <string name="sms_restore_failed">Die SMS konnte nicht wiederhergestellt werden. Versuche es erneut.</string>
     <string name="notif_action_ignore">Nichtbeachtung</string>
     <string name="notif_action_manage">Management</string>
     <string name="bank_label">Bank %1$s</string>

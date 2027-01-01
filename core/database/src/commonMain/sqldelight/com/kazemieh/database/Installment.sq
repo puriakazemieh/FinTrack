@@ -154,3 +154,11 @@ UPDATE installment SET sourceId = :toSourceId, updatedAt = :updatedAt, syncStatu
 
 moveInstallmentsCategory:
 UPDATE installment SET categoryId = :toCategoryId, updatedAt = :updatedAt, syncStatus = 1 WHERE categoryId = :fromCategoryId AND syncStatus != 2;
+
+markChangedByTag:
+UPDATE installment SET updatedAt = :updatedAt, syncStatus = 1
+WHERE syncStatus != 2 AND id IN (SELECT installmentId FROM installment_tag WHERE tagId = :tagId);
+
+markChangedByPerson:
+UPDATE installment SET updatedAt = :updatedAt, syncStatus = 1
+WHERE syncStatus != 2 AND id IN (SELECT installmentId FROM installment_person WHERE personId = :personId);

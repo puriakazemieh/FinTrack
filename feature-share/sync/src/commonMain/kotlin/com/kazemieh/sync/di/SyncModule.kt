@@ -11,6 +11,6 @@ import org.koin.dsl.module
 
 val syncModule = module {
     single<SyncSessionRepository> { ServerSession(get()) }
-    single { ServerSyncManager(get<BackupRepository>(), get<SyncService>()) }
+    single { ServerSyncManager(get<BackupRepository>(), get<SyncService>(), get()) }
     viewModelOf(::SyncViewModel)
 }

@@ -165,7 +165,7 @@ sealed class Screen {
     data object GroupSplit : Screen()
 
     @Serializable
-    data object BalanceForecast : Screen()
+    data class BalanceForecast(val showAlert: Boolean = false) : Screen()
 
     @Serializable
     data object News : Screen()

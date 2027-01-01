@@ -176,7 +176,7 @@ fun NavGraphBuilder.bottomBarNavGraph(
                 onNavigateToAIAdvisor = { navController.navigate(Screen.AIAdvisor) },
                 onNavigateToFxRates = { navController.navigate(Screen.FxRates) },
                 onOpenSplit = { navController.navigate(Screen.GroupSplit) },
-                onOpenForecast = { navController.navigate(Screen.BalanceForecast) },
+                onOpenForecast = { navController.navigate(Screen.BalanceForecast()) },
                 onNavigateToCurrencyConverter = { navController.navigate(Screen.CurrencyConverter()) },
                 onNavigateToNews = { navController.navigate(Screen.News) },
                 onNavigateToFAQ = { navController.navigate(Screen.FAQ) },
@@ -208,8 +208,10 @@ fun NavGraphBuilder.bottomBarNavGraph(
             GroupSplitScreen { navController.popBackStack() }
         }
 
-        composable<Screen.BalanceForecast>(deepLinks = listOf(navDeepLink { uriPattern = "fintrack://forecast" })) {
-            BalanceForecastScreen(onDue = { event ->
+        composable<Screen.BalanceForecast>(
+            deepLinks = listOf(navDeepLink { uriPattern = "fintrack://forecast?showAlert={showAlert}" })
+        ) { entry ->
+            BalanceForecastScreen(showAlert = entry.toRoute<Screen.BalanceForecast>().showAlert, onDue = { event ->
                 when (event.kind) {
                     DueKind.CHECK -> navController.navigate(Screen.CheckEdit(event.recordId))
                     DueKind.DEBT -> navController.navigate(Screen.DebtEdit(event.recordId))

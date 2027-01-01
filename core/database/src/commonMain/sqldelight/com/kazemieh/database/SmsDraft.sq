@@ -54,6 +54,10 @@ ignoreUnusedSmsDraft:
 UPDATE sms_draft SET ignoredAt = coalesce(ignoredAt, :ignoredAt)
 WHERE id = :id AND isUsed = 0;
 
+restoreIgnoredSmsDraft:
+UPDATE sms_draft SET ignoredAt = NULL
+WHERE id = :id AND isUsed = 0 AND ignoredAt > :cutoff;
+
 observeIgnoredSmsDrafts:
 SELECT * FROM sms_draft WHERE isUsed = 0 AND ignoredAt > :cutoff ORDER BY ignoredAt DESC, id DESC;
 

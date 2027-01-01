@@ -39,7 +39,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section.startsWith("finance") || section in setOf("expenseReportReference", "firstTransactionReference", "marketRefreshReference", "advisorReference", "converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "frequentTransaction", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section.startsWith("finance") || section in setOf("expenseReportReference", "firstTransactionReference", "marketRefreshReference", "advisorReference", "converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "deleteMoveCommit", "lockRecovery", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "frequentTransaction", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -100,6 +100,262 @@ class RecordDetailsInstrumentation : Instrumentation() {
             SystemClock.sleep(250)
         }
         error("$stage missing document control $description")
+    }
+
+    private fun testSmsAcceptance() {
+        stage = section
+        val koin = org.koin.java.KoinJavaComponent.getKoin()
+        val drafts = koin.get<com.kazemieh.domain.repository.SmsDraftRepository>()
+        val transactions = koin.get<com.kazemieh.domain.repository.TransactionRepository>()
+        val before = kotlinx.coroutines.runBlocking { transactions.getTransactionCount() }
+        tap("۲ پیامک بانکی در انتظار تأیید")
+        capture("sms-review")
+        fun reveal(label: String) {
+            repeat(8) {
+                if (nodes().any { it.matches(label) }) return
+                scroll()
+            }
+            await(label)
+        }
+        reveal("نادیده گرفتن")
+        tap("نادیده گرفتن")
+        await("نادیده‌گرفته‌شده‌ها (۱)")
+        kotlinx.coroutines.runBlocking {
+            val ignored = listOfNotNull(drafts.getSmsDraftById(1), drafts.getSmsDraftById(2))
+                .single { it.ignoredAt != null }
+            check(!ignored.isUsed && transactions.getTransactionCount() == before)
+        }
+        tap("نادیده‌گرفته‌شده‌ها (۱)")
+        await("این پیامک‌ها تا ۳۰ روز پس از نادیده‌گرفتن قابل ثبت‌اند و سپس خودکار پاک می‌شوند.")
+        capture("sms-ignored")
+        tap("پیامک‌های جدید (۱)")
+        reveal("ثبت سریع")
+        capture("sms-register-action")
+        tap("ثبت سریع")
+        reveal("پیامک منتظر ثبت وجود ندارد.")
+        kotlinx.coroutines.runBlocking {
+            check(transactions.getTransactionCount() == before + 1)
+            val posted = listOfNotNull(drafts.getSmsDraftById(1), drafts.getSmsDraftById(2))
+                .single { it.isUsed }
+            check(posted.ignoredAt == null)
+            val transaction = transactions.getAllTransactions().single {
+                it.sourceId == posted.sourceId && it.categoryId == posted.categoryId &&
+                    it.timeStamp == posted.timeStamp && it.amount == posted.amount / 10
+            }
+            check(transaction.type == posted.type)
+        }
+        capture("sms-registered")
+        passed++
+
+        tap("نادیده‌گرفته‌شده‌ها (۱)")
+        reveal("بازگشت به پیامک‌های جدید")
+        capture("sms-return-to-pending")
+        tap("بازگشت به پیامک‌های جدید")
+        await("پیامک‌های جدید (۱)")
+        val restored = kotlinx.coroutines.runBlocking {
+            check(transactions.getTransactionCount() == before + 1)
+            listOfNotNull(drafts.getSmsDraftById(1), drafts.getSmsDraftById(2))
+                .single { !it.isUsed }
+                .also { check(it.ignoredAt == null) }
+        }
+        passed++
+
+        val secondId = kotlinx.coroutines.runBlocking {
+            drafts.addSmsDraft(restored.copy(id = 0, timeStamp = restored.timeStamp + 300_000L))
+        }
+        tap("پیامک‌های جدید (۲)")
+        val batch = "ثبت سریع همه (۲ آماده)"
+        reveal(batch)
+        tap(batch)
+        await("پیامک منتظر ثبت وجود ندارد.")
+        kotlinx.coroutines.runBlocking {
+            check(transactions.getTransactionCount() == before + 3)
+            check(drafts.getSmsDraftById(restored.id)?.isUsed == true)
+            check(drafts.getSmsDraftById(secondId)?.isUsed == true)
+        }
+        capture("sms-batch-registered")
+        passed++
+    }
+
+    private fun testFilterAcceptance() {
+        stage = section
+        val matching = "خرید سوپرمارکت"
+        val otherCategory = "خرج دستهٔ دیگر"
+        val otherSource = "خرج منبع دیگر"
+        val income = "حقوق آذر"
+        val apply = "نمایش تراکنش‌ها"
+        fun reveal(label: String) {
+            repeat(8) {
+                if (nodes().any { it.matches(label) }) return
+                scroll()
+            }
+            await(label)
+        }
+        tap("تراکنش‌ها")
+        tap("فیلتر")
+        await(apply)
+        capture("filter-initial")
+        tap("خرج")
+        reveal("ملت")
+        tap("ملت")
+        reveal("خوراک")
+        tap("خوراک")
+        capture("filter-combined")
+        tap(apply)
+        await("خوراک")
+        await("خالص")
+        await("filtered expenses 640,000") { it.text?.toString()?.replace('٬', ',') == "۶۴۰,۰۰۰" }
+        capture("filter-summary")
+        reveal(matching)
+        reveal("کافه باغ")
+        check(nodes().none { it.matches(otherCategory) || it.matches(otherSource) || it.matches(income) })
+        capture("filter-results")
+
+        tap("فیلتر")
+        await(apply)
+        capture("filter-combined-top")
+        tap("پاک کردن همه")
+        await(apply)
+        capture("filter-cleared")
+        tap(apply)
+        for (description in listOf(income, otherCategory, otherSource)) reveal(description)
+        check(nodes().none { it.matches("پاک کردن همه") })
+        capture("filter-results-cleared")
+        passed++
+    }
+
+    private fun testDeleteMoves() {
+        val ledger = org.koin.java.KoinJavaComponent.getKoin()
+            .get<com.kazemieh.domain.repository.TransactionRepository>()
+        val targetPerson = kotlinx.coroutines.runBlocking {
+            ledger.addPerson(com.kazemieh.common.model.Person(name = "شخص آزمایشی مقصد"))
+        }
+        val dbPath = targetContext.getDatabasePath("fintrack.db")
+        fun db() = android.database.sqlite.SQLiteDatabase.openDatabase(
+            dbPath.absolutePath, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE
+        )
+        fun count(query: String, vararg args: Long): Long =
+            db().use { connection ->
+                connection.rawQuery(query, args.map(Long::toString).toTypedArray()).use {
+                    check(it.moveToFirst())
+                    it.getLong(0)
+                }
+            }
+
+        db().use { connection ->
+            connection.execSQL("INSERT OR IGNORE INTO installment_person SELECT id, 1 FROM installment WHERE syncStatus != 2")
+            connection.execSQL("INSERT OR IGNORE INTO fixed_expense_person SELECT id, 1 FROM fixed_expense WHERE syncStatus != 2")
+            connection.execSQL("INSERT OR IGNORE INTO installment_tag SELECT id, 1 FROM installment WHERE syncStatus != 2")
+            connection.execSQL("INSERT OR IGNORE INTO fixed_expense_tag SELECT id, 1 FROM fixed_expense WHERE syncStatus != 2")
+            connection.execSQL("INSERT OR IGNORE INTO debt_tag SELECT id, 1 FROM debt WHERE syncStatus != 2")
+            connection.execSQL("INSERT OR IGNORE INTO note_tag SELECT id, 1 FROM note_table WHERE syncStatus != 2")
+            connection.execSQL("INSERT OR IGNORE INTO shopping_item_tag SELECT id, 1 FROM shopping_item_table WHERE syncStatus != 2")
+            connection.execSQL("UPDATE shopping_item_table SET categoryId = 7 WHERE categoryId IS NULL")
+        }
+        val initial = ledgerSnapshot()
+        fun move(tool: String, from: String, to: String, action: String) {
+            stage = "$section $tool"
+            if (nodes().none { it.matches(tool) }) scroll()
+            tap(tool)
+            tap(from)
+            tap("عملیات $from")
+            tap("حذف")
+            val option = await(action) { it.text?.toString()?.trim() == action }
+            val bounds = Rect().also(option::getBoundsInScreen)
+            tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+            val field = await("destination field") { node ->
+                val text = node.text?.toString().orEmpty()
+                text.contains("انتخاب کنید") || text.contains("اضافه کنید") || text == "انتخاب برچسب"
+            }
+            tap(field.text.toString())
+            tap(to)
+            capture("delete-move-confirm-${tool.hashCode()}")
+            confirmTwice("تایید")
+            SystemClock.sleep(400)
+            check(nodes().none { it.matches("عملیات $from") })
+            back()
+            await("ابزارها")
+        }
+
+        move("منابع مالی", "سامان", "ملت", "انتقال به یک منبع دیگر")
+        check(count("SELECT count(*) FROM transactions WHERE syncStatus != 2 AND (sourceId = 2 OR sourceEndId = 2)") == 0L)
+        kotlinx.coroutines.runBlocking {
+            check(ledger.getSourceById(1)?.balance == initial.source + initial.destination)
+            check(ledger.getDefaultSource()?.id == 1L)
+            check(ledger.getTransactionCount() == initial.transactions)
+        }
+        passed++
+
+        move("دسته‌ها", "حمل‌ونقل", "خوراک", "انتقال به یک دسته‌بندی دیگر")
+        check(count("SELECT count(*) FROM shopping_item_table WHERE categoryId = 7 AND syncStatus != 2") == 0L)
+        check(count("SELECT count(*) FROM shopping_item_table WHERE categoryId = 6 AND syncStatus != 2") > 0L)
+        kotlinx.coroutines.runBlocking { check(ledger.getDefaultCategory(TransactionType.EXPENSE).id == 6L) }
+        passed++
+
+        val personTables = listOf("transaction_person", "installment_person", "fixed_expense_person", "debt", "check_table")
+        val people = personTables.associateWith { count("SELECT count(*) FROM $it WHERE personId = 1") }
+        move("اشخاص", "مریم احمدی", "شخص آزمایشی مقصد", "انتقال به شخص دیگر")
+        for ((table, total) in people) {
+            check(count("SELECT count(*) FROM $table WHERE personId = ?", targetPerson) == total) { table }
+            check(count("SELECT count(*) FROM $table WHERE personId = 1") == 0L) { table }
+        }
+        passed++
+
+        val tagTables = listOf("transaction_tag", "installment_tag", "fixed_expense_tag", "debt_tag", "note_tag", "shopping_item_tag")
+        val tags = tagTables.associateWith { count("SELECT count(*) FROM $it WHERE tagId IN (1, 2)") }
+        move("برچسب‌ها", "کار", "تفریح", "انتقال به برچسب دیگر")
+        for ((table, total) in tags) {
+            check(count("SELECT count(*) FROM $table WHERE tagId = 2") == total) { table }
+            check(count("SELECT count(*) FROM $table WHERE tagId = 1") == 0L) { table }
+        }
+        kotlinx.coroutines.runBlocking {
+            check(ledger.getSourceById(1)?.balance == initial.source + initial.destination)
+            check(ledger.getTransactionCount() == initial.transactions)
+        }
+        passed++
+    }
+
+    private fun testLockRecovery() {
+        stage = section
+        await("رمز را وارد کنید")
+        tap("رمز را فراموش کردم")
+        await("بازیابی رمز عبور")
+        await("Test question")
+        fun answer(text: String) {
+            val field = await("recovery answer") { it.isEditable }
+            check(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+            }))
+            tap("بررسی پاسخ")
+        }
+        answer("Incorrect synthetic answer")
+        await("incorrect answer error") { it.text?.toString()?.contains("اشتباه") == true }
+        capture("pin-recovery-wrong")
+        answer("Test answer")
+        await("خانه")
+        val preferences = org.koin.java.KoinJavaComponent.getKoin().get<PreferenceUseCases>()
+        check(!preferences.getBooleanPreference(com.kazemieh.preferences.FinTrackPreferences.PREF_LOCK_ENABLED, true))
+        check(!preferences.getBooleanPreference(com.kazemieh.preferences.FinTrackPreferences.PREF_BIOMETRIC_ENABLED, true))
+        passed++
+    }
+
+    private fun verifyForecastAlertIsNotRepeated(postTime: Long) {
+        val workManager = androidx.work.WorkManager.getInstance(targetContext)
+        val notificationManager = targetContext.getSystemService(android.app.NotificationManager::class.java)
+        repeat(2) {
+            val request = androidx.work.OneTimeWorkRequestBuilder<com.kazemieh.notifications.BalanceAlertWorker>().build()
+            workManager.enqueue(request).result.get(10, java.util.concurrent.TimeUnit.SECONDS)
+            val deadline = SystemClock.elapsedRealtime() + 15000
+            while (SystemClock.elapsedRealtime() < deadline) {
+                val state = workManager.getWorkInfoById(request.id).get(5, java.util.concurrent.TimeUnit.SECONDS)?.state
+                if (state?.isFinished == true) break
+                SystemClock.sleep(150)
+            }
+            check(workManager.getWorkInfoById(request.id).get(5, java.util.concurrent.TimeUnit.SECONDS)?.state ==
+                androidx.work.WorkInfo.State.SUCCEEDED)
+            val alert = notificationManager.activeNotifications.single { it.id == 615008 }
+            check(alert.postTime == postTime) { "The balance alert was posted again for the same shortfall" }
+        }
     }
 
     private fun AccessibilityNodeInfo.matches(label: String) =
@@ -254,7 +510,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (!section.startsWith("settingsReview") && section !in setOf("financeTransfer", "financeDelete", "financeCurrency", "expenseReportReference", "firstTransactionReference", "dateTimePickerDesign", "profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "frequentTransaction", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (!section.startsWith("settingsReview") && section !in setOf("lockRecovery", "financeTransfer", "financeDelete", "financeCurrency", "expenseReportReference", "firstTransactionReference", "dateTimePickerDesign", "profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "frequentTransaction", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -637,6 +893,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         passed++
                     }
                 }
+                "lockRecovery" -> testLockRecovery()
+                "deleteMoveCommit" -> testDeleteMoves()
                 "deleteMovePicker" -> {
                     fun tapMove(label: String) {
                         val action = await(label) { it.text?.toString()?.trim() == label }
@@ -1228,93 +1486,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     }
                     passed++
                 }
-                "filterAcceptance" -> {
-                    stage = section
-                    val matching = "خرید سوپرمارکت"
-                    val otherCategory = "خرج دستهٔ دیگر"
-                    val otherSource = "خرج منبع دیگر"
-                    val income = "حقوق آذر"
-                    val apply = "نمایش تراکنش‌ها"
-                    fun reveal(label: String) {
-                        repeat(8) {
-                            if (nodes().any { it.matches(label) }) return
-                            scroll()
-                        }
-                        await(label)
-                    }
-                    tap("تراکنش‌ها")
-                    tap("فیلتر")
-                    await(apply)
-                    capture("filter-initial")
-                    tap("خرج")
-                    reveal("ملت")
-                    tap("ملت")
-                    reveal("خوراک")
-                    tap("خوراک")
-                    capture("filter-combined")
-                    tap(apply)
-                    await("خوراک")
-                    reveal(matching)
-                    check(nodes().none { it.matches(otherCategory) || it.matches(otherSource) || it.matches(income) })
-                    capture("filter-results")
-
-                    tap("فیلتر")
-                    await(apply)
-                    capture("filter-combined-top")
-                    tap("پاک کردن همه")
-                    await(apply)
-                    capture("filter-cleared")
-                    tap(apply)
-                    for (description in listOf(income, otherCategory, otherSource)) reveal(description)
-                    check(nodes().none { it.matches("پاک کردن همه") })
-                    capture("filter-results-cleared")
-                    passed++
-                }
-                "smsAcceptance" -> {
-                    stage = section
-                    val koin = org.koin.java.KoinJavaComponent.getKoin()
-                    val drafts = koin.get<com.kazemieh.domain.repository.SmsDraftRepository>()
-                    val transactions = koin.get<com.kazemieh.domain.repository.TransactionRepository>()
-                    val before = kotlinx.coroutines.runBlocking { transactions.getTransactionCount() }
-                    tap("۲ پیامک بانکی در انتظار تأیید")
-                    capture("sms-review")
-                    fun reveal(label: String) {
-                        repeat(8) {
-                            if (nodes().any { it.matches(label) }) return
-                            scroll()
-                        }
-                        await(label)
-                    }
-                    reveal("نادیده گرفتن")
-                    tap("نادیده گرفتن")
-                    await("نادیده‌گرفته‌شده‌ها (۱)")
-                    kotlinx.coroutines.runBlocking {
-                        val ignored = listOfNotNull(drafts.getSmsDraftById(1), drafts.getSmsDraftById(2))
-                            .single { it.ignoredAt != null }
-                        check(!ignored.isUsed && transactions.getTransactionCount() == before)
-                    }
-                    tap("نادیده‌گرفته‌شده‌ها (۱)")
-                    await("این پیامک‌ها تا ۳۰ روز پس از نادیده‌گرفتن قابل ثبت‌اند و سپس خودکار پاک می‌شوند.")
-                    capture("sms-ignored")
-                    tap("پیامک‌های جدید (۱)")
-                    reveal("ثبت سریع")
-                    capture("sms-register-action")
-                    tap("ثبت سریع")
-                    reveal("پیامک منتظر ثبت وجود ندارد.")
-                    kotlinx.coroutines.runBlocking {
-                        check(transactions.getTransactionCount() == before + 1)
-                        val posted = listOfNotNull(drafts.getSmsDraftById(1), drafts.getSmsDraftById(2))
-                            .single { it.isUsed }
-                        check(posted.ignoredAt == null)
-                        val transaction = transactions.getAllTransactions().single {
-                            it.sourceId == posted.sourceId && it.categoryId == posted.categoryId &&
-                                it.timeStamp == posted.timeStamp && it.amount == posted.amount / 10
-                        }
-                        check(transaction.type == posted.type)
-                    }
-                    capture("sms-registered")
-                    passed++
-                }
+                "filterAcceptance" -> testFilterAcceptance()
+                "smsAcceptance" -> testSmsAcceptance()
                 "smsDesign" -> {
                     stage = section
                     val pending = "پیامک‌های جدید (۱)"
@@ -1739,6 +1912,10 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             await("کد عبور را دوباره وارد کنید")
                             pin("1234")
                             await("پاسخ سوال امنیتی")
+                            val preferences = org.koin.java.KoinJavaComponent.getKoin().get<PreferenceUseCases>()
+                            check(!preferences.getBooleanPreference(
+                                com.kazemieh.preferences.FinTrackPreferences.PREF_LOCK_ENABLED, false
+                            ))
                             val fields = nodes().filter { it.isEditable }
                             setField(fields.first(), "Test question")
                             val answer = nodes().filter { it.isEditable }.last()
@@ -2130,7 +2307,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         if (scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) SystemClock.sleep(700)
                     }
                     check(menuVerified)
-                    val expectedMenus = sectionNames.filterNot { it == "دستاوردها" }.map { "عملیات $it" }
+                    val expectedMenus = sectionNames.map { "عملیات $it" }
                     check(menuLabels.containsAll(expectedMenus)) {
                         "Missing widget menu buttons: ${expectedMenus.filterNot { it in menuLabels }}"
                     }
@@ -2863,7 +3040,9 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         passed++
                         tap("تنظیم هشدار مانده")
                         await("ذخیره هشدار")
-                        enter("حد امن • تومان", "50000000")
+                        tap("حد امن • تومان")
+                        "۵۰۰۰۰۰۰۰".forEach { tap("رقم $it") }
+                        tap("تمام")
                         val toggle = await("balance switch") { it.isCheckable && !it.isChecked }
                         check(toggle.performAction(AccessibilityNodeInfo.ACTION_CLICK))
                         SystemClock.sleep(400)
@@ -2875,7 +3054,11 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         while (manager.activeNotifications.none { it.id == 615008 } && SystemClock.elapsedRealtime() < deadline) {
                             SystemClock.sleep(250)
                         }
-                        check(manager.activeNotifications.any { it.id == 615008 }) { "Balance alert was not delivered" }
+                        val alert = manager.activeNotifications.singleOrNull { it.id == 615008 }
+                            ?: error("Balance alert was not delivered")
+                        verifyForecastAlertIsNotRepeated(alert.postTime)
+                        checkNotNull(alert.notification.contentIntent).send()
+                        await("دیدن سررسیدها")
                         capture("P8")
                         tap("دیدن سررسیدها")
                         await("بررسی تأخیر چک")

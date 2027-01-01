@@ -85,3 +85,7 @@ UPDATE check_table SET categoryId = :toCategoryId, updatedAt = :updatedAt, syncS
 
 nullifyChecksCategory:
 UPDATE check_table SET categoryId = NULL, updatedAt = :updatedAt, syncStatus = 1 WHERE categoryId = :fromCategoryId AND syncStatus != 2;
+
+moveChecksPerson:
+UPDATE check_table SET personId = :toPersonId, updatedAt = :updatedAt, syncStatus = 1
+WHERE personId = :fromPersonId AND syncStatus != 2;

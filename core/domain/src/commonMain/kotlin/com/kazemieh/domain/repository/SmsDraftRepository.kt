@@ -8,6 +8,8 @@ interface SmsDraftRepository {
     fun observeUnusedSmsDrafts(): Flow<List<SmsDraft>>
     /** Explicit ignore retains the unused draft for thirty days from the first action. */
     suspend fun ignoreSmsDraft(id: Long)
+    /** Return an unexpired, unused draft to the pending list. */
+    suspend fun restoreIgnoredSmsDraft(id: Long)
     suspend fun deleteExpiredIgnoredSmsDrafts()
     suspend fun markSmsDraftAsUsed(id: Long)
     suspend fun deleteSmsDraft(id: Long)

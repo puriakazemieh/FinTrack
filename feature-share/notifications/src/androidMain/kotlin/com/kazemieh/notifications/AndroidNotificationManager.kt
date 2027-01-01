@@ -373,7 +373,7 @@ class AndroidNotificationManager(
         val recordId = extraId.takeIf { it > 0 }
         val tag = notificationTag(channelId, id, recordId)
         val defaultUri = when (channelId) {
-            NotificationManager.CHANNEL_FORECAST -> "fintrack://forecast"
+            NotificationManager.CHANNEL_FORECAST -> "fintrack://forecast?showAlert=true"
             NotificationManager.CHANNEL_INSTALLMENT -> "fintrack://installment"
             NotificationManager.CHANNEL_FIXED_EXPENSE -> recordId?.let { "fintrack://fixed-expense/detail?expenseId=$it" }
                 ?: "fintrack://fixed-expense"

@@ -94,6 +94,8 @@ fun DeleteTagBottomSheet(
 
     if (state.isTagListShow) {
         TagPickerSingleBottomSheet(
+            excludedId = tag.id,
+            showEditButton = false,
             onTagClick = { viewModel.onIntent(DeleteTagIntent.SetMoveTag(it)) },
             onDismiss = { viewModel.onIntent(DeleteTagIntent.ShowAllTagList) }
         )

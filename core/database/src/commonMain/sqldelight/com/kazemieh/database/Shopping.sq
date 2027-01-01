@@ -116,3 +116,18 @@ AND (:tagIdsSize = 0 OR EXISTS (
 ))
 GROUP BY s.id
 ORDER BY s.position ASC;
+
+markChangedByTag:
+UPDATE shopping_item_table SET updatedAt = :updatedAt, syncStatus = 1
+WHERE syncStatus != 2 AND id IN (SELECT shoppingItemId FROM shopping_item_tag WHERE tagId = :tagId);
+
+copyTagRefs:
+INSERT OR IGNORE INTO shopping_item_tag(shoppingItemId, tagId)
+SELECT shoppingItemId, :toId FROM shopping_item_tag WHERE tagId = :fromId;
+
+deleteTagRefs:
+DELETE FROM shopping_item_tag WHERE tagId = :fromId;
+
+moveShoppingCategory:
+UPDATE shopping_item_table SET categoryId = :toCategoryId, updatedAt = :updatedAt, syncStatus = 1
+WHERE categoryId = :fromCategoryId AND syncStatus != 2;

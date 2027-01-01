@@ -7,6 +7,7 @@ import io.ktor.client.call.body
 import io.ktor.client.request.*
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 
 class SyncService(private val client: HttpClient) {
 
@@ -25,19 +26,22 @@ class SyncService(private val client: HttpClient) {
     }
 
     suspend fun uploadBackup(userId: String, data: BackupData) {
-        client.post("${SyncConfig.baseUrl}/upload") {
+        val response = client.post("${SyncConfig.baseUrl}/upload") {
             parameter("userId", userId)
             header("X-API-Key", SyncConfig.apiKey)
             contentType(ContentType.Application.Json)
             setBody(data)
         }
+        check(response.status.isSuccess()) { "HTTP ${response.status.value}" }
     }
 
     suspend fun downloadBackup(userId: String, since: Long? = null): BackupData {
-        return client.get("${SyncConfig.baseUrl}/download") {
+        val response = client.get("${SyncConfig.baseUrl}/download") {
             parameter("userId", userId)
             if (since != null) parameter("since", since)
             header("X-API-Key", SyncConfig.apiKey)
-        }.body()
+        }
+        check(response.status.isSuccess()) { "HTTP ${response.status.value}" }
+        return response.body()
     }
 }

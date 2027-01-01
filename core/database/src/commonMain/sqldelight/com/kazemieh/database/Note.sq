@@ -54,3 +54,7 @@ SELECT * FROM note_table WHERE syncStatus = 1;
 
 markNoteAsSynced:
 UPDATE note_table SET syncStatus = 0 WHERE id = ?;
+
+markChangedByTag:
+UPDATE note_table SET updatedAt = :updatedAt, syncStatus = 1
+WHERE syncStatus != 2 AND id IN (SELECT noteId FROM note_tag WHERE tagId = :tagId);

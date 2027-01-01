@@ -243,3 +243,11 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 batchConvertAmounts:
 UPDATE transactions SET amount = CAST(CAST(amount AS REAL) * :rate AS INTEGER), amountTransfer = CAST(CAST(COALESCE(amountTransfer, 0) AS REAL) * :rate AS INTEGER), currencyCode = :newCode, updatedAt = :now, syncStatus = 1 WHERE currencyCode = :oldCode AND syncStatus != 2;
+
+markChangedByTag:
+UPDATE transactions SET updatedAt = :updatedAt, syncStatus = 1
+WHERE syncStatus != 2 AND id IN (SELECT transactionId FROM transaction_tag WHERE tagId = :tagId);
+
+markChangedByPerson:
+UPDATE transactions SET updatedAt = :updatedAt, syncStatus = 1
+WHERE syncStatus != 2 AND id IN (SELECT transactionId FROM transaction_person WHERE personId = :personId);

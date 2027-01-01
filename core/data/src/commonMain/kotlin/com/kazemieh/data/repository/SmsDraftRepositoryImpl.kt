@@ -36,15 +36,19 @@ class SmsDraftRepositoryImpl(
             }
         }.onStart { deleteExpiredIgnoredSmsDrafts() }.distinctUntilChanged()
 
-    private fun SmsDraft.isExpired(now: Long): Boolean = !isUsed && ignoredAt?.let {
-        it <= now.coerceAtLeast(Long.MIN_VALUE + SMS_IGNORED_RETENTION_MILLIS) - SMS_IGNORED_RETENTION_MILLIS
-    } == true
+    private fun retentionCutoff(now: Long): Long =
+        now.coerceAtLeast(Long.MIN_VALUE + SMS_IGNORED_RETENTION_MILLIS) - SMS_IGNORED_RETENTION_MILLIS
+
+    private fun SmsDraft.isExpired(now: Long): Boolean =
+        !isUsed && ignoredAt?.let { it <= retentionCutoff(now) } == true
 
     override suspend fun ignoreSmsDraft(id: Long) = localDataSource.ignoreSmsDraft(id, nowMillis())
 
-    override suspend fun deleteExpiredIgnoredSmsDrafts() = localDataSource.deleteExpiredIgnoredSmsDrafts(
-        nowMillis().coerceAtLeast(Long.MIN_VALUE + SMS_IGNORED_RETENTION_MILLIS) - SMS_IGNORED_RETENTION_MILLIS
-    )
+    override suspend fun restoreIgnoredSmsDraft(id: Long) =
+        localDataSource.restoreIgnoredSmsDraft(id, retentionCutoff(nowMillis()))
+
+    override suspend fun deleteExpiredIgnoredSmsDrafts() =
+        localDataSource.deleteExpiredIgnoredSmsDrafts(retentionCutoff(nowMillis()))
 
     override suspend fun markSmsDraftAsUsed(id: Long) {
         localDataSource.markSmsDraftAsUsed(id)

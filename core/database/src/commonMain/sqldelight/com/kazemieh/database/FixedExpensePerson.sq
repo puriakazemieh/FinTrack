@@ -20,3 +20,10 @@ getPersonsForFixedExpense:
 SELECT p.* FROM person p
 INNER JOIN fixed_expense_person fep ON p.id = fep.personId
 WHERE fep.fixedExpenseId = ?;
+
+copyPersonRefs:
+INSERT OR IGNORE INTO fixed_expense_person(fixedExpenseId, personId)
+SELECT fixedExpenseId, :toId FROM fixed_expense_person WHERE personId = :fromId;
+
+deletePersonRefs:
+DELETE FROM fixed_expense_person WHERE personId = :fromId;

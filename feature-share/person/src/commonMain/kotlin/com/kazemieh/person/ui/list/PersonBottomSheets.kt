@@ -131,7 +131,8 @@ fun PersonPickerSingleBottomSheet(
     onDismiss: () -> Unit,
     onNavigateToTransactions: ((Person) -> Unit)? = null,
     isEditShow: Boolean = false,
-    showEditButton: Boolean = true
+    showEditButton: Boolean = true,
+    excludedId: Long? = null
 ) {
     LaunchedEffect(Unit) {
         viewModel.onIntent(PersonIntent.GetAllPerson)
@@ -180,7 +181,7 @@ fun PersonPickerSingleBottomSheet(
                         onDismiss()
                     },
                     trailingContent = {
-                            IconButton(onClick = { viewModel.onIntent(PersonIntent.OnToggleReorder) }) {
+                            if (showEditButton) IconButton(onClick = { viewModel.onIntent(PersonIntent.OnToggleReorder) }) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Sort,
                                     contentDescription = null,
@@ -219,7 +220,7 @@ fun PersonPickerSingleBottomSheet(
                             onDismiss()
                         }
                     },
-                    items = state.filteredPersons.map {
+                    items = state.filteredPersons.filterNot { excludedId != null && it.id == excludedId }.map {
                         EntityItem(
                             id = it.id ?: 0,
                             name = it.name,

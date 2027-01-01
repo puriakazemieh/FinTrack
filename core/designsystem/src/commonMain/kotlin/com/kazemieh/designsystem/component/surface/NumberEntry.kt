@@ -113,8 +113,11 @@ fun NumberKeypad(
 
 @Composable
 private fun NumberKey(key: String?, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
-    val digitLabel = key?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }?.let {
-        stringResource(Res.string.number_digit_key, localizedDigits(it))
+    val keyLabel = when {
+        key == "-" -> stringResource(Res.string.number_toggle_sign)
+        key != null && key.isNotEmpty() && key.all(Char::isDigit) ->
+            stringResource(Res.string.number_digit_key, localizedDigits(key))
+        else -> null
     }
     Surface(
         onClick = onClick,
@@ -122,7 +125,7 @@ private fun NumberKey(key: String?, modifier: Modifier, enabled: Boolean, onClic
         shape = RoundedCornerShape(15.dp),
         color = LocalFintrackColors.current.cardSurface,
         modifier = modifier.heightIn(min = if (key in setOf("-", ".", "")) 44.dp else 52.dp)
-            .then(if (digitLabel == null) Modifier else Modifier.semantics { contentDescription = digitLabel })
+            .then(if (keyLabel == null) Modifier else Modifier.semantics { contentDescription = keyLabel })
     ) {
         Box(contentAlignment = Alignment.Center) {
             when (key) {

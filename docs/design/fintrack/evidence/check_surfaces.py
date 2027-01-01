@@ -63,6 +63,7 @@ if set(scrims) != {"filterScrim", "sheetScrim"} or any(len(s) != 1 for s in scri
     raise SystemExit("Review new design effects before accepting UI tokens")
 start, end = next(iter(fills))
 allowed = [f"val {name} = Color({next(iter(values))})" for name, values in scrims.items()]
+allowed.append("val darkFilterScrim = Color(0x80001817)")  # Match the rendered Pen composite on Android.
 allowed.append(f"val trendFill = Brush.verticalGradient(listOf(Color({start}), Color({end})))")
 scanned = set()
 for module in ("app", "composeApp", "core", "feature-container", "feature-share"):

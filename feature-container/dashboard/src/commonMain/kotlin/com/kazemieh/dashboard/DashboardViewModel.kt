@@ -385,6 +385,24 @@ class DashboardViewModel(
                 }
             }
 
+            is DashboardIntent.RestoreSmsDraft -> {
+                if (_state.value.isSmsDeleting || _state.value.isSmsRegistering) return
+                _state.update { it.copy(isSmsDeleting = true, smsGeneralError = null) }
+                viewModelScope.launch {
+                    try {
+                        smsDraftRepository.restoreIgnoredSmsDraft(intent.id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        _state.update {
+                            it.copy(smsGeneralError = UiText.StringResourceText(Res.string.sms_restore_failed))
+                        }
+                    } finally {
+                        _state.update { it.copy(isSmsDeleting = false) }
+                    }
+                }
+            }
+
             is DashboardIntent.DeleteSmsDraft -> {
                 if (_state.value.isSmsDeleting || _state.value.isSmsRegistering) return
                 _state.update { it.copy(isSmsDeleting = true, smsDeleteError = null) }
@@ -631,6 +649,7 @@ sealed interface DashboardIntent {
     data class SelectSmsList(val ignored: Boolean) : DashboardIntent
     data class OpenSmsDraftTransaction(val draftId: Long) : DashboardIntent
     data class IgnoreSmsDraft(val draft: SmsDraft) : DashboardIntent
+    data class RestoreSmsDraft(val id: Long) : DashboardIntent
     data class DeleteSmsDraft(val draft: SmsDraft) : DashboardIntent
     data object IgnoreAllSmsDrafts : DashboardIntent
     data object RegisterAllSmsDrafts : DashboardIntent

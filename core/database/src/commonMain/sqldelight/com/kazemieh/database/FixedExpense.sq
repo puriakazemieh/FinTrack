@@ -122,3 +122,11 @@ UPDATE fixed_expense SET categoryId = :toCategoryId, updatedAt = :updatedAt, syn
 
 nullifyFixedExpensesCategory:
 UPDATE fixed_expense SET categoryId = NULL, updatedAt = :updatedAt, syncStatus = 1 WHERE categoryId = :fromCategoryId AND syncStatus != 2;
+
+markChangedByTag:
+UPDATE fixed_expense SET updatedAt = :updatedAt, syncStatus = 1
+WHERE syncStatus != 2 AND id IN (SELECT fixedExpenseId FROM fixed_expense_tag WHERE tagId = :tagId);
+
+markChangedByPerson:
+UPDATE fixed_expense SET updatedAt = :updatedAt, syncStatus = 1
+WHERE syncStatus != 2 AND id IN (SELECT fixedExpenseId FROM fixed_expense_person WHERE personId = :personId);

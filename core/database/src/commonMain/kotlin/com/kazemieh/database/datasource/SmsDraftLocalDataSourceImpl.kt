@@ -70,6 +70,10 @@ class SmsDraftLocalDataSourceImpl(
         smsDraftQueries.ignoreUnusedSmsDraft(ignoredAt, id)
     }
 
+    override suspend fun restoreIgnoredSmsDraft(id: Long, cutoff: Long): Unit = withContext(Dispatchers.Default) {
+        smsDraftQueries.restoreIgnoredSmsDraft(id, cutoff)
+    }
+
     override suspend fun deleteExpiredIgnoredSmsDrafts(cutoff: Long): Unit = withContext(Dispatchers.Default) {
         smsDraftQueries.deleteExpiredIgnoredSmsDrafts(cutoff)
     }

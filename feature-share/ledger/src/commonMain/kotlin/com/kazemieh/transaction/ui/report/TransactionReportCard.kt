@@ -55,7 +55,6 @@ import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.LeadingIconStyle
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.label_amount_with_unit
 import fintrack.core.designsystem.generated.resources.label_cashflow_calendar
 import fintrack.core.designsystem.generated.resources.weekday_initials
 import fintrack.core.designsystem.generated.resources.label_expense
@@ -96,116 +95,68 @@ fun SummaryCard(
 
             Spacer(Modifier.height(10.dp))
 
-            val filterType = state.filterParams.type
-            if (filterType == null || filterType == TransactionType.ALL.count) {
-                val chart: @Composable () -> Unit = {
-                    Box(contentAlignment = Alignment.Center) {
-                        MiniDonut(
-                            income = state.totalIncome,
-                            expense = state.totalExpense,
-                            transfer = state.totalTransfer,
-                            modifier = Modifier.size(106.dp)
-                        )
-                        if (state.endReached) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                FintrackTitleLargeText(localizedInteger(state.items.size))
-                                FintrackLabelSmallText(stringResource(if (state.items.size == 1) Res.string.transaction else Res.string.unit_transaction).trim())
-                            }
+            val chart: @Composable () -> Unit = {
+                Box(contentAlignment = Alignment.Center) {
+                    MiniDonut(
+                        income = state.totalIncome,
+                        expense = state.totalExpense,
+                        transfer = state.totalTransfer,
+                        modifier = Modifier.size(106.dp)
+                    )
+                    if (state.endReached) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            FintrackTitleLargeText(localizedInteger(state.items.size))
+                            FintrackLabelSmallText(stringResource(if (state.items.size == 1) Res.string.transaction else Res.string.unit_transaction).trim())
                         }
                     }
                 }
-                val summary: @Composable (Modifier) -> Unit = { modifier ->
-                    Column(
-                        modifier = modifier,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        SummaryRow(
-                            label = stringResource(Res.string.label_income),
-                            value = state.totalIncome,
-                            color = surfaceColors.accent
-                        )
-                        SummaryRow(
-                            label = stringResource(Res.string.label_expense),
-                            value = state.totalExpense,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        SummaryRow(
-                            label = stringResource(Res.string.type_transfer),
-                            value = state.totalTransfer,
-                            color = FintrackBlue
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(top = 4.dp),
-                            color = surfaceColors.divider
-                        )
-                        SummaryRow(
-                            label = stringResource(Res.string.label_net),
-                            valueStr = state.balance,
-                            color = if (state.isPositiveBalance) surfaceColors.accent else MaterialTheme.colorScheme.error,
-                            isBold = true
-                        )
-                    }
-                }
-                val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    if (maxWidth < 122.dp + 173.dp * fontScale) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            chart()
-                            summary(Modifier.fillMaxWidth())
-                        }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            chart()
-                            summary(Modifier.weight(1f))
-                        }
-                    }
-                }
-            } else {
-                val (label, value, color) = when (filterType) {
-                    TransactionType.INCOME.count -> Triple(
-                        stringResource(Res.string.label_income),
-                        state.totalIncome,
-                        surfaceColors.accent
-                    )
-
-                    TransactionType.EXPENSE.count -> Triple(
-                        stringResource(Res.string.label_expense),
-                        state.totalExpense,
-                        MaterialTheme.colorScheme.error
-                    )
-
-                    TransactionType.TRANSFER.count -> Triple(
-                        stringResource(Res.string.type_transfer),
-                        state.totalTransfer,
-                        FintrackBlue
-                    )
-
-                    else -> Triple("", 0L, surfaceColors.text)
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            }
+            val summary: @Composable (Modifier) -> Unit = { modifier ->
+                Column(
+                    modifier = modifier,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(color))
-                        FintrackTitleSmallText(text = label, color = surfaceColors.text)
-                    }
-                    FintrackTitleLargeText(
-                        text = stringResource(
-                            Res.string.label_amount_with_unit,
-                            value.toPersianPrice(),
-                            localizedCurrencyUnit()
-                        ),
-                        color = color,
-                        fontWeight = FontWeight.W700
+                    SummaryRow(
+                        label = stringResource(Res.string.label_income),
+                        value = state.totalIncome,
+                        color = surfaceColors.accent
                     )
+                    SummaryRow(
+                        label = stringResource(Res.string.label_expense),
+                        value = state.totalExpense,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    SummaryRow(
+                        label = stringResource(Res.string.type_transfer),
+                        value = state.totalTransfer,
+                        color = FintrackBlue
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(top = 4.dp),
+                        color = surfaceColors.divider
+                    )
+                    SummaryRow(
+                        label = stringResource(Res.string.label_net),
+                        valueStr = state.balance,
+                        color = if (state.isPositiveBalance) surfaceColors.accent else MaterialTheme.colorScheme.error,
+                        isBold = true
+                    )
+                }
+            }
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (maxWidth < 122.dp + 173.dp * fontScale) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        chart()
+                        summary(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        chart()
+                        summary(Modifier.weight(1f))
+                    }
                 }
             }
         }

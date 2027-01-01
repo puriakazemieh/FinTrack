@@ -166,6 +166,7 @@ fun BudgetRow(
             stringResource(Res.string.percentage_format, localizedInteger(budgetProgress.exactPercentage())),
             if (budgetProgress.progress >= 0.8f) ink else colors.text
         )
-        WidgetProgress(budgetProgress.progress, ink, thickness = 7.dp)
+        val fill = if (budgetProgress.progress in 0.8f..1f) FintrackBudgetWarning else ink
+        WidgetProgress(budgetProgress.progress, fill, thickness = 7.dp)
     }
 }

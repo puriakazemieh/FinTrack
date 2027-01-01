@@ -1,13 +1,13 @@
 package com.kazemieh.data.repository
 
 import com.kazemieh.domain.repository.BackupRepository
+import com.kazemieh.domain.repository.PreferenceRepository
 import com.kazemieh.domain.repository.SyncRepository
-import com.kazemieh.data_contract.datasource.SyncLocalDataSource
 import com.kazemieh.network.SyncConfig
 import com.kazemieh.network.service.SyncService
 
 class SyncRepositoryImpl(
-    private val syncLocalDataSource: SyncLocalDataSource,
+    private val preferences: PreferenceRepository,
     private val backupRepository: BackupRepository,
     private val syncService: SyncService
 ) : SyncRepository {
@@ -26,6 +26,7 @@ class SyncRepositoryImpl(
     }
 
     override suspend fun syncAll() {
+        SyncConfig.loadSaved(preferences)
         // Skip entirely unless a real server is configured, so the periodic background
         // worker never hits the dev URL (which fails with a cleartext-HTTP error).
         if (!SyncConfig.enabled) return

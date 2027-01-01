@@ -87,6 +87,7 @@ fun SmsDetectionSheet(
     onQuickRegister: (SmsDraft) -> Unit,
     onEdit: (SmsDraft) -> Unit,
     onIgnore: (SmsDraft) -> Unit,
+    onRestore: (SmsDraft) -> Unit,
     onDelete: (SmsDraft) -> Unit,
     onDeleteAll: () -> Unit,
     onUpdateDraft: (SmsDraft) -> Unit,
@@ -209,7 +210,8 @@ fun SmsDetectionSheet(
                             isReady = draft.id in readyIds, enabled = !isBusy, error = errors[draft.id],
                             onQuickRegister = { onQuickRegister(draft) },
                             onEdit = { onEdit(draft) },
-                            onIgnore = if (showingIgnored) null else ({ onIgnore(draft) }),
+                            showingIgnored = showingIgnored,
+                            onChangeIgnored = { if (showingIgnored) onRestore(draft) else onIgnore(draft) },
                             onDelete = { onDelete(draft) },
                             onUpdate = onUpdateDraft,
                             onPick = { type ->
@@ -269,7 +271,8 @@ private fun SmsDraftItem(
     unitLabel: String,
     onQuickRegister: () -> Unit,
     onEdit: () -> Unit,
-    onIgnore: (() -> Unit)?,
+    showingIgnored: Boolean,
+    onChangeIgnored: () -> Unit,
     onDelete: () -> Unit,
     onUpdate: (SmsDraft) -> Unit,
     onPick: (PickerType) -> Unit,
@@ -397,18 +400,21 @@ private fun SmsDraftItem(
                 ) {
                     FintrackLabelMediumText(stringResource(Res.string.edit), color = LocalContentColor.current)
                 }
-                if (onIgnore != null) {
-                    FilledTonalButton(
-                        onClick = onIgnore,
-                        enabled = enabled,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = surfaceColors.divider,
-                            contentColor = surfaceColors.text
-                        )
-                    ) {
-                        FintrackLabelMediumText(stringResource(Res.string.notif_action_ignore), color = LocalContentColor.current)
-                    }
+                FilledTonalButton(
+                    onClick = onChangeIgnored,
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = surfaceColors.divider,
+                        contentColor = surfaceColors.text
+                    )
+                ) {
+                    FintrackLabelMediumText(
+                        text = stringResource(
+                            if (showingIgnored) Res.string.sms_restore_pending else Res.string.notif_action_ignore
+                        ),
+                        color = LocalContentColor.current
+                    )
                 }
             }
             FintrackButton(

@@ -421,6 +421,7 @@ class TransactionLocalDataSourceImpl(
                     db.debtQueries.moveDebtsCategory(toId, now, fromId)
                     db.checkQueries.moveChecksCategory(toId, now, fromId)
                     db.smsDraftQueries.moveSmsDraftsCategory(toId, fromId)
+                    db.shoppingQueries.moveShoppingCategory(toId, now, fromId)
 
                     val budgetsToMove = db.budgetQueries
                         .getActiveBudgetsByCategoryId(fromId)
@@ -474,14 +475,34 @@ class TransactionLocalDataSourceImpl(
         withContext(Dispatchers.Default) {
             db.transaction {
                 val fromId = requireNotNull(deleteTag.id)
+                if (tagQueries.getTagById(fromId).awaitAsOneOrNull() == null) return@transaction
                 val toId = moveTag?.id
                 val now = Clock.System.now().toEpochMilliseconds()
 
                 if (toId != null) {
-                    transactionTagQueries.copyTagRefs(fromTagId = fromId, toTagId = toId)
+                    require(toId != fromId && tagQueries.getTagById(toId).awaitAsOneOrNull() != null)
                 }
+                transactionQueries.markChangedByTag(now, fromId)
+                db.fixedExpenseQueries.markChangedByTag(now, fromId)
+                db.installmentQueries.markChangedByTag(now, fromId)
+                db.debtQueries.markChangedByTag(now, fromId)
+                db.noteQueries.markChangedByTag(now, fromId)
+                db.shoppingQueries.markChangedByTag(now, fromId)
 
+                if (toId != null) {
+                    transactionTagQueries.copyTagRefs(fromTagId = fromId, toTagId = toId)
+                    db.fixedExpenseTagQueries.copyTagRefs(toId, fromId)
+                    db.installmentTagQueries.copyTagRefs(toId, fromId)
+                    db.debtTagQueries.copyTagRefs(toId, fromId)
+                    db.noteTagQueries.copyTagRefs(toId, fromId)
+                    db.shoppingQueries.copyTagRefs(toId, fromId)
+                }
                 transactionTagQueries.deleteTagRefs(fromId)
+                db.fixedExpenseTagQueries.deleteTagRefs(fromId)
+                db.installmentTagQueries.deleteTagRefs(fromId)
+                db.debtTagQueries.deleteTagRefs(fromId)
+                db.noteTagQueries.deleteTagRefs(fromId)
+                db.shoppingQueries.deleteTagRefs(fromId)
                 tagQueries.deleteTag(now, fromId)
             }
         }
@@ -490,17 +511,28 @@ class TransactionLocalDataSourceImpl(
         withContext(Dispatchers.Default) {
             db.transaction {
                 val fromId = requireNotNull(deletePerson.id)
+                if (personQueries.getPersonById(fromId).awaitAsOneOrNull() == null) return@transaction
                 val toId = movePerson?.id
                 val now = Clock.System.now().toEpochMilliseconds()
 
                 if (toId != null) {
-                    transactionPersonQueries.copyPersonRefs(
-                        fromPersonId = fromId,
-                        toPersonId = toId
-                    )
+                    require(toId != fromId && personQueries.getPersonById(toId).awaitAsOneOrNull() != null)
+                }
+                transactionQueries.markChangedByPerson(now, fromId)
+                db.fixedExpenseQueries.markChangedByPerson(now, fromId)
+                db.installmentQueries.markChangedByPerson(now, fromId)
+
+                if (toId != null) {
+                    transactionPersonQueries.copyPersonRefs(fromPersonId = fromId, toPersonId = toId)
+                    db.fixedExpensePersonQueries.copyPersonRefs(toId, fromId)
+                    db.installmentPersonQueries.copyPersonRefs(toId, fromId)
+                    db.checkQueries.moveChecksPerson(toId, now, fromId)
+                    db.debtQueries.moveDebtsPerson(toId, now, fromId)
                 }
 
                 transactionPersonQueries.deletePersonRefs(fromId)
+                db.fixedExpensePersonQueries.deletePersonRefs(fromId)
+                db.installmentPersonQueries.deletePersonRefs(fromId)
                 personQueries.deletePerson(now, fromId)
             }
         }

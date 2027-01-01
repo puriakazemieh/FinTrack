@@ -20,3 +20,10 @@ getTagsForNote:
 SELECT t.* FROM tag t
 INNER JOIN note_tag nt ON t.id = nt.tagId
 WHERE nt.noteId = ?;
+
+copyTagRefs:
+INSERT OR IGNORE INTO note_tag(noteId, tagId)
+SELECT noteId, :toId FROM note_tag WHERE tagId = :fromId;
+
+deleteTagRefs:
+DELETE FROM note_tag WHERE tagId = :fromId;

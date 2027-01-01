@@ -2,7 +2,8 @@
 
 Run locally and use adb reverse tcp:18756 tcp:18756 on the disposable emulator.
 The server restore test starts with sync enabled at http://127.0.0.1:18756/sync
-and the synthetic key qa-fixture. No app data is accepted or saved.
+and the synthetic key qa-fixture. The separate /group-sync route keeps a
+synthetic two-installation backup in memory for the duration of the test.
 """
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,7 +21,15 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        if urlsplit(self.path).path != '/sync/download' or self.headers.get('X-API-Key') != 'qa-fixture':
+        route = urlsplit(self.path).path
+        if route == '/group-sync/download' and self.headers.get('X-API-Key') == 'qa-group-fixture':
+            self.send_json(getattr(self.server, 'group_backup', {'error': 'No fixture uploaded'}),
+                           200 if hasattr(self.server, 'group_backup') else 404)
+            return
+        if route in ('/sync-unavailable/download', '/upload-unavailable/download'):
+            self.send_json({'error': 'Fixture unavailable'}, 503)
+            return
+        if route != '/sync/download' or self.headers.get('X-API-Key') != 'qa-fixture':
             self.send_json({'error':'Fixture request did not match'}, 403)
             return
         data = {key: [] for key in 'transactions categories sources tags persons assets budgets checks debts fixedExpenses installments notes shoppingItems'.split()}
@@ -30,6 +39,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        route = urlsplit(self.path).path
+        if route in ('/group-sync/upload', '/sync-unavailable/upload', '/upload-unavailable/upload'):
+            if self.headers.get('X-API-Key') != 'qa-group-fixture':
+                self.send_json({'error': 'Wrong group fixture key'}, 403)
+            elif route == '/upload-unavailable/upload':
+                self.send_json({'error': 'Fixture unavailable'}, 503)
+            elif route == '/sync-unavailable/upload':
+                self.send_json({'ok': True})
+            elif len(body.get('groupBills', [])) == 1 and body['groupBills'][0]['name'] == 'QA group sync':
+                self.server.group_backup = body
+                self.send_json({'ok': True})
+            else:
+                self.send_json({'error': 'Expected synthetic group fixture'}, 400)
+            return
         if (not self.path.endswith('/chat/completions') or self.headers.get('Authorization') != 'Bearer qa-fixture'
             or body.get('model') != 'qa-model' or 'خلاصه ساختگی QA' not in str(body['messages'])):
             self.send_json({'error':'Fixture request did not match'}, 403)

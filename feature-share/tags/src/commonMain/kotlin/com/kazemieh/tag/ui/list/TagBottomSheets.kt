@@ -109,7 +109,8 @@ fun TagPickerSingleBottomSheet(
     onDismiss: () -> Unit,
     onNavigateToTransactions: ((Tag) -> Unit)? = null,
     isEditShow: Boolean = false,
-    showEditButton: Boolean = true
+    showEditButton: Boolean = true,
+    excludedId: Long? = null
 ) {
     LaunchedEffect(Unit) {
         viewModel.onIntent(TagIntent.GetAllTag)
@@ -157,7 +158,7 @@ fun TagPickerSingleBottomSheet(
                         onDismiss()
                     },
                     trailingContent = {
-                            IconButton(onClick = { viewModel.onIntent(TagIntent.OnToggleReorder) }) {
+                            if (showEditButton) IconButton(onClick = { viewModel.onIntent(TagIntent.OnToggleReorder) }) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Sort,
                                     contentDescription = null,
@@ -177,9 +178,6 @@ fun TagPickerSingleBottomSheet(
                 EntityList(
                     addLabel = stringResource(Res.string.title_new_tag),
                     dockAddButton = true,
-                    onConfirmItem = if (!isEditMode) { item ->
-                        state.tags.find { it.id == item.id }?.let(onTagClick)
-                    } else null,
                     title = stringResource(Res.string.tags),
                     query = state.searchQuery,
                     onQueryChange = { viewModel.onIntent(TagIntent.UpdateSearchQuery(it)) },
@@ -203,7 +201,7 @@ fun TagPickerSingleBottomSheet(
                             onDismiss()
                         }
                     },
-                    items = state.filteredTags.map {
+                    items = state.filteredTags.filterNot { excludedId != null && it.id == excludedId }.map {
                         EntityItem(
                             id = it.id ?: 0,
                             name = it.name,

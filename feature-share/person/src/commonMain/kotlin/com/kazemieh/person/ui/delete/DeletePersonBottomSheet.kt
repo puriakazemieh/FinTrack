@@ -83,6 +83,8 @@ fun DeletePersonBottomSheet(
 
     if (state.isPersonListShow) {
         PersonPickerSingleBottomSheet(
+            excludedId = person.id,
+            showEditButton = false,
             onPersonClick = { viewModel.onIntent(DeletePersonIntent.SetMovePerson(it)) },
             onDismiss = { viewModel.onIntent(DeletePersonIntent.ShowAllPersonList) }
         )

@@ -20,3 +20,10 @@ getTagsForFixedExpense:
 SELECT t.* FROM tag t
 INNER JOIN fixed_expense_tag fet ON t.id = fet.tagId
 WHERE fet.fixedExpenseId = ?;
+
+copyTagRefs:
+INSERT OR IGNORE INTO fixed_expense_tag(fixedExpenseId, tagId)
+SELECT fixedExpenseId, :toId FROM fixed_expense_tag WHERE tagId = :fromId;
+
+deleteTagRefs:
+DELETE FROM fixed_expense_tag WHERE tagId = :fromId;

@@ -32,7 +32,7 @@ import com.kazemieh.common.model.Asset
 import com.kazemieh.common.model.AssetType
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.DesignIcons
-import com.kazemieh.designsystem.FintrackAmber
+import com.kazemieh.designsystem.FintrackAssetCompositionGold
 import com.kazemieh.designsystem.FintrackBlue
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.FintrackPurple
@@ -89,7 +89,7 @@ fun AssetWidget(
             }) {
                 WidgetSummary(stringResource(Res.string.label_total_value) + " • " + localizedCurrencyUnit(Currency.valueOf(code)),
                     widgetAmount(state.totalValue, code))
-                AssetCompositionBar(state.composition, Modifier.height(7.dp))
+                AssetCompositionBar(state.composition, Modifier.height(10.dp))
             }
 
             positions.sortedByDescending { it.totalCurrentValue }.take(2).forEach { asset ->
@@ -132,7 +132,7 @@ fun AssetWidget(
                         val percentage = entry.value
                         if (percentage > 0) {
                             val color = when (type) {
-                                AssetType.GOLD -> FintrackAmber
+                                AssetType.GOLD -> FintrackAssetCompositionGold
                                 AssetType.FX -> FintrackGreen
                                 AssetType.STOCK -> FintrackBlue
                                 AssetType.CUSTOM -> FintrackPurple
@@ -220,7 +220,7 @@ internal fun AssetCompositionBar(composition: Map<AssetType, Double>, modifier: 
             val weight = composition[type]?.toFloat() ?: 0f
             if (weight > 0f) {
                 val color = when (type) {
-                    AssetType.GOLD -> FintrackAmber
+                    AssetType.GOLD -> FintrackAssetCompositionGold
                     AssetType.FX -> FintrackGreen
                     AssetType.CRYPTO -> com.kazemieh.designsystem.FintrackGold
                     AssetType.STOCK -> FintrackBlue

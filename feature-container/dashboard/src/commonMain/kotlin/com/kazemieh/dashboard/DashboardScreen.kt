@@ -118,6 +118,7 @@ import com.kazemieh.designsystem.component.model.asString
 import fintrack.core.designsystem.generated.resources.add_new_item
 import fintrack.core.designsystem.generated.resources.dashboard_customize_title
 import fintrack.core.designsystem.generated.resources.dashboard_widget_hide
+import fintrack.core.designsystem.generated.resources.dashboard_widget_title
 import fintrack.core.designsystem.generated.resources.msg_hello
 import fintrack.core.designsystem.generated.resources.view_all
 import org.jetbrains.compose.resources.stringResource
@@ -263,8 +264,8 @@ fun DashboardScreen(
                     }
                 }
 
-                val widgetSectionGap = 17.dp
-                item { Spacer(Modifier.height(widgetSectionGap)) }
+                val widgetSectionGap = 17.5.dp
+                item { Spacer(Modifier.height(15.dp)) }
 
                 state.dashboardWidgets.forEach { cfg ->
                     if (!cfg.visible) return@forEach
@@ -380,6 +381,7 @@ fun DashboardScreen(
                         viewModel.onIntent(DashboardIntent.ShowDeleteSmsConfirmation(true, draft))
                     },
                     onIgnore = { draft -> viewModel.onIntent(DashboardIntent.IgnoreSmsDraft(draft)) },
+                    onRestore = { draft -> viewModel.onIntent(DashboardIntent.RestoreSmsDraft(draft.id)) },
                     onDeleteAll = {
                         viewModel.onIntent(DashboardIntent.ShowDeleteAllSmsConfirmation(true))
                     },
@@ -722,7 +724,8 @@ private fun DashboardWidgetContent(
             streak = state.streak,
             achievements = state.achievements,
             onMore = onNavigateToAchievements,
-            modifier = padding
+            modifier = padding,
+            onMenu = onMenu
         )
 
         DashboardWidget.BUDGET -> BudgetWidget(
@@ -807,7 +810,7 @@ private fun DashboardWidgetMenu(
     onHide: () -> Unit
 ) {
     SheetFrame(
-        title = stringResource(widget.label),
+        title = stringResource(Res.string.dashboard_widget_title, stringResource(widget.label)),
         scrimColor = androidx.compose.ui.graphics.Color.Transparent,
         onDismiss = onDismiss
     ) {

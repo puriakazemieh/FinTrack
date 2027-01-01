@@ -553,6 +553,7 @@
     <!-- Dashboard customization -->
     <string name="dashboard_customize_title">Dashboard layout</string>
     <string name="dashboard_customize_hint">Move or hide widgets</string>
+    <string name="dashboard_widget_title">%1$s widget</string>
     <string name="dashboard_widget_hide">Hide from dashboard</string>
 
     <!-- Bottom bar customization -->
@@ -1153,6 +1154,8 @@
     <string name="notif_channel_debt">Reminder of debt and demand</string>
     <string name="notif_channel_desc">Fintrak program announcements</string>
     <string name="notif_action_register">Quick record</string>
+    <string name="sms_restore_pending">Return to pending</string>
+    <string name="sms_restore_failed">Could not return this message to pending. Try again.</string>
     <string name="notif_action_ignore">Ignoring</string>
     <string name="notif_action_manage">Management</string>
     <string name="bank_label">Bank %1$s</string>

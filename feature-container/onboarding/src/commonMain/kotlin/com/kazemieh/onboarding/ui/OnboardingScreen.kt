@@ -30,6 +30,8 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordInput
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Notifications
@@ -78,14 +80,13 @@ fun OnboardingScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     PermissionStatusObserver { viewModel.onIntent(OnboardingIntent.PermissionsObserved(it)) }
 
-    LaunchedEffect(Unit) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val saveFailedMessage = stringResource(Res.string.entity_save_failed)
+    LaunchedEffect(saveFailedMessage) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 OnboardingEffect.NavigateToDashboard -> onFinish()
-                is OnboardingEffect.ShowError -> {
-                    // We could show a Snackbar here.
-                    // For now, let's just log it or rely on the user seeing the loading stop.
-                }
+                OnboardingEffect.SaveFailed -> snackbarHostState.showSnackbar(saveFailedMessage)
             }
         }
     }
@@ -193,6 +194,10 @@ fun OnboardingScreen(
                     }
                 }
             }
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp)
+            )
         }
     }
 }
@@ -713,22 +718,19 @@ fun SetupStep(
     }
 
     Spacer(modifier = Modifier.height(14.dp))
-    FintrackOutlinedTextField(
-        value = balance,
-        onValueChange = { input -> onUpdate(name, input) },
-        label = { FintrackBodyMediumText(stringResource(Res.string.onboarding_setup_balance)) },
-        suffix = {
-            FintrackLabelMediumText(
-                text = selectedCurrencyLabel,
-                color = surfaceColors.text3
-            )
-        },
-        isPrice = true,
-        modifier = Modifier.fillMaxWidth(),
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+    RecordGroup {
+        RecordInput(
+            label = stringResource(Res.string.onboarding_setup_balance),
+            value = balance,
+            placeholder = stringResource(Res.string.label_zero),
+            keyboard = androidx.compose.ui.text.input.KeyboardType.Number,
+            transformation = NumberCommaTransformation(),
+            allowNegative = true,
+            allowNumberCalculator = true,
+            numberMaxLength = 18,
+            onChange = { onUpdate(name, it) }
         )
-    )
+    }
     Spacer(modifier = Modifier.height(8.dp))
     FintrackLabelSmallText(
         text = stringResource(

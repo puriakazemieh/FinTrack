@@ -19,19 +19,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import com.kazemieh.common.model.Achievement
-import com.kazemieh.designsystem.FintrackAmber
+import com.kazemieh.designsystem.FintrackStreakProgress
 
 @Composable
 fun AchievementWidget(
     streak: com.kazemieh.common.model.Streak,
     achievements: List<Achievement>,
     onMore: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMenu: (() -> Unit)? = null
 ) {
     val weekly = achievements.firstOrNull { it.type == AchievementType.ONE_WEEK_STREAK && !it.isUnlocked }
     val target = weekly?.target?.takeIf { it > streak.currentStreak }
     val (ink, fill) = ToolTone.Debt.iconColors()
-    WidgetCard(dashboard = true, leadingChevron = true, title = stringResource(Res.string.achievements_title), modifier = modifier, onMore = onMore) {
+    WidgetCard(dashboard = true, leadingChevron = true, title = stringResource(Res.string.achievements_title), modifier = modifier, onMore = onMore, onMenu = onMenu) {
         Column(Modifier.fillMaxWidth().clickable(onClick = onMore).padding(vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f)) {
@@ -48,7 +49,7 @@ fun AchievementWidget(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            WidgetProgress(target?.let { streak.currentStreak.toFloat() / it } ?: streak.progress, FintrackAmber, thickness = 7.dp)
+            WidgetProgress(target?.let { streak.currentStreak.toFloat() / it } ?: streak.progress, FintrackStreakProgress, thickness = 7.dp)
         }
     }
 }

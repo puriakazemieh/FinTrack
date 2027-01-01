@@ -581,6 +581,7 @@
     <!-- Dashboard customization -->
     <string name="dashboard_customize_title">چیدمان خانه</string>
     <string name="dashboard_customize_hint">ویجت‌ها را جابه‌جا یا پنهان کنید</string>
+    <string name="dashboard_widget_title">ویجت %1$s</string>
     <string name="dashboard_widget_hide">پنهان کردن از داشبورد</string>
 
     <!-- Bottom bar customization -->
@@ -1181,6 +1182,8 @@
     <string name="notif_channel_debt">یادآور بدهی و طلب</string>
     <string name="notif_channel_desc">اعلان‌های برنامه مدیریت مالی</string>
     <string name="notif_action_register">ثبت سریع</string>
+    <string name="sms_restore_pending">بازگشت به پیامک‌های جدید</string>
+    <string name="sms_restore_failed">بازگرداندن پیامک ناموفق بود. دوباره تلاش کنید.</string>
     <string name="notif_action_ignore">نادیده گرفتن</string>
     <string name="notif_action_manage">مدیریت</string>
     <string name="bank_label">بانک %1$s</string>
