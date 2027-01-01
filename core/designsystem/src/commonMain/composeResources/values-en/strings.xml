@@ -1834,6 +1834,7 @@
     <string name="calendar_locked">Locked note</string>
     <string name="calendar_error">Unable to load the calendar.</string>
     <string name="bulk_select">Select multiple</string>
+    <string name="bulk_cancel_selection">Clear selection</string>
     <string name="bulk_count">%1$s selected</string>
     <string name="bulk_delete">Delete selected</string>
     <string name="bulk_confirm">Delete %1$s transactions and update account balances? This cannot be undone.</string>

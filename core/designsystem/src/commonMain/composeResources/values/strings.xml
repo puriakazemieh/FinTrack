@@ -1870,6 +1870,7 @@
     <string name="calendar_locked">یادداشت قفل‌شده</string>
     <string name="calendar_error">بارگذاری تقویم ممکن نشد.</string>
     <string name="bulk_select">انتخاب چندتایی</string>
+    <string name="bulk_cancel_selection">لغو انتخاب</string>
     <string name="bulk_count">%1$s انتخاب شده</string>
     <string name="bulk_delete">حذف انتخاب‌شده‌ها</string>
     <string name="bulk_confirm">%1$s تراکنش حذف می‌شود و ماندهٔ حساب‌ها تغییر می‌کند. این کار قابل بازگشت نیست.</string>

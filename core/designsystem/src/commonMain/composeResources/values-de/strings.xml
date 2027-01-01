@@ -1824,6 +1824,7 @@
     <string name="calendar_locked">Gesperrte Notiz</string>
     <string name="calendar_error">Kalender konnte nicht geladen werden.</string>
     <string name="bulk_select">Mehrfachauswahl</string>
+    <string name="bulk_cancel_selection">Auswahl aufheben</string>
     <string name="bulk_count">%1$s ausgewählt</string>
     <string name="bulk_delete">Auswahl löschen</string>
     <string name="bulk_confirm">%1$s Buchungen löschen und Kontostände aktualisieren? Dies kann nicht rückgängig gemacht werden.</string>

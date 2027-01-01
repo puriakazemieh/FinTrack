@@ -30,7 +30,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -161,7 +161,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (section !in setOf("dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (section !in setOf("transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -661,6 +661,83 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     capture("sms-design-ignored")
                     tap(pending)
                     awaitSelectedTab(pending)
+                    passed++
+                }
+                "transactionSelection" -> {
+                    stage = section
+                    val tab = await("transactions tab") { it.matches("تراکنش‌ها") || it.matches("تراکنش") }
+                    tap(checkNotNull(tab.text).toString())
+
+                    fun reveal(label: String) {
+                        repeat(10) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+
+                    val cancel = "لغو انتخاب"
+                    val delete = "حذف"
+                    val purchase = "خرید سوپرمارکت"
+                    val salary = "حقوق آذر"
+                    val selectionCount = "۲ انتخاب شده"
+                    val ledger = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.TransactionRepository>()
+                    fun activeIds() = kotlinx.coroutines.runBlocking {
+                        ledger.getAllTransactions()
+                            .filterNot { it.syncStatus == com.kazemieh.common.model.SyncStatus.DELETED }
+                            .map { it.id }.toSet()
+                    }
+
+                    val originalIds = activeIds()
+                    reveal("انتخاب چندتایی")
+                    tap("انتخاب چندتایی")
+                    await("۰ انتخاب شده")
+                    val disabledDeleteBounds = Rect().also(await(delete)::getBoundsInScreen)
+                    tapAt(disabledDeleteBounds.exactCenterX(), disabledDeleteBounds.exactCenterY())
+                    await("۰ انتخاب شده")
+                    check(nodes().none { it.matches("حذف انتخاب‌شده‌ها") })
+                    capture("tx-selection-empty")
+
+                    reveal(purchase)
+                    tap(purchase)
+                    await("۱ انتخاب شده")
+                    reveal(salary)
+                    tap(salary)
+                    await(selectionCount)
+                    capture("tx-selection-active")
+
+                    scroll()
+                    await(cancel)
+                    tap(delete)
+                    await("حذف انتخاب‌شده‌ها")
+                    await("۲ تراکنش حذف می‌شود") {
+                        it.text?.toString()?.startsWith("۲ تراکنش حذف می‌شود") == true
+                    }
+                    capture("tx-selection-confirm")
+
+                    tap("لغو")
+                    await(selectionCount)
+                    check(activeIds() == originalIds)
+                    tap(delete)
+                    await("حذف انتخاب‌شده‌ها")
+                    tap(delete)
+                    val remainingIds = originalIds - setOf(1L, 2L)
+                    repeat(20) {
+                        if (activeIds() != remainingIds) SystemClock.sleep(150)
+                    }
+                    check(activeIds() == remainingIds)
+
+                    val remainingRow = await("remaining transaction") {
+                        it.text?.toString()?.startsWith("تراکنش آزمایشی ") == true
+                    }
+                    val opener = checkNotNull(generateSequence(remainingRow) { it.parent }
+                        .firstOrNull { it.isLongClickable })
+                    check(opener.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK))
+                    await("۱ انتخاب شده")
+                    tap(cancel)
+                    check(nodes().none { it.matches(cancel) })
+                    check(activeIds() == remainingIds)
                     passed++
                 }
                 "dashboardReference" -> {

@@ -1,5 +1,16 @@
 package com.kazemieh.transaction.ui.report
 
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.TxRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Checkbox
@@ -180,19 +191,15 @@ fun TransactionListByFilterContent(
     }
     Column(Modifier.fillMaxSize()) {
         if (selection != null) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { onIntent(TransactionReportIntent.CancelSelection) }) {
-                    FintrackBodyMediumText(stringResource(Res.string.cancell_))
-                }
-                FintrackBodyMediumText(stringResource(Res.string.bulk_count, localizedInteger(selection.size)), Modifier.weight(1f))
-                TextButton(enabled = selection.isNotEmpty(), onClick = { onIntent(TransactionReportIntent.ReviewDeletion) }) {
-                    FintrackBodyMediumText(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
-                }
-            }
+            TransactionSelectionBar(
+                selectedCount = selection.size,
+                onCancel = { onIntent(TransactionReportIntent.CancelSelection) },
+                onDelete = { onIntent(TransactionReportIntent.ReviewDeletion) }
+            )
         }
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 100.dp)
         ) {
             if (showOverview && state.selection == null) item {
@@ -223,7 +230,10 @@ fun TransactionListByFilterContent(
 
             if (showOverview && state.items.isNotEmpty() && selection == null) {
                 item {
-                    TextButton(onClick = { onIntent(TransactionReportIntent.StartSelection) }) {
+                    TextButton(onClick = {
+                        onIntent(TransactionReportIntent.StartSelection)
+                        listState.requestScrollToItem(0)
+                    }) {
                         FintrackBodyMediumText(stringResource(Res.string.bulk_select), color = LocalFintrackColors.current.accent)
                     }
                 }
@@ -335,6 +345,85 @@ fun TransactionListByFilterContent(
                     ) {
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransactionSelectionBar(
+    selectedCount: Int,
+    onCancel: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    FintrackCard(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        padding = 12.dp
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FintrackTitleSmallText(
+                    stringResource(Res.string.bulk_select),
+                    modifier = Modifier.weight(1f),
+                    fontWeight = FontWeight.Bold
+                )
+                FintrackLabelSmallText(
+                    text = stringResource(Res.string.bulk_count, localizedInteger(selectedCount)),
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                        .background(colors.primaryContainer)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    color = colors.onPrimaryContainer,
+                    fontSize = 13.sp
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = onCancel,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface)
+                ) {
+                    Icon(DesignIcons.X, contentDescription = null, Modifier.size(18.dp))
+                    FintrackLabelSmallText(
+                        text = stringResource(Res.string.bulk_cancel_selection),
+                        modifier = Modifier.padding(start = 6.dp),
+                        color = LocalContentColor.current,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Button(
+                    onClick = onDelete,
+                    enabled = selectedCount > 0,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.error,
+                        contentColor = colors.onError
+                    )
+                ) {
+                    Icon(DesignIcons.Trash2, contentDescription = null, Modifier.size(18.dp))
+                    FintrackLabelSmallText(
+                        text = stringResource(Res.string.delete),
+                        modifier = Modifier.padding(start = 6.dp),
+                        color = LocalContentColor.current,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
