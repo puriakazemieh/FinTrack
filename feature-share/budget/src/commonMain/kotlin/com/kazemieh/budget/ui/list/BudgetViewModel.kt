@@ -9,6 +9,7 @@ import com.kazemieh.common.DateFilterHelper
 import com.kazemieh.common.DateFilterType
 import com.kazemieh.common.DateRange
 import com.kazemieh.budget.ui.filterType
+import com.kazemieh.budget.ui.period
 import com.kazemieh.common.Direction
 import com.kazemieh.common.budgetPeriodRange
 import com.kazemieh.common.model.Budget
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.Json
 
 data class BudgetState(
     val dailyBudgets: List<BudgetWithProgress> = emptyList(),
@@ -57,7 +59,10 @@ data class BudgetState(
     val canCloneYearly: Boolean = false,
     val cloneCandidates: List<BudgetWithProgress>? = null,
     val selectedCloneBudgetIds: Set<Long> = emptySet(),
-    val cloneTargetPeriod: BudgetPeriod? = null
+    val cloneTargetPeriod: BudgetPeriod? = null,
+    val displayOrder: Map<BudgetPeriod, List<String>> = emptyMap(),
+    val reorderableBudgets: List<BudgetWithProgress> = emptyList(),
+    val reorderDraft: List<BudgetWithProgress>? = null
 )
 
 sealed interface BudgetIntent {
@@ -77,6 +82,10 @@ sealed interface BudgetIntent {
     data class ToggleCloneSelection(val budgetId: Long) : BudgetIntent
     data object ConfirmCloneBudgets : BudgetIntent
     data object CancelCloneBudgets : BudgetIntent
+    data object StartReorder : BudgetIntent
+    data class MoveBudget(val from: Int, val to: Int) : BudgetIntent
+    data object ConfirmReorder : BudgetIntent
+    data object CancelReorder : BudgetIntent
 }
 
 sealed interface BudgetEffect {
@@ -96,7 +105,12 @@ class BudgetViewModel(
     private val preferenceUseCases: PreferenceUseCases
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(BudgetState())
+    private val _state = MutableStateFlow(
+        BudgetState(displayOrder = BudgetPeriod.entries.associateWith { period ->
+            val stored = preferenceUseCases.getStringPreference(orderPreferenceKey(period), "[]")
+            runCatching { Json.decodeFromString<List<String>>(stored).distinct() }.getOrDefault(emptyList())
+        })
+    )
     val state = _state.asStateFlow()
 
     private val _effect = Channel<BudgetEffect>(Channel.BUFFERED)
@@ -178,8 +192,44 @@ class BudgetViewModel(
             BudgetIntent.CancelCloneBudgets -> _state.update {
                 it.copy(cloneCandidates = null, selectedCloneBudgetIds = emptySet(), cloneTargetPeriod = null)
             }
+            BudgetIntent.StartReorder -> _state.update {
+                val period = it.dateRange?.filterType.period()
+                it.copy(reorderDraft = it.reorderableBudgets.orderedBySeries(it.displayOrder[period].orEmpty()))
+            }
+            is BudgetIntent.MoveBudget -> _state.update {
+                val draft = it.reorderDraft ?: return@update it
+                if (intent.from !in draft.indices || intent.to !in draft.indices) return@update it
+                it.copy(reorderDraft = draft.toMutableList().apply { add(intent.to, removeAt(intent.from)) })
+            }
+            BudgetIntent.ConfirmReorder -> saveDisplayOrder()
+            BudgetIntent.CancelReorder -> _state.update { it.copy(reorderDraft = null) }
         }
     }
+
+    private fun saveDisplayOrder() {
+        val current = _state.value
+        val draft = current.reorderDraft ?: return
+        val period = current.dateRange?.filterType.period()
+        val oldOrder = current.displayOrder[period].orEmpty()
+        val original = current.reorderableBudgets.orderedBySeries(oldOrder)
+        if (draft == original) {
+            _state.update { it.copy(reorderDraft = null) }
+            return
+        }
+
+        val visible = draft.map { it.budget.resolvedSeriesId() }.distinct()
+        val visibleKeys = visible.toSet()
+        val moved = visible.iterator()
+        val order = buildList {
+            // Preserve the relative positions of series from other date ranges.
+            oldOrder.forEach { key -> add(if (key in visibleKeys) moved.next() else key) }
+            while (moved.hasNext()) add(moved.next())
+        }
+        preferenceUseCases.setStringPreference(orderPreferenceKey(period), Json.encodeToString(order))
+        _state.update { it.copy(displayOrder = it.displayOrder + (period to order), reorderDraft = null) }
+    }
+
+    private fun orderPreferenceKey(period: BudgetPeriod): String = "pref_budget_display_order_${period.name}"
 
     private fun restoreSavedRange() {
         if (savedRangeRestored) return
@@ -307,7 +357,10 @@ class BudgetViewModel(
                         }
                     }
 
-                    BudgetGroups(daily, weekly, monthly, yearly, canCloneDaily, canCloneWeekly, canCloneMonthly, canCloneYearly)
+                    BudgetGroups(
+                        daily, weekly, monthly, yearly, canCloneDaily, canCloneWeekly, canCloneMonthly, canCloneYearly,
+                        reorderable = budgets.filter { it.budget.period == range?.filterType.period() && it.budget.id != null }
+                    )
                 }
             }.collect { groups ->
                 _state.update {
@@ -316,6 +369,7 @@ class BudgetViewModel(
                         weeklyBudgets = groups.weekly,
                         monthlyBudgets = groups.monthly,
                         yearlyBudgets = groups.yearly,
+                        reorderableBudgets = groups.reorderable,
                         canCloneDaily = groups.canCloneDaily,
                         canCloneWeekly = groups.canCloneWeekly,
                         canCloneMonthly = groups.canCloneMonthly,
@@ -336,7 +390,8 @@ class BudgetViewModel(
         val canCloneDaily: Boolean,
         val canCloneWeekly: Boolean,
         val canCloneMonthly: Boolean,
-        val canCloneYearly: Boolean
+        val canCloneYearly: Boolean,
+        val reorderable: List<BudgetWithProgress>
     )
 
     private fun prepareCloneFromPrevious(period: BudgetPeriod?) {
@@ -477,4 +532,11 @@ class BudgetViewModel(
             _state.update { it.copy(pendingDeleteBudget = null) }
         }
     }
+}
+
+
+internal fun List<BudgetWithProgress>.orderedBySeries(order: List<String>): List<BudgetWithProgress> {
+    if (order.isEmpty()) return this
+    val ranks = order.withIndex().associate { (index, series) -> series to index }
+    return sortedBy { ranks[it.budget.resolvedSeriesId()] ?: Int.MAX_VALUE }
 }

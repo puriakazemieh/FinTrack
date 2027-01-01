@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -1595,6 +1595,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         tap(name)
                     }
                     openTool("بودجه‌ها")
+                    tap("عملیات بودجه‌ها")
                     tap("فیلتر")
                     await(currentMonth)
                     check(nodes().none { it.matches("این ماه") })
@@ -2468,6 +2469,82 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("persisted target") { it.hasValue("25000000") }
                     passed++
                 }
+                "budgetListOrder" -> {
+                    stage = section
+                    val koin = org.koin.java.KoinJavaComponent.getKoin()
+                    val repository = koin.get<com.kazemieh.domain.repository.BudgetRepository>()
+                    kotlinx.coroutines.runBlocking {
+                        val current = checkNotNull(repository.getBudgetWithProgressById(1L)).budget
+                        val other = checkNotNull(repository.getBudgetWithProgressById(2L)).budget
+                        check(repository.updateBudget(other.copy(startAt = current.startAt)) == 1)
+                    }
+                    val menu = "عملیات بودجه‌ها"
+                    val names = listOf("خوراک", "حمل‌ونقل")
+                    fun rowOrder(): List<String> = names.map { name ->
+                        val bounds = Rect()
+                        await(name).getBoundsInScreen(bounds)
+                        name to bounds.top
+                    }.sortedBy { it.second }.map { it.first }
+                    fun moveDown(name: String) {
+                        val text = Rect().also(await(name)::getBoundsInScreen)
+                        val arrow = nodes().filter { it.isClickable && it.isEnabled }.map { node ->
+                            Rect().also(node::getBoundsInScreen)
+                        }.filter { hit ->
+                            hit.right <= text.left && hit.top <= text.centerY() && hit.bottom >= text.centerY()
+                        }.minBy { it.left }
+                        tapAt(arrow.exactCenterX(), arrow.exactCenterY())
+                    }
+                    tap("بودجه‌ها")
+                    val original = rowOrder()
+                    check(nodes().none {
+                        it.matches("روزانه") || it.matches("هفتگی") || it.matches("ماهانه") ||
+                            it.matches("سالانه") || it.matches("بازه قبلی") || it.isEditable
+                    })
+                    capture("budget-list-without-tabs")
+                    tap(menu)
+                    await("فیلتر")
+                    await("جابه‌جایی")
+                    capture("budget-list-actions")
+                    tap("فیلتر")
+                    await("بازه قبلی")
+                    await("search") { it.isEditable }
+                    capture("budget-list-period")
+                    tap("این هفته")
+                    await("بودجه جدید")
+                    tap(monthName())
+                    check(rowOrder() == original)
+                    val search = await("search") { it.isEditable }
+                    setField(search, "خوراک")
+                    await("خوراک")
+                    check(nodes().none { it.matches("حمل‌ونقل") })
+                    setField(await("search") { it.isEditable }, "")
+                    await("حمل‌ونقل")
+                    passed++
+
+                    tap(menu)
+                    tap("جابه‌جایی")
+                    await("تمام")
+                    moveDown(original.first())
+                    check(rowOrder() == original.reversed())
+                    capture("budget-list-reorder")
+                    back()
+                    await(menu)
+                    check(rowOrder() == original)
+                    passed++
+
+                    tap(menu)
+                    tap("جابه‌جایی")
+                    moveDown(original.first())
+                    check(rowOrder() == original.reversed())
+                    tap("تمام")
+                    check(rowOrder() == original.reversed())
+                    back()
+                    await("ابزارها")
+                    tap("بودجه‌ها")
+                    check(rowOrder() == original.reversed())
+                    capture("budget-list-saved-order")
+                    passed++
+                }
                 "budgetDetailDelete", "budgetDetailDeleteSeries" -> {
                     stage = section
                     val koin = org.koin.java.KoinJavaComponent.getKoin()
@@ -2523,9 +2600,20 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("بودجه‌ها")
                     await("به تفکیک دسته")
                     await("خوراک")
+                    fun enterBudgetAmount(vararg digits: String) {
+                        val input = await("budget amount") { it.contentDescription?.startsWith("سقف هزینه") == true }
+                        val bounds = Rect().also(input::getBoundsInScreen)
+                        tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+                        await("تمام")
+                        if (nodes().any { it.isEnabled && it.matches("پاک‌کردن") }) tap("پاک‌کردن")
+                        for (digit in digits) tap("رقم $digit")
+                        tap("تمام")
+                    }
                     if (section == "budgets") {
                         capture("010")
-                        for (period in listOf("روزانه", "هفتگی", "سالانه", "ماهانه")) {
+                        tap("عملیات بودجه‌ها")
+                        tap("فیلتر")
+                        for (period in listOf("امروز", "این هفته", "امسال", monthName())) {
                             tap(period)
                             await("بودجه جدید")
                         }
@@ -2537,7 +2625,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         tap("ویرایش بودجه")
                         await("ذخیره تغییرات")
                         capture("budget-edit")
-                        setField(await("budget amount") { it.isEditable }, "4500000")
+                        enterBudgetAmount("۴", "۵", "۰", "۰", "۰۰۰")
                         tap("ذخیره تغییرات")
                         await("به تفکیک دسته")
                         val repo = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.BudgetRepository>()
@@ -2545,12 +2633,14 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             check(repo.getBudgetWithProgressById(1L)?.budget?.amount == 4500000L)
                         }
                         passed++
-                        tap("فیلتر")
-                        await("search") { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
-                            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "خوراک")
-                        })
-                        uiAutomation.waitForIdle(400, 5000)
-                        check(nodes().none { it.matches("رفت‌وآمد") })
+                        if (nodes().none { it.isEditable }) {
+                            tap("عملیات بودجه‌ها")
+                            tap("فیلتر")
+                        }
+                        setField(await("search") { it.isEditable }, "خوراک")
+                        await("budget filter applied") { node ->
+                            node.matches("خوراک") && nodes().none { it.matches("رفت‌وآمد") }
+                        }
                         capture("budget-search")
                         passed++
                     } else {
@@ -2570,7 +2660,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         choose("خوراک")
                         tap("ذخیره بودجه")
                         await("سقف هزینه باید بیشتر از صفر باشد.")
-                        setField(await("budget amount") { it.isEditable }, "4000000")
+                        enterBudgetAmount("۴", "۰۰۰", "۰۰۰")
                         capture("037")
                         tap("ذخیره بودجه")
                         await("برای این دسته در این دوره قبلاً بودجه ثبت شده است.")

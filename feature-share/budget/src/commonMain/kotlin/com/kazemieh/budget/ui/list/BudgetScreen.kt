@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import com.kazemieh.budget.ui.filterType
 import com.kazemieh.budget.ui.period
-import com.kazemieh.budget.ui.periodLabel
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.contentDescription
@@ -132,7 +132,7 @@ fun BudgetScreen(
         BudgetPeriod.WEEKLY -> state.weeklyBudgets
         BudgetPeriod.MONTHLY -> state.monthlyBudgets
         BudgetPeriod.YEARLY -> state.yearlyBudgets
-    }
+    }.orderedBySeries(state.displayOrder[period].orEmpty())
     val cloneLabel = when (period) {
         BudgetPeriod.DAILY -> if (state.canCloneDaily) Res.string.budget_clone_daily else null
         BudgetPeriod.WEEKLY -> if (state.canCloneWeekly) Res.string.budget_clone_weekly else null
@@ -147,19 +147,66 @@ fun BudgetScreen(
     var actions by remember { mutableStateOf<BudgetWithProgress?>(null) }
     LaunchedEffect(period, range?.start, state.searchQuery) { listState.scrollToItem(0) }
 
+    val title = stringResource(Res.string.label_budgets)
+    val reorderDraft = state.reorderDraft
+    val cancelReorder = { viewModel.onIntent(BudgetIntent.CancelReorder) }
+    PlatformBackHandler(enabled = reorderDraft != null, onBack = cancelReorder)
     FintrackScreen(
-        title = stringResource(Res.string.label_budgets),
-        onBack = onBack,
+        title = title,
+        onBack = if (reorderDraft != null) cancelReorder else onBack,
+        actions = if (reorderDraft == null) emptyList() else listOf(
+            HeaderAction(
+                icon = rememberVectorPainter(DesignIcons.Check),
+                label = stringResource(Res.string.label_done),
+                onClick = { viewModel.onIntent(BudgetIntent.ConfirmReorder) },
+                color = FintrackGreen
+            )
+        ),
         trailingContent = {
-            IconButton(onClick = { showPeriodOptions = !showPeriodOptions }) {
-                Icon(DesignIcons.Ellipsis, stringResource(Res.string.filter), tint = colors.text)
+            if (reorderDraft == null) {
+                HeaderActionMenu(stringResource(Res.string.entity_actions, title)) { dismiss ->
+                    ActionMenuItem(stringResource(Res.string.filter), DesignIcons.SlidersHorizontal) {
+                        dismiss()
+                        showPeriodOptions = !showPeriodOptions
+                    }
+                    ActionMenuItem(stringResource(Res.string.reorder_list), DesignIcons.GripVertical) {
+                        dismiss()
+                        viewModel.onIntent(BudgetIntent.StartReorder)
+                    }
+                }
             }
         }
     ) {
+        if (reorderDraft != null) {
+            if (reorderDraft.isEmpty()) {
+                EmptyList()
+            } else {
+                EntityList(
+                    title = title,
+                    query = "",
+                    onQueryChange = {},
+                    onAddClick = {},
+                    onEditClick = {},
+                    onDeleteClick = {},
+                    showActions = false,
+                    showAddFab = false,
+                    isReorderMode = true,
+                    dockAddButton = true,
+                    onMove = { from, to -> viewModel.onIntent(BudgetIntent.MoveBudget(from, to)) },
+                    items = reorderDraft.map { item ->
+                        EntityItem(
+                            id = requireNotNull(item.budget.id),
+                            name = item.category?.name ?: stringResource(Res.string.label_unknown),
+                            symbol = DesignIcons.ChartPie,
+                            tone = ToolTone.Default
+                        )
+                    }
+                )
+            }
+            return@FintrackScreen
+        }
+
         Column(Modifier.fillMaxSize()) {
-            Tabs(BudgetPeriod.entries.map { periodLabel(it) }, period.ordinal, { index ->
-                viewModel.onIntent(BudgetIntent.ChangeFilterType(BudgetPeriod.entries[index].filterType()))
-            }, Modifier.padding(horizontal = inset).padding(top = 2.dp, bottom = 6.dp))
             if (showPeriodOptions || state.searchQuery.isNotBlank()) {
                 SearchBar(
                     query = state.searchQuery,
