@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,18 +74,19 @@ fun FAQScreen(
                 placeholder = stringResource(Res.string.faq_query)
             )
             LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(space.small)
+                modifier = Modifier.weight(1f)
             ) {
                 if (results.isEmpty() && !state.isLoading) {
                     item { FintrackBodySmallText(text = stringResource(Res.string.msg_empty_list)) }
                 }
-                items(results, key = { it.id }) { faq ->
+                itemsIndexed(results, key = { _, faq -> faq.id }) { index, faq ->
                     FAQCard(
                         id = faq.id,
                         question = faq.question,
                         answer = faq.answer,
                         isExpanded = faq.id in state.expandedIds,
+                        startsGroup = index == 0 || results[index - 1].id in state.expandedIds,
+                        endsGroup = index == results.lastIndex || results[index + 1].id in state.expandedIds,
                         onToggle = { viewModel.onIntent(FAQIntent.ToggleExpand(faq.id)) }
                     )
                 }
@@ -107,13 +108,22 @@ private fun FAQCard(
     question: String,
     answer: String,
     isExpanded: Boolean,
+    startsGroup: Boolean,
+    endsGroup: Boolean,
     onToggle: () -> Unit
 ) {
     val space = LocalSpacing.current
 
 
     FintrackCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(
+            top = if (startsGroup && !isExpanded) 16.dp else 0.dp,
+            bottom = if (isExpanded && !endsGroup) 4.dp else 0.dp
+        ),
+        shape = if (isExpanded) RoundedCornerShape(22.dp) else RoundedCornerShape(
+            if (startsGroup) 22.dp else 0.dp, if (startsGroup) 22.dp else 0.dp,
+            if (endsGroup) 22.dp else 0.dp, if (endsGroup) 22.dp else 0.dp
+        ),
         padding = if (isExpanded) 16.dp else 10.dp,
         tone = if (isExpanded) CardTone.Strong else CardTone.Default,
         onClick = onToggle
@@ -128,7 +138,9 @@ private fun FAQCard(
                     Box(Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(17.dp)),
                         contentAlignment = Alignment.Center) {
                         val icon = when (id) {
-                            "faq_1" -> DesignIcons.Database
+                            "faq_1", "faq_backup" -> DesignIcons.Database
+                            "faq_pin" -> DesignIcons.Lock
+                            "faq_source" -> DesignIcons.Wallet
                             "faq_2" -> DesignIcons.Lock
                             "faq_3" -> DesignIcons.Target
                             else -> DesignIcons.CircleHelp
@@ -143,7 +155,7 @@ private fun FAQCard(
                     modifier = Modifier.weight(1f)
                 )
                 Icon(
-                    if (isExpanded) DesignIcons.ChevronUp else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    if (isExpanded) DesignIcons.ChevronUp else DesignIcons.ChevronRight,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = MaterialTheme.colorScheme.primary

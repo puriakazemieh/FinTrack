@@ -12,7 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kazemieh.common.toPersianDigits
+import com.kazemieh.designsystem.component.localizedDigits
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
@@ -33,8 +36,8 @@ fun FintrackTimePickerBottomSheet(
     if (openSheet.value) {
         val surfaceColors = LocalFintrackColors.current
         val initialParts = initialTime.split(":")
-        val initialHour = initialParts.getOrNull(0)?.toIntOrNull() ?: 0
-        val initialMinute = initialParts.getOrNull(1)?.toIntOrNull() ?: 0
+        val initialHour = initialParts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 0
+        val initialMinute = initialParts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
 
         var selectedHour by remember { mutableStateOf(initialHour) }
         var selectedMinute by remember { mutableStateOf(initialMinute) }
@@ -42,6 +45,7 @@ fun FintrackTimePickerBottomSheet(
         SheetFrame(
             title = stringResource(Res.string.title_select_time),
             onDismiss = { openSheet.value = false },
+            closeAtEnd = true,
             isFullScreen = false,
             primaryButtonText = stringResource(Res.string.dp_confirm),
             onPrimaryClick = {
@@ -103,6 +107,9 @@ private fun TimeColumn(
         
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialValue)
         val scope = rememberCoroutineScope()
+        LaunchedEffect(listState.isScrollInProgress, listState.firstVisibleItemIndex) {
+            if (!listState.isScrollInProgress) onValueChange(listState.firstVisibleItemIndex + range.first)
+        }
         val flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(lazyListState = listState)
         
         // Simple implementation of a "wheel" using LazyColumn
@@ -124,28 +131,20 @@ private fun TimeColumn(
             LazyColumn(
                 state = listState,
                 flingBehavior = flingBehavior,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().selectableGroup(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 contentPadding = PaddingValues(vertical = 50.dp)
             ) {
                 items(range.last - range.first + 1) { index ->
                     val value = range.first + index
                     
-                    // We determine the active item based on what is laid out at the center.
-                    // The simplest proxy in a 50dp-item, 150dp-box with 50dp vertical padding is the first visible index.
                     val isSelected = listState.firstVisibleItemIndex == index
-                    
-                    LaunchedEffect(listState.isScrollInProgress, listState.firstVisibleItemIndex) {
-                        if (!listState.isScrollInProgress) {
-                            onValueChange(listState.firstVisibleItemIndex + range.first)
-                        }
-                    }
 
                     Box(
                         modifier = Modifier
                             .height(50.dp)
                             .fillMaxWidth()
-                            .clickable {
+                            .selectable(isSelected, role = Role.RadioButton) {
                                 scope.launch {
                                     listState.scrollToItem(index)
                                     onValueChange(value)
@@ -154,7 +153,7 @@ private fun TimeColumn(
                         contentAlignment = Alignment.Center
                     ) {
                         FintrackTitleLargeText(
-                            text = value.toString().padStart(2, '0').toPersianDigits(),
+                            text = localizedDigits(value.toString().padStart(2, '0')),
                             color = if (isSelected) surfaceColors.onAction else surfaceColors.text,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                             fontSize = if (isSelected) 26.sp else 20.sp

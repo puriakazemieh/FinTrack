@@ -1,6 +1,8 @@
 package com.kazemieh.notifications.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,6 +50,11 @@ import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
 import com.kazemieh.designsystem.component.surface.CardTone
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.SnackbarController
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordRow
+import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.surface.Switch
 import com.kazemieh.designsystem.component.surface.WidgetCard
 import fintrack.core.designsystem.generated.resources.*
@@ -88,8 +95,6 @@ fun NotificationSettingsScreen(
 
     val showTimePicker = remember { mutableStateOf(false) }
     var showMore by rememberSaveable { mutableStateOf(false) }
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    LaunchedEffect(showMore) { listState.scrollToItem(0) }
     var pickingStartTime by remember { mutableStateOf(true) }
 
     NotificationPermissionLauncher(
@@ -110,28 +115,15 @@ fun NotificationSettingsScreen(
                     // This intent is now handled via state trigger
                 }
 
-                is NotificationSettingsEffect.ShowMessage -> {
-                }
+                is NotificationSettingsEffect.ShowMessage -> SnackbarController.showMessage(com.kazemieh.designsystem.component.model.UiText.DynamicString(effect.message))
             }
         }
     }
 
-    FintrackTimePickerBottomSheet(
-        openSheet = showTimePicker,
-        initialTime = if (pickingStartTime) state.quietStart else state.quietEnd,
-        onConfirm = { time ->
-            if (pickingStartTime) {
-                viewModel.onIntent(NotificationSettingsIntent.SetQuietStart(time))
-            } else {
-                viewModel.onIntent(NotificationSettingsIntent.SetQuietEnd(time))
-            }
-        }
-    )
-
     FintrackScreen(
         title = stringResource(Res.string.section_notifications),
         trailingContent = {
-            IconButton(onClick = { showMore = !showMore }) {
+            IconButton(onClick = { showMore = true }) {
                 Icon(DesignIcons.Ellipsis, stringResource(Res.string.settings_more))
             }
         },
@@ -147,85 +139,10 @@ fun NotificationSettingsScreen(
         }
     ) {
         LazyColumn(
-            state = listState,
             modifier = Modifier.fillMaxSize().padding(horizontal = space.pageInset),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(bottom = 100.dp) // Matching profile content padding
         ) {
-            if (showMore) {
-                item {
-                    WidgetCard(title = stringResource(Res.string.notif_channels_title)) {
-                        NotificationSettingItem(
-                            title = stringResource(Res.string.notif_shopping_label),
-                            on = state.isShoppingNotifEnabled,
-                            onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleShoppingNotif) }
-                        )
-                        NotificationSettingItem(
-                            title = stringResource(Res.string.notif_notes_label),
-                            on = state.isNotesNotifEnabled,
-                            onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleNotesNotif) }
-                        )
-                        NotificationSettingItem(
-                            title = stringResource(Res.string.label_quick_add_notification),
-                            on = state.isQuickAddNotifEnabled,
-                            onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleQuickAddNotif) }
-                        )
-                    }
-                }
-
-                item {
-                    WidgetCard(title = stringResource(Res.string.notif_system_settings_title)) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = space.medium, vertical = space.small),
-                            verticalArrangement = Arrangement.spacedBy(space.medium)
-                        ) {
-                            FintrackBodySmallText(
-                                text = stringResource(Res.string.notif_system_settings_desc),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            FintrackButton(
-                                text = stringResource(Res.string.notif_open_system_settings),
-                                onClick = { viewModel.onIntent(NotificationSettingsIntent.OpenSystemSettings) },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    WidgetCard(title = stringResource(Res.string.notif_quiet_hours)) {
-                        Column(modifier = Modifier.padding(horizontal = space.medium, vertical = space.small)) {
-                            FintrackBodySmallText(
-                                text = stringResource(Res.string.notif_quiet_hours_desc),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        NotificationSettingItem(
-                            title = stringResource(Res.string.notif_quiet_hours),
-                            on = state.isQuietHoursEnabled,
-                            onToggle = { viewModel.onIntent(NotificationSettingsIntent.ToggleQuietHours) }
-                        )
-                        if (state.isQuietHoursEnabled) {
-                            TimePickerItem(
-                                title = stringResource(Res.string.notif_quiet_start_label),
-                                time = state.quietStart,
-                                onClick = {
-                                    pickingStartTime = true
-                                    showTimePicker.value = true
-                                }
-                            )
-                            TimePickerItem(
-                                title = stringResource(Res.string.notif_quiet_end_label),
-                                time = state.quietEnd,
-                                onClick = {
-                                    pickingStartTime = false
-                                    showTimePicker.value = true
-                                }
-                            )
-                        }
-                    }
-                }
-            }
             if (state.showPermissionRationale) {
                 item {
                     PermissionRationaleCard(
@@ -298,6 +215,61 @@ fun NotificationSettingsScreen(
 
         }
     }
+    if (showMore) {
+        SheetFrame(
+            title = stringResource(Res.string.settings_more),
+            onDismiss = { showMore = false },
+            closeAtEnd = true,
+            primaryButtonText = stringResource(Res.string.notifications_save),
+            onPrimaryClick = { showMore = false }
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                WidgetCard(title = stringResource(Res.string.notif_channels_title)) {
+                    NotificationSettingItem(stringResource(Res.string.notif_shopping_label), state.isShoppingNotifEnabled) {
+                        viewModel.onIntent(NotificationSettingsIntent.ToggleShoppingNotif)
+                    }
+                    NotificationSettingItem(stringResource(Res.string.notif_notes_label), state.isNotesNotifEnabled) {
+                        viewModel.onIntent(NotificationSettingsIntent.ToggleNotesNotif)
+                    }
+                    NotificationSettingItem(stringResource(Res.string.label_quick_add_notification), state.isQuickAddNotifEnabled) {
+                        viewModel.onIntent(NotificationSettingsIntent.ToggleQuickAddNotif)
+                    }
+                }
+                RecordGroup {
+                    NotificationSettingItem(stringResource(Res.string.notif_quiet_hours), state.isQuietHoursEnabled) {
+                        viewModel.onIntent(NotificationSettingsIntent.ToggleQuietHours)
+                    }
+                    if (state.isQuietHoursEnabled) {
+                        RecordRow(stringResource(Res.string.notif_quiet_start_label), onClick = {
+                            pickingStartTime = true
+                            showTimePicker.value = true
+                        }) { FintrackBodyMediumText(localizedDigits(state.quietStart)) }
+                        RecordRow(stringResource(Res.string.notif_quiet_end_label), onClick = {
+                            pickingStartTime = false
+                            showTimePicker.value = true
+                        }) { FintrackBodyMediumText(localizedDigits(state.quietEnd)) }
+                    }
+                }
+                RecordGroup {
+                    RecordRow(stringResource(Res.string.notif_open_system_settings), onClick = {
+                        viewModel.onIntent(NotificationSettingsIntent.OpenSystemSettings)
+                    }) {}
+                }
+            }
+        }
+    }
+
+    FintrackTimePickerBottomSheet(
+        openSheet = showTimePicker,
+        initialTime = if (pickingStartTime) state.quietStart else state.quietEnd,
+        onConfirm = { time ->
+            if (pickingStartTime) {
+                viewModel.onIntent(NotificationSettingsIntent.SetQuietStart(time))
+            } else {
+                viewModel.onIntent(NotificationSettingsIntent.SetQuietEnd(time))
+            }
+        }
+    )
 }
 
 @Composable

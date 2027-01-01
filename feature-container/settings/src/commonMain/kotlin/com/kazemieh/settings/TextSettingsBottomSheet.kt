@@ -13,6 +13,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordSwitch
+import fintrack.core.designsystem.generated.resources.settings_preview_title
+import fintrack.core.designsystem.generated.resources.settings_preview_details
+import fintrack.core.designsystem.generated.resources.settings_preview_amount
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -65,6 +76,7 @@ fun TextSettingsBottomSheet(
     SheetFrame(
         title = stringResource(Res.string.title_text_settings),
         onDismiss = onDismiss,
+        closeAtEnd = true,
         primaryButtonText = stringResource(Res.string.plan_apply),
         onPrimaryClick = onDismiss,
         isFullScreen = false
@@ -77,21 +89,34 @@ fun TextSettingsBottomSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             
+            val colors = LocalFintrackColors.current
             FintrackCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    FintrackBodyMediumText(stringResource(Res.string.label_preview), modifier = Modifier.weight(1f))
-                    FintrackBodyMediumText(localizedDigits(stringResource(Res.string.number_digits)))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FintrackBodyMediumText(stringResource(Res.string.label_preview), color = colors.text2)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(38.dp).background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.Center) {
+                            Icon(DesignIcons.ShoppingCart, null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            FintrackBodyMediumText(stringResource(Res.string.settings_preview_title), fontWeight = FontWeight.SemiBold)
+                            FintrackBodyMediumText(localizedDigits(stringResource(Res.string.settings_preview_details)), color = colors.text2)
+                        }
+                        FintrackBodyMediumText(localizedDigits(stringResource(Res.string.settings_preview_amount)),
+                            color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
             val scales = listOf(TextScale.SMALL, TextScale.MEDIUM, TextScale.LARGE)
             Tabs(listOf(stringResource(Res.string.label_small), stringResource(Res.string.plan_standard),
                 stringResource(Res.string.label_large)), scales.indexOf(currentScale),
                 { onScaleChanged(scales[it]) })
-            FintrackCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    FintrackBodyMediumText(stringResource(Res.string.plan_digits), Modifier.weight(1f))
-                    Switch(localizedDigits("1") == "۱", onDigitsChanged)
-                }
+            RecordGroup(inset = false) {
+                RecordSwitch(stringResource(Res.string.plan_digits), localizedDigits("1") == "۱", onDigitsChanged)
             }
             TextButton(onClick = { advanced = !advanced }) { Text(stringResource(Res.string.settings_more)) }
             if (advanced) {

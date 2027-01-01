@@ -60,6 +60,7 @@ fun SheetFrame(
     primaryEnabled: Boolean = true,
     gesturesEnabled: Boolean = true,
     closeAtEnd: Boolean = false,
+    destructivePrimary: Boolean = false,
     trailingContent: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -119,14 +120,37 @@ fun SheetFrame(
                             .padding(horizontal = LocalSpacing.current.pageInset, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        val secondaryAction: @Composable () -> Unit = {
+                            if (secondaryButtonText != null) {
+                                FintrackCard(
+                                    onClick = onSecondaryClick,
+                                    padding = 0.dp,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 12.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        FintrackTitleSmallText(
+                                            text = secondaryButtonText,
+                                            fontWeight = FontWeight.W500,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (destructivePrimary) secondaryAction()
                         Button(
                             onClick = { onPrimaryClick?.invoke() },
                             enabled = primaryEnabled,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                             shape = MaterialTheme.shapes.medium,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = LocalFintrackColors.current.action,
-                                contentColor = LocalFintrackColors.current.onAction
+                                containerColor = if (destructivePrimary) LocalFintrackColors.current.destructiveAction else LocalFintrackColors.current.action,
+                                contentColor = if (destructivePrimary) androidx.compose.ui.graphics.Color.White else LocalFintrackColors.current.onAction
                             )
                         ) {
                             FintrackTitleMediumText(
@@ -137,26 +161,7 @@ fun SheetFrame(
                             )
                         }
 
-                        if (secondaryButtonText != null) {
-                            FintrackCard(
-                                onClick = onSecondaryClick,
-                                padding = 0.dp,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    FintrackTitleSmallText(
-                                        text = secondaryButtonText,
-                                        fontWeight = FontWeight.W500,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
+                        if (!destructivePrimary) secondaryAction()
                     }
                 } else {
                     Spacer(modifier = Modifier.height(16.dp))

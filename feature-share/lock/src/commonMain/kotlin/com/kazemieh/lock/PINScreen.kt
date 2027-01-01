@@ -21,6 +21,8 @@ import fintrack.core.designsystem.generated.resources.recovery_question
 import fintrack.core.designsystem.generated.resources.recovery_answer
 import com.kazemieh.designsystem.LocalFintrackColors
 import androidx.compose.foundation.background
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordInput
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,6 +101,7 @@ fun PINScreen(
                     LockMode.UNLOCK -> stringResource(Res.string.lock_enter_pin)
                     LockMode.CREATE -> stringResource(Res.string.lock_create_pin)
                     LockMode.CONFIRM -> stringResource(Res.string.lock_confirm_pin)
+                    LockMode.VERIFY_BEFORE_CHANGE, LockMode.VERIFY_BEFORE_SECURITY_SETUP -> stringResource(Res.string.settings_pin_verify)
                     LockMode.VERIFY_BEFORE_DISABLE -> stringResource(Res.string.lock_verify_to_disable)
                 }
 
@@ -109,6 +112,7 @@ fun PINScreen(
                 val subtitleText = state.subtitle?.asString() ?: when (state.mode) {
                     LockMode.CREATE -> stringResource(Res.string.lock_enter_pin)
                     LockMode.CONFIRM -> stringResource(Res.string.lock_confirm_pin_desc)
+                    LockMode.VERIFY_BEFORE_CHANGE, LockMode.VERIFY_BEFORE_SECURITY_SETUP -> stringResource(Res.string.settings_pin_verify)
                     LockMode.VERIFY_BEFORE_DISABLE -> stringResource(Res.string.lock_verify_to_disable_desc)
                     LockMode.UNLOCK -> stringResource(Res.string.lock_enter_pin)
                 }
@@ -243,6 +247,7 @@ fun PINScreen(
             com.kazemieh.designsystem.component.surface.SheetFrame(
                 onDismiss = { onIntent(LockIntent.DismissResetSheet) },
                 title = stringResource(Res.string.lock_reset_pin_title),
+                closeAtEnd = true,
                 isFullScreen = true,
                 gesturesEnabled = false,
                 primaryButtonText = stringResource(Res.string.recovery_check),
@@ -257,32 +262,36 @@ fun PINScreen(
             com.kazemieh.designsystem.component.surface.SheetFrame(
                 onDismiss = { onIntent(LockIntent.DismissSecuritySetup) },
                 title = stringResource(Res.string.lock_security_setup_title),
+                closeAtEnd = true,
                 isFullScreen = false,
                 primaryButtonText = stringResource(Res.string.confirm),
+                primaryEnabled = state.setupQuestion.isNotBlank() && state.setupAnswer.isNotBlank(),
                 onPrimaryClick = { onIntent(LockIntent.SaveSecuritySetup) }
             ) {
-                Column(modifier = Modifier.padding(space.large)) {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                     FintrackBodyMediumText(stringResource(Res.string.lock_security_setup_desc))
-                    Spacer(modifier = Modifier.height(space.medium))
-                    OutlinedTextField(
-                        value = state.setupQuestion,
-                        onValueChange = { onIntent(LockIntent.SetupQuestionChanged(it)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        label = { FintrackBodyMediumText(stringResource(Res.string.lock_security_setup_title)) },
-                        placeholder = { FintrackBodyMediumText(stringResource(Res.string.lock_security_question_hint)) }
-                    )
-                    Spacer(modifier = Modifier.height(space.medium))
-                    OutlinedTextField(
-                        value = state.setupAnswer,
-                        onValueChange = { onIntent(LockIntent.SetupAnswerChanged(it)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { onIntent(LockIntent.SaveSecuritySetup) }),
-                        label = { FintrackBodyMediumText(stringResource(Res.string.onboarding_setup_security_answer)) }
-                    )
+                    RecordGroup {
+                        RecordInput(
+                            label = stringResource(Res.string.lock_security_setup_title),
+                            value = state.setupQuestion,
+                            placeholder = stringResource(Res.string.lock_security_question_hint),
+                            required = true,
+                            showKeyboardOnRowTap = true,
+                            onChange = { onIntent(LockIntent.SetupQuestionChanged(it)) }
+                        )
+                        RecordInput(
+                            label = stringResource(Res.string.onboarding_setup_security_answer),
+                            value = state.setupAnswer,
+                            keyboard = KeyboardType.Password,
+                            transformation = PasswordVisualTransformation(),
+                            required = true,
+                            showKeyboardOnRowTap = true,
+                            onChange = { onIntent(LockIntent.SetupAnswerChanged(it)) }
+                        )
+                    }
                 }
             }
         }

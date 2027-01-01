@@ -92,7 +92,8 @@ fun FinTrackHost(
                 navController = navController,
                 modifier = Modifier.fillMaxSize(),
                 startDestination = startDestination,
-                onCustomizeBar = { showBottomBarCustomize = true }
+                onCustomizeBar = { showBottomBarCustomize = true },
+                bottomTabCount = tabs.size
             )
             BindIncomingDeepLinks(navController)
 

@@ -34,7 +34,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -49,6 +49,21 @@ class RecordDetailsInstrumentation : Instrumentation() {
         }
         walk(root)
         return result
+    }
+
+    private fun documentNode(description: String, matches: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo {
+        repeat(40) {
+            if (Build.VERSION.SDK_INT >= 33) uiAutomation.clearCache()
+            val root = uiAutomation.rootInActiveWindow
+            fun find(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+                if (node.isVisibleToUser && matches(node)) return node
+                for (index in 0 until node.childCount) node.getChild(index)?.let { find(it)?.let { found -> return found } }
+                return null
+            }
+            if (root?.packageName?.contains("documentsui") == true) find(root)?.let { return it }
+            SystemClock.sleep(250)
+        }
+        error("$stage missing document control $description")
     }
 
     private fun AccessibilityNodeInfo.matches(label: String) =
@@ -171,7 +186,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (section !in setOf("profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (!section.startsWith("settingsReview") && section !in setOf("profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -190,7 +205,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             capture("095")
                             val toggle = await("digit toggle") { it.isCheckable }
                             check(toggle.performAction(AccessibilityNodeInfo.ACTION_CLICK))
-                            await("latin digits") { it.text?.toString() == "0123456789" }
+                            await("latin digits") { it.text?.toString()?.contains("480") == true }
                             tap("تنظیمات بیشتر")
                             await("فونت برنامه")
                             tap("اعمال")
@@ -246,15 +261,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         }
                         else -> {
                             tap("پشتیبان‌گیری و بازیابی")
-                            await("سرور مدیریت مالی")
-                            val area = Rect()
-                            await("سرور مدیریت مالی").getBoundsInScreen(area)
-                            val toggle = nodes().filter { it.isCheckable }.minBy {
-                                val bounds = Rect()
-                                it.getBoundsInScreen(bounds)
-                                kotlin.math.abs(area.centerY() - bounds.centerY())
-                            }
-                            check(toggle.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            tap("تنظیمات سرور")
                             await("آزمایش اتصال")
                             capture("098")
                             back()
@@ -671,6 +678,225 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     capture("sms-design-ignored")
                     tap(pending)
                     awaitSelectedTab(pending)
+                    passed++
+                }
+                "settingsReviewDisplay", "settingsReviewCurrency", "settingsReviewBackup",
+                "settingsReviewTools", "settingsReviewSupport", "settingsReviewPrivacy", "settingsReviewLocalBackup" -> {
+                    stage = section
+                    val moreSettings = "تنظیمات بیشتر"
+                    fun reveal(label: String) {
+                        repeat(10) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+                    fun switch(label: String) {
+                        var row = await(label)
+                        while (!row.isCheckable) row = checkNotNull(row.parent)
+                        check(row.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                        SystemClock.sleep(400)
+                    }
+                    tap("تنظیمات")
+                    await("ویرایش پروفایل")
+                    when (section) {
+                        "settingsReviewDisplay" -> {
+                            capture("settings-main")
+                            reveal("ظاهر برنامه")
+                            tap("ظاهر برنامه")
+                            await("اعمال تغییرات")
+                            capture("settings-theme")
+                            reveal("زمان شروع")
+                            tap("زمان شروع")
+                            await("انتخاب زمان")
+                            capture("settings-time")
+                            back()
+                            tap("اعمال تغییرات")
+                            tap(moreSettings)
+                            await("نوار پایین")
+                            capture("settings-more")
+                            tap("زبان")
+                            await("انتخاب زبان")
+                            await("فارسی")
+                            capture("settings-language")
+                            back()
+                            tap("تقویم")
+                            await("شروع ماه مالی")
+                            capture("settings-calendar")
+                            tap("میلادی")
+                            tap("ذخیره")
+                            await("میلادی")
+                            tap("تنظیمات متن")
+                            await("پیش‌نمایش")
+                            capture("settings-text")
+                            switch("نمایش ارقام فارسی")
+                            await("Latin sample") { it.text?.contains("480") == true }
+                            tap("اعمال")
+                            tap("نوار پایین")
+                            await("ذخیره چیدمان")
+                            capture("settings-bottom-bar")
+                            tap("خانه")
+                            await("انتقال به پایین")
+                            back()
+                            back()
+                            await("تقویم")
+                        }
+                        "settingsReviewCurrency" -> {
+                            reveal("واحد پول")
+                            tap("واحد پول")
+                            await("رایج")
+                            capture("settings-currency")
+                            tap("IRR")
+                            await("هر تومان")
+                            capture("settings-rial")
+                            back()
+                            tap("افزودن واحد پول سفارشی")
+                            enter("کد واحد پول (مثلاً USD)", "QAQ")
+                            enter("نام واحد پول", "Test currency")
+                            enter("نماد (مثلاً $)", "Q")
+                            tap("ذخیره")
+                            await("Test currency")
+                            await("QAQ")
+                            back()
+                            tap("واحد پول")
+                            tap("سفارشی")
+                            await("Test currency")
+                        }
+                        "settingsReviewBackup" -> {
+                            tap("پشتیبان‌گیری و بازیابی")
+                            await("ایجاد نسخه پشتیبان")
+                            capture("settings-backup")
+                            tap("تنظیمات سرور")
+                            await("آزمایش اتصال")
+                            capture("settings-server")
+                            back()
+                            tap("بازیابی از فایل")
+                            SystemClock.sleep(600)
+                            check(uiAutomation.rootInActiveWindow?.packageName != targetContext.packageName)
+                            back()
+                            await("ایجاد نسخه پشتیبان")
+                            tap(moreSettings)
+                            tap("بازیابی از سرور")
+                            await("بازیابی اطلاعات؟")
+                            capture("settings-restore")
+                            tap("انصراف")
+                            tap(moreSettings)
+                            tap("خروجی تراکنش‌ها")
+                            await("نمایش نام اشخاص")
+                            capture("settings-export")
+                            back()
+                            await("ایجاد نسخه پشتیبان")
+                        }
+                        "settingsReviewLocalBackup" -> {
+                            tap("پشتیبان‌گیری و بازیابی")
+                            tap("ایجاد نسخه پشتیبان")
+                            val fileName = documentNode("backup filename") {
+                                it.isEditable && it.text?.toString()?.startsWith("Darabin-") == true
+                            }.text.toString()
+                            documentNode("Save backup") {
+                                it.isClickable && (it.viewIdResourceName?.endsWith(":id/action_menu_save") == true ||
+                                    it.text?.toString()?.equals("Save", ignoreCase = true) == true || it.matches("ذخیره"))
+                            }.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                            await("آخرین نسخه محلی")
+                            tap("بازیابی از فایل")
+                            var backupFile = documentNode("saved backup file") { it.text?.toString() == fileName }
+                            while (!backupFile.isClickable) backupFile = checkNotNull(backupFile.parent)
+                            check(backupFile.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            await("بازیابی اطلاعات؟")
+                            await(fileName)
+                            capture("settings-local-restore")
+                            tap("جایگزینی داده‌ها")
+                            await("بازیابی با موفقیت انجام شد")
+                            check(fileName.matches(Regex("Darabin-[0-9]+[.]backup")))
+                            uiAutomation.executeShellCommand("rm -f /sdcard/Download/$fileName /sdcard/Documents/$fileName").close()
+                        }
+                        "settingsReviewTools" -> {
+                            reveal("مدیریت ابزارها")
+                            tap("مدیریت ابزارها")
+                            await("خواندن پیامک بانکی")
+                            capture("settings-tools")
+                            switch("منابع مالی")
+                            tap("بازنشانی ابزارها")
+                            await("همهٔ ابزارها دوباره فعال می‌شوند.")
+                            tap("تایید")
+                            await("منابع مالی")
+                            back()
+                            reveal("تنظیمات اعلان")
+                            tap("تنظیمات اعلان")
+                            await("یادآوری‌های مالی")
+                            capture("settings-notifications")
+                            tap(moreSettings)
+                            await("ساعات سکوت")
+                            switch("ساعات سکوت")
+                            await("زمان شروع")
+                            capture("settings-notification-options")
+                            tap("زمان شروع")
+                            await("انتخاب زمان")
+                            back()
+                        }
+                        "settingsReviewSupport" -> {
+                            tap(moreSettings)
+                            tap("سوالات متداول")
+                            await("چرا پیامک در موجودی نیست؟")
+                            capture("settings-faq")
+                            tap("چطور رمز را تغییر دهم؟")
+                            await("در تنظیمات، حریم خصوصی و سپس تغییر رمز ورود را باز کنید. برای تعیین رمز تازه، رمز فعلی را وارد کنید.")
+                            tap("ارتباط با پشتیبانی")
+                            await("چطور می‌توانیم کمک کنیم؟")
+                            capture("settings-support")
+                            back()
+                            back()
+                            back()
+                            reveal("شرایط استفاده")
+                            tap("شرایط استفاده")
+                            await("بستن")
+                            capture("settings-terms")
+                            back()
+                        }
+                        else -> {
+                            tap("حریم خصوصی")
+                            await("تغییر رمز ورود")
+                            await("سوال امنیتی")
+                            capture("settings-privacy")
+                            switch("پنهان‌سازی موجودی")
+                            tap("ذخیره")
+                            tap("حریم خصوصی")
+                            var hide = await("پنهان‌سازی موجودی")
+                            while (!hide.isCheckable) hide = checkNotNull(hide.parent)
+                            check(hide.isChecked)
+                            fun pin(value: String) = value.forEach { tap("۰۱۲۳۴۵۶۷۸۹"[it.digitToInt()].toString()) }
+                            tap("تغییر رمز ورود")
+                            await("یک کد عبور جدید انتخاب کنید")
+                            capture("settings-pin")
+                            pin("1234")
+                            await("کد عبور را دوباره وارد کنید")
+                            pin("1234")
+                            await("پاسخ سوال امنیتی")
+                            val fields = nodes().filter { it.isEditable }
+                            setField(fields.first(), "Test question")
+                            val answer = nodes().filter { it.isEditable }.last()
+                            check(answer.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "Test answer")
+                            }))
+                            tap("تایید")
+                            await("قفل برنامه فعال است")
+                            tap("تغییر رمز ورود")
+                            await("رمز فعلی را وارد کنید")
+                            pin("0000")
+                            await("کد وارد شده اشتباه است")
+                            pin("1234")
+                            await("یک کد عبور جدید انتخاب کنید")
+                            pin("4321")
+                            pin("4321")
+                            await("قفل برنامه فعال است")
+                            tap("سوال امنیتی")
+                            await("رمز فعلی را وارد کنید")
+                            pin("4321")
+                            await("پاسخ سوال امنیتی")
+                            capture("settings-security-question")
+                            back()
+                        }
+                    }
                     passed++
                 }
                 "profileDesign" -> {

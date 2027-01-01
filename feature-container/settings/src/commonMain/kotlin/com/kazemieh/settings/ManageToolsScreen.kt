@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.kazemieh.settings
 
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +25,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.ToolFeature
 import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import com.kazemieh.designsystem.component.surface.HeaderIcon
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.SheetFrame
+import fintrack.core.designsystem.generated.resources.settings_tools_reset
+import fintrack.core.designsystem.generated.resources.settings_tools_reset_desc
+import fintrack.core.designsystem.generated.resources.dp_cancel
+import fintrack.core.designsystem.generated.resources.confirm
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackButton
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
@@ -71,9 +82,31 @@ fun ManageToolsScreen(
         }
     )
 
+    var confirmReset by remember { mutableStateOf(false) }
+    if (confirmReset) {
+        SheetFrame(
+            title = stringResource(Res.string.settings_tools_reset),
+            onDismiss = { confirmReset = false },
+            closeAtEnd = true,
+            primaryButtonText = stringResource(Res.string.confirm),
+            primaryEnabled = state.disabledTools.isNotEmpty(),
+            onPrimaryClick = {
+                viewModel.onIntent(ManageToolsIntent.Reset)
+                confirmReset = false
+            },
+            secondaryButtonText = stringResource(Res.string.dp_cancel),
+            onSecondaryClick = { confirmReset = false }
+        ) {
+            FintrackBodyMediumText(stringResource(Res.string.settings_tools_reset_desc))
+        }
+    }
+
     FintrackScreen(
         title = stringResource(Res.string.manage_tools_title),
-        onBack = onBack
+        onBack = onBack,
+        trailingContent = {
+            HeaderIcon(DesignIcons.RotateCcw, stringResource(Res.string.settings_tools_reset)) { confirmReset = true }
+        }
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = space.pageInset),
@@ -81,7 +114,7 @@ fun ManageToolsScreen(
             contentPadding = PaddingValues(bottom = 22.dp)
         ) {
             item {
-                FintrackCard(padding = 6.dp) {
+                RecordGroup {
                     ToolSwitch(
                         title = stringResource(Res.string.capability_sms_title),
                         height = 51.dp,
@@ -102,7 +135,7 @@ fun ManageToolsScreen(
                     FintrackTitleSmallText(text = stringResource(title))
                 }
                 item {
-                    FintrackCard(padding = 6.dp) {
+                    RecordGroup {
                         Column {
                             tools.forEach { feature ->
                                 ToolSwitch(
@@ -130,25 +163,28 @@ fun ManageToolsScreen(
     }
 }
 
-private val toolGroups = ToolFeature.entries.groupBy { feature ->
-    when (feature) {
+private val toolGroups = listOf(
+    Res.string.tools_group_money to listOf(
         ToolFeature.SOURCES, ToolFeature.CATEGORIES, ToolFeature.TAGS, ToolFeature.PERSONS,
-        ToolFeature.BUDGETS, ToolFeature.FIXED_EXPENSE, ToolFeature.SHOPPING, ToolFeature.NOTES,
-        ToolFeature.GOALS, ToolFeature.FINANCIAL_CALENDAR, ToolFeature.NEWS -> Res.string.tools_group_money
-        ToolFeature.GROUP_SPLIT, ToolFeature.LOAN_CALCULATOR, ToolFeature.INSTALLMENT, ToolFeature.DEBT, ToolFeature.CHECK -> Res.string.tools_group_debt
-        ToolFeature.ASSETS, ToolFeature.FX_RATES, ToolFeature.CONVERTER -> Res.string.tools_group_assets
-        ToolFeature.BALANCE_FORECAST, ToolFeature.AI_ADVISOR, ToolFeature.ACHIEVEMENTS, ToolFeature.EVENTS -> Res.string.tools_group_insights
-        ToolFeature.FAQ, ToolFeature.SUPPORT -> Res.string.tools_group_support
-    }
-}
+        ToolFeature.BUDGETS, ToolFeature.GOALS, ToolFeature.FIXED_EXPENSE, ToolFeature.SHOPPING,
+        ToolFeature.NOTES, ToolFeature.NEWS, ToolFeature.FINANCIAL_CALENDAR
+    ),
+    Res.string.tools_group_debt to listOf(
+        ToolFeature.INSTALLMENT, ToolFeature.DEBT, ToolFeature.CHECK, ToolFeature.LOAN_CALCULATOR, ToolFeature.GROUP_SPLIT
+    ),
+    Res.string.tools_group_assets to listOf(ToolFeature.ASSETS, ToolFeature.FX_RATES, ToolFeature.CONVERTER),
+    Res.string.tools_group_insights to listOf(
+        ToolFeature.AI_ADVISOR, ToolFeature.ACHIEVEMENTS, ToolFeature.EVENTS, ToolFeature.BALANCE_FORECAST
+    ),
+    Res.string.tools_group_support to listOf(ToolFeature.FAQ, ToolFeature.SUPPORT)
+)
 
 @Composable
 private fun ToolSwitch(title: String, on: Boolean, height: Dp = 48.dp, onToggle: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth()
             .heightIn(min = height)
-            .toggleable(value = on, role = Role.Switch, onValueChange = onToggle)
-            .padding(horizontal = 10.dp),
+            .toggleable(value = on, role = Role.Switch, onValueChange = onToggle),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {

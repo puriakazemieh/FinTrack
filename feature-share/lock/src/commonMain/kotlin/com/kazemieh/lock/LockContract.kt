@@ -24,7 +24,9 @@ enum class LockMode {
     UNLOCK, // Normal app entry
     CREATE, // Setting up new PIN (Step 1)
     CONFIRM, // Confirming new PIN (Step 2)
-    VERIFY_BEFORE_DISABLE // Verify PIN before disabling lock in settings
+    VERIFY_BEFORE_DISABLE, // Verify PIN before disabling lock in settings
+    VERIFY_BEFORE_CHANGE,
+    VERIFY_BEFORE_SECURITY_SETUP
 }
 
 enum class KeypadKey {

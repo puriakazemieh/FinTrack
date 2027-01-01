@@ -1,6 +1,10 @@
 package com.kazemieh.backup_export.ui
 
 import com.kazemieh.designsystem.component.FintrackButton
+import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.kazemieh.designsystem.component.localizedDigits
 import org.jetbrains.compose.resources.StringResource
@@ -44,6 +48,7 @@ fun ExportSheet(
 
     SheetFrame(
         onDismiss = onClose,
+        closeAtEnd = true,
         title = stringResource(Res.string.plan_export)
     ) {
         Column(
@@ -52,8 +57,6 @@ fun ExportSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {
-            Spacer(modifier = Modifier.height(spacing.small))
-
             if (state.filter == filter) ExportOptions(state, viewModel::onIntent)
             Spacer(modifier = Modifier.height(spacing.large))
         }
@@ -79,41 +82,50 @@ fun ExportOptions(state: BackupExportState, onIntent: (BackupExportIntent) -> Un
             if (!state.isLoading) format = primary[it].name
         })
         if (selected != ExportFormat.JSON) {
-            FintrackCard(Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            RecordGroup {
+                val filter = state.filter
+                if (filter != null) {
+                    val dates = listOfNotNull(filter.fromTimestamp, filter.toTimestamp?.minus(1))
+                        .map { localizedDigits(formatCalendarDate(it, state.calendar)) }.distinct()
+                    RecordRow(stringResource(Res.string.label_range)) {
+                        FintrackBodyMediumText(dates.joinToString(" – ").ifEmpty { stringResource(Res.string.range_all) })
+                    }
+                } else Box {
                     var open by remember { mutableStateOf(false) }
-                    val filter = state.filter
-                    if (filter != null) {
-                        val dates = listOfNotNull(filter.fromTimestamp, filter.toTimestamp?.minus(1))
-                            .map { localizedDigits(formatCalendarDate(it, state.calendar)) }.distinct()
-                        Text(stringResource(Res.string.label_range) + " • " +
-                            dates.joinToString(" – ").ifEmpty { stringResource(Res.string.range_all) })
-                    } else Box {
-                        TextButton(onClick = { open = true }, enabled = !state.isLoading) {
-                            Text(stringResource(Res.string.export_range_label) + " • " + stringResource(state.selectedRange.labelRes))
-                        }
-                        DropdownMenu(open, { open = false }) {
-                            DateRange.entries.forEach { range ->
-                                DropdownMenuItem({ Text(stringResource(range.labelRes)) }, {
-                                    open = false
-                                    onIntent(BackupExportIntent.ChangeRange(range))
-                                })
-                            }
+                    RecordRow(stringResource(Res.string.export_range_label), onClick = if (state.isLoading) null else { { open = true } }) {
+                        FintrackBodyMediumText(stringResource(state.selectedRange.labelRes))
+                    }
+                    DropdownMenu(open, { open = false }) {
+                        DateRange.entries.forEach { range ->
+                            DropdownMenuItem({ Text(stringResource(range.labelRes)) }, {
+                                open = false
+                                onIntent(BackupExportIntent.ChangeRange(range))
+                            })
                         }
                     }
-                    Text(localizedDigits(stringResource(Res.string.export_total_count, state.transactionCount)))
-                    val units = state.currencies.map {
-                        com.kazemieh.designsystem.component.localizedCurrencyUnit(com.kazemieh.money.Currency.valueOf(it))
-                    }
-                    if (units.isNotEmpty()) Text(stringResource(Res.string.label_currency) + " • " + units.joinToString())
+                }
+                RecordRow(stringResource(Res.string.backup_stats_transactions)) {
+                    FintrackBodyMediumText(com.kazemieh.designsystem.component.localizedInteger(state.transactionCount))
+                }
+                val units = state.currencies.map {
+                    com.kazemieh.designsystem.component.localizedCurrencyUnit(com.kazemieh.money.Currency.valueOf(it))
+                }
+                if (units.isNotEmpty()) RecordRow(stringResource(Res.string.label_currency)) {
+                    FintrackBodyMediumText(units.joinToString())
                 }
             }
-            FintrackCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(stringResource(Res.string.plan_names), Modifier.weight(1f))
-                    Switch(state.includePeople, { onIntent(BackupExportIntent.ShowPeople(it)) }, enabled = !state.isLoading)
+            RecordGroup {
+                val change = { enabled: Boolean -> onIntent(BackupExportIntent.ShowPeople(enabled)) }
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 51.dp)
+                        .toggleable(state.includePeople, enabled = !state.isLoading, role = Role.Switch, onValueChange = change),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FintrackBodyMediumText(stringResource(Res.string.plan_names), Modifier.weight(1f))
+                    Switch(on = state.includePeople, onToggle = change, interactive = false)
                 }
             }
+
         }
         TextButton(onClick = { advanced = !advanced }) { Text(stringResource(Res.string.settings_more)) }
         if (advanced) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -127,7 +139,7 @@ fun ExportOptions(state: BackupExportState, onIntent: (BackupExportIntent) -> Un
         if (selected !in primary) Text(stringResource(selected.description))
         FintrackButton(
             text = stringResource(Res.string.export_create_file),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             enabled = !state.isLoading,
             onClick = { onIntent(selected.intent) }
         )

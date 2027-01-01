@@ -53,9 +53,11 @@ class CurrencySettingsViewModel(
             }
         }
         loadCustomCurrencies()
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-            filterCurrencies("")
-        }
+        _state.update { it.copy(
+            fiatCurrencies = CurrencyProvider.fiatCurrencies,
+            cryptoCurrencies = CurrencyProvider.cryptocurrencies,
+            isLoading = false
+        ) }
     }
 
     private fun loadCustomCurrencies() {
@@ -69,6 +71,7 @@ class CurrencySettingsViewModel(
         } else {
             emptyList()
         }
+        CurrencyProvider.setCustomCurrencies(custom)
         _state.update { it.copy(customCurrencies = custom) }
     }
 
@@ -87,6 +90,18 @@ class CurrencySettingsViewModel(
 
     fun onIntent(intent: CurrencySettingsIntent) {
         when (intent) {
+            is CurrencySettingsIntent.AddCustomCurrency -> {
+                val currency = intent.currency
+                val current = _state.value.customCurrencies
+                if (currency.code.length !in 3..8 || currency.code.any { it !in 'A'..'Z' } ||
+                    currency.displayName.isBlank() || currency.symbol.isBlank() ||
+                    (CurrencyProvider.allCurrencies + current).any { it.code == currency.code }
+                ) return
+                val updated = current + currency
+                preferenceUseCases.setStringPreference(PREF_CUSTOM_CURRENCIES, Json.encodeToString(updated))
+                CurrencyProvider.setCustomCurrencies(updated)
+                _state.update { it.copy(customCurrencies = updated) }
+            }
             is CurrencySettingsIntent.SelectCurrency -> {
                 _state.update { state ->
                     val rate = when (state.selectedCurrency.code to intent.currency.code) {
@@ -99,9 +114,6 @@ class CurrencySettingsViewModel(
             }
             is CurrencySettingsIntent.UpdateSearchQuery -> {
                 _state.update { it.copy(searchQuery = intent.query) }
-                viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-                    filterCurrencies(intent.query)
-                }
             }
             CurrencySettingsIntent.ConfirmSelection -> {
                 _state.update { it.copy(showConfirmSheet = true) }
@@ -219,33 +231,7 @@ class CurrencySettingsViewModel(
         }
     }
 
-    private fun filterCurrencies(query: String) {
-        val fiat = if (query.isEmpty()) {
-            CurrencyProvider.fiatCurrencies
-        } else {
-            CurrencyProvider.fiatCurrencies.filter { 
-                it.code.contains(query, ignoreCase = true) || 
-                it.displayName.contains(query, ignoreCase = true)
-            }
-        }
 
-        val crypto = if (query.isEmpty()) {
-            CurrencyProvider.cryptocurrencies
-        } else {
-            CurrencyProvider.cryptocurrencies.filter { 
-                it.code.contains(query, ignoreCase = true) || 
-                it.displayName.contains(query, ignoreCase = true)
-            }
-        }
-
-        _state.update { 
-            it.copy(
-                fiatCurrencies = fiat,
-                cryptoCurrencies = crypto,
-                isLoading = false
-            ) 
-        }
-    }
 }
 
 data class CurrencySettingsState(
@@ -266,6 +252,7 @@ data class CurrencySettingsState(
 )
 
 sealed interface CurrencySettingsIntent {
+    data class AddCustomCurrency(val currency: Currency) : CurrencySettingsIntent
     data class SelectCurrency(val currency: Currency) : CurrencySettingsIntent
     data class UpdateSearchQuery(val query: String) : CurrencySettingsIntent
     object ConfirmSelection : CurrencySettingsIntent

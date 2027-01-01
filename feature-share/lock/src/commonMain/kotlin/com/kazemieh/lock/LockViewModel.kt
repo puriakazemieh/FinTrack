@@ -43,7 +43,18 @@ class LockViewModel(
     fun onIntent(intent: LockIntent) {
         when (intent) {
             is LockIntent.Init -> {
-                _state.update { it.copy(mode = intent.mode, pin = "", error = null, subtitle = intent.subtitle) }
+                firstTempPin = ""
+                _state.update { it.copy(
+                    mode = intent.mode,
+                    pin = "",
+                    error = null,
+                    subtitle = intent.subtitle,
+                    showResetSheet = false,
+                    showSecuritySetupSheet = false,
+                    setupQuestion = "",
+                    setupAnswer = "",
+                    resetAnswer = ""
+                ) }
                 if (intent.mode == LockMode.UNLOCK) {
                     if (_state.value.isLockEnabled) {
                         analytics.track(com.kazemieh.common.analytics.ProductEvent.AppLockedTimeout)
@@ -89,7 +100,8 @@ class LockViewModel(
                 // The recovery question is part of first-time lock setup. Do not
                 // activate an unrecoverable lock merely because the sheet was
                 // dismissed by a swipe or the back gesture.
-                if (_state.value.securityQuestion.isNotBlank()) {
+                if (_state.value.securityQuestion.isNotBlank() ||
+                    _state.value.mode == LockMode.VERIFY_BEFORE_SECURITY_SETUP) {
                     _state.update { it.copy(showSecuritySetupSheet = false) }
                     unlock()
                 }
@@ -140,7 +152,8 @@ class LockViewModel(
 
     private fun processCompletePin(pin: String) {
         when (_state.value.mode) {
-            LockMode.UNLOCK, LockMode.VERIFY_BEFORE_DISABLE -> {
+            LockMode.UNLOCK, LockMode.VERIFY_BEFORE_DISABLE, LockMode.VERIFY_BEFORE_CHANGE,
+            LockMode.VERIFY_BEFORE_SECURITY_SETUP -> {
                 verifyPin(pin)
             }
             LockMode.CREATE -> {
@@ -160,7 +173,13 @@ class LockViewModel(
     private fun verifyPin(pin: String) {
         val savedHashedPin = preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_HASHED_PIN, "")
         if (savedHashedPin.isEmpty()) {
-            unlock()
+            if (_state.value.mode == LockMode.VERIFY_BEFORE_CHANGE ||
+                _state.value.mode == LockMode.VERIFY_BEFORE_SECURITY_SETUP
+            ) {
+                _state.update { it.copy(pin = "", error = "lock_error_pin") }
+            } else {
+                unlock()
+            }
             return
         }
 
@@ -172,7 +191,15 @@ class LockViewModel(
                     createHash(pin)
                 )
             }
-            unlock()
+            when (_state.value.mode) {
+                LockMode.VERIFY_BEFORE_CHANGE ->
+                    _state.update { it.copy(mode = LockMode.CREATE, pin = "", subtitle = null) }
+                LockMode.VERIFY_BEFORE_SECURITY_SETUP ->
+                    _state.update { it.copy(
+                        pin = "", showSecuritySetupSheet = true, setupQuestion = it.securityQuestion, setupAnswer = ""
+                    ) }
+                else -> unlock()
+            }
         } else {
             _state.update { it.copy(pin = "", error = "lock_error_pin") }
         }

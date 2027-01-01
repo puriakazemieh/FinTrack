@@ -2,6 +2,10 @@ package com.kazemieh.composeApp.navigation.navigationBar
 
 import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,6 +85,7 @@ fun BottomBarCustomizeSheet(
     SheetFrame(
         title = stringResource(Res.string.bottombar_customize_title),
         onDismiss = onDismiss,
+        closeAtEnd = true,
         primaryButtonText = stringResource(if (complete) Res.string.bottombar_save_order else Res.string.dp_cancel),
         onPrimaryClick = onDismiss
     ) {
@@ -91,30 +96,41 @@ fun BottomBarCustomizeSheet(
             FintrackCard(Modifier.fillMaxWidth(), padding = 6.dp) {
                 Column {
                     chosen.forEachIndexed { index, dest ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            TabIcon(dest, surfaceColors.accent)
-                            FintrackBodyLargeText(
-                                text = stringResource(dest.label),
-                                modifier = Modifier.weight(1f),
-                                color = surfaceColors.text
-                            )
-                            IconButton(onClick = { move(index, index - 1) }, enabled = index > 0) {
-                                Icon(DesignIcons.ChevronUp, stringResource(Res.string.shopping_move_up), tint = surfaceColors.text2)
-                            }
-                            IconButton(onClick = { move(index, index + 1) }, enabled = index < chosen.size - 1) {
-                                Icon(DesignIcons.ChevronDown, stringResource(Res.string.shopping_move_down), tint = surfaceColors.text2)
-                            }
-
-                            // Keep at least one tab; removal is only allowed above the minimum.
-                            IconButton(
-                                onClick = { update(chosen.toMutableList().apply { removeAt(index) }) },
-                                enabled = chosen.size > 1
+                        var showActions by remember(dest) { mutableStateOf(false) }
+                        Box {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp)
+                                    .clickable { showActions = true }.padding(horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(DesignIcons.X, stringResource(Res.string.delete), tint = surfaceColors.text3)
+                                TabIcon(dest, surfaceColors.accent)
+                                FintrackBodyLargeText(
+                                    text = stringResource(dest.label),
+                                    modifier = Modifier.weight(1f),
+                                    color = surfaceColors.text
+                                )
+                                Icon(DesignIcons.ChevronRight, null, Modifier.size(17.dp), tint = surfaceColors.text2)
+                            }
+                            DropdownMenu(showActions, { showActions = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.shopping_move_up)) },
+                                    enabled = index > 0,
+                                    onClick = { showActions = false; move(index, index - 1) }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.shopping_move_down)) },
+                                    enabled = index < chosen.lastIndex,
+                                    onClick = { showActions = false; move(index, index + 1) }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.delete)) },
+                                    enabled = chosen.size > 1,
+                                    onClick = {
+                                        showActions = false
+                                        update(chosen.toMutableList().apply { removeAt(index) })
+                                    }
+                                )
                             }
                         }
                     }

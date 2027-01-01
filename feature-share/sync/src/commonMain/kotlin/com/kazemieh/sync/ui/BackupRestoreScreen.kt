@@ -11,10 +11,14 @@ import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.localizedInteger
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
@@ -38,7 +42,16 @@ import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.SnackbarController
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.CardTone
-import com.kazemieh.designsystem.component.surface.ScreenHeader
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.HeaderIcon
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordRow
+import com.kazemieh.designsystem.component.surface.RecordSwitch
+import com.kazemieh.designsystem.component.FintrackButton
+import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import com.kazemieh.common.model.SyncHistory
+import com.kazemieh.common.model.SyncResultStatus
+import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.component.model.UiText
 import fintrack.core.designsystem.generated.resources.*
 import kotlinx.coroutines.flow.collectLatest
@@ -50,13 +63,20 @@ import org.koin.compose.viewmodel.koinViewModel
 fun BackupRestoreScreen(
     viewModel: SyncViewModel = koinViewModel(),
     onBackClick: () -> Unit,
-    exportSheet: @Composable (onDismiss: () -> Unit) -> Unit = {}
+    exportSheet: @Composable (onDismiss: () -> Unit) -> Unit = {},
+    localBackup: (() -> Unit)? = null,
+    localRestore: (() -> Unit)? = null,
+    lastLocalBackup: String? = null,
+    localFileBusy: Boolean = false
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val spacing = LocalSpacing.current
     val colors = LocalFintrackColors.current
-    var pendingRestore by remember { mutableStateOf<Long?>(null) }
-    var showExport by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf(false) }
+    var historyRecord by remember { mutableStateOf<SyncHistory?>(null) }
+    var showActions by remember { mutableStateOf(false) }
+    var showExport by remember { mutableStateOf(false) }
+    val openServer = { viewModel.onIntent(SyncIntent.ToggleServerSettings) }
 
     LaunchedEffect(Unit) {
         viewModel.effect.collectLatest { effect ->
@@ -68,157 +88,147 @@ fun BackupRestoreScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            ScreenHeader(
-                title = stringResource(Res.string.backup_restore_title),
-                sub = stringResource(Res.string.backup_restore_subtitle),
-                onBack = onBackClick
+    FintrackScreen(
+        title = stringResource(Res.string.settings_backup_title),
+        onBack = onBackClick,
+        trailingContent = {
+            Box {
+                HeaderIcon(DesignIcons.Ellipsis, stringResource(Res.string.settings_more)) { showActions = true }
+                DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(Res.string.plan_export)) }, onClick = {
+                        showActions = false
+                        showExport = true
+                    })
+                    if (localRestore != null) {
+                        DropdownMenuItem(text = { Text(stringResource(Res.string.restore_server_action)) }, onClick = {
+                            showActions = false
+                            pendingRestore = true
+                        })
+                        DropdownMenuItem(text = { Text(stringResource(Res.string.sync_server_enable)) }, onClick = {
+                            showActions = false
+                            viewModel.onIntent(SyncIntent.BackupNow)
+                        })
+                    }
+                    DropdownMenuItem(text = { Text(stringResource(Res.string.plan_server)) }, onClick = {
+                        showActions = false
+                        openServer()
+                    })
+                }
+            }
+        }
+    ) {
+        Column(Modifier.fillMaxSize().padding(horizontal = spacing.pageInset)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(bottom = 16.dp)
+            ) {
+                item { BackupStatus(state, lastLocalBackup) }
+                item {
+                    RecordGroup(inset = false) {
+                        RecordSwitch(stringResource(Res.string.settings_backup_google), state.isGoogleDriveEnabled) {
+                            viewModel.onIntent(SyncIntent.ToggleGoogleDrive(it))
+                        }
+                        RecordSwitch(stringResource(Res.string.sync_server_enable), state.isServerSyncEnabled) { openServer() }
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(Res.string.settings_backup_history), Modifier.weight(1f),
+                            fontSize = 17.sp, fontWeight = FontWeight.Bold, color = colors.text)
+                        TextButton(onClick = openServer) { Text(stringResource(Res.string.plan_server)) }
+                    }
+                }
+                item {
+                    RecordGroup {
+                        if (state.history.isEmpty()) {
+                            Text(stringResource(Res.string.settings_backup_empty), Modifier.padding(vertical = 14.dp),
+                                color = colors.text2, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        state.history.forEach { record ->
+                            BackupHistoryRow(record) { historyRecord = record }
+                        }
+                    }
+                }
+                item {
+                    Button(
+                        onClick = localRestore ?: { pendingRestore = true },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                        enabled = !state.isLoading && !localFileBusy,
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.accentSoft, contentColor = colors.accentDeep)
+                    ) { Text(stringResource(if (localRestore != null) Res.string.settings_restore_file
+                        else Res.string.restore_server_action), fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
+            FintrackButton(
+                stringResource(Res.string.settings_backup_create),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).heightIn(min = 54.dp),
+                enabled = !state.isLoading && !localFileBusy,
+                onClick = localBackup ?: { viewModel.onIntent(SyncIntent.BackupNow) }
             )
-        },
-        containerColor = colors.bg0
-    ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = spacing.pageInset),
-            verticalArrangement = Arrangement.spacedBy(spacing.medium)
-        ) {
-            item { Spacer(modifier = Modifier.height(spacing.extraSmall)) }
-
-            // Active Status Card
-            item {
-                ActiveStatusCard(
-                    lastBackup = state.lastBackup,
-                    txCount = state.stats?.transactionCount ?: 0,
-                    sourceCount = state.stats?.sourceCount ?: 0,
-                    assetCount = state.stats?.assetCount ?: 0,
-                    onBackupNow = { viewModel.onIntent(SyncIntent.BackupNow) }
-                )
-            }
-
-            // Backup Destinations
-            item {
-                SectionHeader(text = stringResource(Res.string.backup_destinations))
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BackupDestinationItem(
-                        title = stringResource(Res.string.backup_drive_title),
-                        subtitle = stringResource(Res.string.backup_drive_desc),
-                        icon = Icons.Default.Language,
-                        color = FintrackGreen,
-                        isActive = state.isGoogleDriveEnabled,
-                        onToggle = { viewModel.onIntent(SyncIntent.ToggleGoogleDrive(it)) }
-                    )
-                    BackupDestinationItem(
-                        title = stringResource(Res.string.backup_server_title),
-                        subtitle = stringResource(Res.string.backup_server_desc),
-                        icon = Icons.Outlined.Cloud,
-                        color = FintrackBlue,
-                        isActive = state.isServerSyncEnabled,
-                        onToggle = { viewModel.onIntent(SyncIntent.ToggleServerSettings) }
-                    )
-                    BackupDestinationItem(
-                        title = stringResource(Res.string.backup_local_title),
-                        subtitle = stringResource(Res.string.backup_local_desc),
-                        icon = Icons.Outlined.Description,
-                        color = FintrackAmber,
-                        isActive = false,
-                        onToggle = null
-                    )
-                }
-            }
-
-            // Saved Backups
-            item {
-                SectionHeader(text = stringResource(Res.string.backup_saved_list))
-            }
-
-            items(state.history) { historyItem ->
-                SavedBackupItem(
-                    data = BackupItemData(
-                        time = DateUtils.formatTimestamp(historyItem.timestamp),
-                        type = historyItem.type.name,
-                        size = "—",
-                        records = historyItem.recordCount,
-                        inserted = historyItem.insertedCount,
-                        updated = historyItem.updatedCount
-                    ),
-                    onRestore = { pendingRestore = historyItem.timestamp }
-                )
-            }
-            
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = spacing.medium),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.small)
-                ) {
-                    ManualActionButton(
-                        text = stringResource(Res.string.plan_export),
-                        icon = Icons.Default.Backup,
-                        modifier = Modifier.weight(1f),
-                        onClick = { showExport = true }
-                    )
-                    ManualActionButton(
-                        text = stringResource(Res.string.restore_server_action),
-                        icon = Icons.Outlined.Restore,
-                        modifier = Modifier.weight(1f),
-                        onClick = { pendingRestore = 0L }
-                    )
-                }
-            }
-            
-            item { Spacer(modifier = Modifier.height(spacing.large)) }
         }
     }
 
-    pendingRestore?.let { timestamp ->
+    if (pendingRestore) {
         SheetFrame(
-            title = stringResource(Res.string.restore_server_action),
-            onDismiss = { pendingRestore = null }
+            title = stringResource(Res.string.settings_restore_title),
+            onDismiss = { pendingRestore = false },
+            closeAtEnd = true
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(spacing.medium)
-            ) {
-                FintrackCard(Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-                        Text(
-                            stringResource(Res.string.backup_last_time, state.lastBackup),
-                            color = colors.text
-                        )
-                        state.stats?.let { stats ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(stringResource(Res.string.backup_stats_transactions), color = colors.text3)
-                                Text(localizedInteger(stats.transactionCount), color = colors.text)
-                            }
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                RecordGroup {
+                    RecordRow(stringResource(Res.string.settings_backup_latest)) {
+                        FintrackBodyMediumText(state.lastBackup)
+                    }
+                    state.stats?.let { stats ->
+                        RecordRow(stringResource(Res.string.backup_stats_transactions)) {
+                            FintrackBodyMediumText(localizedInteger(stats.transactionCount))
                         }
                     }
                 }
                 FintrackCard(Modifier.fillMaxWidth(), tone = CardTone.Error) {
-                    Text(
-                        stringResource(Res.string.restore_server_warning),
-                        color = MaterialTheme.colorScheme.error
-                    )
+                    Text(stringResource(Res.string.restore_server_warning), color = MaterialTheme.colorScheme.onErrorContainer)
                 }
-                OutlinedButton(
-                    onClick = { pendingRestore = null },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
+                Button(
+                    onClick = { pendingRestore = false },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.cardSurface, contentColor = colors.text)
                 ) { Text(stringResource(Res.string.dp_cancel)) }
                 Button(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                     enabled = !state.isLoading,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.destructiveAction,
+                        contentColor = Color.White),
                     onClick = {
-                        if (pendingRestore != null) {
-                            pendingRestore = null
-                            viewModel.onIntent(SyncIntent.RestoreBackup(timestamp))
-                        }
+                        pendingRestore = false
+                        viewModel.onIntent(SyncIntent.RestoreBackup(0L))
                     }
                 ) { Text(stringResource(Res.string.backup_restore_btn)) }
+            }
+        }
+    }
+
+    historyRecord?.let { record ->
+        SheetFrame(
+            title = stringResource(Res.string.settings_backup_history),
+            sub = localizedDigits(DateUtils.formatTimestamp(record.timestamp)),
+            onDismiss = { historyRecord = null },
+            closeAtEnd = true
+        ) {
+            RecordGroup {
+                RecordRow(stringResource(Res.string.backup_stats_transactions)) {
+                    FintrackBodyMediumText(localizedInteger(record.recordCount))
+                }
+                RecordRow(stringResource(Res.string.settings_backup_status)) {
+                    FintrackBodyMediumText(stringResource(
+                        if (record.status == SyncResultStatus.SUCCESS) Res.string.settings_backup_success
+                        else Res.string.settings_backup_failed))
+                }
             }
         }
     }
@@ -260,6 +270,7 @@ private fun ServerConfigSheet(
     var tested by remember { mutableStateOf(false) }
     val valid = url.trim().startsWith("https://", ignoreCase = true) && token.isNotBlank()
     SheetFrame(title = stringResource(Res.string.plan_server), onDismiss = onDismiss,
+        closeAtEnd = true,
         trailingContent = {
             TextButton(onClick = { onSave(url.trim(), token.trim(), enabled) },
                 enabled = !testing && (!enabled || (url.isNotBlank() && token.isNotBlank()))) {
@@ -271,23 +282,18 @@ private fun ServerConfigSheet(
         onPrimaryClick = { tested = true; onTest(url, token) }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FintrackCard(Modifier.fillMaxWidth(), padding = 12.dp) {
-                Column {
-                    ServerField(stringResource(Res.string.sync_server_url), url, !testing) {
-                        url = it
-                        tested = false
-                    }
-                    ServerField(stringResource(Res.string.sync_server_token), token, !testing, secret = true) {
-                        token = it
-                        tested = false
-                    }
+            RecordGroup {
+                ServerField(stringResource(Res.string.sync_server_url), url, !testing) {
+                    url = it
+                    tested = false
+                }
+                ServerField(stringResource(Res.string.sync_server_token), token, !testing, secret = true) {
+                    token = it
+                    tested = false
                 }
             }
-            FintrackCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(Res.string.sync_server_enable), Modifier.weight(1f), color = colors.text)
-                    Switch(checked = enabled, onCheckedChange = { enabled = it })
-                }
+            RecordGroup(inset = false) {
+                RecordSwitch(stringResource(Res.string.sync_server_enable), enabled) { enabled = it }
             }
             if (testing) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (tested && connectionOk != null) Text(stringResource(
@@ -301,198 +307,68 @@ private fun ServerConfigSheet(
 private fun ServerField(label: String, value: String, editable: Boolean, secret: Boolean = false,
     onEdit: (String) -> Unit) {
     val colors = LocalFintrackColors.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.text2)
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    RecordRow(label, onClick = if (editable) { { focus.requestFocus(); keyboard?.show() } } else null) {
         androidx.compose.foundation.text.BasicTextField(
             value = value, onValueChange = onEdit, enabled = editable, singleLine = true,
-            modifier = Modifier.weight(1f).semantics { contentDescription = label },
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = label },
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.text,
-                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.text),
+                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Left),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
             visualTransformation = if (secret) PasswordVisualTransformation()
                 else androidx.compose.ui.text.input.VisualTransformation.None,
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                 keyboardType = if (secret) androidx.compose.ui.text.input.KeyboardType.Password
                     else androidx.compose.ui.text.input.KeyboardType.Uri),
-            decorationBox = { field ->
-                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) Icon(DesignIcons.ChevronRight, contentDescription = null,
-                        modifier = Modifier.rotate(180f), tint = colors.text2)
-                    field()
-                }
-            }
         )
     }
 }
 
 @Composable
-fun ActiveStatusCard(
-    lastBackup: String,
-    txCount: Int,
-    sourceCount: Int,
-    assetCount: Int,
-    onBackupNow: () -> Unit
-) {
-    val surfaceColors = LocalFintrackColors.current
-    
+private fun BackupStatus(state: SyncState, lastLocalBackup: String?) {
+    val colors = LocalFintrackColors.current
     Column(
-        Modifier.fillMaxWidth().background(surfaceColors.balanceSurface, MaterialTheme.shapes.large)
-            .padding(LocalSpacing.current.pageInset),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxWidth().background(colors.balanceSurface, RoundedCornerShape(22.dp)).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(stringResource(Res.string.backup_last_time, lastBackup),
-            style = MaterialTheme.typography.titleLarge, color = surfaceColors.onBalance)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                txCount to Res.string.backup_stats_transactions,
-                sourceCount to Res.string.backup_stats_sources,
-                assetCount to Res.string.backup_stats_assets
-            ).forEach { (count, label) ->
-                Column(Modifier.weight(1f)) {
-                    Text(localizedInteger(count), style = MaterialTheme.typography.headlineMedium,
-                        color = surfaceColors.onBalance)
-                    Text(stringResource(label), style = MaterialTheme.typography.bodySmall,
-                        color = surfaceColors.onBalance)
-                }
-            }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(if (lastLocalBackup != null) Res.string.settings_backup_latest_local
+                else Res.string.settings_backup_latest), Modifier.weight(1f),
+                fontSize = 14.sp, color = colors.onBalance)
+            Icon(DesignIcons.Database, null, Modifier.size(22.dp), tint = colors.onBalance)
         }
-        Button(
-            onClick = onBackupNow,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = surfaceColors.highlight, contentColor = surfaceColors.balanceSurface
-            ),
-            shape = MaterialTheme.shapes.medium
-        ) { Text(stringResource(Res.string.backup_now)) }
+        val backupDate = lastLocalBackup ?: if (state.lastSyncTimestamp > 0L) {
+            localizedDigits(DateUtils.formatTimestamp(state.lastSyncTimestamp))
+        } else state.lastBackup
+        Text(backupDate, style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold, color = colors.onBalance)
+        val count = state.stats?.transactionCount ?: 0
+        Text(localizedInteger(count) + " " + stringResource(Res.string.backup_stats_transactions),
+            style = MaterialTheme.typography.bodyMedium, color = colors.onBalance)
     }
 }
 
 @Composable
-fun BackupDestinationItem(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    color: Color,
-    isActive: Boolean,
-    onToggle: ((Boolean) -> Unit)?
-) {
-    val surfaceColors = LocalFintrackColors.current
-    FintrackCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(11.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, null, tint = color, modifier = Modifier.size(15.dp))
-            }
-            
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    if (isActive) {
-                        Box(modifier = Modifier.size(6.dp).background(FintrackGreen, RoundedCornerShape(99.dp)))
-                    }
-                }
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = surfaceColors.text3, fontSize = 13.sp)
-            }
-            
-            if (onToggle != null) Switch(
-                checked = isActive,
-                onCheckedChange = onToggle,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = surfaceColors.onAction,
-                    checkedTrackColor = surfaceColors.action,
-                    uncheckedThumbColor = surfaceColors.text2,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                ),
-                modifier = Modifier.scale(0.8f)
-            )
-        }
-    }
-}
-
-@Composable
-fun SavedBackupItem(data: BackupItemData, onRestore: () -> Unit) {
-    val surfaceColors = LocalFintrackColors.current
+private fun BackupHistoryRow(record: SyncHistory, onOpen: () -> Unit) {
+    val colors = LocalFintrackColors.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .background(surfaceColors.cardSurface, RoundedCornerShape(11.dp))
-            .border(1.dp, surfaceColors.border, RoundedCornerShape(11.dp))
-            .padding(10.dp, 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.fillMaxWidth().heightIn(min = 62.dp).clickable(onClick = onOpen),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .background(surfaceColors.cardSurface, RoundedCornerShape(10.dp))
-                .border(1.dp, MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Default.Backup, null, tint = FintrackGreen, modifier = Modifier.size(13.dp))
+        Box(Modifier.size(38.dp).background(colors.accentSoft, RoundedCornerShape(15.dp)),
+            contentAlignment = Alignment.Center) {
+            Icon(DesignIcons.FileText, null, Modifier.size(19.dp), tint = colors.accent)
         }
-        
-        Column(modifier = Modifier.weight(1f)) {
-            Text(data.time, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            Text(
-                "${data.type} · ${data.size} · " + stringResource(Res.string.backup_records_count, data.records, data.inserted, data.updated),
-                style = MaterialTheme.typography.bodySmall,
-                color = surfaceColors.text3,
-                fontSize = 12.sp
-            )
+        Column(Modifier.weight(1f)) {
+            Text(localizedDigits(DateUtils.formatTimestamp(record.timestamp)),
+                fontWeight = FontWeight.SemiBold, color = colors.text)
+            Text(stringResource(if (record.status == SyncResultStatus.SUCCESS)
+                Res.string.settings_backup_success else Res.string.settings_backup_failed),
+                style = MaterialTheme.typography.bodySmall, color = colors.text2)
         }
-        
-        TextButton(
-            onClick = onRestore,
-            modifier = Modifier.heightIn(min = 48.dp),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-            colors = ButtonDefaults.textButtonColors(contentColor = surfaceColors.text)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Outlined.Restore, null, modifier = Modifier.size(11.dp))
-                Text(stringResource(Res.string.backup_restore_btn), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-            }
-        }
+        Icon(DesignIcons.ChevronRight, null, Modifier.size(17.dp), tint = colors.text2)
     }
 }
-
-@Composable
-fun ManualActionButton(text: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val surfaceColors = LocalFintrackColors.current
-    Button(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = surfaceColors.cardSurface, contentColor = surfaceColors.text),
-        border = androidx.compose.foundation.BorderStroke(1.dp, surfaceColors.strongBorder),
-        shape = RoundedCornerShape(13.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, null, modifier = Modifier.size(15.dp))
-            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-@Composable
-fun SectionHeader(text: String) {
-    val surfaceColors = LocalFintrackColors.current
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = surfaceColors.text2,
-        modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
-    )
-}
-
-data class BackupItemData(val time: String, val type: String, val size: String, val records: Int, val inserted: Int, val updated: Int)

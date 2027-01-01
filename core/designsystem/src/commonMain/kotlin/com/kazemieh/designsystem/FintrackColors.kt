@@ -51,6 +51,7 @@ data class FintrackColors(
     val highlight: Color = accent,
     val action: Color = accent,
     val onAction: Color = onAccent,
+    val destructiveAction: Color = md_theme_light_error,
 )
 
 val DarkPalette = FintrackColors(
@@ -75,6 +76,7 @@ val DarkPalette = FintrackColors(
     highlight = Color(0xFFC4FA82),
     action = Color(0xFF06765F),
     onAction = Color.White,
+    destructiveAction = Color(0xFFAB3732),
 )
 
 val LightPalette = FintrackColors(

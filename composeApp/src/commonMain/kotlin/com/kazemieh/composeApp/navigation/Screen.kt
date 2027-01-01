@@ -38,6 +38,12 @@ sealed class Screen {
     data object Profile : Screen()
 
     @Serializable
+    data object SettingsMore : Screen()
+
+    @Serializable
+    data object SettingsPrivacy : Screen()
+
+    @Serializable
     data object ThemeSettings : Screen()
 
     @Serializable

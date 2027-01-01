@@ -17,6 +17,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.component.FintrackButton
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordInput
+import com.kazemieh.designsystem.component.surface.RecordRow
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import com.kazemieh.designsystem.component.surface.HeaderIcon
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -74,31 +89,28 @@ fun CurrencySettingsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val space = LocalSpacing.current
 
-    val hasCustom = state.customCurrencies.isNotEmpty()
     val searching = state.searchQuery.isNotBlank()
-    var selectedTab by remember { mutableStateOf(0) }
-
-    val tabTitles = remember(hasCustom) {
-        buildList {
-            add(TabKind.FIAT)
-            add(TabKind.CRYPTO)
-            if (hasCustom) add(TabKind.CUSTOM)
-        }
-    }
-    // Keep the index in range if the custom tab disappears, without mutating state mid-compose.
-    val safeTab = selectedTab.coerceIn(0, tabTitles.lastIndex)
-
-    val onSelect: (Currency) -> Unit = {
-        viewModel.onIntent(CurrencySettingsIntent.SelectCurrency(it))
-    }
-
-    // While searching, show everything that matches across all groups; otherwise the
-    // active tab's list — so reaching crypto is one tap, not a long scroll.
-    val visibleList: List<Currency> = when {
-        searching -> state.customCurrencies + state.fiatCurrencies + state.cryptoCurrencies
-        tabTitles[safeTab] == TabKind.FIAT -> state.fiatCurrencies
-        tabTitles[safeTab] == TabKind.CRYPTO -> state.cryptoCurrencies
+    var selectedTab by rememberSaveable { mutableStateOf(TabKind.FIAT) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    var showCustomForm by rememberSaveable { mutableStateOf(false) }
+    val preferred = listOf("IRT", "IRR", "USD", "EUR")
+    val common = preferred.mapNotNull { code -> state.fiatCurrencies.find { it.code == code } }
+    val query = state.searchQuery.trim()
+    val visibleList = when {
+        searching -> (state.fiatCurrencies + state.cryptoCurrencies + state.customCurrencies)
+            .distinctBy { it.code }.mapNotNull { currency ->
+                currency.takeIf {
+                    it.code.contains(query, true) || it.symbol.contains(query, true) ||
+                        getCurrencyDisplayName(it).contains(query, true)
+                }
+            }
+        selectedTab == TabKind.FIAT && !showAll -> common
+        selectedTab == TabKind.FIAT -> common + state.fiatCurrencies.filter { it.code !in preferred }
+        selectedTab == TabKind.CRYPTO -> state.cryptoCurrencies
         else -> state.customCurrencies
+    }
+    val onSelect: (Currency) -> Unit = { currency ->
+        if (currency.code != state.selectedCurrency.code) viewModel.onIntent(CurrencySettingsIntent.SelectCurrency(currency))
     }
 
     FintrackScreen(
@@ -106,34 +118,58 @@ fun CurrencySettingsScreen(
         onBack = onBack,
 
     ) {
-        // BottomSheet 1: Confirm currency change
+        if (showCustomForm) {
+            CustomCurrencySheet(
+                availableCodes = state.customCurrencies.map { it.code },
+                onDismiss = { showCustomForm = false },
+                onSave = {
+                    viewModel.onIntent(CurrencySettingsIntent.AddCustomCurrency(it))
+                    selectedTab = TabKind.CUSTOM
+                    viewModel.onIntent(CurrencySettingsIntent.UpdateSearchQuery(""))
+                    showCustomForm = false
+                }
+            )
+        }
+        // First review how the change affects existing balances.
         if (state.showConfirmSheet) {
             val rial = state.selectedCurrency.code == "IRT" && state.pendingCurrency?.code == "IRR"
+            var showConversionOptions by remember { mutableStateOf(false) }
             SheetFrame(
+                closeAtEnd = true,
                 title = stringResource(if (rial) Res.string.plan_rial_title else Res.string.currency_change_confirm_title),
                 sub = if (rial) null else stringResource(Res.string.currency_new_unit, state.pendingCurrency?.code ?: ""),
                 onDismiss = { viewModel.onIntent(CurrencySettingsIntent.DismissDialogs) },
                 isFullScreen = false,
                 primaryEnabled = !rial || state.tomanBalance != null,
-                primaryButtonText = stringResource(Res.string.currency_convert_previous),
+                primaryButtonText = stringResource(if (rial) Res.string.settings_currency_confirm_rial else Res.string.currency_convert_previous),
                 onPrimaryClick = { viewModel.onIntent(CurrencySettingsIntent.SubmitConfirmDialog(true)) },
-                secondaryButtonText = stringResource(Res.string.currency_change_default_only),
+                trailingContent = {
+                    if (rial) Box {
+                        HeaderIcon(DesignIcons.Ellipsis, stringResource(Res.string.settings_more)) { showConversionOptions = true }
+                        DropdownMenu(showConversionOptions, { showConversionOptions = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(Res.string.currency_change_default_only)) },
+                                onClick = {
+                                    showConversionOptions = false
+                                    viewModel.onIntent(CurrencySettingsIntent.SubmitConfirmDialog(false))
+                                })
+                        }
+                    }
+                },
+                secondaryButtonText = if (rial) null else stringResource(Res.string.currency_change_default_only),
                 onSecondaryClick = { viewModel.onIntent(CurrencySettingsIntent.SubmitConfirmDialog(false)) }
             ) {
                 if (rial) {
                     state.tomanBalance?.let { total ->
-                        FintrackCard(Modifier.fillMaxWidth()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                                listOf(Res.string.plan_rial_factor to 10L,
-                                    Res.string.currency_toman_full to total,
-                                    Res.string.currency_rial_full to total * 10L).forEachIndexed { index, (label, value) ->
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        val unit = stringResource(label)
-                                        FintrackBodyMediumText(if (index == 0) unit else stringResource(Res.string.label_balance) + " • " + unit)
-                                        FintrackBodyMediumText(if (index > 0 && LocalHideBalance.current) "••••••"
-                                            else localizedDigits(MoneyFormatter.format(value, includeSymbol = false)) +
-                                                if (index == 0) " " + stringResource(Res.string.currency_rial_full) else "")
-                                    }
+                        RecordGroup {
+                            listOf(Res.string.plan_rial_factor to 10L,
+                                Res.string.currency_toman_full to total,
+                                Res.string.currency_rial_full to total * 10L).forEachIndexed { index, (label, value) ->
+                                val unit = stringResource(label)
+                                RecordRow(if (index == 0) unit else stringResource(Res.string.label_balance) + " • " + unit) {
+                                    FintrackBodyMediumText(if (index > 0 && LocalHideBalance.current) "••••••"
+                                        else localizedDigits(MoneyFormatter.format(value, includeSymbol = false)) +
+                                            if (index == 0) " " + stringResource(Res.string.currency_rial_full) else "",
+                                        fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -151,6 +187,7 @@ fun CurrencySettingsScreen(
         // BottomSheet 2: Exchange rate input
         if (state.showRateSheet) {
             SheetFrame(
+                closeAtEnd = true,
                 title = stringResource(Res.string.currency_conversion_rate),
                 sub = "${state.selectedCurrency.code} → ${state.pendingCurrency?.code ?: ""}",
                 onDismiss = { viewModel.onIntent(CurrencySettingsIntent.DismissDialogs) },
@@ -175,28 +212,14 @@ fun CurrencySettingsScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                FintrackOutlinedTextField(
-                    value = state.conversionRate,
-                    onValueChange = { viewModel.onIntent(CurrencySettingsIntent.UpdateRate(it)) },
-                    label = {
-                        FintrackLabelMediumText(
-                            stringResource(Res.string.currency_conversion_rate)
-                        )
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            if (!state.isConverting) {
-                                viewModel.onIntent(CurrencySettingsIntent.ConfirmRateDialog)
-                            }
-                        }
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                RecordGroup {
+                    RecordInput(
+                        label = stringResource(Res.string.currency_conversion_rate),
+                        value = state.conversionRate,
+                        keyboard = KeyboardType.Decimal,
+                        onChange = { viewModel.onIntent(CurrencySettingsIntent.UpdateRate(it)) }
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -254,145 +277,132 @@ fun CurrencySettingsScreen(
             SearchBar(
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(CurrencySettingsIntent.UpdateSearchQuery(it)) },
-                modifier = Modifier.padding(vertical = space.medium)
+                modifier = Modifier.padding(bottom = space.medium),
+                placeholder = stringResource(Res.string.settings_currency_search)
             )
 
             if (state.isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             } else {
 
-            if (!searching) {
-                Tabs(
-                    tabs = tabTitles.map { stringResource(it.label) },
-                    active = safeTab,
-                    onChange = { selectedTab = it },
-                    counts = tabTitles.map {
-                        when (it) {
-                            TabKind.FIAT -> state.fiatCurrencies.size
-                            TabKind.CRYPTO -> state.cryptoCurrencies.size
-                            TabKind.CUSTOM -> state.customCurrencies.size
-                        }
-                    },
-                    modifier = Modifier.padding(bottom = space.medium)
-                )
-            }
-
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.spacedBy(space.small),
-                contentPadding = PaddingValues(bottom = 100.dp)
-            ) {
-                items(visibleList) { currency ->
-                    CurrencyListItem(
-                        currency = currency,
-                        isSelected = currency.code == (state.pendingCurrency?.code ?: state.selectedCurrency.code),
-                        onClick = { onSelect(currency) }
+                if (!searching) {
+                    Tabs(
+                        tabs = TabKind.entries.map { stringResource(it.label) },
+                        active = selectedTab.ordinal,
+                        onChange = { selectedTab = TabKind.entries[it] },
+                        modifier = Modifier.padding(bottom = space.medium)
                     )
                 }
-
-                item {
-                    AutoConvertCard()
-                }
-            } // End of LazyColumn
-            } // End of else block for isLoading
-
-            if (state.pendingCurrency != null && state.pendingCurrency != state.selectedCurrency) {
-                com.kazemieh.designsystem.component.surface.FintrackCard(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = space.large, top = space.small),
-                    onClick = { viewModel.onIntent(CurrencySettingsIntent.ConfirmSelection) },
-                    tone = com.kazemieh.designsystem.component.surface.CardTone.Strong
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(bottom = space.medium)
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                        FintrackBodyLargeText(
-                            text = stringResource(
-                                Res.string.currency_confirm_change_to,
-                                state.pendingCurrency?.code ?: ""
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                    items(visibleList.size, key = { visibleList[it].code }) { index ->
+                        val currency = visibleList[index]
+                        CurrencyListItem(
+                            currency = currency,
+                            isSelected = currency.code == state.selectedCurrency.code,
+                            first = index == 0,
+                            last = index == visibleList.lastIndex,
+                            onClick = { onSelect(currency) }
                         )
+                    }
+                    if (!searching && selectedTab == TabKind.FIAT) {
+                        item {
+                            if (!showAll && state.fiatCurrencies.size > common.size) {
+                                TextButton(onClick = { showAll = true }) {
+                                    FintrackBodyMediumText(stringResource(Res.string.settings_more))
+                                }
+                            }
+                            FintrackCard(Modifier.fillMaxWidth().padding(top = 12.dp), tone = CardTone.Strong) {
+                                FintrackBodyMediumText(stringResource(Res.string.settings_currency_before_change))
+                            }
+                        }
                     }
                 }
             }
+            if (!state.isLoading) {
+                FintrackButton(
+                    stringResource(Res.string.add_custom_currency),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = space.medium).heightIn(min = 54.dp),
+                    onClick = { showCustomForm = true }
+                )
+            }
+
         }
     }
 }
 
 private enum class TabKind(val label: org.jetbrains.compose.resources.StringResource) {
-    FIAT(Res.string.currency_fiat),
-    CRYPTO(Res.string.currency_crypto),
-    CUSTOM(Res.string.label_management)
+    FIAT(Res.string.settings_currency_popular),
+    CRYPTO(Res.string.settings_currency_crypto),
+    CUSTOM(Res.string.settings_currency_custom)
 }
 
 @Composable
-fun SectionHeader(title: String) {
-    val space = LocalSpacing.current
-    FintrackTitleLargeText(
-        text = title,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(vertical = space.small),
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary
-    )
-}
-
-@Composable
-fun CurrencyListItem(
+private fun CurrencyListItem(
     currency: Currency,
     isSelected: Boolean,
+    first: Boolean,
+    last: Boolean,
     onClick: () -> Unit
 ) {
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val displayName = getCurrencyDisplayName(currency)
-
-    FintrackCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(
-                selected = isSelected,
-                role = Role.RadioButton,
-                onClick = onClick
-            ),
-        padding = 0.dp
+    val colors = LocalFintrackColors.current
+    val top = if (first) 22.dp else 0.dp
+    val bottom = if (last) 22.dp else 0.dp
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom))
+            .background(colors.cardSurface).selectable(isSelected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Surface(
-                modifier = Modifier.size(36.dp),
-                shape = MaterialTheme.shapes.medium,
-                color = if (isSelected) primaryColor else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.secondary
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    FintrackLabelMediumText(
-                        text = currency.code,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        maxLines = 1
-                    )
-                }
+        Box(Modifier.size(38.dp).background(colors.accentSoft, RoundedCornerShape(15.dp)),
+            contentAlignment = Alignment.Center) {
+            Icon(if (isSelected) DesignIcons.Check else if (currency.code in setOf("IRR", "IRT"))
+                DesignIcons.Coins else DesignIcons.Banknote, null, Modifier.size(19.dp), tint = colors.accent)
+        }
+        Column(Modifier.weight(1f)) {
+            FintrackBodyMediumText(getCurrencyDisplayName(currency), fontWeight = FontWeight.SemiBold)
+            FintrackLabelMediumText(if (isSelected) stringResource(Res.string.settings_currency_current) else currency.code,
+                color = colors.text2)
+        }
+        if (!isSelected) Icon(DesignIcons.ChevronRight, null, Modifier.size(16.dp), tint = colors.text2)
+    }
+}
+
+@Composable
+private fun CustomCurrencySheet(
+    availableCodes: List<String>,
+    onDismiss: () -> Unit,
+    onSave: (Currency) -> Unit
+) {
+    var code by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var symbol by rememberSaveable { mutableStateOf("") }
+    val existing = code in availableCodes || com.kazemieh.money.CurrencyProvider.allCurrencies.any { it.code == code }
+    SheetFrame(
+        title = stringResource(Res.string.add_custom_currency),
+        onDismiss = onDismiss,
+        closeAtEnd = true,
+        primaryButtonText = stringResource(Res.string.action_save),
+        primaryEnabled = code.length >= 3 && name.isNotBlank() && symbol.isNotBlank() && !existing,
+        onPrimaryClick = { onSave(Currency(code, symbol.trim(), name.trim())) }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            RecordGroup {
+                RecordInput(stringResource(Res.string.currency_code_label), code, required = true,
+                    showKeyboardOnRowTap = true, onChange = { code = it.uppercase().filter { c -> c in 'A'..'Z' }.take(8) })
+                RecordInput(stringResource(Res.string.currency_name_label_input), name, required = true,
+                    showKeyboardOnRowTap = true, onChange = { name = it.take(60) })
+                RecordInput(stringResource(Res.string.currency_symbol_label), symbol, required = true,
+                    showKeyboardOnRowTap = true, onChange = { symbol = it.take(12) })
             }
-            FintrackBodyMediumText(
-                text = displayName,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                modifier = Modifier.weight(1f)
+            if (existing) com.kazemieh.designsystem.component.FintrackInlineFeedback(
+                stringResource(Res.string.settings_currency_duplicate), isError = true
             )
-            FintrackLabelMediumText(
-                text = if (currency.code == "IRT") stringResource(Res.string.label_default) else currency.symbol,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
-            if (isSelected) {
-                Icon(Icons.Default.CheckCircle, null, modifier = Modifier.size(20.dp), tint = primaryColor)
-            }
         }
     }
 }
@@ -608,44 +618,5 @@ fun getCurrencyDisplayName(currency: Currency): String {
         "crypto_name_ar" -> stringResource(Res.string.crypto_name_ar)
         "crypto_name_bgb" -> stringResource(Res.string.crypto_name_bgb)
         else -> currency.displayName
-    }
-}
-
-@Composable
-fun AutoConvertCard() {
-    FintrackCard(
-        modifier = Modifier.padding(top = 8.dp),
-        padding = 14.dp
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(
-                modifier = Modifier.size(28.dp),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Default.Public,
-                        null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.secondary
-                    )
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                FintrackBodyLargeText(
-                    text = stringResource(Res.string.label_auto_convert),
-                    fontWeight = FontWeight.SemiBold
-                )
-                FintrackBodyMediumText(
-                    text = stringResource(Res.string.label_auto_convert_desc),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
     }
 }

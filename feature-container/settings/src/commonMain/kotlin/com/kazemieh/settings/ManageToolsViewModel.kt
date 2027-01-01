@@ -39,6 +39,10 @@ class ManageToolsViewModel(
 
     fun onIntent(intent: ManageToolsIntent) {
         when (intent) {
+            ManageToolsIntent.Reset -> {
+                preferenceUseCases.setStringPreference(FinTrackPreferences.PREF_DISABLED_TOOLS, "")
+                _state.update { it.copy(disabledTools = emptySet()) }
+            }
             is ManageToolsIntent.ToggleTool -> {
                 val current = _state.value.disabledTools
                 val updated = if (intent.feature in current) current - intent.feature else current + intent.feature
@@ -69,6 +73,7 @@ data class ManageToolsState(
 )
 
 sealed interface ManageToolsIntent {
+    data object Reset : ManageToolsIntent
     data class ToggleTool(val feature: ToolFeature) : ManageToolsIntent
     data class SetSmsReading(val enabled: Boolean) : ManageToolsIntent
 }

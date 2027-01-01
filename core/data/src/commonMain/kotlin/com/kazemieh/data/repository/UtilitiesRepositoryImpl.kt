@@ -28,6 +28,10 @@ class UtilitiesRepositoryImpl(
 
     override fun observeFAQs(): Flow<List<FAQItem>> = flowOf(
         listOf(
+            FAQItem(id = "faq_sms", question = "", answer = "", category = "gen"),
+            FAQItem(id = "faq_pin", question = "", answer = "", category = "sec"),
+            FAQItem(id = "faq_backup", question = "", answer = "", category = "gen"),
+            FAQItem(id = "faq_source", question = "", answer = "", category = "gen"),
             FAQItem(id = "faq_1", question = "", answer = "", category = "gen"),
             FAQItem(id = "faq_2", question = "", answer = "", category = "sec"),
             FAQItem(id = "faq_3", question = "", answer = "", category = "gen")

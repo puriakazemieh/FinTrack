@@ -41,6 +41,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.surface.RecordRow
+import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.ThemeMode
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
@@ -96,7 +99,7 @@ fun ThemeSettingsScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = space.pageInset),
-            verticalArrangement = Arrangement.spacedBy(space.large),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(bottom = 100.dp)
         ) {
             item {
@@ -133,7 +136,7 @@ fun ThemeSettingsScreen(
 
             if (state.selectedMode != ThemeMode.SUNRISE_SUNSET) {
                 item {
-                    FintrackCard(Modifier.fillMaxWidth(), padding = space.small) {
+                    RecordGroup {
                         Column {
                             TimePickerItem(
                                 title = stringResource(Res.string.notif_quiet_start_label),
@@ -252,22 +255,8 @@ fun TimePickerItem(
     time: String,
     onClick: () -> Unit
 ) {
-    val space = LocalSpacing.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(horizontal = space.medium, vertical = space.medium),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FintrackBodyLargeText(
-            text = title,
-            modifier = Modifier.weight(1f)
-        )
-        FintrackBodyLargeText(
-            text = time.toPersianDigits(),
-            color = LocalFintrackColors.current.text,
-            fontWeight = FontWeight.Bold
-        )
+    RecordRow(title, onClick = onClick) {
+        FintrackBodyLargeText(localizedDigits(time), color = LocalFintrackColors.current.text,
+            fontWeight = FontWeight.Bold)
     }
 }

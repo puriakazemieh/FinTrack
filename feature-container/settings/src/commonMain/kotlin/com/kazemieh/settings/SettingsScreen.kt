@@ -43,6 +43,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.kazemieh.designsystem.component.FintrackButton
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordRow
+import com.kazemieh.designsystem.component.surface.DesignEffects
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,6 +82,12 @@ import com.kazemieh.lock.LockViewModel
 import com.kazemieh.lock.PINScreen
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.a11y_close
+import fintrack.core.designsystem.generated.resources.label_rate_app
+import fintrack.core.designsystem.generated.resources.settings_footer_version
+import fintrack.core.designsystem.generated.resources.settings_nav_sections
+import fintrack.core.designsystem.generated.resources.settings_layout_custom
+import fintrack.core.designsystem.generated.resources.label_default
+import fintrack.core.designsystem.generated.resources.app_name
 import fintrack.core.designsystem.generated.resources.action_logout
 import fintrack.core.designsystem.generated.resources.backup_last_time
 import fintrack.core.designsystem.generated.resources.backup_restore_subtitle
@@ -126,6 +136,8 @@ import fintrack.core.designsystem.generated.resources.settings_backup_overview
 import fintrack.core.designsystem.generated.resources.settings_display_group
 import fintrack.core.designsystem.generated.resources.settings_features_description
 import fintrack.core.designsystem.generated.resources.settings_locked
+import fintrack.core.designsystem.generated.resources.settings_change_pin
+import fintrack.core.designsystem.generated.resources.lock_security_setup_title
 import fintrack.core.designsystem.generated.resources.settings_more
 import fintrack.core.designsystem.generated.resources.settings_notification_summary
 import fintrack.core.designsystem.generated.resources.settings_privacy_description
@@ -146,6 +158,8 @@ import org.koin.compose.viewmodel.koinViewModel as lockKoinViewModel
 
 val LocalAppVersion = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
 
+enum class SettingsPage { MAIN, MORE, PRIVACY }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -159,6 +173,11 @@ fun SettingsScreen(
     onNavigateToManageTools: () -> Unit = {},
     onCustomizeBar: () -> Unit = {},
     onCustomizeHome: () -> Unit,
+    page: SettingsPage = SettingsPage.MAIN,
+    onBack: () -> Unit,
+    onOpenMore: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    bottomTabCount: Int,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -218,10 +237,11 @@ fun SettingsScreen(
 
     if (showLockSheet) {
         ModalBottomSheet(
-            scrimColor = androidx.compose.ui.graphics.Color.Transparent,
+            scrimColor = DesignEffects.sheetScrim,
+            shape = DesignEffects.sheetShape,
+            dragHandle = { DesignEffects.SheetHandle() },
             onDismissRequest = { showLockSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            dragHandle = null,
             containerColor = MaterialTheme.colorScheme.background,
             content = {
                 Box(
@@ -266,9 +286,6 @@ fun SettingsScreen(
         )
     }
 
-    var showPrivacy by remember { mutableStateOf(false) }
-    var showMore by remember { mutableStateOf(false) }
-
     state.panel?.let { panel ->
         val dismiss = { viewModel.onIntent(SettingsIntent.DismissPanel) }
         val (heading, description) = when (panel) {
@@ -286,13 +303,14 @@ fun SettingsScreen(
         }
         SheetFrame(
             title = stringResource(heading),
+            closeAtEnd = true,
             onDismiss = dismiss,
             primaryButtonText = stringResource(action),
             onPrimaryClick = {
                 when (panel) {
                     SettingsPanel.LOGOUT -> viewModel.onIntent(SettingsIntent.ConfirmLogout)
                     SettingsPanel.LOCAL -> { dismiss(); onNavigateToBackupRestore() }
-                    SettingsPanel.PRIVACY -> { dismiss(); showPrivacy = true }
+                    SettingsPanel.PRIVACY -> { dismiss(); onOpenPrivacy() }
                     else -> dismiss()
                 }
             },
@@ -307,81 +325,104 @@ fun SettingsScreen(
         }
     }
 
-    if (showPrivacy) {
-        SheetFrame(
-            title = stringResource(Res.string.label_privacy),
-            onDismiss = { showPrivacy = false },
-            primaryButtonText = stringResource(Res.string.save_),
-            onPrimaryClick = { showPrivacy = false },
-            isFullScreen = true
-        ) {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                val colors = LocalFintrackColors.current
+    if (page == SettingsPage.PRIVACY) {
+        FintrackScreen(title = stringResource(Res.string.label_privacy), onBack = onBack) {
+            Column(Modifier.fillMaxSize().padding(horizontal = space.pageInset)) {
                 Column(
-                    Modifier.fillMaxWidth().background(colors.balanceSurface, MaterialTheme.shapes.large)
-                        .padding(22.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Icon(DesignIcons.ShieldCheck, null, Modifier.size(36.dp), tint = colors.highlight)
-                    FintrackTitleMediumText(
-                        text = stringResource(
-                            if (state.isLockEnabled) Res.string.settings_locked else Res.string.settings_unlocked
-                        ),
-                        color = colors.onBalance
-                    )
+                    val colors = LocalFintrackColors.current
+                    Column(
+                        Modifier.fillMaxWidth().background(colors.balanceSurface, RoundedCornerShape(22.dp))
+                            .padding(22.dp),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(DesignIcons.ShieldCheck, null, Modifier.size(45.dp), tint = colors.highlight)
+                        FintrackTitleMediumText(
+                            text = stringResource(
+                                if (state.isLockEnabled) Res.string.settings_locked else Res.string.settings_unlocked
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onBalance
+                        )
+                    }
+                    RecordGroup { PrivacyControls(state, viewModel::onIntent) }
+                    RecordGroup {
+                        SettingItem(
+                            stringResource(Res.string.settings_change_pin), DesignIcons.Lock,
+                            onClick = {
+                                if (state.isLockEnabled) {
+                                    lockDialogMode = LockMode.VERIFY_BEFORE_CHANGE
+                                    lockViewModel.onIntent(LockIntent.Init(lockDialogMode))
+                                    showLockSheet = true
+                                } else viewModel.onIntent(SettingsIntent.ToggleLock)
+                            }
+                        )
+                        SettingItem(
+                            stringResource(Res.string.lock_security_setup_title), DesignIcons.ShieldCheck,
+                            onClick = {
+                                if (state.isLockEnabled) {
+                                    lockDialogMode = LockMode.VERIFY_BEFORE_SECURITY_SETUP
+                                    lockViewModel.onIntent(LockIntent.Init(lockDialogMode))
+                                    showLockSheet = true
+                                } else viewModel.onIntent(SettingsIntent.ToggleLock)
+                            }
+                        )
+                    }
                 }
-                FintrackCard(Modifier.fillMaxWidth(), padding = 6.dp) {
-                    Column { PrivacyControls(state, viewModel::onIntent) }
-                }
+                FintrackButton(stringResource(Res.string.save_),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).heightIn(min = 54.dp),
+                    onClick = onBack)
             }
         }
+        return
     }
 
-    if (showMore) {
-        SheetFrame(
-            title = stringResource(Res.string.settings_more),
-            onDismiss = { showMore = false },
-            isFullScreen = true
-        ) {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                WidgetCard(title = stringResource(Res.string.section_display)) {
-                    DisplayControls(state, viewModel::onIntent, languageFirst = true)
-                    SettingItem(
-                        title = stringResource(Res.string.navigation_home),
-                        icon = DesignIcons.House,
-                        onClick = { showMore = false; onCustomizeHome() }
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.bottombar_customize_title),
-                        icon = DesignIcons.LayoutGrid,
-                        onClick = { showMore = false; onCustomizeBar() }
-                    )
+    if (page == SettingsPage.MORE) {
+        FintrackScreen(title = stringResource(Res.string.settings_more), onBack = onBack) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = space.pageInset, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                SettingsGroup(stringResource(Res.string.section_display)) {
+                    DisplayControls(state, viewModel::onIntent, compact = true)
+                    RecordRow(stringResource(Res.string.navigation_home), onClick = onCustomizeHome) {
+                        FintrackBodyMediumText(stringResource(
+                            if (state.homeCustomized) Res.string.settings_layout_custom else Res.string.label_default
+                        ), fontWeight = FontWeight.SemiBold)
+                    }
+                    RecordRow(stringResource(Res.string.bottombar_customize_title), onClick = onCustomizeBar) {
+                        FintrackBodyMediumText(stringResource(Res.string.settings_nav_sections, localizedInteger(bottomTabCount)),
+                            fontWeight = FontWeight.SemiBold)
+                    }
                 }
-                WidgetCard(title = stringResource(Res.string.section_support)) {
+                SettingsGroup(stringResource(Res.string.section_support)) {
                     SettingItem(
                         title = stringResource(Res.string.label_faq),
                         icon = DesignIcons.CircleHelp,
-                        onClick = { showMore = false; onNavigateToFAQ() }
+                        onClick = onNavigateToFAQ
                     )
                     SettingItem(
                         title = stringResource(Res.string.label_contact_us),
                         icon = DesignIcons.Headphones,
-                        onClick = { showMore = false; onNavigateToSupport() }
+                        onClick = onNavigateToSupport
                     )
                 }
             }
         }
+        return
     }
 
     FintrackScreen(
         title = stringResource(Res.string.navigation_setting),
         trailingContent = {
-            HeaderIcon(DesignIcons.ShieldCheck, stringResource(Res.string.label_privacy)) { showPrivacy = true }
-            HeaderIcon(DesignIcons.Ellipsis, stringResource(Res.string.settings_more)) { showMore = true }
+            HeaderIcon(DesignIcons.ShieldCheck, stringResource(Res.string.label_privacy), onOpenPrivacy)
+            HeaderIcon(DesignIcons.Ellipsis, stringResource(Res.string.settings_more), onOpenMore)
         }
     ) {
         LazyColumn(
@@ -392,7 +433,7 @@ fun SettingsScreen(
             item { ProfileHero(state, onNavigateToProfileEdit) }
             item { BackupSummary(state.lastSyncTime, onNavigateToBackupRestore) }
             item {
-                WidgetCard(title = stringResource(Res.string.settings_display_group)) {
+                SettingsGroup(stringResource(Res.string.settings_display_group)) {
                     SettingItem(
                         title = stringResource(Res.string.label_theme),
                         icon = DesignIcons.Palette,
@@ -417,13 +458,13 @@ fun SettingsScreen(
                 }
             }
             item {
-                WidgetCard(title = stringResource(Res.string.settings_security_group)) {
+                SettingsGroup(stringResource(Res.string.settings_security_group)) {
                     PrivacyControls(state, viewModel::onIntent)
                 }
             }
 
             item {
-                WidgetCard(title = stringResource(Res.string.section_notifications)) {
+                SettingsGroup(stringResource(Res.string.section_notifications)) {
                     SettingItem(
                         title = stringResource(Res.string.title_notification_settings),
                         icon = DesignIcons.Bell,
@@ -435,7 +476,7 @@ fun SettingsScreen(
             }
 
             item {
-                WidgetCard(title = stringResource(Res.string.section_support)) {
+                SettingsGroup(stringResource(Res.string.section_support)) {
                     SettingItem(
                         title = stringResource(Res.string.label_faq),
                         icon = DesignIcons.CircleHelp,
@@ -454,6 +495,14 @@ fun SettingsScreen(
                                 .onFailure { viewModel.onIntent(SettingsIntent.LinkFailed) }
                         }
                     )
+                    SettingItem(
+                        title = stringResource(Res.string.label_rate_app),
+                        icon = DesignIcons.Star,
+                        onClick = {
+                            runCatching { uriHandler.openUri(ProfileLinks.RATE) }
+                                .onFailure { viewModel.onIntent(SettingsIntent.LinkFailed) }
+                        }
+                    )
                 }
             }
             item {
@@ -461,7 +510,7 @@ fun SettingsScreen(
             }
 
             item {
-                WidgetCard(title = stringResource(Res.string.section_about)) {
+                SettingsGroup(stringResource(Res.string.section_about)) {
                     SettingItem(
                         title = stringResource(Res.string.label_terms),
                         icon = DesignIcons.FileText,
@@ -488,8 +537,11 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(space.medium))
                 LogoutButton(onClick = { viewModel.onIntent(SettingsIntent.Logout) })
                 Spacer(modifier = Modifier.height(space.medium))
+                val version = LocalAppVersion.current
                 Text(
-                    text = stringResource(Res.string.footer_made_with_love),
+                    text = if (version != null) stringResource(Res.string.settings_footer_version,
+                        stringResource(Res.string.app_name), com.kazemieh.designsystem.component.localizedDigits(version))
+                    else stringResource(Res.string.app_name),
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall,
@@ -531,7 +583,7 @@ fun ProfileHero(
                 if (bitmap != null) {
                     Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 } else {
-                    FintrackTitleLargeText(fullName.take(1), color = colors.balanceSurface)
+                    Icon(DesignIcons.User, null, Modifier.size(28.dp), tint = colors.balanceSurface)
                 }
             }
             Column(Modifier.weight(1f)) {
@@ -594,29 +646,36 @@ private fun PrivacyControls(state: SettingsState, onIntent: (SettingsIntent) -> 
 private fun DisplayControls(
     state: SettingsState,
     onIntent: (SettingsIntent) -> Unit,
-    languageFirst: Boolean = false
+    compact: Boolean = false
 ) {
-    if (!languageFirst) TextControl(state, onIntent)
-    SettingItem(
-        title = stringResource(Res.string.label_language),
-        icon = DesignIcons.Languages,
-        value = when (state.selectedLanguage) {
-            com.kazemieh.designsystem.AppLanguage.PERSIAN -> stringResource(Res.string.label_persian)
-            com.kazemieh.designsystem.AppLanguage.ENGLISH -> stringResource(Res.string.label_english)
-            com.kazemieh.designsystem.AppLanguage.GERMAN -> stringResource(Res.string.label_german)
-        },
-        onClick = { onIntent(SettingsIntent.ShowLanguageSettingsSheet) }
-    )
-    SettingItem(
-        title = stringResource(Res.string.label_calendar_fa),
-        icon = DesignIcons.CalendarDays,
-        value = when (state.selectedCalendarSystem) {
-            com.kazemieh.designsystem.CalendarSystem.JALALI -> stringResource(Res.string.label_jalali)
-            com.kazemieh.designsystem.CalendarSystem.GREGORIAN -> stringResource(Res.string.label_gregorian)
-        },
-        onClick = { onIntent(SettingsIntent.ShowCalendarSettingsSheet) }
-    )
-    if (languageFirst) TextControl(state, onIntent)
+    val language = when (state.selectedLanguage) {
+        com.kazemieh.designsystem.AppLanguage.PERSIAN -> stringResource(Res.string.label_persian)
+        com.kazemieh.designsystem.AppLanguage.ENGLISH -> stringResource(Res.string.label_english)
+        com.kazemieh.designsystem.AppLanguage.GERMAN -> stringResource(Res.string.label_german)
+    }
+    val calendar = when (state.selectedCalendarSystem) {
+        com.kazemieh.designsystem.CalendarSystem.JALALI -> stringResource(Res.string.label_jalali)
+        com.kazemieh.designsystem.CalendarSystem.GREGORIAN -> stringResource(Res.string.label_gregorian)
+    }
+    val openLanguage = { onIntent(SettingsIntent.ShowLanguageSettingsSheet) }
+    val openCalendar = { onIntent(SettingsIntent.ShowCalendarSettingsSheet) }
+    if (compact) {
+        RecordRow(stringResource(Res.string.label_language), onClick = openLanguage) {
+            FintrackBodyMediumText(language, fontWeight = FontWeight.SemiBold)
+        }
+        RecordRow(stringResource(Res.string.label_calendar_fa), onClick = openCalendar) {
+            FintrackBodyMediumText(calendar, fontWeight = FontWeight.SemiBold)
+        }
+        RecordRow(stringResource(Res.string.title_text_settings), onClick = {
+            onIntent(SettingsIntent.ShowTextSettingsSheet)
+        }) {
+            FintrackBodyMediumText(state.textScale.settingsLabel(), fontWeight = FontWeight.SemiBold)
+        }
+    } else {
+        TextControl(state, onIntent)
+        SettingItem(stringResource(Res.string.label_language), DesignIcons.Languages, language, onClick = openLanguage)
+        SettingItem(stringResource(Res.string.label_calendar_fa), DesignIcons.CalendarDays, calendar, onClick = openCalendar)
+    }
 }
 
 @Composable
@@ -691,6 +750,14 @@ fun PremiumStatusCard(onInfoClick: () -> Unit) {
 }
 
 @Composable
+private fun SettingsGroup(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        FintrackTitleMediumText(text = title, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        RecordGroup(content = content)
+    }
+}
+
+@Composable
 private fun SettingItem(
     title: String,
     icon: ImageVector,
@@ -712,7 +779,7 @@ private fun SettingItem(
         modifier = Modifier
             .fillMaxWidth()
             .then(rowModifier)
-            .heightIn(min = if (value == null) 50.dp else 62.dp)
+            .heightIn(min = if (on == null) 62.dp else 51.dp)
             .padding(horizontal = 2.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -733,7 +800,7 @@ private fun SettingItem(
             Switch(on = on, onToggle = onToggle, interactive = false)
         } else if (onClick != null) {
             Icon(
-                imageVector = DesignIcons.ArrowRight,
+                imageVector = DesignIcons.ChevronRight,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -763,4 +830,5 @@ fun LogoutButton(onClick: () -> Unit) {
 
 private object ProfileLinks {
     const val RELEASES = "https://github.com/puriakazemieh/FinTrack/releases"
+    const val RATE = "https://play.google.com/store/apps/details?id=com.kazemieh.fintrack"
 }

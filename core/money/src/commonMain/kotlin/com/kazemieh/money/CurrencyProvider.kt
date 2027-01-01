@@ -1,5 +1,9 @@
 package com.kazemieh.money
 
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+
+@OptIn(ExperimentalAtomicApi::class)
 object CurrencyProvider {
     val fiatCurrencies = listOf(
         Currency("IRR", "ریال", "currency_name_irr"),
@@ -211,5 +215,16 @@ object CurrencyProvider {
         Currency("BGB", "BGB", "crypto_name_bgb", CurrencyType.CRYPTO)
     )
 
-    val allCurrencies = fiatCurrencies + cryptocurrencies
+    private val builtInCurrencies = fiatCurrencies + cryptocurrencies
+    private val customCurrencies = AtomicReference<List<Currency>>(emptyList())
+
+    val allCurrencies: List<Currency> get() {
+        val saved = customCurrencies.load()
+        return if (saved.isEmpty()) builtInCurrencies else builtInCurrencies + saved
+    }
+
+    fun setCustomCurrencies(currencies: List<Currency>) {
+        val builtInCodes = builtInCurrencies.mapTo(mutableSetOf()) { it.code }
+        customCurrencies.store(currencies.filter { it.code !in builtInCodes }.distinctBy { it.code })
+    }
 }

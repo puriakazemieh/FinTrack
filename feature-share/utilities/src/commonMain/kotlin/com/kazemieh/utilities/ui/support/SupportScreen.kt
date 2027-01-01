@@ -116,6 +116,6 @@ private fun SupportItem(icon: ImageVector, title: String, onClick: () -> Unit) {
         }
         Text(title, Modifier.weight(1f), color = LocalFintrackColors.current.text, fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold)
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), tint = LocalFintrackColors.current.text2)
+        Icon(DesignIcons.ChevronRight, null, Modifier.size(18.dp), tint = LocalFintrackColors.current.text2)
     }
 }

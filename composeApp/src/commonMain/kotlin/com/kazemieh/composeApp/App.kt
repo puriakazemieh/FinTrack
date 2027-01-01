@@ -130,6 +130,18 @@ fun App(versionName: String? = null) {
         preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_CURRENCY, "")
     }
     val currentCurrency by currencyFlow.collectAsState("")
+    val customCurrencyFlow = remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_CUSTOM_CURRENCIES, "")
+    }
+    val customCurrencies by customCurrencyFlow.collectAsState(
+        preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_CUSTOM_CURRENCIES, "")
+    )
+    LaunchedEffect(customCurrencies) {
+        val saved = runCatching {
+            kotlinx.serialization.json.Json.decodeFromString<List<Currency>>(customCurrencies)
+        }.getOrDefault(emptyList())
+        com.kazemieh.money.CurrencyProvider.setCustomCurrencies(saved)
+    }
 
     val hideBalanceFlow = remember(preferenceUseCases) {
         preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_HIDE_BALANCE, "false")

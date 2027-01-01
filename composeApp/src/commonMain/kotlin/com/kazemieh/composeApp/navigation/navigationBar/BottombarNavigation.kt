@@ -43,6 +43,7 @@ import com.kazemieh.settings.CurrencySettingsScreen
 import com.kazemieh.settings.ManageToolsScreen
 import com.kazemieh.settings.ProfileEditScreen
 import com.kazemieh.settings.SettingsScreen
+import com.kazemieh.settings.SettingsPage
 import com.kazemieh.settings.ThemeSettingsScreen
 import com.kazemieh.search.ui.SearchScreen
 import com.kazemieh.shopping.ui.ShoppingListScreen
@@ -60,7 +61,11 @@ import com.kazemieh.utilities.ui.news.ArticleReaderScreen
 import com.kazemieh.utilities.ui.news.NewsListScreen
 import com.kazemieh.utilities.ui.support.SupportScreen
 
-fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustomizeBar: () -> Unit) {
+fun NavGraphBuilder.bottomBarNavGraph(
+    navController: NavHostController,
+    onCustomizeBar: () -> Unit,
+    bottomTabCount: Int
+) {
     val navigateToTransactions: (Any?) -> Unit = { data ->
         navController.popBackStack()
         val route = when (data) {
@@ -613,21 +618,16 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
             )
         }
 
-        composable<Screen.Profile> { backStackEntry ->
-            SettingsScreen(
-                onCustomizeHome = {
-                    navController.navigate(Screen.Dashboard(customizeHome = true))
-                },
-                onCustomizeBar = onCustomizeBar,
-                onNavigateToThemeSettings = { navController.navigate(Screen.ThemeSettings) },
-                onNavigateToCurrencySettings = { navController.navigate(Screen.CurrencySettings) },
-                onNavigateToProfileEdit = { navController.navigate(Screen.EditProfile) },
-                onNavigateToNotifications = { navController.navigate(Screen.NotificationSettings) },
-                onNavigateToFAQ = { navController.navigate(Screen.FAQ) },
-                onNavigateToSupport = { navController.navigate(Screen.Support) },
-                onNavigateToBackupRestore = { navController.navigate(Screen.BackupRestore) },
-                onNavigateToManageTools = { navController.navigate(Screen.ManageTools) },
-            )
+        composable<Screen.Profile> {
+            SettingsDestination(SettingsPage.MAIN, navController, onCustomizeBar, bottomTabCount)
+        }
+
+        composable<Screen.SettingsMore> {
+            SettingsDestination(SettingsPage.MORE, navController, onCustomizeBar, bottomTabCount)
+        }
+
+        composable<Screen.SettingsPrivacy> {
+            SettingsDestination(SettingsPage.PRIVACY, navController, onCustomizeBar, bottomTabCount)
         }
 
         composable<Screen.EditProfile> { backStackEntry ->
@@ -716,4 +716,28 @@ private fun EntityTransactionDetailSheet(
     }
 }
 
-
+@Composable
+private fun SettingsDestination(
+    page: SettingsPage,
+    navController: NavHostController,
+    onCustomizeBar: () -> Unit,
+    bottomTabCount: Int
+) {
+    SettingsScreen(
+        page = page,
+        bottomTabCount = bottomTabCount,
+        onBack = { navController.popBackStack() },
+        onOpenMore = { navController.navigate(Screen.SettingsMore) },
+        onOpenPrivacy = { navController.navigate(Screen.SettingsPrivacy) },
+        onCustomizeHome = { navController.navigate(Screen.Dashboard(customizeHome = true)) },
+        onCustomizeBar = onCustomizeBar,
+        onNavigateToThemeSettings = { navController.navigate(Screen.ThemeSettings) },
+        onNavigateToCurrencySettings = { navController.navigate(Screen.CurrencySettings) },
+        onNavigateToProfileEdit = { navController.navigate(Screen.EditProfile) },
+        onNavigateToNotifications = { navController.navigate(Screen.NotificationSettings) },
+        onNavigateToFAQ = { navController.navigate(Screen.FAQ) },
+        onNavigateToSupport = { navController.navigate(Screen.Support) },
+        onNavigateToBackupRestore = { navController.navigate(Screen.BackupRestore) },
+        onNavigateToManageTools = { navController.navigate(Screen.ManageTools) }
+    )
+}

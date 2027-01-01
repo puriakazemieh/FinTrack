@@ -7,6 +7,8 @@ import com.kazemieh.domain.repository.BackupRepository
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+data class BackupFileInfo(val timestamp: Long, val transactionCount: Int)
+
 class BackupManager(
     private val backupRepository: BackupRepository
 ) {
@@ -21,14 +23,22 @@ class BackupManager(
         return if (encrypt) SecurityUtils.encrypt(jsonString) else jsonString
     }
 
+    fun preview(jsonString: String): BackupFileInfo {
+        val data = decodeBackup(jsonString, encrypted = true)
+        return BackupFileInfo(data.backupTimestamp, data.transactions.size)
+    }
+
     suspend fun importFromJson(jsonString: String, encrypted: Boolean = true) {
+        backupRepository.restoreBackupData(decodeBackup(jsonString, encrypted))
+    }
+
+    private fun decodeBackup(jsonString: String, encrypted: Boolean): BackupData {
         val decrypted = try {
             if (encrypted) SecurityUtils.decrypt(jsonString) else jsonString
         } catch (e: Exception) {
             jsonString // Fallback to plain if decryption fails
         }
-        val data = json.decodeFromString<BackupData>(decrypted)
-        backupRepository.restoreBackupData(data)
+        return json.decodeFromString<BackupData>(decrypted)
     }
 
     fun exportToCsv(rows: List<TransactionWithRelations>, includePeople: Boolean): String = buildString {

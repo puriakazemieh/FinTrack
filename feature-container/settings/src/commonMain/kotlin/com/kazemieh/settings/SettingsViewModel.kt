@@ -131,6 +131,9 @@ class SettingsViewModel(
 
         _state.update {
             it.copy(
+                homeCustomized = preferenceUseCases.getStringPreference(
+                    FinTrackPreferences.PREF_DASHBOARD_WIDGETS, ""
+                ).isNotBlank(),
                 isDarkModeEnabled = currentTheme.isDark,
                 isFingerprintEnabled = preferenceUseCases.getBooleanPreference(
                     FinTrackPreferences.PREF_BIOMETRIC_ENABLED,
@@ -445,6 +448,7 @@ enum class SettingsPanel { FEATURES, TERMS, PRIVACY, LOGOUT, LOCAL }
 
 data class SettingsState(
     val panel: SettingsPanel? = null,
+    val homeCustomized: Boolean = false,
     val firstName: String = "",
     val lastName: String = "",
     val nickname: String = "",
