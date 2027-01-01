@@ -30,7 +30,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -101,6 +101,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
 
     private fun AccessibilityNodeInfo.hasValue(value: String): Boolean {
         val normalized = text?.toString()?.map { it.digitToIntOrNull()?.digitToChar() ?: it }?.joinToString("")
+            ?.replace('٫', '.')
         return isEditable && (normalized == value ||
             (value.all(Char::isDigit) && normalized?.replace(",", "")?.replace("٬", "") == value))
     }
@@ -1674,7 +1675,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("از تومان")
                     await("۰.۰۰۲۵")
                     tap("از تومان")
-                    await("انتخاب واحد پولی")
+                    await("ارز مبدأ")
                     setField(await("picker search") { it.isEditable }, "EUR")
                     tap("یورو")
                     await("از یورو")
@@ -1683,6 +1684,91 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("حذف از منتخب‌ها")
                     await("افزودن به منتخب‌ها")
                     passed++
+                }
+                "converterDesign", "converterRestore" -> {
+                    stage = "converter open"
+                    fun openConverter() {
+                        setField(await("tool search") { it.isEditable }, "مبدل ارز")
+                        tap("مبدل ارز")
+                        await("از دلار آمریکا")
+                    }
+                    fun reveal(label: String) {
+                        repeat(4) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+                    fun chooseCurrency(side: String, code: String, name: String) {
+                        tap(side)
+                        await(side)
+                        setField(await("currency search") { it.isEditable }, code)
+                        tap(name)
+                    }
+                    openConverter()
+                    if (section == "converterRestore") {
+                        stage = "saved pair after process restart"
+                        reveal("یورو به پوند")
+                        tap("یورو به پوند")
+                        await("از یورو")
+                        await("به پوند")
+                        check(nodes().none { it.matches("یورو به دلار آمریکا") })
+                        passed++
+                    } else {
+                        stage = "converter amount"
+                        val amount = Rect()
+                        await("editable amount") { it.isEditable }.getBoundsInScreen(amount)
+                        tapAt(amount.exactCenterX(), amount.exactCenterY())
+                        val ime = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                            uiAutomation.executeShellCommand("dumpsys input_method")
+                        ).bufferedReader().use { it.readText() }
+                        check("mInputShown=true" in ime)
+                        setField(await("editable amount") { it.isEditable }, "۲۵۰٫۵", "250.5")
+                        back()
+                        await("۲۵,۰۵۰,۰۰۰")
+                        setField(await("editable amount") { it.isEditable }, "۲۵۰", "250")
+                        await("۲۵,۰۰۰,۰۰۰")
+                        await("حذف از منتخب‌ها")
+                        capture("058")
+                        passed++
+
+                        stage = "converter add a pair"
+                        tap("گزینه‌های تبدیل ارز")
+                        tap("افزودن جفت ارزی")
+                        await("این جفت قبلاً به منتخب‌ها افزوده شده است.")
+                        chooseCurrency("ارز مبدأ", "EUR", "یورو")
+                        chooseCurrency("ارز مقصد", "EUR", "یورو")
+                        await("ارز مبدأ و مقصد باید متفاوت باشند.")
+                        tap("ارز مقصد")
+                        await("ارز مقصد")
+                        capture("converter-picker")
+                        setField(await("currency search") { it.isEditable }, "USD")
+                        tap("دلار آمریکا")
+                        capture("converter-pair-add")
+                        tap("افزودن به منتخب‌ها")
+                        await("از دلار آمریکا")
+                        reveal("یورو به دلار آمریکا")
+                        tap("یورو به دلار آمریکا")
+                        await("از یورو")
+                        await("به دلار آمریکا")
+                        await("۲۹۰")
+                        passed++
+
+                        stage = "converter edit a saved pair"
+                        reveal("یورو به دلار آمریکا")
+                        var row = await("یورو به دلار آمریکا")
+                        while (!row.isLongClickable) row = checkNotNull(row.parent)
+                        check(row.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK))
+                        tap("ویرایش جفت ارزی")
+                        chooseCurrency("ارز مقصد", "GBP", "پوند")
+                        tap("ذخیره")
+                        reveal("یورو به پوند")
+                        tap("یورو به پوند")
+                        await("از یورو")
+                        await("به پوند")
+                        check(nodes().none { it.matches("یورو به دلار آمریکا") })
+                        passed++
+                    }
                 }
                 "converter", "favorite" -> {
                     stage = "058"

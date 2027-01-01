@@ -25,15 +25,21 @@ class CurrencyConverterViewModel(
 ) : ViewModel() {
 
     private val favoriteKey = "currency_converter_pairs"
-    private val favoriteCodes = preferences.getStringPreference(favoriteKey, "usd:irt,eur:irt,btc:usd")
-        .split(',').filter { it.isNotBlank() }.toMutableSet()
+    private var favoriteCodes = preferences.getStringPreference(favoriteKey, "usd:irt,eur:irt")
+        .split(',').map(String::trim).filter { key ->
+            val parts = key.split(':')
+            parts.size == 2 && parts.all(String::isNotBlank) && parts[0] != parts[1]
+        }.distinct()
 
     private fun favorites(rates: List<AssetRate>): List<FavoritePair> {
         val byCode = rates.associateBy { it.code }
-        return favoriteCodes.mapNotNull { key ->
-            val from = byCode[key.substringBefore(':')] ?: return@mapNotNull null
-            val to = byCode[key.substringAfter(':')] ?: return@mapNotNull null
-            FavoritePair(from.code, to.code, from.name, to.name, 0.0)
+        return favoriteCodes.map { key ->
+            val fromCode = key.substringBefore(':')
+            val toCode = key.substringAfter(':')
+            val from = byCode[fromCode]
+            val to = byCode[toCode]
+            FavoritePair(fromCode, toCode, from?.name ?: fromCode.uppercase(), to?.name ?: toCode.uppercase(),
+                available = (from?.price ?: 0) > 0 && (to?.price ?: 0) > 0)
         }
     }
 
@@ -98,10 +104,26 @@ class CurrencyConverterViewModel(
                 val to = state.value.toRate ?: return
                 if (from.code == to.code) return
                 val key = "${from.code}:${to.code}"
-                if (!favoriteCodes.add(key)) favoriteCodes.remove(key)
-                preferences.setStringPreference(favoriteKey, favoriteCodes.joinToString(","))
-                _state.update { it.copy(favoritePairs = favorites(it.availableRates)) }
+                if (from.price <= 0 || to.price <= 0) return
+                persistFavorites(if (key in favoriteCodes) favoriteCodes - key else favoriteCodes + key)
             }
+            is CurrencyConverterIntent.OpenFavoriteEditor -> {
+                val current = _state.value
+                val pair = intent.pair
+                val draft = if (pair == null) FavoritePairDraft(current.fromRate?.code, current.toRate?.code, null)
+                    else FavoritePairDraft(pair.fromCode, pair.toCode, pair.key)
+                _state.update { it.copy(favoriteDraft = draft) }
+            }
+            is CurrencyConverterIntent.SetFavoriteCurrency -> _state.update { current ->
+                val draft = current.favoriteDraft ?: return@update current
+                current.copy(favoriteDraft = when (intent.side) {
+                    ConverterSide.From -> draft.copy(fromCode = intent.code)
+                    ConverterSide.To -> draft.copy(toCode = intent.code)
+                })
+            }
+            CurrencyConverterIntent.SaveFavorite -> saveFavoriteDraft()
+            CurrencyConverterIntent.DismissFavoriteEditor -> _state.update { it.copy(favoriteDraft = null) }
+            is CurrencyConverterIntent.RemoveFavorite -> persistFavorites(favoriteCodes - intent.key)
             is CurrencyConverterIntent.InputAmount -> {
                 if (!hasTrackedAmountInput && intent.amount.toDoubleOrNull()?.let { it > 0.0 } == true) {
                     hasTrackedAmountInput = true
@@ -144,6 +166,27 @@ class CurrencyConverterViewModel(
                 }
             }
         }
+    }
+
+    private fun saveFavoriteDraft() {
+        val current = _state.value
+        val draft = current.favoriteDraft ?: return
+        val from = current.availableRates.firstOrNull { it.code == draft.fromCode && it.price > 0 } ?: return
+        val to = current.availableRates.firstOrNull { it.code == draft.toCode && it.price > 0 } ?: return
+        if (from.code == to.code) return
+        val key = "${from.code}:${to.code}"
+        if (key != draft.originalKey && key in favoriteCodes) return
+        val order = if (draft.originalKey == null) favoriteCodes + key
+            else favoriteCodes.map { if (it == draft.originalKey) key else it }
+        persistFavorites(order)
+        _state.update { it.copy(favoriteDraft = null) }
+    }
+
+    private fun persistFavorites(order: List<String>) {
+        if (order == favoriteCodes) return
+        preferences.setStringPreference(favoriteKey, order.joinToString(","))
+        favoriteCodes = order
+        _state.update { it.copy(favoritePairs = favorites(it.availableRates)) }
     }
 
     private fun calculate() {

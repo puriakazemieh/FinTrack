@@ -1,0 +1,11 @@
+<resources>
+    <string name="converter_new_favorite">Währungspaar hinzufügen</string>
+    <string name="converter_edit_favorite">Währungspaar bearbeiten</string>
+    <string name="converter_pair_action">Optionen für Währungspaar</string>
+    <string name="converter_pair_duplicate">Dieses Paar ist bereits in den Favoriten.</string>
+    <string name="converter_pair_same">Wähle zwei unterschiedliche Währungen.</string>
+    <string name="converter_pair_unavailable">Für dieses Paar ist kein Kurs verfügbar.</string>
+    <string name="converter_pick_from">Ausgangswährung</string>
+    <string name="converter_pick_to">Zielwährung</string>
+    <string name="converter_no_favorites">Speichere das aktuelle Paar mit „Zu Favoriten hinzufügen“.</string>
+</resources>

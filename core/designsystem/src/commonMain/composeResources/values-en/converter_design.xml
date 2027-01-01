@@ -1,0 +1,11 @@
+<resources>
+    <string name="converter_new_favorite">Add currency pair</string>
+    <string name="converter_edit_favorite">Edit currency pair</string>
+    <string name="converter_pair_action">Currency pair options</string>
+    <string name="converter_pair_duplicate">This pair is already in favorites.</string>
+    <string name="converter_pair_same">Choose two different currencies.</string>
+    <string name="converter_pair_unavailable">A quote for this pair is unavailable.</string>
+    <string name="converter_pick_from">From currency</string>
+    <string name="converter_pick_to">To currency</string>
+    <string name="converter_no_favorites">Use Add to favorites to save the current pair.</string>
+</resources>

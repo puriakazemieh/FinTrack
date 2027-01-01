@@ -1,0 +1,11 @@
+<resources>
+    <string name="converter_new_favorite">افزودن جفت ارزی</string>
+    <string name="converter_edit_favorite">ویرایش جفت ارزی</string>
+    <string name="converter_pair_action">گزینه‌های جفت ارزی</string>
+    <string name="converter_pair_duplicate">این جفت قبلاً به منتخب‌ها افزوده شده است.</string>
+    <string name="converter_pair_same">ارز مبدأ و مقصد باید متفاوت باشند.</string>
+    <string name="converter_pair_unavailable">نرخ این جفت در دسترس نیست.</string>
+    <string name="converter_pick_from">ارز مبدأ</string>
+    <string name="converter_pick_to">ارز مقصد</string>
+    <string name="converter_no_favorites">از گزینهٔ افزودن به منتخب‌ها برای ذخیرهٔ جفت جاری استفاده کنید.</string>
+</resources>
