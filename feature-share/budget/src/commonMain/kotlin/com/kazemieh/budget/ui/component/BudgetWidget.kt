@@ -1,6 +1,7 @@
 package com.kazemieh.budget.ui.component
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PieChart
@@ -19,6 +20,10 @@ import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.LocalFintrackColors
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.CalendarSystem
+import com.kazemieh.designsystem.formatCalendarDayAndMonth
+import com.kazemieh.common.model.BudgetPeriod
 import com.kazemieh.designsystem.component.surface.WidgetCard
 import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import fintrack.core.designsystem.generated.resources.*
@@ -43,10 +48,9 @@ fun BudgetWidget(
     val mostUsed = budgets.sortedByDescending { it.progress }
 
     WidgetCard(
+        dashboard = true,
+        bodyPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         title = stringResource(Res.string.label_budgets),
-        count = budgets.size.takeIf { it > 0 },
-        accent = if (overCount > 0) FintrackRed else null,
-        badge = if (overCount > 0) stringResource(Res.string.label_over_count, overCount) else null,
         onMore = onMore,
         onMenu = onMenu,
         onAdd = onAdd,
@@ -59,16 +63,33 @@ fun BudgetWidget(
             )
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                budgets.groupBy { it.budget.currencyCode }.forEach { (code, group) ->
-                    val total = group.sumOf { it.budget.amount }
-                    val spent = group.sumOf { it.spentAmount }
-                    val ink = if (spent > total) MaterialTheme.colorScheme.error else LocalFintrackColors.current.accent
-                    WidgetSummary(stringResource(Res.string.widget_budget_left), widgetAmount(total - spent, code), ink)
-                    WidgetProgress(if (total > 0) spent.toFloat() / total else 0f, ink)
-                    FintrackLabelSmallText(
-                        text = stringResource(Res.string.budget_detail_spent, widgetAmount(spent, code), widgetAmount(total, code)),
-                        fontSize = 13.sp, color = LocalFintrackColors.current.text2
-                    )
+                val expandLabel = stringResource(if (showAllBudgets) Res.string.a11y_close else Res.string.view_all)
+                Column(
+                    Modifier.fillMaxWidth().clickable(enabled = mostUsed.size > 2, onClickLabel = expandLabel) {
+                        showAllBudgets = !showAllBudgets
+                    },
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val calendar = LocalCalendarSystem.current
+                    if (overCount > 0) {
+                        FintrackLabelSmallText(stringResource(Res.string.label_over_count, overCount), color = FintrackRed)
+                    }
+                    budgets.groupBy { it.budget.currencyCode }.forEach { (code, group) ->
+                        val total = group.sumOf { it.budget.amount }
+                        val spent = group.sumOf { it.spentAmount }
+                        val ink = if (spent > total) MaterialTheme.colorScheme.error else LocalFintrackColors.current.accent
+                        val periodLabel = if (calendar == CalendarSystem.JALALI &&
+                            group.all { it.budget.period == BudgetPeriod.MONTHLY }) {
+                            val month = formatCalendarDayAndMonth(group.first().budget.startAt, calendar).substringAfter(' ')
+                            stringResource(Res.string.dashboard_budget_month_left, month)
+                        } else stringResource(Res.string.widget_budget_left)
+                        WidgetSummary(periodLabel, widgetAmount(total - spent, code), ink)
+                        WidgetProgress(if (total > 0) spent.toFloat() / total else 0f, ink, thickness = 7.dp)
+                        FintrackLabelSmallText(
+                            text = stringResource(Res.string.budget_detail_spent, widgetAmount(spent, code), widgetAmount(total, code)),
+                            fontSize = 12.sp, color = LocalFintrackColors.current.text2
+                        )
+                    }
                 }
                 val itemsToShow = if (showAllBudgets) mostUsed.size else 2
                 mostUsed.take(itemsToShow).forEach { budgetProgress ->
@@ -78,19 +99,7 @@ fun BudgetWidget(
                     )
                 }
 
-                if (mostUsed.size > 2 && !showAllBudgets) {
-                    androidx.compose.material3.TextButton(
-                        onClick = { showAllBudgets = true },
-                        contentPadding = PaddingValues(0.dp),
-                        modifier = Modifier.height(32.dp)
-                    ) {
-                        FintrackLabelSmallText(
-                            text = stringResource(Res.string.view_all),
-                            color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                            fontSize = 10.sp
-                        )
-                    }
-                }
+
             }
         }
     }

@@ -30,7 +30,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -161,7 +161,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (section !in setOf("frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (section !in setOf("dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -618,7 +618,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     stage = section
                     val pending = "پیامک‌های جدید (۱)"
                     val ignored = "نادیده‌گرفته‌شده‌ها (۱)"
-                    val banner = "۱ پیامک بانکی جدید شناسایی شد"
+                    val banner = "۱ پیامک بانکی در انتظار تأیید"
                     fun awaitSelectedTab(label: String) {
                         await(label) { node -> node.matches(label) &&
                             generateSequence(node) { it.parent }.any { it.isSelected }
@@ -663,12 +663,64 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     awaitSelectedTab(pending)
                     passed++
                 }
+                "dashboardReference" -> {
+                    stage = section
+                    await("۱ پیامک بانکی در انتظار تأیید")
+                    val chart = "نمایش نمودار موجودی"
+                    await(chart)
+                    capture("dashboard-reference-start")
+                    tap(chart)
+                    await("پنهان کردن نمودار موجودی")
+                    val sectionNames = listOf(
+                        "آخرین تراکنش‌ها", "لیست خرید", "دستاوردها", "بودجه‌ها",
+                        "هدف‌های پس‌انداز", "اقساط", "چک‌ها", "هزینه‌های ثابت",
+                        "مشاور مالی", "دارایی‌ها", "یادداشت‌ها"
+                    )
+                    val contents = listOf(
+                        "خرید سوپرمارکت", "شیر", "سفر به شیراز", "وام خودرو",
+                        "چک اجاره", "اینترنت خانه", "طلا", "تمدید اجاره"
+                    )
+                    val seen = mutableSetOf<String>()
+                    val headings = mutableListOf<String>()
+                    var menuVerified = false
+                    val scrollable = await("dashboard list") { node ->
+                        val bounds = Rect()
+                        node.getBoundsInScreen(bounds)
+                        node.isScrollable && bounds.height() > bounds.width()
+                    }
+                    repeat(12) { page ->
+                        val visible = nodes()
+                        for (node in visible) {
+                            val label = node.text?.toString() ?: continue
+                            seen += label
+                            if (label in sectionNames && label !in headings) headings += label
+                        }
+                        if (page == 0) capture("dashboard-reference-chart")
+                        val budgetHeading = visible.firstOrNull { it.matches("بودجه‌ها") }
+                        if (budgetHeading != null && !menuVerified) {
+                            val action = checkNotNull(generateSequence(budgetHeading) { it.parent }
+                                .firstOrNull { it.isLongClickable })
+                            check(action.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK))
+                            await("پنهان کردن از داشبورد")
+                            capture("dashboard-reference-menu")
+                            back()
+                            menuVerified = true
+                        }
+                        if (scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) SystemClock.sleep(700)
+                    }
+                    check(menuVerified)
+                    check(headings == sectionNames) { "Unexpected dashboard sections: $headings" }
+                    check(seen.containsAll(contents)) { "Missing fixture labels: ${contents.filterNot { it in seen }}" }
+                    check(seen.none { it == "چیدمان خانه" || it == "نادیده‌گرفته‌شده‌ها (۱)" })
+                    capture("dashboard-reference-bottom")
+                    passed++
+                }
                 "dashboard", "dashboardIgnored" -> {
                     stage = section
                     val ignoredOnly = section == "dashboardIgnored"
-                    val banner = if (ignoredOnly) "پیامک‌های شناسایی شده" else "۱ پیامک بانکی جدید شناسایی شد"
+                    val banner = if (ignoredOnly) "پیامک‌های شناسایی شده" else "۱ پیامک بانکی در انتظار تأیید"
                     await(banner)
-                    await("تراکنش‌های اخیر")
+                    await("آخرین تراکنش‌ها")
                     check(nodes().none { node ->
                         val label = node.text?.toString().orEmpty()
                         label in setOf("خرج", "درآمد", "انتقال", "جستجو", "چیدمان خانه") ||
@@ -690,20 +742,18 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     if (!ignoredOnly) {
                         stage = "dashboard sources"
                         val add = "منبع جدید"
-                        check(nodes().none { it.matches(add) })
+                        await(add)
                         val carousel = await("source carousel") { node ->
                             val bounds = Rect()
                             node.getBoundsInScreen(bounds)
                             node.isScrollable && bounds.width() > bounds.height()
                         }
-                        repeat(8) {
-                            if (nodes().none { it.matches(add) }) {
-                                check(carousel.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
-                                SystemClock.sleep(500)
-                            }
-                        }
-                        await(add)
-                        capture("dashboard-source-end")
+                        check(carousel.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
+                        SystemClock.sleep(650)
+                        check(nodes().none { it.matches(add) })
+                        capture("dashboard-source-scrolled")
+                        check(carousel.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))
+                        SystemClock.sleep(650)
                         tap(add)
                         await("نام")
                         back()

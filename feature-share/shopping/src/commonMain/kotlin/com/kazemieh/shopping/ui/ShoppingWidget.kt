@@ -1,5 +1,10 @@
 package com.kazemieh.shopping.ui
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -33,6 +38,8 @@ fun ShoppingWidget(
     var expandedNote by remember { mutableStateOf<Long?>(null) }
 
     WidgetCard(
+        dashboard = true,
+        bodyPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         title = stringResource(Res.string.shopping_list),
         onMore = onMore,
         onMenu = onMenu,
@@ -43,31 +50,33 @@ fun ShoppingWidget(
             WidgetEmptyState(icon = DesignIcons.ShoppingCart, text = stringResource(Res.string.shopping_list_empty))
         } else {
             WidgetSummary(
-                stringResource(Res.string.shopping_purchased),
+                stringResource(Res.string.dashboard_shopping_summary),
                 stringResource(Res.string.widget_items_done, localizedInteger(purchased), localizedInteger(items.size))
             )
-            WidgetProgress(purchased.toFloat() / items.size)
+            WidgetProgress(purchased.toFloat() / items.size, thickness = 7.dp)
             items.sortedBy { it.isChecked }.take(visibleCount).forEach { item ->
                 val note = item.note.orEmpty()
                 val expanded = expandedNote == item.id
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    WidgetRecord(
-                        title = item.name,
-                        subtitle = if (item.isChecked) stringResource(Res.string.shopping_purchased) else note,
-                        icon = if (item.isChecked) DesignIcons.Check else DesignIcons.ShoppingCart,
-                        checked = item.isChecked,
-                        onToggle = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) },
-                        value = if (item.estimatedPrice > 0) widgetAmount(item.estimatedPrice.toLong(), item.currencyCode) else null,
-                        valueColor = if (item.isChecked) LocalFintrackColors.current.accent else LocalFintrackColors.current.text,
-                        modifier = Modifier.weight(1f).clickable { onEdit(item) }
+                val quantity = item.quantity?.let {
+                    listOfNotNull(localizedDigits(shoppingNumber(it)), item.unit?.takeIf(String::isNotBlank)).joinToString(" ")
+                } ?: note
+                WidgetRecord(
+                    title = item.name,
+                    subtitle = listOfNotNull(
+                        quantity.takeIf(String::isNotBlank),
+                        stringResource(Res.string.shopping_purchased).takeIf { item.isChecked }
+                    ).joinToString(" • "),
+                    icon = if (item.isChecked) Icons.Outlined.CheckBox else Icons.Outlined.CheckBoxOutlineBlank,
+                    checked = item.isChecked,
+                    onToggle = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) },
+                    value = if (item.estimatedPrice > 0) widgetAmount(item.estimatedPrice.toLong(), item.currencyCode) else null,
+                    valueColor = if (item.isChecked) LocalFintrackColors.current.accent else LocalFintrackColors.current.text,
+                    modifier = Modifier.combinedClickable(
+                        onClick = { onEdit(item) },
+                        onLongClickLabel = stringResource(Res.string.more_details),
+                        onLongClick = if (note.isNotBlank()) ({ expandedNote = if (expanded) null else item.id }) else null
                     )
-                    if (note.isNotBlank()) {
-                        IconButton(onClick = { expandedNote = if (expanded) null else item.id }) {
-                            Icon(if (expanded) DesignIcons.ChevronUp else DesignIcons.ChevronDown,
-                                stringResource(Res.string.more_details))
-                        }
-                    }
-                }
+                )
                 if (expanded && note.isNotBlank()) {
                     Text(note, color = LocalFintrackColors.current.text2, fontSize = 13.sp)
                 }
@@ -75,7 +84,7 @@ fun ShoppingWidget(
             if (items.size > visibleCount) {
                 TextButton(onClick = { visibleCount += 5 }) { Text(stringResource(Res.string.more_details)) }
             }
-            items.filterNot { it.isChecked }.groupBy { it.currencyCode }.forEach { (code, pending) ->
+            if (visibleCount > 3 || expandedNote != null) items.filterNot { it.isChecked }.groupBy { it.currencyCode }.forEach { (code, pending) ->
                 WidgetSummary(stringResource(Res.string.total_sum),
                     widgetAmount(pending.sumOf { it.estimatedPrice }.toLong(), code), LocalFintrackColors.current.accent)
             }

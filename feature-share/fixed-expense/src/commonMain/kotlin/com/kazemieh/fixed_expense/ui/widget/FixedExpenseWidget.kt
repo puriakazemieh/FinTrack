@@ -1,5 +1,10 @@
 package com.kazemieh.fixed_expense.ui.widget
 
+import androidx.compose.foundation.combinedClickable
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.formatCalendarDayAndMonth
+import com.kazemieh.common.model.RecurrenceType
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,6 +61,7 @@ fun FixedExpenseWidget(
     val upcoming = activeExpenses.sortedBy { it.nextDueDate }
 
     var showMoreItems by remember { mutableStateOf(false) }
+    var expandedExpenseId by remember { mutableStateOf<Long?>(null) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
         viewModel.effect.collect { effect ->
@@ -67,7 +73,8 @@ fun FixedExpenseWidget(
 
     Box(modifier) {
         WidgetCard(
-            title = stringResource(Res.string.title_fixed_expense_management),
+            dashboard = true,
+            title = stringResource(Res.string.dashboard_fixed_expenses),
             onMore = onMore,
             onMenu = onMenu,
             onAdd = onAdd,
@@ -86,12 +93,24 @@ fun FixedExpenseWidget(
                             WidgetRecord(
                                 title = expense.title.takeIf { it.isNotBlank() }
                                     ?: expense.categoryName ?: stringResource(Res.string.label_unknown),
-                                subtitle = stringResource(Res.string.label_next_due, DateUtils.formatDate(expense.nextDueDate)),
+                                subtitle = localizedDigits(formatCalendarDayAndMonth(expense.nextDueDate, LocalCalendarSystem.current)) +
+                                    " • " + stringResource(when (expense.recurrence) {
+                                        RecurrenceType.DAILY -> Res.string.frequency_daily
+                                        RecurrenceType.WEEKLY -> Res.string.frequency_weekly
+                                        RecurrenceType.MONTHLY -> Res.string.frequency_monthly
+                                        RecurrenceType.YEARLY -> Res.string.frequency_yearly
+                                        RecurrenceType.CUSTOM -> Res.string.custom_date
+                                        else -> Res.string.recurrence_none
+                                    }),
                                 icon = DesignIcons.Repeat,
                                 value = widgetAmount(expense.amount, expense.currencyCode),
-                                modifier = Modifier.clickable { onEdit(expense.id) }
+                                modifier = Modifier.combinedClickable(
+                                    onClick = { onEdit(expense.id) },
+                                    onLongClickLabel = stringResource(Res.string.more_details),
+                                    onLongClick = { expandedExpenseId = if (expandedExpenseId == expense.id) null else expense.id }
+                                )
                             )
-                            FixedExpensePostingAction(
+                            if (expandedExpenseId == expense.id) FixedExpensePostingAction(
                                 status = state.postingStatuses[expense.id],
                                 busy = expense.id in state.postingIds,
                                 enabled = state.postingIds.isEmpty(),

@@ -1,5 +1,8 @@
 package com.kazemieh.financialsource.ui.list
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
@@ -67,15 +70,13 @@ fun SourceTiles(
 ) {
     val space = LocalSpacing.current
     LazyRow(
-        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(space.small),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(space.mediumSmall),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        item { NewSourceTile(onClick = onAddSourceClick) }
         items(sources) { source ->
             SourceTile(source, onClick = { onSourceClick(source) })
-        }
-        item {
-            NewSourceTile(onClick = onAddSourceClick)
         }
     }
 }
@@ -91,17 +92,11 @@ private fun SourceTile(
     val title = if (hidden || digits.length < 4) source.name
         else source.name + " • " + localizedDigits(digits.takeLast(4))
     Column(
-        modifier = Modifier.widthIn(min = 104.dp, max = 210.dp).heightIn(min = 72.dp)
+        modifier = Modifier.widthIn(min = 104.dp, max = 210.dp).heightIn(min = 56.dp)
             .sourceBorder(onClick),
         verticalArrangement = Arrangement.Center
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(
-                painterResource(FinTrackIcons.findIcon(source.iconId).resource),
-                null, Modifier.size(18.dp), tint = colors.highlight
-            )
-            FintrackLabelSmallText(text = title, fontSize = 12.sp, color = colors.onBalance, maxLines = 1)
-        }
+        FintrackLabelSmallText(text = title, fontSize = 12.sp, color = colors.highlight, maxLines = 1)
         FintrackTitleSmallText(
             text = if (hidden) "••••••" else localizedDigits(
                 MoneyFormatter.format(source.balance, includeSymbol = false)
@@ -116,13 +111,14 @@ private fun SourceTile(
 @Composable
 private fun NewSourceTile(onClick: () -> Unit) {
     val colors = LocalFintrackColors.current
-    Column(
-        Modifier.heightIn(min = 72.dp).sourceBorder(onClick),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+    val label = stringResource(Res.string.label_new_source)
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(Icons.Default.Add, null, Modifier.size(22.dp), tint = colors.highlight)
-        FintrackLabelSmallText(stringResource(Res.string.label_new_source), color = colors.onBalance)
+        Box(Modifier.size(22.dp).border(1.5.dp, colors.highlight, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(DesignIcons.Plus, label, Modifier.size(16.dp), tint = colors.highlight)
+        }
     }
 }
 
@@ -132,5 +128,5 @@ private fun Modifier.sourceBorder(onClick: () -> Unit): Modifier {
     return clip(shape)
         .border(1.dp, LocalFintrackColors.current.balanceTile, shape)
         .clickable(role = Role.Button, onClick = onClick)
-        .padding(horizontal = 10.dp, vertical = 8.dp)
+        .padding(horizontal = 8.dp, vertical = 4.dp)
 }

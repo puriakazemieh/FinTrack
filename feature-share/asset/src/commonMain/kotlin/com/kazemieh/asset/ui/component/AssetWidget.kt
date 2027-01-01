@@ -1,5 +1,8 @@
 package com.kazemieh.asset.ui.component
 
+import androidx.compose.foundation.clickable
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.money.Currency
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -22,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.asset.ui.AssetViewModel
 import com.kazemieh.asset.ui.list.formatAssetQuantity
+import com.kazemieh.asset.ui.add.quantityUnit
+import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.asset.ui.list.formatOneDecimal
 import com.kazemieh.common.model.Asset
 import com.kazemieh.common.model.AssetType
@@ -64,6 +69,9 @@ fun AssetWidget(
     val performanceColor = if (profitOrLoss >= 0L) FintrackGreen else com.kazemieh.designsystem.FintrackRed
 
     WidgetCard(
+        dashboard = true,
+        leadingChevron = true,
+        bodyPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         title = stringResource(Res.string.title_assets_management),
         onMore = {
             analytics.track(com.kazemieh.common.analytics.ProductEvent.AssetDashboardMoreClicked)
@@ -75,24 +83,25 @@ fun AssetWidget(
         val code = LocalCurrency.current.code
         var expanded by remember { mutableStateOf(false) }
         Column {
-            WidgetSummary(stringResource(Res.string.label_total_value), widgetAmount(state.totalValue, code))
-            AssetCompositionBar(state.composition, Modifier.height(5.dp))
+            val toggleDetails = stringResource(if (expanded) Res.string.a11y_close else Res.string.more_details)
+            Column(Modifier.fillMaxWidth().clickable(enabled = positions.isNotEmpty(), onClickLabel = toggleDetails) {
+                expanded = !expanded
+            }) {
+                WidgetSummary(stringResource(Res.string.label_total_value) + " • " + localizedCurrencyUnit(Currency.valueOf(code)),
+                    widgetAmount(state.totalValue, code))
+                AssetCompositionBar(state.composition, Modifier.height(7.dp))
+            }
 
             positions.sortedByDescending { it.totalCurrentValue }.take(2).forEach { asset ->
                 val gold = asset.type == AssetType.GOLD
                 WidgetRecord(
                     title = asset.name,
                     subtitle = if (LocalHideBalance.current) asset.type.dashboardLabel()
-                        else stringResource(Res.string.label_units_count, asset.quantity.formatAssetQuantity()),
+                        else localizedDigits(asset.quantity.formatAssetQuantity()) + " " + asset.type.quantityUnit(asset.marketCode),
                     icon = if (gold) DesignIcons.Gem else DesignIcons.Coins,
                     tone = if (gold) ToolTone.Debt else ToolTone.Default,
                     value = widgetAmount(asset.totalCurrentValue, code)
                 )
-            }
-            if (positions.isNotEmpty()) {
-                TextButton(onClick = { expanded = !expanded }) {
-                    FintrackLabelSmallText(stringResource(if (expanded) Res.string.a11y_close else Res.string.more_details))
-                }
             }
             if (expanded && positions.isNotEmpty()) {
                 Column(horizontalAlignment = Alignment.End) {

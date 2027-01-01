@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
@@ -28,7 +29,7 @@ fun SmsBanner(
     Row(
         modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 14.dp),
+            .clickable(onClick = onClick).heightIn(min = 50.dp).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -37,8 +38,8 @@ fun SmsBanner(
         FintrackLabelSmallText(
             text = if (count > 0) stringResource(Res.string.sms_banner_text, localizedInteger(count))
                 else stringResource(Res.string.sms_sheet_title),
-            modifier = Modifier.weight(1f), color = tint, fontSize = 14.sp
+            modifier = Modifier.weight(1f), color = tint, fontSize = 13.sp, fontWeight = FontWeight.Bold
         )
-        Icon(DesignIcons.ArrowRight, null, tint = tint)
+        Icon(DesignIcons.ChevronRight, null, Modifier.size(20.dp), tint = tint)
     }
 }

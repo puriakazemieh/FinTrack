@@ -2,6 +2,7 @@
 
 package com.kazemieh.dashboard
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.surface.HeaderIcon
@@ -23,7 +24,6 @@ import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.formatCalendarDate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -71,6 +70,8 @@ import com.kazemieh.ai_insights.ui.AIAdvisorWidget
 import com.kazemieh.asset.ui.component.AssetWidget
 import com.kazemieh.budget.ui.add.AddBudgetBottomSheet
 import com.kazemieh.budget.ui.component.BudgetWidget
+import com.kazemieh.budget.ui.list.BudgetViewModel
+import com.kazemieh.common.model.ToolFeature
 import com.kazemieh.check.ui.add.AddCheckBottomSheet
 import com.kazemieh.check.ui.widget.CheckWidget
 import com.kazemieh.common.MoneyPrivacy
@@ -206,14 +207,11 @@ fun DashboardScreen(
                 item {
                     DashboardHeader(
                         userName = state.userName,
-                        userInitial = state.userInitial,
-                        level = state.streak.level,
-                        onNotificationsClick = onNavigateToNotifications,
                         onProfileClick = onNavigateToProfileEdit,
                         onCustomizeClick = { viewModel.onIntent(DashboardIntent.ToggleCustomizeSheet) },
                         modifier = Modifier.padding(
                             horizontal = space.pageInset,
-                            vertical = space.mediumSmall
+                            vertical = space.large
                         )
                     )
                 }
@@ -247,7 +245,7 @@ fun DashboardScreen(
                     }
                 }
 
-                item { Spacer(Modifier.height(space.medium)) }
+                item { Spacer(Modifier.height(space.mediumLarge)) }
 
                 state.dashboardWidgets.forEach { cfg ->
                     if (!cfg.visible) return@forEach
@@ -735,11 +733,15 @@ private fun DashboardWidgetContent(
             modifier = padding
         )
 
-        DashboardWidget.AI_ADVISOR -> AIAdvisorWidget(
-            onMore = onNavigateToAIAdvisor,
-            onMenu = onMenu,
-            modifier = padding
-        )
+        DashboardWidget.AI_ADVISOR -> {
+            val budget = if (ToolFeature.BUDGETS !in state.disabledTools) {
+                val viewModel: BudgetViewModel = koinViewModel()
+                val budgets by viewModel.state.collectAsStateWithLifecycle()
+                budgets.monthlyBudgets.filter { it.spentAmount in 1 until it.budget.amount && it.category != null }
+                    .maxByOrNull { it.progress }
+            } else null
+            AIAdvisorWidget(onMore = onNavigateToAIAdvisor, onMenu = onMenu, modifier = padding, budget = budget)
+        }
 
         DashboardWidget.ASSET -> AssetWidget(
             onMore = onNavigateToAssets,
@@ -836,75 +838,36 @@ private fun WidgetAction(label: String, icon: androidx.compose.ui.graphics.vecto
 private fun DashboardHeader(
     modifier: Modifier = Modifier,
     userName: String,
-    userInitial: String,
-    level: Int = 1,
-    onNotificationsClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {},
-    onCustomizeClick: () -> Unit = {}
+    onProfileClick: () -> Unit,
+    onCustomizeClick: () -> Unit
 ) {
+    val colors = LocalFintrackColors.current
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
+        modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f).clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onProfileClick
+        Column(Modifier.weight(1f).clickable(onClick = onProfileClick)) {
+            FintrackTitleMediumText(
+                text = stringResource(Res.string.msg_hello) + " " + userName,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
             )
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                FintrackLabelMediumText(
-                    text = userInitial,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
-
-                // Level small badge
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .offset(x = 4.dp, y = 4.dp)
-                        .size(16.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = localizedDigits(level.toString()),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            Column {
-                FintrackTitleMediumText(
-                    text = listOf(stringResource(Res.string.msg_hello), userName).joinToString(" "),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                FintrackLabelSmallText(
-                    text = localizedDigits(formatCalendarDate(Clock.System.now().toEpochMilliseconds(), LocalCalendarSystem.current)),
-                    fontSize = 13.sp
-                )
-            }
+            FintrackLabelSmallText(
+                text = localizedDigits(formatCalendarDate(
+                    Clock.System.now().toEpochMilliseconds(), LocalCalendarSystem.current, longJalaliForm = true
+                )),
+                fontSize = 13.sp,
+                color = colors.text2
+            )
         }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HeaderIcon(DesignIcons.SlidersHorizontal, stringResource(Res.string.dashboard_customize_title), onCustomizeClick)
+        val shape = RoundedCornerShape(18.dp)
+        Box(
+            Modifier.size(44.dp).clip(shape).background(colors.cardSurface).clickable(onClick = onCustomizeClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(DesignIcons.SlidersHorizontal, stringResource(Res.string.dashboard_customize_title),
+                Modifier.size(22.dp), tint = colors.accent)
         }
     }
 }

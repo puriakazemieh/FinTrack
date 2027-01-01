@@ -1,5 +1,7 @@
 package com.kazemieh.installment.ui.widget
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,7 +16,7 @@ import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import com.kazemieh.designsystem.component.surface.WidgetRecord
 import com.kazemieh.designsystem.component.surface.WidgetSummary
 import com.kazemieh.designsystem.component.surface.widgetAmount
-import com.kazemieh.designsystem.formatCalendarDate
+import com.kazemieh.designsystem.formatCalendarDayAndMonth
 import com.kazemieh.installment.ui.InstallmentIntent
 import com.kazemieh.installment.ui.InstallmentViewModel
 import com.kazemieh.installment.ui.ScheduledInstallment
@@ -43,6 +45,8 @@ fun InstallmentWidget(
     }
 
     WidgetCard(
+        dashboard = true,
+        bodyPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         title = stringResource(Res.string.installment_widget_title),
         onMore = onMore,
         onMenu = onMenu,
@@ -76,7 +80,7 @@ private fun InstallmentRowMinimal(scheduledInstallment: ScheduledInstallment) {
         title = installment.title,
         subtitle = localizedDigits(stringResource(Res.string.installment_number_of_total,
             scheduledInstallment.installmentNumber.toString(), installment.totalInstallments.toString()) +
-            " • " + formatCalendarDate(scheduledInstallment.dueDate, LocalCalendarSystem.current)),
+            " • " + formatCalendarDayAndMonth(scheduledInstallment.dueDate, LocalCalendarSystem.current)),
         icon = DesignIcons.CalendarDays,
         tone = ToolTone.Debt,
         value = widgetAmount(displayInfo.installmentAmount, installment.currencyCode),

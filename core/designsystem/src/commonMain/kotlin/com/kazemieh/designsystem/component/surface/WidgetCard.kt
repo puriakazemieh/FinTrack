@@ -1,5 +1,9 @@
 package com.kazemieh.designsystem.component.surface
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.Role
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.localizedInteger
 import androidx.compose.foundation.layout.heightIn
@@ -27,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import fintrack.core.designsystem.generated.resources.Res
@@ -48,8 +53,61 @@ fun WidgetCard(
     onAdd: (() -> Unit)? = null,
     onMenu: (() -> Unit)? = null,
     tone: CardTone = CardTone.Default,
+    dashboard: Boolean = false,
+    leadingChevron: Boolean = false,
+    bodyPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = if (dashboard) 7.dp else 6.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    if (dashboard) {
+        val colors = LocalFintrackColors.current
+        val menuLabel = stringResource(Res.string.entity_actions, title)
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 32.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                if (onAdd != null) {
+                    Box(
+                        Modifier.width(22.dp).heightIn(min = 36.dp).clickable(role = Role.Button, onClick = onAdd),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(DesignIcons.Plus, stringResource(Res.string.add_new_item),
+                            Modifier.size(19.dp), tint = colors.accent)
+                    }
+                } else if (leadingChevron && onMore != null) {
+                    Box(
+                        Modifier.width(22.dp).heightIn(min = 36.dp).clickable(role = Role.Button, onClick = onMore),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(DesignIcons.ChevronRight, title, Modifier.size(19.dp), tint = colors.accent)
+                    }
+                }
+                val titleAction = if (onMenu != null) {
+                    Modifier.combinedClickable(
+                        onClick = onMore ?: onMenu,
+                        onLongClickLabel = menuLabel,
+                        onLongClick = onMenu
+                    )
+                } else Modifier
+                FintrackTitleSmallText(
+                    title, Modifier.weight(1f).then(titleAction).padding(vertical = 4.dp),
+                    fontSize = 17.sp, fontWeight = FontWeight.Bold
+                )
+                if (more != null && onMore != null) {
+                    Box(Modifier.heightIn(min = 36.dp).clickable(onClick = onMore),
+                        contentAlignment = Alignment.Center) {
+                        FintrackLabelSmallText(more, color = colors.accent, fontSize = 13.sp)
+                    }
+                }
+            }
+            FintrackCard(Modifier.fillMaxWidth(), padding = 0.dp, tone = tone) {
+                Column(Modifier.fillMaxWidth().padding(bodyPadding), content = content)
+            }
+        }
+        return
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
@@ -94,7 +152,7 @@ fun WidgetCard(
             }
         }
         FintrackCard(modifier = Modifier.fillMaxWidth(), padding = 0.dp, tone = tone) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+            Column(Modifier.fillMaxWidth().padding(bodyPadding)) {
                 content()
             }
         }

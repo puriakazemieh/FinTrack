@@ -1,15 +1,18 @@
 package com.kazemieh.goals.presentation.component
 
+import com.kazemieh.common.model.GoalType
 import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.component.surface.WidgetCard
@@ -36,7 +39,9 @@ fun GoalWidget(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     WidgetCard(
-        title = stringResource(Res.string.title_savings_goals),
+        dashboard = true,
+        bodyPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        title = stringResource(Res.string.dashboard_goals),
         onMore = onMore,
         onMenu = onMenu,
         onAdd = onAdd,
@@ -58,16 +63,19 @@ fun GoalWidget(
                         (goal.targetAmount / divisor).toPersianPrice(),
                         localizedCurrencyUnit(Currency.valueOf(goal.currencyCode))
                     )),
-                    icon = DesignIcons.Target,
+                    icon = when (goal.type) {
+                        GoalType.EMERGENCY_FUND -> DesignIcons.ShieldCheck
+                        GoalType.INVESTMENT -> DesignIcons.ChartLine
+                        GoalType.BIG_PURCHASE -> DesignIcons.ShoppingCart
+                        else -> DesignIcons.Target
+                    },
+                    iconResource = goal.iconId.takeIf { it != 1 }?.let { FinTrackIcons.findIcon(it).resource },
                     value = localizedDigits(stringResource(Res.string.percentage_format, (progress * 100).toInt())),
                     valueColor = LocalFintrackColors.current.accent,
                     progress = progress
                 )
             }
-            state.goals.groupBy { it.currencyCode }.forEach { (currency, goals) ->
-                WidgetSummary(stringResource(Res.string.label_total_saved),
-                    widgetAmount(goals.sumOf { it.savedAmount }, currency))
-            }
+
         }
     }
 }

@@ -1,5 +1,9 @@
 package com.kazemieh.notes.ui
 
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.formatCalendarDayAndMonth
+import fintrack.core.designsystem.generated.resources.reminder
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -33,8 +37,8 @@ fun NotesWidget(
 
 
     WidgetCard(
+        dashboard = true,
         title = stringResource(Res.string.notes),
-        count = state.notes.size.takeIf { it > 0 },
         onMore = onMore,
         onMenu = onMenu,
         onAdd = onAdd,
@@ -49,9 +53,14 @@ fun NotesWidget(
             Column {
                 displayNotes.take(2).forEach { note ->
                     val locked = stringResource(Res.string.calendar_locked)
+                    val date = (note.reminderTime?.takeUnless { note.isLocked } ?: note.updatedAt).takeIf { it > 0 }
+                    val subtitle = date?.let { localizedDigits(formatCalendarDayAndMonth(it, LocalCalendarSystem.current)) }.orEmpty()
                     WidgetRecord(
                         title = if (note.isLocked) locked else note.title.ifBlank { note.content },
-                        subtitle = if (note.isLocked || note.title.isBlank()) "" else note.content,
+                        subtitle = if (note.reminderTime != null && !note.isLocked && subtitle.isNotEmpty()) {
+                            stringResource(Res.string.reminder) + " • " + subtitle
+                        } else subtitle,
+                        trailingChevron = true,
                         icon = when {
                             note.isLocked -> DesignIcons.Lock
                             note.isPinned -> DesignIcons.Pin

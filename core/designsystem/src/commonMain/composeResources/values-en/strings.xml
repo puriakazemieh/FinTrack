@@ -1134,7 +1134,7 @@
     <!-- SMS Reader -->
     <string name="sms_detection_title">The bank text message has been identified.</string>
     <string name="sms_detection_desc">A transaction related to %1$s was identified.</string>
-    <string name="sms_banner_text">New bank messages: %1$s</string>
+    <string name="sms_banner_text">%1$s bank messages awaiting review</string>
     <string name="sms_sheet_title">Detected text messages</string>
     <string name="sms_sheet_sub">Choosing to register a transaction</string>
     <string name="sms_ref_label">Draft from bank message · %1$s</string>
@@ -1936,4 +1936,13 @@
     <string name="check_change_title">Change check status</string>
     <string name="check_confirm">Confirm status change</string>
     <string name="fixed_already_recorded">Recorded</string>
+    <string name="dashboard_recent_transactions">Recent transactions</string>
+    <string name="dashboard_goals">Savings goals</string>
+    <string name="dashboard_checks">Checks</string>
+    <string name="dashboard_fixed_expenses">Fixed expenses</string>
+    <string name="dashboard_advisor">Financial advisor</string>
+    <string name="dashboard_shopping_summary">Shopping</string>
+    <string name="dashboard_daily_budget">%1$s per day for %2$s</string>
+    <string name="dashboard_budget_days_left">%1$s remains in the %2$s budget, with %3$s days left in this period.</string>
+    <string name="dashboard_budget_month_left">%1$s budget remaining</string>
 </resources>

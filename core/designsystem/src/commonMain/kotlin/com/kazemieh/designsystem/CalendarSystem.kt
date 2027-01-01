@@ -25,13 +25,29 @@ fun formatCalendarDate(
     timestamp: Long,
     calendarSystem: CalendarSystem,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    longJalaliForm: Boolean = false,
 ): String = when (calendarSystem) {
     CalendarSystem.JALALI -> JalaliCalendar.fromTimestamp(timestamp, timeZone).let {
-        "${it.day.toPersianDigits()} / ${it.monthString} / ${it.year.toPersianDigits()}"
+        if (longJalaliForm) {
+            "${it.dayOfWeekString}، ${it.day.toPersianDigits()} ${it.monthString} ${it.year.toPersianDigits()}"
+        } else {
+            "${it.day.toPersianDigits()} / ${it.monthString} / ${it.year.toPersianDigits()}"
+        }
     }
     CalendarSystem.GREGORIAN -> Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(timeZone).date.let {
         "${it.dayOfMonth.toString().padStart(2, '0')} / ${it.monthNumber.toString().padStart(2, '0')} / ${it.year}"
     }
+}
+
+fun formatCalendarDayAndMonth(
+    timestamp: Long,
+    calendarSystem: CalendarSystem,
+    timeZone: TimeZone = TimeZone.currentSystemDefault()
+): String = when (calendarSystem) {
+    CalendarSystem.JALALI -> JalaliCalendar.fromTimestamp(timestamp, timeZone).let {
+        "${it.day.toPersianDigits()} ${it.monthString}"
+    }
+    CalendarSystem.GREGORIAN -> formatCalendarDate(timestamp, calendarSystem, timeZone)
 }
 
 /** Month length for the proleptic Gregorian calendar, independent of platform APIs. */

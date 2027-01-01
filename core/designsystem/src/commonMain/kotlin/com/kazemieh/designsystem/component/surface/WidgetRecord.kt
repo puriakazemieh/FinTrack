@@ -19,14 +19,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalCurrency
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.money.Currency
 import com.kazemieh.money.MoneyFormatter
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun WidgetRecord(
@@ -38,6 +42,8 @@ fun WidgetRecord(
     value: String? = null,
     valueColor: Color = LocalFintrackColors.current.text,
     progress: Float? = null,
+    trailingChevron: Boolean = false,
+    iconResource: DrawableResource? = null,
     checked: Boolean = false,
     onToggle: (() -> Unit)? = null
 ) {
@@ -55,7 +61,11 @@ fun WidgetRecord(
             Box(action, contentAlignment = Alignment.Center) {
                 Box(Modifier.size(42.dp).background(fill, RoundedCornerShape(17.dp)),
                     contentAlignment = Alignment.Center) {
-                    Icon(icon, null, Modifier.size(21.dp), tint = ink)
+                    if (iconResource == null) {
+                        Icon(icon, null, Modifier.size(21.dp), tint = ink)
+                    } else {
+                        Icon(painterResource(iconResource), null, Modifier.size(21.dp), tint = ink)
+                    }
                 }
             }
             Column(Modifier.weight(1f)) {
@@ -70,18 +80,25 @@ fun WidgetRecord(
                 Text(value, Modifier.widthIn(max = 128.dp), fontSize = 15.sp,
                     fontWeight = FontWeight.Bold, color = valueColor)
             }
+            if (trailingChevron) {
+                Icon(DesignIcons.ChevronRight, null, Modifier.size(18.dp), tint = colors.text2)
+            }
         }
         if (progress != null) {
             Spacer(Modifier.height(8.dp))
-            WidgetProgress(progress)
+            WidgetProgress(progress, thickness = 7.dp)
         }
     }
 }
 
 @Composable
-fun WidgetProgress(progress: Float, color: Color = LocalFintrackColors.current.accent) {
+fun WidgetProgress(
+    progress: Float,
+    color: Color = LocalFintrackColors.current.accent,
+    thickness: Dp = 5.dp
+) {
     val fraction = progress.coerceIn(0f, 1f)
-    Box(Modifier.fillMaxWidth().height(5.dp).progressSemantics(fraction)
+    Box(Modifier.fillMaxWidth().height(thickness).progressSemantics(fraction)
         .clip(CircleShape).background(LocalFintrackColors.current.divider)) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(color, CircleShape))
     }

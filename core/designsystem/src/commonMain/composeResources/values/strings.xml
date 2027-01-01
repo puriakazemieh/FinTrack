@@ -800,7 +800,7 @@
     <string name="remaining_installments">%1$d قسط باقی‌مانده</string>
     <string name="installment_description">قسط %1$d از %2$d: %3$s</string>
     <string name="installment_reminder_message">موعد پرداخت قسط %1$s فرا رسیده است.</string>
-    <string name="installment_widget_title">اقساط پیش رو</string>
+    <string name="installment_widget_title">اقساط</string>
     <string name="installment_reminders">یادآوری اقساط</string>
 
     <!-- Debt & Credit -->
@@ -1162,7 +1162,7 @@
     <!-- SMS Reader -->
     <string name="sms_detection_title">پیامک بانکی شناسایی شد</string>
     <string name="sms_detection_desc">یک تراکنش مربوط به %1$s شناسایی شد.</string>
-    <string name="sms_banner_text">%1$s پیامک بانکی جدید شناسایی شد</string>
+    <string name="sms_banner_text">%1$s پیامک بانکی در انتظار تأیید</string>
     <string name="sms_sheet_title">پیامک‌های شناسایی شده</string>
     <string name="sms_sheet_sub">انتخاب برای ثبت تراکنش</string>
     <string name="sms_ref_label">پیش‌نویس از پیامک بانکی · %1$s</string>
@@ -1972,4 +1972,13 @@
     <string name="check_change_title">تغییر وضعیت چک</string>
     <string name="check_confirm">تأیید تغییر وضعیت</string>
     <string name="fixed_already_recorded">ثبت‌شده</string>
+    <string name="dashboard_recent_transactions">آخرین تراکنش‌ها</string>
+    <string name="dashboard_goals">هدف‌های پس‌انداز</string>
+    <string name="dashboard_checks">چک‌ها</string>
+    <string name="dashboard_fixed_expenses">هزینه‌های ثابت</string>
+    <string name="dashboard_advisor">مشاور مالی</string>
+    <string name="dashboard_shopping_summary">خریدها</string>
+    <string name="dashboard_daily_budget">روزی %1$s برای %2$s</string>
+    <string name="dashboard_budget_days_left">%1$s از بودجهٔ %2$s مانده و %3$s روز تا پایان دوره فرصت دارید.</string>
+    <string name="dashboard_budget_month_left">ماندهٔ بودجهٔ %1$s</string>
 </resources>

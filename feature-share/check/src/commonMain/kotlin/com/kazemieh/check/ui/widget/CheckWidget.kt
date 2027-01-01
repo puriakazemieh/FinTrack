@@ -1,5 +1,7 @@
 package com.kazemieh.check.ui.widget
 
+import com.kazemieh.designsystem.formatCalendarDayAndMonth
+import fintrack.core.designsystem.generated.resources.dashboard_checks
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,7 +36,8 @@ fun CheckWidget(
     val pendingChecks = state.checks.filter { it.status == CheckStatus.PENDING }.sortedBy { it.dueDate }
 
     WidgetCard(
-        title = stringResource(Res.string.title_ongoing_checks_label),
+        dashboard = true,
+        title = stringResource(Res.string.dashboard_checks),
         onMore = onMore,
         onMenu = onMenu,
         onAdd = onAdd,
@@ -52,7 +55,7 @@ fun CheckWidget(
                     WidgetRecord(
                         title = check.description?.takeIf { it.isNotBlank() } ?: check.personName
                             ?: stringResource(Res.string.label_unknown_person),
-                        subtitle = localizedDigits(formatCalendarDate(check.dueDate, LocalCalendarSystem.current)) +
+                        subtitle = localizedDigits(formatCalendarDayAndMonth(check.dueDate, LocalCalendarSystem.current)) +
                             " • " + stringResource(type),
                         icon = DesignIcons.Banknote,
                         tone = if (check.isIncoming) ToolTone.Default else ToolTone.Debt,

@@ -1133,7 +1133,7 @@
     <!-- SMS Reader -->
     <string name="sms_detection_title">Die Banktextnachricht wurde identifiziert.</string>
     <string name="sms_detection_desc">Eine Transaktion von %1$s wurde erkannt.</string>
-    <string name="sms_banner_text">Neue Bank-SMS: %1$s</string>
+    <string name="sms_banner_text">%1$s Banknachrichten warten auf Prüfung</string>
     <string name="sms_sheet_title">Erkannte Textnachrichten</string>
     <string name="sms_sheet_sub">Auswählen, eine Transaktion zu registrieren</string>
     <string name="sms_ref_label">Entwurf aus Bank-SMS · %1$s</string>
@@ -1926,4 +1926,13 @@
     <string name="check_change_title">Scheckstatus ändern</string>
     <string name="check_confirm">Statusänderung bestätigen</string>
     <string name="fixed_already_recorded">Erfasst</string>
+    <string name="dashboard_recent_transactions">Letzte Transaktionen</string>
+    <string name="dashboard_goals">Sparziele</string>
+    <string name="dashboard_checks">Schecks</string>
+    <string name="dashboard_fixed_expenses">Fixkosten</string>
+    <string name="dashboard_advisor">Finanzassistent</string>
+    <string name="dashboard_shopping_summary">Einkäufe</string>
+    <string name="dashboard_daily_budget">%1$s pro Tag für %2$s</string>
+    <string name="dashboard_budget_days_left">Im Budget %2$s sind noch %1$s für %3$s Tage verfügbar.</string>
+    <string name="dashboard_budget_month_left">Verbleibendes Budget für %1$s</string>
 </resources>

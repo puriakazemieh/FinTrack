@@ -17,7 +17,7 @@ import com.kazemieh.designsystem.component.surface.WidgetEmptyState
 import com.kazemieh.transaction.ui.main.TransactionIntent
 import com.kazemieh.transaction.ui.main.TransactionViewModel
 import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.recent_transactions
+import fintrack.core.designsystem.generated.resources.dashboard_recent_transactions
 import fintrack.core.designsystem.generated.resources.msg_no_transaction_found
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -43,7 +43,8 @@ fun RecentTransactionsWidget(
     }
 
     WidgetCard(
-        title = stringResource(Res.string.recent_transactions),
+        dashboard = true,
+        title = stringResource(Res.string.dashboard_recent_transactions),
         onMore = onMore.takeIf { state.items.isNotEmpty() },
         onMenu = onMenu,
         onAdd = onAdd,

@@ -1,5 +1,12 @@
 package com.kazemieh.transaction.ui.main
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import com.kazemieh.designsystem.DesignIcons
@@ -25,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Source
@@ -75,32 +83,27 @@ fun BalanceHeroContent(
     val balance = state.balanceAmount
     val colors = LocalFintrackColors.current
 
+    val canShowChart = isBalanceVisible && balance != null && state.items.isNotEmpty()
+    val chartAction = stringResource(if (showChart) Res.string.hide_balance_chart else Res.string.show_balance_chart)
     Column(
-        modifier.fillMaxWidth().background(colors.balanceSurface, MaterialTheme.shapes.large)
-            .padding(space.pageInset)
+        modifier.fillMaxWidth().background(colors.balanceSurface, RoundedCornerShape(22.dp))
+            .padding(space.pageInset),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FintrackTitleLargeText(
-                text = stringResource(Res.string.balance_total) + " " + localizedCurrencyUnit(),
+                text = stringResource(Res.string.balance_total).trimEnd(':', ' ') + " • " + localizedCurrencyUnit(),
                 modifier = Modifier.weight(1f),
                 fontSize = 14.sp,
                 color = colors.onBalance
             )
-            if (isBalanceVisible && balance != null && state.items.isNotEmpty()) {
-                IconButton(onClick = { showChart = !showChart }) {
-                    Icon(
-                        DesignIcons.ChartLine,
-                        stringResource(if (showChart) Res.string.hide_balance_chart else Res.string.show_balance_chart),
-                        tint = if (showChart) colors.highlight else colors.onBalance
-                    )
-                }
-            }
-            IconButton(onClick = onToggleVisibility) {
+            IconButton(onClick = onToggleVisibility, modifier = Modifier.size(28.dp)) {
                 Icon(
                     imageVector = if (isBalanceVisible) DesignIcons.Eye else DesignIcons.EyeOff,
                     contentDescription = stringResource(
                         if (isBalanceVisible) Res.string.setting_hide_balance else Res.string.show_balance_action
                     ),
+                    modifier = Modifier.size(20.dp),
                     tint = colors.onBalance
                 )
             }
@@ -111,14 +114,17 @@ fun BalanceHeroContent(
                 balance == null -> "—"
                 else -> localizedDigits(MoneyFormatter.format(balance, includeSymbol = false)).withLRM()
             },
+            modifier = Modifier.fillMaxWidth().then(if (canShowChart) Modifier
+                .clickable(role = Role.Button) { showChart = !showChart }
+                .semantics { contentDescription = chartAction } else Modifier),
             color = colors.onBalance,
+            fontSize = 32.sp,
             fontWeight = FontWeight.Bold
         )
-        if (showChart && isBalanceVisible && balance != null && state.items.isNotEmpty()) {
+        if (showChart && canShowChart) {
             val changes = remember(state.items) { state.recentChanges() }
             BalanceTrend(changes)
         }
-        Spacer(Modifier.height(space.mediumLarge))
         androidx.compose.runtime.CompositionLocalProvider(LocalHideBalance provides !isBalanceVisible) {
             sources()
         }

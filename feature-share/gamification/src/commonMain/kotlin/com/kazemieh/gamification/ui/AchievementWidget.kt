@@ -1,5 +1,6 @@
 package com.kazemieh.gamification.ui
 
+import com.kazemieh.common.model.AchievementType
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -27,25 +28,27 @@ fun AchievementWidget(
     onMore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val unlocked = achievements.count { it.isUnlocked }
+    val weekly = achievements.firstOrNull { it.type == AchievementType.ONE_WEEK_STREAK && !it.isUnlocked }
+    val target = weekly?.target?.takeIf { it > streak.currentStreak }
     val (ink, fill) = ToolTone.Debt.iconColors()
-    WidgetCard(title = stringResource(Res.string.achievements_title), modifier = modifier, onMore = onMore) {
+    WidgetCard(dashboard = true, leadingChevron = true, title = stringResource(Res.string.achievements_title), modifier = modifier, onMore = onMore) {
         Column(Modifier.fillMaxWidth().clickable(onClick = onMore).padding(vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(Res.string.widget_streak, localizedInteger(streak.currentStreak)),
                         color = LocalFintrackColors.current.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text(stringResource(Res.string.badges_label_summary, localizedInteger(unlocked),
-                        localizedInteger(achievements.size)), color = LocalFintrackColors.current.text2, fontSize = 14.sp)
+                    Text(
+                        if (target != null) stringResource(Res.string.days_until_badge, localizedInteger(target - streak.currentStreak))
+                        else stringResource(Res.string.streak_record, localizedInteger(streak.bestStreak)),
+                        color = LocalFintrackColors.current.text2, fontSize = 14.sp
+                    )
                 }
-                Text(stringResource(Res.string.label_level_n, localizedInteger(streak.level)),
-                    color = ink, fontSize = 12.sp)
                 Box(Modifier.size(52.dp).background(fill, RoundedCornerShape(21.dp)), contentAlignment = Alignment.Center) {
                     Icon(DesignIcons.Trophy, null, Modifier.size(22.dp), tint = ink)
                 }
             }
             Spacer(Modifier.height(10.dp))
-            WidgetProgress(unlocked.toFloat() / achievements.size.coerceAtLeast(1), FintrackAmber)
+            WidgetProgress(target?.let { streak.currentStreak.toFloat() / it } ?: streak.progress, FintrackAmber, thickness = 7.dp)
         }
     }
 }
