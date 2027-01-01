@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -429,6 +429,57 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         setField(await("transaction search") { it.isEditable }, purchase)
                         openReceipt("search")
                         returnToList()
+                    }
+                }
+                "monthlyTransactionGroups" -> {
+                    val data = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.data_contract.datasource.TransactionLocalDataSource>()
+                    val labels = listOf("خرید آزمایشی اول", "خرید آزمایشی دوم", "خرید آزمایشی سوم")
+                    val older = "خرید آزمایشی ماه قبل"
+                    val dayMillis = 86_400_000L
+                    kotlinx.coroutines.runBlocking {
+                        val transactions = data.getAllTransactions()
+                        val sample = transactions.first { it.sourceId == 1L && it.categoryId == 6L }
+                        val maxId = transactions.maxOf { it.id }
+                        val latest = transactions.maxOf { it.timeStamp }
+                        for ((index, label) in (labels + older).withIndex()) {
+                            val offsetDays = if (label == older) 20 else 60
+                            data.insertFullTransaction(sample.copy(
+                                id = maxId + index + 1,
+                                description = label,
+                                timeStamp = latest + offsetDays * dayMillis - index * 1000L
+                            ))
+                        }
+                    }
+                    fun rowBounds(label: String): Rect {
+                        var node = await(label)
+                        while (!node.isClickable) node = checkNotNull(node.parent)
+                        return Rect().also(node::getBoundsInScreen)
+                    }
+                    for ((tool, row, key) in listOf(
+                        Triple("منابع مالی", "ملت", "source"),
+                        Triple("دسته‌ها", "خوراک", "category")
+                    )) {
+                        stage = "$section $key"
+                        if (nodes().none { it.matches(tool) }) scroll()
+                        tap(tool)
+                        tap(row)
+                        val card = labels.map(::rowBounds)
+                        check(card.zipWithNext().all { (above, below) ->
+                            above.bottom == below.top && above.left == below.left && above.right == below.right
+                        }) { "Transaction rows have inconsistent spacing inside a month: $card" }
+                        val olderRow = rowBounds(older)
+                        check(olderRow.top > card.last().bottom)
+                        capture("monthly-transaction-groups-$key")
+                        tap(labels.last())
+                        await("ویرایش تراکنش")
+                        back()
+                        await(labels.last())
+                        back()
+                        await(row)
+                        back()
+                        await("ابزارها")
+                        passed++
                     }
                 }
                 "relatedCommitments" -> {

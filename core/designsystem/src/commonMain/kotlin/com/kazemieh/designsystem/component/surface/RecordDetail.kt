@@ -69,6 +69,9 @@ fun RecordDetail(
             }
         }
     }
+    val months = remember(transactions, monthlyHistory, calendar, zone) {
+        if (monthlyHistory) transactions.map(::month) else emptyList()
+    }
     FintrackScreen(title = name, onBack = onBack, trailingContent = {
         HeaderActionMenu(stringResource(Res.string.entity_actions, name)) { dismiss ->
             ActionMenuItem(stringResource(Res.string.edit), DesignIcons.Pencil) {
@@ -90,12 +93,16 @@ fun RecordDetail(
                 page, { page = it; expanded = false }, Modifier.padding(horizontal = inset, vertical = 8.dp))
             Box(Modifier.weight(1f)) {
                 when (page) {
-                    0 -> LazyColumn(contentPadding = PaddingValues(horizontal = inset, vertical = if (monthlyHistory) 0.dp else 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (monthlyHistory) 6.dp else 10.dp)) {
+                    0 -> LazyColumn(
+                        contentPadding = PaddingValues(horizontal = inset, vertical = if (monthlyHistory) 0.dp else 8.dp)
+                    ) {
                         item {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                val heading = if (monthlyHistory && transactions.isNotEmpty())
-                                    localizedDigits(month(transactions.first())) else stringResource(Res.string.recent_transactions)
+                            Row(
+                                Modifier.fillMaxWidth().padding(bottom = if (monthlyHistory) 6.dp else 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val heading = months.firstOrNull()?.let { localizedDigits(it) }
+                                    ?: stringResource(Res.string.recent_transactions)
                                 Text(heading, Modifier.weight(1f),
                                     color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 TextButton(onClick = onViewAllTransactions) {
@@ -104,25 +111,23 @@ fun RecordDetail(
                             }
                         }
                         if (transactions.isEmpty()) item { EmptyList() }
-                        val count = when {
-                            transactions.size < 2 -> transactions.size
-                            monthlyHistory && month(transactions[0]) != month(transactions[1]) -> 1
-                            else -> 2
-                        }
-                        if (count > 0) item {
-                            RecordGroup {
-                                transactions.take(count).forEach { row ->
-                                    TransactionSummary(row, Modifier.clickable { onTransactionClick(row) }, recent = monthlyHistory)
-                                }
+                        items(transactions.size, key = { transactions[it].transaction.id }) { index ->
+                            val row = transactions[index]
+                            val month = months.getOrNull(index)
+                            val first = index == 0 || month != months.getOrNull(index - 1)
+                            val last = index == transactions.lastIndex || month != months.getOrNull(index + 1)
+                            if (first && index > 0 && month != null) {
+                                Text(
+                                    localizedDigits(month),
+                                    Modifier.padding(top = 14.dp, bottom = 8.dp),
+                                    color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold
+                                )
                             }
-                        }
-                        items(transactions.size - count) { index ->
-                            val row = transactions[index + count]
-                            if (monthlyHistory && month(row) != month(transactions[index + count - 1])) {
-                                Text(localizedDigits(month(row)), Modifier.padding(vertical = 8.dp),
-                                    color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            RecordGroup(first = first, last = last) {
+                                TransactionSummary(
+                                    row, Modifier.clickable { onTransactionClick(row) }, recent = monthlyHistory
+                                )
                             }
-                            RecordGroup { TransactionSummary(row, Modifier.clickable { onTransactionClick(row) }, recent = monthlyHistory) }
                         }
                     }
                     1 -> if (preview && commitmentPreview != null) {

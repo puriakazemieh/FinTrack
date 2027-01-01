@@ -73,9 +73,30 @@ fun RecordHero(icon: PickableIcon?, onClick: () -> Unit, swatch: Color? = null,
 
 @Composable
 fun RecordGroup(inset: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-        .background(LocalFintrackColors.current.cardSurface).padding(horizontal = if (inset) 16.dp else 0.dp, vertical = 6.dp),
-        content = content)
+    RecordGroup(first = true, last = true, inset = inset, content = content)
+}
+
+@Composable
+internal fun RecordGroup(
+    first: Boolean,
+    last: Boolean,
+    inset: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val top = if (first) 22.dp else 0.dp
+    val bottom = if (last) 22.dp else 0.dp
+    Column(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(top, top, bottom, bottom))
+            .background(LocalFintrackColors.current.cardSurface)
+            .padding(
+                start = if (inset) 16.dp else 0.dp,
+                end = if (inset) 16.dp else 0.dp,
+                top = if (first) 6.dp else 0.dp,
+                bottom = if (last) 6.dp else 0.dp
+            ),
+        content = content
+    )
 }
 
 @Composable
