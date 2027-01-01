@@ -1,5 +1,7 @@
 package com.kazemieh.debt.ui.add
 
+import fintrack.core.designsystem.generated.resources.entity_save_failed
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.model.Debt
@@ -33,7 +35,7 @@ class AddDebtViewModel(
     private val _state = MutableStateFlow(AddDebtState())
     val state: StateFlow<AddDebtState> = _state.asStateFlow()
 
-    private val _effect = Channel<AddDebtEffect>()
+    private val _effect = Channel<AddDebtEffect>(Channel.BUFFERED)
     val effect: Flow<AddDebtEffect> = _effect.receiveAsFlow()
 
     private var mostUsedCategoriesJob: kotlinx.coroutines.Job? = null
@@ -71,7 +73,12 @@ class AddDebtViewModel(
             is AddDebtIntent.LoadDebt -> loadDebt(intent.id)
             is AddDebtIntent.SetPersonById -> loadPerson(intent.id)
             is AddDebtIntent.SetPerson -> _state.update { it.copy(person = intent.person) }
-            is AddDebtIntent.SetAmount -> _state.update { it.copy(amount = intent.amount) }
+            is AddDebtIntent.SetAmount -> {
+                val amount = intent.amount
+                if (amount.length <= 19 && amount.all(Char::isDigit)) {
+                    _state.update { it.copy(amount = amount.map { digit -> digit.digitToInt().digitToChar() }.joinToString("")) }
+                }
+            }
             is AddDebtIntent.SetType -> {
                 if (intent.type == _state.value.type) return
                 _state.update { it.copy(type = intent.type, category = null, mostUsedCategories = emptyList()) }
@@ -146,37 +153,48 @@ class AddDebtViewModel(
     private fun submit() {
         val currentState = _state.value
         val amountValue = currentState.amount.toLongOrNull()
-        if (currentState.person == null || amountValue == null) {
-            return
-        }
+        val personId = currentState.person?.id ?: return
+        if (currentState.isLoading || amountValue == null || amountValue <= 0L) return
 
+        _state.update { it.copy(isLoading = true) }
         viewModelScope.launch {
-            val debt = Debt(
-                id = currentState.debtId ?: 0,
-                personId = currentState.person.id ?: 0L,
-                amount = amountValue,
-                categoryId = currentState.category?.id,
-                date = currentState.date,
-                dueDate = currentState.dueDate,
-                sourceId = currentState.source?.id,
-                description = currentState.description,
-                type = currentState.type,
-                isSettled = currentState.isSettled,
-                reminderEnabled = currentState.reminderEnabled,
-                personName = currentState.person.name,
-                currencyCode = currentState.currencyCode
-            )
-            
-            val tagIds = currentState.tags.mapNotNull { it.id }
-            
-            if (currentState.debtId == null) {
-                debtUseCases.addDebtUseCase(debt, tagIds)
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.DebtCreated(_state.value.type.name))
-            } else {
-                debtUseCases.updateDebtUseCase(debt, tagIds)
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.DebtUpdated)
+            val effect = try {
+                val debt = Debt(
+                    id = currentState.debtId ?: 0,
+                    personId = personId,
+                    amount = amountValue,
+                    categoryId = currentState.category?.id,
+                    date = currentState.date,
+                    dueDate = currentState.dueDate,
+                    sourceId = currentState.source?.id,
+                    description = currentState.description,
+                    type = currentState.type,
+                    isSettled = currentState.isSettled,
+                    reminderEnabled = currentState.reminderEnabled,
+                    personName = currentState.person.name,
+                    currencyCode = currentState.currencyCode
+                )
+
+                val tagIds = currentState.tags.mapNotNull { it.id }
+
+                if (currentState.debtId == null) {
+                    debtUseCases.addDebtUseCase(debt, tagIds)
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.DebtCreated(_state.value.type.name))
+                } else {
+                    debtUseCases.updateDebtUseCase(debt, tagIds)
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.DebtUpdated)
+                }
+                AddDebtEffect.Saved
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                AddDebtEffect.ShowMessage(UiText.StringResourceText(
+                    fintrack.core.designsystem.generated.resources.Res.string.entity_save_failed
+                ))
+            } finally {
+                _state.update { it.copy(isLoading = false) }
             }
-            _effect.send(AddDebtEffect.Saved)
+            _effect.send(effect)
         }
     }
 }

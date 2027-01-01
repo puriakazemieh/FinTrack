@@ -1,0 +1,29 @@
+<resources>
+    <string name="debt_list_payable_total">I owe</string>
+    <string name="debt_list_receivable_total">Owed to me</string>
+    <string name="debt_settled_tab">Settled</string>
+    <string name="debt_form_register_credit">New receivable</string>
+    <string name="debt_form_due">Due date</string>
+    <string name="debt_form_description">Description</string>
+    <string name="debt_reminder_settings">Reminder settings</string>
+    <string name="debt_settlement_title">Settle with %1$s</string>
+    <string name="debt_partial_payment">Partial</string>
+    <string name="debt_full_payment">Full</string>
+    <string name="debt_payment_amount">Payment amount</string>
+    <string name="debt_remaining_after_payment">Balance after payment</string>
+    <string name="credit_remaining_after_collection">Balance after collection</string>
+    <string name="debt_payment_changed">The debt has changed. Close and reopen settlement.</string>
+    <string name="debt_payment_invalid_amount">A partial payment must be greater than zero and less than the balance.</string>
+    <string name="debt_person_profile">View person</string>
+    <string name="debt_payment_confirm">Confirm payment</string>
+    <string name="debt_collection_confirm">Confirm collection</string>
+    <string name="debt_clear_due_date">Clear due date</string>
+    <string name="debt_list_payable_label">Payable</string>
+    <string name="debt_list_receivable_label">Receivable</string>
+    <string name="debt_status">Status</string>
+    <string name="debt_current_amount">Current debt</string>
+    <string name="credit_current_amount">Current receivable</string>
+    <string name="debt_register_transaction">Record in transactions</string>
+    <string name="debt_option_yes">Yes</string>
+    <string name="debt_option_no">No</string>
+</resources>

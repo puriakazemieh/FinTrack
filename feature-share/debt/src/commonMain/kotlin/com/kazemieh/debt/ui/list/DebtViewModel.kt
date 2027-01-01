@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.model.*
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.domain.usecase.DebtUseCaseGroup
+import fintrack.core.designsystem.generated.resources.debt_payment_changed
+import fintrack.core.designsystem.generated.resources.debt_payment_invalid_amount
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.error_category_required_for_settlement
 import fintrack.core.designsystem.generated.resources.error_settlement_currency_mismatch
@@ -49,6 +51,13 @@ class DebtViewModel(
             is DebtIntent.UpdateSettlementPostAsTransaction -> updatePostAsTransaction(intent.enabled)
             is DebtIntent.SelectSettlementSource -> selectSettlementSource(intent.source)
             is DebtIntent.SelectSettlementCategory -> selectSettlementCategory(intent.category)
+            is DebtIntent.SelectSettlementMode -> updateSettlementDraft { it.copy(partial = intent.partial) }
+            is DebtIntent.SetSettlementAmount -> updateSettlementDraft {
+                val amount = intent.amount
+                if (amount.length <= 19 && amount.all(Char::isDigit)) {
+                    it.copy(partialAmount = amount.map { digit -> digit.digitToInt().digitToChar() }.joinToString(""))
+                } else it
+            }
             is DebtIntent.ConfirmSettlement -> confirmSettlement(intent.description)
             is DebtIntent.DeleteDebt -> deleteDebt(intent.debtId)
 
@@ -206,10 +215,22 @@ class DebtViewModel(
         }
     }
 
+    private fun updateSettlementDraft(edit: (DebtSettlementSheetState) -> DebtSettlementSheetState) {
+        _state.update { current ->
+            val sheet = current.settlementSheet ?: return@update current
+            if (sheet.isSubmitting) current else current.copy(settlementSheet = edit(sheet).copy(formError = null))
+        }
+    }
+
     private fun confirmSettlement(description: String) {
         val sheet = _state.value.settlementSheet ?: return
         if (sheet.isSubmitting) return
 
+        val amount = sheet.amountToSettle
+        if (amount == null) {
+            updateSettlementDraft { it.copy(formError = UiText.StringResourceText(Res.string.debt_payment_invalid_amount)) }
+            return
+        }
         val sourceId = sheet.selectedSource?.id
         val categoryId = sheet.selectedCategory?.id
         if (sheet.postAsTransaction) {
@@ -256,8 +277,12 @@ class DebtViewModel(
                     description = description,
                     postAsTransaction = sheet.postAsTransaction,
                     sourceId = sourceId,
-                    categoryId = categoryId
+                    categoryId = categoryId,
+                    settlementAmount = amount,
+                    expectedDebt = sheet.debt.debt
                 )
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 null
             }
@@ -267,6 +292,27 @@ class DebtViewModel(
                     analytics.track(com.kazemieh.common.analytics.ProductEvent.DebtSettled)
                     _state.update { it.copy(settlementSheet = null) }
                     _effect.send(DebtEffect.SettlementSucceeded)
+                }
+                is DebtSettlementResult.PartiallySettled -> {
+                    _state.update { it.copy(settlementSheet = null) }
+                    _effect.send(DebtEffect.SettlementSucceeded)
+                }
+                DebtSettlementResult.DebtChanged -> {
+                    _state.update { current ->
+                        current.copy(settlementSheet = current.settlementSheet?.copy(
+                            isSubmitting = false,
+                            stale = true,
+                            formError = UiText.StringResourceText(Res.string.debt_payment_changed)
+                        ))
+                    }
+                }
+                DebtSettlementResult.InvalidAmount -> {
+                    _state.update { current ->
+                        current.copy(settlementSheet = current.settlementSheet?.copy(
+                            isSubmitting = false,
+                            formError = UiText.StringResourceText(Res.string.debt_payment_invalid_amount)
+                        ))
+                    }
                 }
                 DebtSettlementResult.AlreadySettledOrNotFound -> {
                     _state.update { it.copy(settlementSheet = null) }
@@ -333,8 +379,15 @@ data class DebtSettlementSheetState(
     val sourceError: UiText? = null,
     val categoryError: UiText? = null,
     val formError: UiText? = null,
-    val isSubmitting: Boolean = false
-)
+    val isSubmitting: Boolean = false,
+    val partial: Boolean = false,
+    val partialAmount: String = "",
+    val stale: Boolean = false
+) {
+    val amountToSettle: Long?
+        get() = if (stale) null else if (!partial) debt.debt.amount.takeIf { it > 0 }
+            else partialAmount.toLongOrNull()?.takeIf { it in 1 until debt.debt.amount }
+}
 
 enum class DebtTab {
     ALL, PAYABLE, RECEIVABLE, SETTLED;
@@ -373,6 +426,8 @@ sealed interface DebtIntent {
     data class UpdateSettlementPostAsTransaction(val enabled: Boolean) : DebtIntent
     data class SelectSettlementSource(val source: Source) : DebtIntent
     data class SelectSettlementCategory(val category: Category) : DebtIntent
+    data class SelectSettlementMode(val partial: Boolean) : DebtIntent
+    data class SetSettlementAmount(val amount: String) : DebtIntent
     data class ConfirmSettlement(val description: String) : DebtIntent
     data class DeleteDebt(val debtId: Long) : DebtIntent
 

@@ -94,6 +94,9 @@ ORDER BY d.date DESC;
 settleDebt:
 UPDATE debt SET isSettled = 1, updatedAt = ?, syncStatus = ? WHERE id = ?;
 
+updateDebtRemaining:
+UPDATE debt SET amount = ?, updatedAt = ?, syncStatus = 1 WHERE id = ?;
+
 lastInsertRowId:
 SELECT last_insert_rowid();
 

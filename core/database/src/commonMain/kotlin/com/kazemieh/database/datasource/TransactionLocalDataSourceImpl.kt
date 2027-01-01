@@ -1102,7 +1102,9 @@ class TransactionLocalDataSourceImpl(
         sourceId: Long?,
         categoryId: Long?,
         description: String,
-        timeStamp: Long
+        timeStamp: Long,
+        settlementAmount: Long?,
+        expectedDebt: com.kazemieh.common.model.Debt?
     ): DebtSettlementResult = withContext(Dispatchers.Default) {
         db.transactionWithResult {
             if (debtId <= 0L) return@transactionWithResult DebtSettlementResult.AlreadySettledOrNotFound
@@ -1112,17 +1114,29 @@ class TransactionLocalDataSourceImpl(
                 return@transactionWithResult DebtSettlementResult.AlreadySettledOrNotFound
             }
 
-            val now = Clock.System.now().toEpochMilliseconds()
-            if (!postAsTransaction) {
-                db.debtQueries.settleDebt(now, 1L, debtId)
-                return@transactionWithResult DebtSettlementResult.Settled(transactionId = null)
+            if (expectedDebt != null &&
+                expectedDebt.copy(personName = null, sourceName = null) !=
+                current.copy(personName = null, sourceName = null)
+            ) return@transactionWithResult DebtSettlementResult.DebtChanged
+
+            val amount = settlementAmount ?: current.amount
+            if ((settlementAmount != null || postAsTransaction) && (amount <= 0L || amount > current.amount)) {
+                return@transactionWithResult DebtSettlementResult.InvalidAmount
             }
+            val remaining = if (settlementAmount == null) 0L else current.amount - amount
+            val now = Clock.System.now().toEpochMilliseconds()
+            suspend fun recordPayment(transactionId: Long?): DebtSettlementResult {
+                if (remaining == 0L) {
+                    db.debtQueries.settleDebt(now, 1L, debtId)
+                    return DebtSettlementResult.Settled(transactionId)
+                }
+                db.debtQueries.updateDebtRemaining(remaining, now, debtId)
+                return DebtSettlementResult.PartiallySettled(remaining, transactionId)
+            }
+            if (!postAsTransaction) return@transactionWithResult recordPayment(null)
 
             val resolvedSourceId = sourceId ?: return@transactionWithResult DebtSettlementResult.MissingSource
             val resolvedCategoryId = categoryId ?: return@transactionWithResult DebtSettlementResult.MissingCategory
-            if (current.amount <= 0L) {
-                return@transactionWithResult DebtSettlementResult.InvalidSourceOrCategory
-            }
 
             val source = sourceQueries.getSourceById(resolvedSourceId).awaitAsOneOrNull()
             if (source == null || source.syncStatus == 2L) {
@@ -1142,7 +1156,7 @@ class TransactionLocalDataSourceImpl(
                 return@transactionWithResult DebtSettlementResult.InvalidSourceOrCategory
             }
 
-            val balanceDelta = if (txType == TransactionType.INCOME) current.amount else -current.amount
+            val balanceDelta = if (txType == TransactionType.INCOME) amount else -amount
             if ((balanceDelta > 0L && source.balance > Long.MAX_VALUE - balanceDelta) ||
                 (balanceDelta < 0L && source.balance < Long.MIN_VALUE - balanceDelta)
             ) {
@@ -1153,7 +1167,7 @@ class TransactionLocalDataSourceImpl(
             val transactionId = insertTransactionWithBalance(
                 transaction = Transaction(
                     id = 0L,
-                    amount = current.amount,
+                    amount = amount,
                     currencyCode = current.currencyCode,
                     categoryId = resolvedCategoryId,
                     sourceId = resolvedSourceId,
@@ -1168,8 +1182,7 @@ class TransactionLocalDataSourceImpl(
             )
 
             // Last write: any trigger/constraint failure rolls back transaction, tags, person and balance.
-            db.debtQueries.settleDebt(now, 1L, debtId)
-            DebtSettlementResult.Settled(transactionId = transactionId)
+            recordPayment(transactionId)
         }
     }
 

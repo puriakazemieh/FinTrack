@@ -78,6 +78,8 @@ fun DebtsScreen(
     var selectedDebtForEdit by rememberSaveable(initialDebtId) { mutableStateOf<Long?>(null) }
     var selectedDebtForDelete by remember { mutableStateOf<DebtWithRelations?>(null) }
     var showAddDebt by rememberSaveable(initialDebtId) { mutableStateOf(false) }
+    var showModes by rememberSaveable { mutableStateOf(false) }
+    var detailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var initialDebtOpened by rememberSaveable(initialDebtId) { mutableStateOf(false) }
 
     LaunchedEffect(initialDebtId, state.debts) {
@@ -93,157 +95,119 @@ fun DebtsScreen(
 
     FintrackScreen(
         title = stringResource(Res.string.navigation_debts),
-        onBack = onBack
+        onBack = onBack,
+        trailingContent = {
+            IconButton(onClick = { showModes = !showModes }) {
+                Icon(com.kazemieh.designsystem.DesignIcons.SlidersHorizontal, stringResource(Res.string.filter))
+            }
+        }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            val hide = com.kazemieh.designsystem.LocalHideBalance.current
-            val visibleDebts = remember(state.filteredDebts, state.tab) {
-                state.filteredDebts.filter { state.tab.accepts(it.debt) }
+            val visibleDebts = state.filteredDebts.filter { state.tab.accepts(it.debt) }
+            val inset = LocalSpacing.current.pageInset
+            val calendar = LocalCalendarSystem.current
+            val grouped = visibleDebts.groupBy { item ->
+                localizedDigits(formatCalendarDate(item.debt.dueDate ?: item.debt.date, calendar)
+                    .substringAfter(" / ").replace(" / ", " "))
             }
-            val unit = localizedCurrencyUnit()
-            val debts = EntitySummary(
-                label = UiText.StringResourceText(Res.string.total_debts),
-                value = if (hide) "••••••" else state.totalDebts.toPersianPrice(),
-                unit = unit,
-                symbol = com.kazemieh.designsystem.DesignIcons.Handshake
+            val tabs = listOf(DebtTab.PAYABLE, DebtTab.RECEIVABLE, DebtTab.SETTLED)
+            val summary = state.debts.filter { state.tab.accepts(it.debt) }
+            val label = when (state.tab) {
+                DebtTab.PAYABLE -> Res.string.debt_list_payable_total
+                DebtTab.RECEIVABLE -> Res.string.debt_list_receivable_total
+                DebtTab.SETTLED -> Res.string.debt_settled_tab
+                DebtTab.ALL -> Res.string.debt_list_payable_total
+            }
+            DebtSummaryCard(
+                label = stringResource(label),
+                items = if (state.tab == DebtTab.ALL) {
+                    summary.filter { !it.debt.isSettled && it.debt.type == DebtType.OWED_BY_ME }
+                } else summary,
+                modifier = Modifier.padding(horizontal = inset, vertical = 6.dp),
+                additionalReceivables = if (state.tab == DebtTab.ALL) summary.filter {
+                    !it.debt.isSettled && it.debt.type == DebtType.OWED_TO_ME
+                } else emptyList()
             )
-            val credits = EntitySummary(
-                label = UiText.StringResourceText(Res.string.total_credits),
-                value = if (hide) "••••••" else state.totalCredits.toPersianPrice(),
-                unit = unit,
-                symbol = com.kazemieh.designsystem.DesignIcons.Handshake
-            )
-            SummaryHeader(
-                when (state.tab) {
-                    DebtTab.PAYABLE -> listOf(debts)
-                    DebtTab.RECEIVABLE -> listOf(credits)
-                    DebtTab.SETTLED, DebtTab.ALL -> listOf(debts, credits)
-                }
-            )
-            val tabs = listOf(DebtTab.PAYABLE, DebtTab.RECEIVABLE, DebtTab.SETTLED, DebtTab.ALL)
             Tabs(
-                tabs = tabs.map { tab ->
-                    stringResource(when (tab) {
-                        DebtTab.ALL -> Res.string.all
-                        DebtTab.PAYABLE -> Res.string.debt_tab_payable
-                        DebtTab.RECEIVABLE -> Res.string.debt_tab_receivable
-                        DebtTab.SETTLED -> Res.string.debt_settled
-                    })
-                },
+                tabs = listOf(Res.string.debt_tab_payable, Res.string.debt_tab_receivable, Res.string.debt_settled_tab)
+                    .map { stringResource(it) },
                 active = tabs.indexOf(state.tab),
                 onChange = { viewModel.onIntent(DebtIntent.SelectTab(tabs[it])) },
-                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = inset, vertical = 8.dp)
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                SearchBar(
-                    query = state.searchQuery,
-                    onQueryChange = { viewModel.onIntent(DebtIntent.UpdateSearchQuery(it)) },
-                    modifier = Modifier.weight(1f)
-                )
-
-                IconButton(
-                    onClick = { viewModel.onIntent(DebtIntent.OnFilterClick) },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface
-                        )
-                        .border(
-                            1.dp,
-                            if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                FintrackGreen else surfaceColors.border,
-                            RoundedCornerShape(12.dp)
-                        )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.FilterList,
-                        contentDescription = null,
-                        tint = if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                            FintrackGreen else surfaceColors.text2
+            SearchBar(
+                query = state.searchQuery,
+                onQueryChange = { viewModel.onIntent(DebtIntent.UpdateSearchQuery(it)) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 4.dp)
+            )
+            if (showModes || state.tab == DebtTab.ALL) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FilterChip(
+                        selected = state.tab == DebtTab.ALL,
+                        onClick = { viewModel.onIntent(DebtIntent.SelectTab(
+                            if (state.tab == DebtTab.ALL) DebtTab.PAYABLE else DebtTab.ALL
+                        )) },
+                        label = { Text(stringResource(Res.string.all)) }
+                    )
+                    FilterChip(
+                        selected = state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() ||
+                            state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty(),
+                        onClick = { viewModel.onIntent(DebtIntent.OnFilterClick) },
+                        label = { Text(stringResource(Res.string.filter)) }
                     )
                 }
             }
-
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 100.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = inset, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (visibleDebts.isEmpty() && !state.isLoading) {
                     item { com.kazemieh.designsystem.component.EmptyList() }
                 }
-                items(
-                    count = visibleDebts.size,
-                    key = { index -> visibleDebts[index].debt.id }
-                ) { index ->
-                    val item = visibleDebts[index]
-                    val typeColor = if (item.debt.type == DebtType.OWED_TO_ME) FintrackGreen else FintrackRed
-                    val typeLabel = stringResource(
-                        if (item.debt.type == DebtType.OWED_TO_ME) Res.string.debt_owed_to_me
-                        else Res.string.debt_owed_by_me
-                    )
-
-                    EntityRow(
-                        item = EntityItem(
-                            tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
-                            symbol = com.kazemieh.designsystem.DesignIcons.Handshake,
-                            id = item.debt.id,
-                            name = item.person.name,
-                            sub = listOfNotNull(
-                                typeLabel.takeIf { state.tab == DebtTab.ALL || state.tab == DebtTab.SETTLED },
-                                item.debt.dueDate?.let { localizedDigits(formatCalendarDate(it, LocalCalendarSystem.current)) },
-                                item.debt.description?.takeIf { it.isNotBlank() }
-                            ).joinToString(" • ").ifBlank { null },
-                            sub2 = if (item.debt.isSettled) {
-                                stringResource(
-                                    if (item.debt.type == DebtType.OWED_TO_ME) Res.string.credit_collected
-                                    else Res.string.debt_paid
-                                )
-                            } else {
-                                null
-                            },
-                            badge = if (hide) "••••••" else localizedDigits(item.debt.amount.toPersianPrice()),
-                            color = typeColor,
-                            trailingContent = {
-                                if (!item.debt.isSettled) {
-                                    SettleDebtAction(
-                                        debtType = item.debt.type,
-                                        onClick = { viewModel.onIntent(DebtIntent.OpenSettlementSheet(item)) }
-                                    )
-                                }
+                grouped.forEach { (month, items) ->
+                    item(key = month) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            FintrackBodyMediumText(month, fontWeight = FontWeight.Bold)
+                            items.map { it.debt.currencyCode }.distinct().singleOrNull()?.let {
+                                FintrackLabelMediumText(localizedCurrencyUnit(com.kazemieh.money.Currency.valueOf(it)),
+                                    color = surfaceColors.accent)
                             }
-                        ),
-                        mainColor = typeColor,
-                        showActions = true,
-                        onEdit = {
-                            selectedDebtForEdit = item.debt.id
-                            showAddDebt = true
-                        },
-                        onDelete = { selectedDebtForDelete = item },
-                        onClick = { onNavigateToPersonDetail(item.person.id ?: 0L) }
-                    )
+                        }
+                    }
+                    items(items.size, key = { index -> items[index].debt.id }) { index ->
+                        val record = items[index]
+                        DebtRecordCard(record) { detailId = record.debt.id }
+                    }
                 }
             }
+            ListAddButton(
+                label = stringResource(if (state.tab == DebtTab.RECEIVABLE) Res.string.debt_form_register_credit
+                    else Res.string.list_create_debt),
+                onClick = {
+                    selectedDebtForEdit = null
+                    showAddDebt = true
+                }
+            )
         }
 
-        ListAddButton(
-            label = stringResource(Res.string.list_create_debt),
-            onClick = {
-                selectedDebtForEdit = null
-                showAddDebt = true
-            },
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
+        val detail = state.debts.firstOrNull { it.debt.id == detailId }
+        if (detail != null && !showAddDebt && selectedDebtForDelete == null && state.settlementSheet == null) {
+            DebtDetailSheet(
+                item = detail,
+                onDismiss = { detailId = null },
+                onPerson = detail.person.id?.let { id -> { detailId = null; onNavigateToPersonDetail(id) } },
+                onSettle = { viewModel.onIntent(DebtIntent.OpenSettlementSheet(detail)) },
+                onEdit = { selectedDebtForEdit = detail.debt.id; showAddDebt = true },
+                onDelete = { selectedDebtForDelete = detail }
+            )
+        }
 
         if (showAddDebt) {
             AddDebtBottomSheet(
                 debtId = selectedDebtForEdit,
+                initialType = if (state.tab == DebtTab.RECEIVABLE) DebtType.OWED_TO_ME else DebtType.OWED_BY_ME,
                 onDismiss = { showAddDebt = false }
             )
         }
@@ -278,6 +242,8 @@ fun DebtsScreen(
                 ?: stringResource(Res.string.settle_debt_desc, sheetState.debt.person.name)
             DebtSettlementBottomSheet(
                 sheetState = sheetState,
+                onSelectMode = { viewModel.onIntent(DebtIntent.SelectSettlementMode(it)) },
+                onAmountChange = { viewModel.onIntent(DebtIntent.SetSettlementAmount(it)) },
                 onPostAsTransactionChange = {
                     viewModel.onIntent(DebtIntent.UpdateSettlementPostAsTransaction(it))
                 },
@@ -287,226 +253,6 @@ fun DebtsScreen(
                 onDismiss = { viewModel.onIntent(DebtIntent.DismissSettlementSheet) }
             )
         }
-    }
-}
-
-@Composable
-private fun SettleDebtAction(
-    debtType: DebtType,
-    onClick: () -> Unit
-) {
-    val color = if (debtType == DebtType.OWED_TO_ME) FintrackGreen else FintrackRed
-    val label = stringResource(
-        if (debtType == DebtType.OWED_TO_ME) Res.string.action_collect_credit
-        else Res.string.action_pay_debt
-    )
-    Row(
-        modifier = Modifier
-            .heightIn(min = 32.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, color, RoundedCornerShape(9.dp))
-            .semantics {
-                role = Role.Button
-                contentDescription = label
-            }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Default.Check,
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(14.dp)
-        )
-        FintrackLabelSmallText(
-            text = label,
-            color = color,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DebtSettlementBottomSheet(
-    sheetState: DebtSettlementSheetState,
-    onPostAsTransactionChange: (Boolean) -> Unit,
-    onSourceSelected: (Source) -> Unit,
-    onCategorySelected: (Category) -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val debt = sheetState.debt
-    val sheetTitle = stringResource(
-        if (debt.debt.type == DebtType.OWED_TO_ME) Res.string.transaction_credit_collection
-        else Res.string.transaction_debt_payment
-    )
-    val surfaceColors = LocalFintrackColors.current
-    val rainbowColors = FinTrackPickerColors.rainbow()
-
-    var showSourcePicker by remember(debt.debt.id) { mutableStateOf(false) }
-    var showCategoryPicker by remember(debt.debt.id) { mutableStateOf(false) }
-
-    SheetFrame(
-        title = sheetTitle,
-        sub = stringResource(Res.string.debt_settle_confirm),
-        onDismiss = onDismiss,
-        isFullScreen = false,
-        primaryButtonText = stringResource(Res.string.confirm),
-        onPrimaryClick = onConfirm,
-        secondaryButtonText = stringResource(Res.string.cancell_),
-        onSecondaryClick = onDismiss
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            FintrackCard(
-                modifier = Modifier.fillMaxWidth(),
-                padding = 14.dp
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    FintrackLabelMediumText(
-                        text = stringResource(Res.string.label_post_as_transaction),
-                        color = surfaceColors.text,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(
-                        on = sheetState.postAsTransaction,
-                        onToggle = onPostAsTransactionChange,
-                        enabled = !sheetState.isSubmitting
-                    )
-                }
-            }
-
-            AnimatedVisibility(visible = sheetState.postAsTransaction) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Field(
-                            label = stringResource(Res.string.source),
-                            required = true,
-                            error = sheetState.sourceError != null,
-                            enabled = !sheetState.isSubmitting,
-                            onClick = { showSourcePicker = true }
-                        ) {
-                            val selectedSource = sheetState.selectedSource
-                            SettlementPickerValue(
-                                label = selectedSource?.name ?: stringResource(Res.string.select_source),
-                                color = if (selectedSource != null) FintrackBlue else surfaceColors.text3,
-                                iconRes = FinTrackIcons.findIcon(selectedSource?.iconId).resource
-                            )
-                        }
-                        sheetState.sourceError?.let { errorText ->
-                            FintrackLabelSmallText(
-                                text = errorText.asString(),
-                                color = FintrackRed,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                        }
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Field(
-                            label = stringResource(Res.string.category),
-                            required = true,
-                            error = sheetState.categoryError != null,
-                            enabled = !sheetState.isSubmitting,
-                            onClick = { showCategoryPicker = true }
-                        ) {
-                            val selectedCategory = sheetState.selectedCategory
-                            val categoryColor = if (selectedCategory != null) {
-                                rainbowColors.firstOrNull { it.id == selectedCategory.colorId }?.color ?: FintrackGreen
-                            } else {
-                                surfaceColors.text3
-                            }
-                            SettlementPickerValue(
-                                label = selectedCategory?.name ?: stringResource(Res.string.select_category),
-                                color = categoryColor,
-                                iconRes = FinTrackIcons.findIcon(selectedCategory?.iconId).resource
-                            )
-                        }
-                        sheetState.categoryError?.let { errorText ->
-                            FintrackLabelSmallText(
-                                text = errorText.asString(),
-                                color = FintrackRed,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            sheetState.formError?.let { errorText ->
-                FintrackInlineFeedback(
-                    text = errorText.asString(),
-                    isError = true
-                )
-            }
-        }
-    }
-
-    if (showSourcePicker) {
-        SourcePickerBottomSheet(
-            onSourceClick = { source ->
-                onSourceSelected(source)
-                showSourcePicker = false
-            },
-            onDismiss = { showSourcePicker = false },
-            showEditButton = false
-        )
-    }
-
-    if (showCategoryPicker) {
-        val transactionType = if (debt.debt.type == DebtType.OWED_TO_ME) {
-            TransactionType.INCOME
-        } else {
-            TransactionType.EXPENSE
-        }
-        CategoryPickerBottomSheet(
-            transactionType = transactionType,
-            onCategoryClick = { category ->
-                onCategorySelected(category)
-                showCategoryPicker = false
-            },
-            onDismiss = { showCategoryPicker = false },
-            showEditButton = false
-        )
-    }
-}
-
-@Composable
-private fun SettlementPickerValue(
-    label: String,
-    color: Color,
-    iconRes: org.jetbrains.compose.resources.DrawableResource
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        FintrackBodyMediumText(
-            text = label,
-            fontWeight = FontWeight.SemiBold,
-            color = color
-        )
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = surfaceColors.text3,
-            modifier = Modifier.size(16.dp)
-        )
     }
 }
 

@@ -35,10 +35,10 @@ key,theme,frame,image,width,height,reference_fill,dominant_rgb,reference_fill_pe
 017,dark,fS7IX,evidence/flat/017dark.png,780,1688,#091613,#091613,61.42
 018,light,InlvR,evidence/flat/018light.png,780,1688,#F4F7F6,#FFFFFF,45.94
 018,dark,xXm8q,evidence/flat/018dark.png,780,1688,#091613,#091613,45.94
-019,light,Zntge,evidence/flat/019light.png,780,1688,#F4F7F6,#F4F7F6,60.31
-019,dark,xNXAp,evidence/flat/019dark.png,780,1688,#091613,#091613,60.31
-020,light,G39Wu,evidence/flat/020light.png,780,1688,#F4F7F6,#F4F7F6,57.51
-020,dark,EINOC,evidence/flat/020dark.png,780,1688,#091613,#091613,57.5
+019,light,Zntge,evidence/flat/019light.png,780,1688,#F4F7F6,#F4F7F6,62.89
+019,dark,xNXAp,evidence/flat/019dark.png,780,1688,#091613,#091613,62.89
+020,light,G39Wu,evidence/flat/020light.png,780,1688,#F4F7F6,#F4F7F6,57.4
+020,dark,EINOC,evidence/flat/020dark.png,780,1688,#091613,#091613,57.4
 021,light,c2887,evidence/flat/021light.png,780,1688,#F4F7F6,#F4F7F6,59.11
 021,dark,MQdjz,evidence/flat/021dark.png,780,1688,#091613,#091613,59.1
 022,light,z8Fi9J,evidence/flat/022light.png,780,1688,#F4F7F6,#F4F7F6,52.0
@@ -77,8 +77,8 @@ key,theme,frame,image,width,height,reference_fill,dominant_rgb,reference_fill_pe
 038,dark,FWzqz,evidence/flat/038dark.png,780,1688,#091613,#091613,63.61
 039,light,CxECT,evidence/flat/039light.png,780,1688,#F4F7F6,#FFFFFF,35.33
 039,dark,RE2Zq,evidence/flat/039dark.png,780,1688,#091613,#142723,35.39
-040,light,qdmnf,evidence/flat/040light.png,780,1688,#F4F7F6,#F4F7F6,46.15
-040,dark,V2Ydxe,evidence/flat/040dark.png,780,1688,#091613,#091613,46.16
+040,light,qdmnf,evidence/flat/040light.png,780,1688,#F4F7F6,#F4F7F6,46.07
+040,dark,V2Ydxe,evidence/flat/040dark.png,780,1688,#091613,#091613,46.13
 041,light,rnLQj,evidence/flat/041light.png,780,4092,#F4F7F6,#FFFFFF,31.08
 041,dark,x38fKX,evidence/flat/041dark.png,780,4092,#091613,#142723,31.06
 042,light,xf0L0,evidence/flat/042light.png,780,1688,#F4F7F6,#FFFFFF,42.01

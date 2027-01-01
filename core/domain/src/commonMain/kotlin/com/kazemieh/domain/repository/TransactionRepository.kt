@@ -34,7 +34,9 @@ interface TransactionRepository {
         sourceId: Long?,
         categoryId: Long?,
         description: String,
-        timeStamp: Long
+        timeStamp: Long,
+        settlementAmount: Long? = null,
+        expectedDebt: com.kazemieh.common.model.Debt? = null
     ): DebtSettlementResult
 
     /** Atomically inserts the financial transaction, receipt and next occurrence.

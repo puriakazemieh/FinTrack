@@ -1,0 +1,29 @@
+<resources>
+    <string name="debt_list_payable_total">Meine Schulden</string>
+    <string name="debt_list_receivable_total">Meine Forderungen</string>
+    <string name="debt_settled_tab">Beglichen</string>
+    <string name="debt_form_register_credit">Neue Forderung</string>
+    <string name="debt_form_due">Fälligkeit</string>
+    <string name="debt_form_description">Beschreibung</string>
+    <string name="debt_reminder_settings">Erinnerung einstellen</string>
+    <string name="debt_settlement_title">Mit %1$s abrechnen</string>
+    <string name="debt_partial_payment">Teilweise</string>
+    <string name="debt_full_payment">Vollständig</string>
+    <string name="debt_payment_amount">Zahlungsbetrag</string>
+    <string name="debt_remaining_after_payment">Restschuld nach Zahlung</string>
+    <string name="credit_remaining_after_collection">Restforderung nach Eingang</string>
+    <string name="debt_payment_changed">Der Eintrag wurde geändert. Öffnen Sie die Abrechnung erneut.</string>
+    <string name="debt_payment_invalid_amount">Eine Teilzahlung muss größer als null und kleiner als der Restbetrag sein.</string>
+    <string name="debt_person_profile">Person anzeigen</string>
+    <string name="debt_payment_confirm">Zahlung bestätigen</string>
+    <string name="debt_collection_confirm">Eingang bestätigen</string>
+    <string name="debt_clear_due_date">Fälligkeit entfernen</string>
+    <string name="debt_list_payable_label">Schuld</string>
+    <string name="debt_list_receivable_label">Forderung</string>
+    <string name="debt_status">Status</string>
+    <string name="debt_current_amount">Aktuelle Schuld</string>
+    <string name="credit_current_amount">Aktuelle Forderung</string>
+    <string name="debt_register_transaction">Als Buchung erfassen</string>
+    <string name="debt_option_yes">Ja</string>
+    <string name="debt_option_no">Nein</string>
+</resources>

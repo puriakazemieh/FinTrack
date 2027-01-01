@@ -88,14 +88,18 @@ class TransactionRepositoryImpl(
         sourceId: Long?,
         categoryId: Long?,
         description: String,
-        timeStamp: Long
+        timeStamp: Long,
+        settlementAmount: Long?,
+        expectedDebt: com.kazemieh.common.model.Debt?
     ): DebtSettlementResult = localDataSource.settleDebtAtomically(
         debtId = debtId,
         postAsTransaction = postAsTransaction,
         sourceId = sourceId,
         categoryId = categoryId,
         description = description,
-        timeStamp = timeStamp
+        timeStamp = timeStamp,
+        settlementAmount = settlementAmount,
+        expectedDebt = expectedDebt
     )
 
     override suspend fun addTransactionWithBalance(

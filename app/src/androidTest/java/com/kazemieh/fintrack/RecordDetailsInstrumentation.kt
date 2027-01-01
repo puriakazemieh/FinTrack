@@ -29,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -1125,6 +1125,106 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     capture(stage)
                     back()
                     await("افزودن به تراکنش‌ها")
+                    passed++
+                }
+                "debtDesign" -> {
+                    stage = section
+                    setField(await("tool search") { it.isEditable }, "بدهی")
+                    tap("بدهی و طلب")
+                    await("مریم احمدی")
+                    capture("019")
+                    tap("مریم احمدی")
+                    await("مشاهده شخص")
+                    capture("debt-detail")
+                    tap("ویرایش")
+                    await("prefilled amount") { it.hasValue("4000000") }
+                    back()
+                    await("مشاهده شخص")
+                    tap("پرداخت")
+                    await("تسویه با مریم احمدی")
+                    val koin = org.koin.java.KoinJavaComponent.getKoin()
+                    val debts = koin.get<com.kazemieh.domain.repository.DebtRepository>()
+                    val ledger = koin.get<com.kazemieh.domain.repository.TransactionRepository>()
+                    val original = kotlinx.coroutines.runBlocking { checkNotNull(debts.getDebtById(1)) }
+                    val startingBalance = kotlinx.coroutines.runBlocking { checkNotNull(ledger.getSourceById(1)).balance }
+                    tap("بخشی")
+                    enter("مبلغ پرداختی", "۴۰۰۰۰۰۰", "4000000")
+                    await("مبلغ تسویهٔ بخشی باید بیشتر از صفر و کمتر از مانده باشد.")
+                    enter("مبلغ پرداختی", "۱۰۰۰۰۰۰", "1000000")
+                    tap("ثبت در تراکنش‌ها")
+                    if (nodes().none { it.text?.contains("بدهی پس از پرداخت") == true }) scroll()
+                    await("remaining debt") { it.text?.contains("بدهی پس از پرداخت") == true }
+                    uiAutomation.waitForIdle(350, 5000)
+                    capture("040")
+                    tap("تأیید پرداخت")
+                    await("مشاهده شخص")
+                    kotlinx.coroutines.runBlocking {
+                        val remaining = checkNotNull(debts.getDebtById(1))
+                        check(!remaining.isSettled && remaining.amount == 3000000L)
+                        check(ledger.getSourceById(1)?.balance == startingBalance - 1000000L)
+                        val stale = ledger.settleDebtAtomically(1, true, 1, 8, "stale QA",
+                            System.currentTimeMillis(), settlementAmount = 1000000L, expectedDebt = original)
+                        check(stale == com.kazemieh.common.model.DebtSettlementResult.DebtChanged)
+                    }
+                    android.database.sqlite.SQLiteDatabase.openDatabase(
+                        targetContext.getDatabasePath("fintrack.db").path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+                    ).use { database ->
+                        database.rawQuery("SELECT amount, type FROM transactions WHERE relatedDebtId = 1 AND syncStatus != 2", null).use {
+                            check(it.moveToFirst() && it.getLong(0) == 1000000L && it.getInt(1) == 2 && !it.moveToNext())
+                        }
+                    }
+                    passed++
+                    back()
+                    tap("ثبت بدهی")
+                    await("لطفاً شخص را انتخاب کنید")
+                    setField(await("debt amount") { it.isEditable }, "۴۰۰۰۰۰۰", "4000000")
+                    tap("لطفاً شخص را انتخاب کنید")
+                    tap("مریم احمدی")
+                    if (nodes().any { it.matches("تأیید انتخاب") }) tap("تأیید انتخاب")
+                    tap("سررسید")
+                    await("انتخاب تاریخ")
+                    tap("۲۰")
+                    tap("تایید")
+                    enter("توضیحات", "قرض")
+                    if (nodes().none { it.matches("منبع مالی را انتخاب کنید") }) scroll()
+                    tap("منبع مالی را انتخاب کنید")
+                    tap("ملت")
+                    if (nodes().any { it.matches("تأیید انتخاب") }) tap("تأیید انتخاب")
+                    uiAutomation.waitForIdle(350, 5000)
+                    capture("020")
+                    if (nodes().none { it.matches("نوع") }) {
+                        check(await("debt form list") { it.isScrollable }.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))
+                        SystemClock.sleep(750)
+                    }
+                    tap("نوع")
+                    tap("طلب")
+                    setField(await("debt amount") { it.isEditable }, "۵۰۰۰۰۰", "500000")
+                    enter("توضیحات", "طلب آزمایشی")
+                    capture("debt-credit-add")
+                    tap("ذخیره")
+                    await("بدهی و طلب")
+                    tap("طلب‌ها")
+                    await("طلب آزمایشی") { it.text?.contains("طلب آزمایشی") == true }
+                    val credit = kotlinx.coroutines.runBlocking {
+                        debts.observeAllDebts().first().single { it.debt.description == "طلب آزمایشی" }.debt
+                    }
+                    check(credit.type == com.kazemieh.common.model.DebtType.OWED_TO_ME && credit.amount == 500000L)
+                    check(com.kazemieh.common.persiandatetime.domain.PersianDateTime.parse(checkNotNull(credit.dueDate)).day == 20)
+                    tap("مریم احمدی")
+                    tap("وصول")
+                    tap("بخشی")
+                    enter("مبلغ پرداختی", "۱۰۰۰۰۰", "100000")
+                    tap("تأیید وصول")
+                    await("مشاهده شخص")
+                    kotlinx.coroutines.runBlocking {
+                        val remaining = checkNotNull(debts.getDebtById(credit.id))
+                        check(!remaining.isSettled && remaining.amount == 400000L)
+                        check(ledger.getSourceById(1)?.balance == startingBalance - 1000000L)
+                    }
+                    tap("وصول")
+                    tap("تأیید وصول")
+                    await("مشاهده شخص")
+                    kotlinx.coroutines.runBlocking { check(debts.getDebtById(credit.id)?.isSettled == true) }
                     passed++
                 }
                 "loanCalculatorDesign" -> {

@@ -60,7 +60,9 @@ open class FakeTransactionRepository : TransactionRepository {
         sourceId: Long?,
         categoryId: Long?,
         description: String,
-        timeStamp: Long
+        timeStamp: Long,
+        settlementAmount: Long?,
+        expectedDebt: com.kazemieh.common.model.Debt?
     ): DebtSettlementResult = checkNotNull(debtSettlement) {
         "Atomic debt settlement must be faked explicitly"
     }(debtId, postAsTransaction, sourceId, categoryId, description, timeStamp)

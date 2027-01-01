@@ -33,7 +33,9 @@ interface TransactionLocalDataSource {
         sourceId: Long?,
         categoryId: Long?,
         description: String,
-        timeStamp: Long
+        timeStamp: Long,
+        settlementAmount: Long? = null,
+        expectedDebt: com.kazemieh.common.model.Debt? = null
     ): DebtSettlementResult
 
     suspend fun addFixedExpenseTransactionWithBalance(request: FixedExpensePostingRequest, transaction: Transaction): Long

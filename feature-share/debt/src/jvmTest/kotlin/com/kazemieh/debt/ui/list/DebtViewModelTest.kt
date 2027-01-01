@@ -272,8 +272,10 @@ class DebtViewModelTest {
             sourceId: Long?,
             categoryId: Long?,
             description: String,
-            timeStamp: Long
-        ): DebtSettlementResult {
+            timeStamp: Long,
+            settlementAmount: Long?,
+            expectedDebt: com.kazemieh.common.model.Debt?
+            ): DebtSettlementResult {
             gate?.await()
             calls += RecordedCall(debtId, postAsTransaction, sourceId, categoryId, description)
             debtRepo.settleDebt(debtId)

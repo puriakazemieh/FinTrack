@@ -1,0 +1,29 @@
+<resources>
+    <string name="debt_list_payable_total">بدهی من</string>
+    <string name="debt_list_receivable_total">طلب من</string>
+    <string name="debt_settled_tab">تسویه‌شده</string>
+    <string name="debt_form_register_credit">ثبت طلب</string>
+    <string name="debt_form_due">سررسید</string>
+    <string name="debt_form_description">توضیحات</string>
+    <string name="debt_reminder_settings">تنظیم یادآور</string>
+    <string name="debt_settlement_title">تسویه با %1$s</string>
+    <string name="debt_partial_payment">بخشی</string>
+    <string name="debt_full_payment">کامل</string>
+    <string name="debt_payment_amount">مبلغ پرداختی</string>
+    <string name="debt_remaining_after_payment">بدهی پس از پرداخت</string>
+    <string name="credit_remaining_after_collection">طلب پس از وصول</string>
+    <string name="debt_payment_changed">اطلاعات بدهی تغییر کرده است. این صفحه را ببندید و دوباره باز کنید.</string>
+    <string name="debt_payment_invalid_amount">مبلغ تسویهٔ بخشی باید بیشتر از صفر و کمتر از مانده باشد.</string>
+    <string name="debt_person_profile">مشاهده شخص</string>
+    <string name="debt_payment_confirm">تأیید پرداخت</string>
+    <string name="debt_collection_confirm">تأیید وصول</string>
+    <string name="debt_clear_due_date">پاک کردن سررسید</string>
+    <string name="debt_list_payable_label">بدهی</string>
+    <string name="debt_list_receivable_label">طلب</string>
+    <string name="debt_status">وضعیت</string>
+    <string name="debt_current_amount">بدهی فعلی</string>
+    <string name="credit_current_amount">طلب فعلی</string>
+    <string name="debt_register_transaction">ثبت در تراکنش‌ها</string>
+    <string name="debt_option_yes">بله</string>
+    <string name="debt_option_no">خیر</string>
+</resources>

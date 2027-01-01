@@ -114,7 +114,9 @@ class SettleDebtUseCase(
         description: String,
         postAsTransaction: Boolean = false,
         sourceId: Long? = null,
-        categoryId: Long? = null
+        categoryId: Long? = null,
+        settlementAmount: Long? = null,
+        expectedDebt: Debt? = null
     ): DebtSettlementResult {
         val resolvedSourceId: Long?
         val resolvedCategoryId: Long?
@@ -139,7 +141,9 @@ class SettleDebtUseCase(
             sourceId = resolvedSourceId,
             categoryId = resolvedCategoryId,
             description = description,
-            timeStamp = Clock.System.now().toEpochMilliseconds()
+            timeStamp = Clock.System.now().toEpochMilliseconds(),
+            settlementAmount = settlementAmount,
+            expectedDebt = expectedDebt
         )
         if (result is DebtSettlementResult.Settled) {
             try {
