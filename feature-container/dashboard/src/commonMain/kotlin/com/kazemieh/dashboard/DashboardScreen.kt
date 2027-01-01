@@ -263,7 +263,8 @@ fun DashboardScreen(
                     }
                 }
 
-                item { Spacer(Modifier.height(space.mediumLarge)) }
+                val widgetSectionGap = 17.dp
+                item { Spacer(Modifier.height(widgetSectionGap)) }
 
                 state.dashboardWidgets.forEach { cfg ->
                     if (!cfg.visible) return@forEach
@@ -333,7 +334,7 @@ fun DashboardScreen(
                             onNavigateToAchievements = onNavigateToAchievements,
                             onMenu = { viewModel.onIntent(DashboardIntent.ShowWidgetMenu(cfg.widget)) }
                         )
-                        Spacer(Modifier.height(space.sectionGap))
+                        Spacer(Modifier.height(widgetSectionGap))
                     }
                 }
             }

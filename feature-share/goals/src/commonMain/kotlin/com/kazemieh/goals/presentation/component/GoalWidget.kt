@@ -50,32 +50,33 @@ fun GoalWidget(
         if (state.goals.isEmpty()) {
             WidgetEmptyState(DesignIcons.Target, stringResource(Res.string.label_roundup_no_goals_yet))
         } else {
-            state.goals.take(2).forEach { goal ->
-                val progress = if (goal.targetAmount > 0) goal.savedAmount.toFloat() / goal.targetAmount else 0f
-                val useMillions = goal.targetAmount >= 1_000_000L &&
-                    goal.targetAmount % 1_000_000L == 0L && goal.savedAmount % 1_000_000L == 0L
-                val divisor = if (useMillions) 1_000_000L else 1L
-                WidgetRecord(
-                    title = goal.name,
-                    subtitle = if (LocalHideBalance.current) "••••••" else localizedDigits(stringResource(
-                        if (useMillions) Res.string.goal_progress_million else Res.string.goal_progress_amount,
-                        (goal.savedAmount / divisor).toPersianPrice(),
-                        (goal.targetAmount / divisor).toPersianPrice(),
-                        localizedCurrencyUnit(Currency.valueOf(goal.currencyCode))
-                    )),
-                    icon = when (goal.type) {
-                        GoalType.EMERGENCY_FUND -> DesignIcons.ShieldCheck
-                        GoalType.INVESTMENT -> DesignIcons.ChartLine
-                        GoalType.BIG_PURCHASE -> DesignIcons.ShoppingCart
-                        else -> DesignIcons.Target
-                    },
-                    iconResource = goal.iconId.takeIf { it != 1 }?.let { FinTrackIcons.findIcon(it).resource },
-                    value = localizedDigits(stringResource(Res.string.percentage_format, (progress * 100).toInt())),
-                    valueColor = LocalFintrackColors.current.accent,
-                    progress = progress
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                state.goals.take(2).forEach { goal ->
+                    val progress = if (goal.targetAmount > 0) goal.savedAmount.toFloat() / goal.targetAmount else 0f
+                    val useMillions = goal.targetAmount >= 1_000_000L &&
+                        goal.targetAmount % 1_000_000L == 0L && goal.savedAmount % 1_000_000L == 0L
+                    val divisor = if (useMillions) 1_000_000L else 1L
+                    WidgetRecord(
+                        title = goal.name,
+                        subtitle = if (LocalHideBalance.current) "••••••" else localizedDigits(stringResource(
+                            if (useMillions) Res.string.goal_progress_million else Res.string.goal_progress_amount,
+                            (goal.savedAmount / divisor).toPersianPrice(),
+                            (goal.targetAmount / divisor).toPersianPrice(),
+                            localizedCurrencyUnit(Currency.valueOf(goal.currencyCode))
+                        )),
+                        icon = when (goal.type) {
+                            GoalType.EMERGENCY_FUND -> DesignIcons.ShieldCheck
+                            GoalType.INVESTMENT -> DesignIcons.ChartLine
+                            GoalType.BIG_PURCHASE -> DesignIcons.ShoppingCart
+                            else -> DesignIcons.Target
+                        },
+                        iconResource = goal.iconId.takeIf { it != 1 }?.let { FinTrackIcons.findIcon(it).resource },
+                        value = localizedDigits(stringResource(Res.string.percentage_format, (progress * 100).toInt())),
+                        valueColor = LocalFintrackColors.current.accent,
+                        progress = progress
+                    )
+                }
             }
-
         }
     }
 }

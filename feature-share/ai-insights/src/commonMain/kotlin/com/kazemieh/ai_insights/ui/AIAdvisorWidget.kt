@@ -45,7 +45,7 @@ fun AIAdvisorWidget(
     WidgetCard(
         dashboard = true,
         leadingChevron = true,
-        bodyPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        bodyPadding = PaddingValues(16.dp),
         tone = com.kazemieh.designsystem.component.surface.CardTone.Strong,
         title = stringResource(Res.string.dashboard_advisor),
         onMore = onMore,

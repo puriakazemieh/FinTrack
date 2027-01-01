@@ -82,7 +82,7 @@ fun AssetWidget(
     ) {
         val code = LocalCurrency.current.code
         var expanded by remember { mutableStateOf(false) }
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val toggleDetails = stringResource(if (expanded) Res.string.a11y_close else Res.string.more_details)
             Column(Modifier.fillMaxWidth().clickable(enabled = positions.isNotEmpty(), onClickLabel = toggleDetails) {
                 expanded = !expanded
