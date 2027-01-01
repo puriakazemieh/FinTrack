@@ -15,16 +15,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,6 +67,7 @@ import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.component.surface.AddFrame
+import com.kazemieh.designsystem.component.surface.AmountKeypadSheet
 import com.kazemieh.designsystem.component.surface.DesignEffects
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.RecordGroup
@@ -103,7 +99,6 @@ import fintrack.core.designsystem.generated.resources.entry_when
 import fintrack.core.designsystem.generated.resources.hint_transaction_description
 import fintrack.core.designsystem.generated.resources.label_calculator
 import fintrack.core.designsystem.generated.resources.label_char_count_limit
-import fintrack.core.designsystem.generated.resources.label_done
 import fintrack.core.designsystem.generated.resources.label_note
 import fintrack.core.designsystem.generated.resources.label_related_persons
 import fintrack.core.designsystem.generated.resources.label_to
@@ -451,28 +446,15 @@ private fun ColumnScope.AddTransactionContent(
     if (showKeypad && clearance != null) {
         val showAmountInSheet = clearance < keyHeight + 32.dp
         val actionGap = (clearance - keyHeight - fieldsHeight - 24.dp).coerceIn(12.dp, 38.dp)
-        ModalBottomSheet(
-            onDismissRequest = { showKeypad = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.background,
-            shape = DesignEffects.sheetShape,
+        AmountKeypadSheet(
+            onDismiss = { showKeypad = false },
+            onDone = { showKeypad = false },
+            onKey = { key -> onIntent(AddTransactionIntent.AmountKey(key)) },
+            isKeyEnabled = { key -> !state.isLoading && state.amount.afterKey(key) != state.amount },
             scrimColor = if (showAmountInSheet) DesignEffects.sheetScrim else Color.Transparent,
-            dragHandle = null
+            actionGap = actionGap
         ) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp)) {
-                if (showAmountInSheet) AmountReadout(state)
-                AmountKeypad(state.amount, !state.isLoading, onIntent)
-                Button(
-                    onClick = { showKeypad = false },
-                    modifier = Modifier.fillMaxWidth().padding(top = actionGap).heightIn(min = 54.dp),
-                    shape = MaterialTheme.shapes.large,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = LocalFintrackColors.current.action,
-                        contentColor = LocalFintrackColors.current.onAction
-                    )
-                ) { Text(stringResource(Res.string.label_done), fontWeight = FontWeight.Bold) }
-            }
+            if (showAmountInSheet) AmountReadout(state)
         }
     }
 

@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -185,49 +183,71 @@ fun NumberEntrySheet(
         val digits = if (phonePrefix) draft.removePrefix("+") else draft
         draft.isEmpty() || (digits.isNotEmpty() && digits.all { it in '0'..'9' })
     } else draft.isEmpty() || draft.toDoubleOrNull()?.isFinite() == true
-    if (!startWithCalculator) SheetFrame(
-        title = label,
-        onDismiss = ::close,
-        modifier = if (plain) Modifier else Modifier.fillMaxHeight(.78f).navigationBarsPadding(),
-        isFullScreen = !plain,
-        primaryButtonText = stringResource(Res.string.confirm),
-        primaryEnabled = valid,
-        onPrimaryClick = {
-            onChange(draft.removeSuffix("."))
-            close()
-        },
-        closeAtEnd = true,
-        trailingContent = {
-            if (calculator) IconButton(onClick = { calculating = true }) {
-                Icon(DesignIcons.Calculator, stringResource(Res.string.label_calculator))
-            }
-        }
-    ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    fun confirm() {
+        onChange(draft.removeSuffix("."))
+        close()
+    }
+    fun canEnter(key: String?) = draft.withNumberKey(key, maxLength) != draft
+    fun enter(key: String?) {
+        calculatorError = false
+        draft = draft.withNumberKey(key, maxLength)
+    }
+    val preview = when {
+        maskReadout -> "•".repeat(draft.length)
+        groupDigits -> groupedNumber(draft)
+        else -> draft
+    }
+    if (!startWithCalculator && plain) {
+        SheetFrame(
+            title = label,
+            onDismiss = ::close,
+            primaryButtonText = stringResource(Res.string.confirm),
+            primaryEnabled = valid,
+            onPrimaryClick = ::confirm,
+            closeAtEnd = true
         ) {
-            val preview = when {
-                maskReadout -> "•".repeat(draft.length)
-                groupDigits -> groupedNumber(draft)
-                else -> draft
-            }
-            NumericReadout(preview, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-            if (calculatorError) {
-                com.kazemieh.designsystem.component.FintrackInlineFeedback(
-                    stringResource(Res.string.form_invalid_number, label), isError = true
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                NumericReadout(preview, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                NumberKeypad(
+                    fractional = fractional,
+                    signed = signed,
+                    showClear = true,
+                    phonePrefix = phonePrefix,
+                    isKeyEnabled = ::canEnter,
+                    onKey = ::enter
                 )
             }
-            NumberKeypad(
-                fractional = fractional,
-                signed = signed,
-                showClear = true,
-                phonePrefix = phonePrefix,
-                isKeyEnabled = { key -> draft.withNumberKey(key, maxLength) != draft },
-                onKey = { key ->
-                    calculatorError = false
-                    draft = draft.withNumberKey(key, maxLength)
+        }
+    } else if (!startWithCalculator) {
+        AmountKeypadSheet(
+            onDismiss = ::close,
+            onDone = ::confirm,
+            onKey = ::enter,
+            isKeyEnabled = ::canEnter,
+            doneEnabled = valid,
+            fractional = fractional,
+            signed = signed
+        ) {
+            ScreenHeader(title = label, onClose = ::close, titleMaxLines = 2) {
+                if (calculator) IconButton(onClick = { calculating = true }) {
+                    Icon(DesignIcons.Calculator, stringResource(Res.string.label_calculator))
                 }
+            }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                NumericReadout(preview, Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp))
+                IconButton(
+                    onClick = { enter("") },
+                    enabled = canEnter(""),
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                ) {
+                    Icon(DesignIcons.RotateCcw, stringResource(Res.string.number_clear))
+                }
+            }
+            if (calculatorError) com.kazemieh.designsystem.component.FintrackInlineFeedback(
+                stringResource(Res.string.form_invalid_number, label), isError = true
             )
         }
     }

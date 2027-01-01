@@ -125,6 +125,18 @@ class RecordDetailsInstrumentation : Instrumentation() {
         }
     }
 
+    private fun amountFooterBottom(): Int {
+        val footer = Rect()
+        var button = await("تمام")
+        while (!button.isClickable) button = checkNotNull(button.parent)
+        button.getBoundsInScreen(footer)
+        val height = checkNotNull(uiAutomation.takeScreenshot()).let { screenshot ->
+            screenshot.height.also { screenshot.recycle() }
+        }
+        check(height - footer.bottom in 0..80) { "Amount action is away from the bottom: $footer of $height" }
+        return footer.bottom
+    }
+
     private fun AccessibilityNodeInfo.hasValue(value: String): Boolean {
         val normalized = text?.toString()?.map { it.digitToIntOrNull()?.digitToChar() ?: it }?.joinToString("")
             ?.replace('٫', '.')
@@ -1488,6 +1500,41 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("بانک سامان")
                     passed++
                 }
+                "sharedAmountSheet" -> {
+                    stage = section
+                    tap("منابع مالی")
+                    tap("ملت")
+                    tap("ثبت تراکنش")
+                    await("رقم ۱")
+                    val transactionBottom = amountFooterBottom()
+                    tap("رقم ۲")
+                    tap("رقم ۵")
+                    capture("amount-shared-transaction")
+                    tap("تمام")
+                    await("۲۵")
+                    back()
+                    await("تعهدات")
+                    back()
+                    tap("منبع جدید")
+                    tap("مانده اولیه")
+                    await("رقم ۱")
+                    check(kotlin.math.abs(amountFooterBottom() - transactionBottom) <= 8)
+                    await("ماشین‌حساب")
+                    tap("±")
+                    tap("رقم ۲")
+                    tap("رقم ۵")
+                    capture("amount-shared-source")
+                    tap("تمام")
+                    tap("مانده اولیه")
+                    await("-۲۵")
+                    tap("پاک‌کردن")
+                    tap("رقم ۳")
+                    back()
+                    tap("مانده اولیه")
+                    await("-۲۵")
+                    back()
+                    passed++
+                }
                 "sourceNumberKinds" -> {
                     stage = section
                     val calculator = "ماشین‌حساب"
@@ -2691,13 +2738,16 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         val digit = await("custom keypad") { it.contentDescription?.startsWith("رقم ") == true }
                         check(digit.isVisibleToUser)
                         assertNoSystemKeyboard()
-                        if (amount) await("ماشین‌حساب") else check(nodes().none { it.matches("ماشین‌حساب") })
+                        if (amount) {
+                            await("ماشین‌حساب")
+                            amountFooterBottom()
+                        } else check(nodes().none { it.matches("ماشین‌حساب") })
                         if (key != null) capture(key)
                         if (nodes().any { it.isEnabled && it.matches("پاک‌کردن") }) tap("پاک‌کردن")
                         for (char in digits) {
                             tap(if (char == '.') "٫" else "رقم " + "۰۱۲۳۴۵۶۷۸۹"[char.digitToInt()])
                         }
-                        tap("تایید")
+                        tap(if (amount) "تمام" else "تایید")
                         assertNoSystemKeyboard()
                     }
                     if (section == "portsForms") {
@@ -2764,7 +2814,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         tap("۳")
                         tap("OK")
                         await("رقم ۱")
-                        tap("تایید")
+                        tap("تمام")
                         await("۵۰۰,۰۰۰")
                         back()
                         stage = "installment numeric sheet"

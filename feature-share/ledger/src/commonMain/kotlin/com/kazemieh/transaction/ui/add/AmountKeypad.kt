@@ -1,7 +1,6 @@
 package com.kazemieh.transaction.ui.add
 
 import com.kazemieh.designsystem.component.localizedCurrencyUnit
-import com.kazemieh.designsystem.component.surface.NumberKeypad
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.style.TextAlign
@@ -55,12 +54,4 @@ internal fun AmountReadout(state: AddTransactionState) {
             autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 37.sp)
         )
     }
-}
-
-@Composable
-internal fun AmountKeypad(amount: String, enabled: Boolean, onIntent: (AddTransactionIntent) -> Unit) {
-    NumberKeypad(
-        isKeyEnabled = { key -> enabled && amount.afterKey(key) != amount },
-        onKey = { key -> onIntent(AddTransactionIntent.AmountKey(key)) }
-    )
 }
