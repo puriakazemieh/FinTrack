@@ -20,6 +20,7 @@ import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.entity_actions
 import fintrack.core.designsystem.generated.resources.label_done
 import fintrack.core.designsystem.generated.resources.reorder_list
 import org.jetbrains.compose.resources.stringResource
@@ -44,6 +45,7 @@ fun ReorderableEntityScaffold(
     onStartReorder: () -> Unit,
     onConfirmReorder: () -> Unit,
     sub: String? = null,
+    menuIcon: androidx.compose.ui.graphics.vector.ImageVector = DesignIcons.EllipsisVertical,
     content: @Composable () -> Unit
 ) {
     FintrackScreen(
@@ -68,7 +70,7 @@ fun ReorderableEntityScaffold(
                 val surfaceColors = LocalFintrackColors.current
                 Box {
                     IconButton(onClick = { showMenu = true }) {
-                        Icon(DesignIcons.EllipsisVertical, contentDescription = null, tint = surfaceColors.text2)
+                        Icon(menuIcon, contentDescription = stringResource(Res.string.entity_actions, title), tint = surfaceColors.text2)
                     }
                     DropdownMenu(
                         expanded = showMenu,

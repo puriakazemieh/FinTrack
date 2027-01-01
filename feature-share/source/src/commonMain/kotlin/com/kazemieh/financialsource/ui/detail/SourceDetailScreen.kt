@@ -3,7 +3,8 @@ package com.kazemieh.financialsource.ui.detail
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.filled.AccountBalanceWallet
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -66,6 +67,7 @@ fun SourceDetailScreen(
         } else {
             RecordDetail(
                 name = record.name,
+                sourceHistory = true,
                 description = record.description,
                 onBack = onBack,
                 transactions = state.transactions,
@@ -80,20 +82,20 @@ fun SourceDetailScreen(
                         Text(com.kazemieh.financialsource.ui.list.sourceCurrency(record.currencyCode).symbol)
                     }
                     record.cardNumber?.takeIf { it.length >= 4 }?.let { card ->
-                        RecordRow(stringResource(Res.string.card_number_label)) { Text("•••• " + card.takeLast(4)) }
+                        RecordRow(stringResource(Res.string.card_number_label)) { Text(if (LocalHideBalance.current) "••••" else "•••• " + localizedDigits(card.takeLast(4))) }
                     }
                 },
                 summary = {
-                    record.let { source ->
-                FinancialSummaryCard(
-                    title = stringResource(Res.string.label_balance),
-                    titleIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.AccountBalanceWallet,
-                        null, tint = LocalFintrackColors.current.onBalance) },
-                    value = if (LocalHideBalance.current) "••••••" else source.balance.toPersianPrice().withLRM(),
-                    unit = com.kazemieh.financialsource.ui.list.sourceCurrency(source.currencyCode).symbol,
-                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
-                )
-            }
+                    FinancialSummaryCard(
+                        title = stringResource(Res.string.label_balance),
+                        titleIcon = {
+                            androidx.compose.material3.Icon(DesignIcons.Wallet, null,
+                                tint = LocalFintrackColors.current.onBalance)
+                        },
+                        value = if (LocalHideBalance.current) "••••••" else record.balance.toPersianPrice().withLRM(),
+                        unit = com.kazemieh.financialsource.ui.list.sourceCurrency(record.currencyCode).symbol,
+                        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp)
+                    )
                 }
             ) { section ->
                 val selectedTabIndex = section + 1

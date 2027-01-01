@@ -42,7 +42,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun RecordHero(icon: PickableIcon?, onClick: () -> Unit, swatch: Color? = null) {
+fun RecordHero(icon: PickableIcon?, onClick: () -> Unit, swatch: Color? = null,
+    fallback: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     val colors = LocalFintrackColors.current
     Column(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick).padding(vertical = 6.dp),
@@ -51,6 +52,7 @@ fun RecordHero(icon: PickableIcon?, onClick: () -> Unit, swatch: Color? = null) 
         Box(Modifier.size(74.dp).background(colors.balanceSurface, RoundedCornerShape(30.dp)), contentAlignment = Alignment.Center) {
             if (icon != null) Icon(painterResource(icon.resource), null, Modifier.size(32.dp),
                 tint = if (icon.isTintable) colors.highlight else Color.Unspecified)
+            else if (fallback != null) Icon(fallback, null, Modifier.size(32.dp), tint = colors.highlight)
             if (swatch != null) Box(Modifier.align(Alignment.BottomEnd).size(18.dp)
                 .background(swatch, RoundedCornerShape(9.dp)))
         }

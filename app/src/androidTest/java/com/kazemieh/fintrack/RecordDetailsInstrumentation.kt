@@ -29,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -100,7 +100,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
 
     private fun AccessibilityNodeInfo.hasValue(value: String): Boolean {
         val normalized = text?.toString()?.map { it.digitToIntOrNull()?.digitToChar() ?: it }?.joinToString("")
-        return isEditable && normalized == value
+        return isEditable && (normalized == value ||
+            (value.all(Char::isDigit) && normalized?.replace(",", "")?.replace("٬", "") == value))
     }
 
     private fun enter(label: String, value: String) {
@@ -154,7 +155,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (section !in setOf("transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (section !in setOf("sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -244,6 +245,95 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             passed++
                         }
                     }
+                }
+                "sourceHome" -> {
+                    stage = section
+                    val tile = await("account tile") { it.text?.startsWith("بانک ملت") == true }
+                    tap(tile.text.toString())
+                    await("تعهدات")
+                    await("بانک ملت")
+                    capture("026")
+                    tap("اطلاعات")
+                    await("ارز")
+                    capture("026-info")
+                    tap("تعهدات")
+                    await("اقساط")
+                    capture("026-related")
+                    passed++
+                    tap("ثبت تراکنش")
+                    tap("تمام")
+                    tap("منبع")
+                    await("تأیید انتخاب")
+                    await("بانک سامان")
+                    capture("081")
+                    tap("بانک سامان")
+                    tap("تأیید انتخاب")
+                    await("بانک سامان")
+                    passed++
+                }
+                "sources" -> {
+                    stage = section
+                    tap("منابع مالی")
+                    await("بانک سامان")
+                    await("ویرایش و مرتب‌سازی")
+                    capture("025")
+                    passed++
+                    tap("ویرایش و مرتب‌سازی")
+                    await("manager") { it.contentDescription?.contains("عملیات بانک سامان") == true }
+                    capture("source-manage")
+                    back()
+                    tap("بانک سامان")
+                    await("تعهدات")
+                    tap("ویرایش")
+                    await("ذخیره تغییرات")
+                    capture("065")
+                    tap(more)
+                    enter("توضیحات", "QA-source")
+                    tap(more)
+                    tap("ذخیره تغییرات")
+                    await("تعهدات")
+                    tap("اطلاعات")
+                    await("QA-source")
+                    passed++
+                    back()
+                    await("منبع جدید")
+                    tap("منبع جدید")
+                    await("ذخیره منبع")
+                    capture("source-add")
+                    tap("ذخیره منبع")
+                    await("لطفاً نام منبع را وارد کنید")
+                    passed++
+                    enter("نام", "QA-wallet")
+                    tap("نقدی")
+                    await("مانده اولیه")
+                    enter("مانده اولیه", "125000")
+                    capture("source-cash")
+                    tap("ذخیره منبع")
+                    await("QA-wallet")
+                    tap("QA-wallet")
+                    await("تعهدات")
+                    capture("source-empty")
+                    val ledger = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.TransactionRepository>()
+                    val account = kotlinx.coroutines.runBlocking { ledger.observeSources().first().single { it.name == "QA-wallet" } }
+                    check(account.balance == 125000L)
+                    tap("ثبت تراکنش")
+                    tap("تمام")
+                    await("QA-wallet")
+                    capture("source-entry")
+                    tap("منبع")
+                    await("تأیید انتخاب")
+                    tap("بانک ملت")
+                    val screen = Rect()
+                    uiAutomation.rootInActiveWindow.getBoundsInScreen(screen)
+                    await("fully visible confirmation") {
+                        val bounds = Rect()
+                        it.getBoundsInScreen(bounds)
+                        it.matches("تأیید انتخاب") && bounds.bottom < screen.bottom - 32
+                    }
+                    capture("081-three")
+                    tap("تأیید انتخاب")
+                    await("بانک ملت")
+                    passed++
                 }
                 "advisor" -> {
                     stage = section

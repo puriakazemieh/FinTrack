@@ -91,6 +91,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
         ) { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.Dashboard>()
             DashboardScreen(
+                onOpenSource = { navController.navigate(Screen.SourceDetail(it)) },
                 customizeHome = args.customizeHome,
                 showAddTransaction = args.showAddTransaction,
                 smsDraftId = args.smsDraftId,
@@ -664,7 +665,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
             SearchScreen(
                 onBack = { navController.popBackStack() },
                 onNavigateToCategory = { cat -> navigateToTransactions(cat) },
-                onNavigateToSource = { src -> navigateToTransactions(src) },
+                onNavigateToSource = { src -> src.id?.let { navController.navigate(Screen.SourceDetail(it)) } },
                 onNavigateToPerson = { p -> navigateToTransactions(p) },
                 onNavigateToTag = { t -> navigateToTransactions(t) },
                 onNavigateToTransactionType = { type -> navigateToTransactions(type) }

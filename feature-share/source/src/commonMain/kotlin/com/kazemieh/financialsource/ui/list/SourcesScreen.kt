@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -42,10 +42,16 @@ fun SourcesScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var reorderedList by remember(state.sources) { mutableStateOf(state.sources) }
 
+    val visible = reorderedList.filter {
+        it.name.contains(state.searchQuery, ignoreCase = true) ||
+            it.description?.contains(state.searchQuery, ignoreCase = true) == true
+    }
+    var managing by remember { mutableStateOf(false) }
     ReorderableEntityScaffold(
         title = stringResource(Res.string.backup_stats_sources),
         onBack = onBack,
         isReorderMode = state.isReorderShow,
+        menuIcon = DesignIcons.Ellipsis,
         onStartReorder = { viewModel.onIntent(SourceIntent.OnToggleReorder) },
         onConfirmReorder = {
             val positions = reorderedList.mapIndexed { index, source ->
@@ -60,6 +66,7 @@ fun SourcesScreen(
                 afterSearch = { SourceBalancesHeader(state.balancesByCurrency) },
                 addLabel = stringResource(Res.string.label_new_source),
                 dockAddButton = true,
+                onManage = { managing = true },
                 onReorder = { viewModel.onIntent(SourceIntent.OnToggleReorder) },
                 title = stringResource(Res.string.backup_stats_sources),
                 query = state.searchQuery,
@@ -67,21 +74,19 @@ fun SourcesScreen(
                 showActions = !state.isReorderShow,
                 isReorderMode = state.isReorderShow,
                 onMove = { from, to ->
-                    reorderedList = reorderedList.toMutableList().apply {
-                        add(to, removeAt(from))
-                    }
+                    val moved = visible.toMutableList().apply { add(to, removeAt(from)) }.iterator()
+                    val visibleIds = visible.mapTo(mutableSetOf()) { it.id }
+                    reorderedList = reorderedList.map { if (it.id in visibleIds) moved.next() else it }
                 },
-                items = reorderedList.filter {
-                    it.name.contains(state.searchQuery, ignoreCase = true) ||
-                            it.description?.contains(state.searchQuery, ignoreCase = true) == true
-                }.map { source ->
+                items = visible.map { source ->
                     EntityItem(
                         id = source.id ?: 0L,
                         name = source.name,
                         sub = if (state.balancesByCurrency.size > 1) sourceCurrency(source.currencyCode).symbol
                             else stringResource(Res.string.label_balance),
-                        badge = if (LocalHideBalance.current) "••••••" else source.balance.toPersianPrice().withLRM(),
+                        badge = if (LocalHideBalance.current) "••••••" else localizedDigits(source.balance.toPersianPrice()).withLRM(),
                         color = if (source.balance < 0) MaterialTheme.colorScheme.error else LocalFintrackColors.current.text,
+                        symbol = source.walletSymbol(),
                         iconId = source.iconId,
                         colorId = source.colorId,
                         isDefault = source.isDefault,
@@ -119,6 +124,11 @@ fun SourcesScreen(
             )
         }
 
+        if (managing) SourceManageBottomSheet(
+            onDismiss = { managing = false },
+            onNavigateToTransactions = onNavigateToTransactions
+        )
+
         if (state.isAddShow) {
             AddSourceBottomSheet(
                 selectedSource = state.selectedSources,
@@ -148,14 +158,19 @@ private fun SourceBalancesHeader(balances: List<SourceCurrencyBalance>) {
             Box(if (balances.size == 1) Modifier.fillParentMaxWidth() else Modifier.width(260.dp)) {
                 FinancialSummaryCard(
                     title = stringResource(Res.string.record_total),
-                    value = if (hidden) "••••••" else total.balance?.toPersianPrice()?.withLRM()
+                    value = if (hidden) "••••••" else total.balance?.let { localizedDigits(it.toPersianPrice()).withLRM() }
                         ?: stringResource(Res.string.source_balance_out_of_range),
                     unit = total.currency.symbol,
                     modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
-                    titleIcon = { Icon(Icons.Default.AccountBalanceWallet, null, Modifier.size(20.dp),
+                    titleIcon = { Icon(DesignIcons.Wallet, null, Modifier.size(20.dp),
                         tint = LocalFintrackColors.current.onBalance) }
                 )
             }
         }
     }
+}
+
+// Preserve custom cash icons and bank logos. Legacy card records use the generic wallet.
+internal fun Source.walletSymbol() = DesignIcons.Wallet.takeIf {
+    (type == com.kazemieh.financialsource.ui.add.TypeSource.CREDIT.ordinal && iconId < 1000) || iconId == 1
 }

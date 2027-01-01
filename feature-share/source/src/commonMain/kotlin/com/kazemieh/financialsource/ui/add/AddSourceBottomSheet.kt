@@ -175,25 +175,6 @@ fun AddSourceContent(
         ),
         onPrimaryClick = { onIntent(AddSourceIntent.Save) },
         onClose = { onIntent(AddSourceIntent.OnDismiss) },
-        onFilterClick = if (state.mode is AddSourceMode.Edit && onNavigateToTransactions != null) {
-            {
-                onNavigateToTransactions(
-                    Source(
-                        id = state.mode.sourceId,
-                        name = state.draft.name,
-                        description = state.draft.description,
-                        balance = state.draft.balance,
-                        currencyCode = state.draft.currencyCode,
-                        type = state.draft.type.ordinal,
-                        cardNumber = state.draft.cardNumber,
-                        colorId = state.draft.colorId ?: 1,
-                        iconId = state.draft.iconId ?: 1
-                    )
-                )
-                onIntent(AddSourceIntent.OnDismiss)
-
-            }
-        } else null,
     ) {
         LazyColumn(
             state = fields,
@@ -203,7 +184,8 @@ fun AddSourceContent(
         ) {
             item {
                 RecordHero(
-                    icon = icons.getOrNull(selectedIconIndex) ?: FinTrackIcons.findIcon(draft.iconId),
+                    icon = icons.getOrNull(selectedIconIndex)?.takeUnless { credit && it.id == 1000 && !draft.isIconManuallySelected },
+                    fallback = com.kazemieh.designsystem.DesignIcons.Wallet,
                     onClick = { onIntent(if (state.isPickerOpen) AddSourceIntent.ClosePicker else AddSourceIntent.OpenPicker) },
                     swatch = draft.colorId?.let { colors.getOrNull(selectedColorIndex) }
                 )
@@ -240,12 +222,22 @@ fun AddSourceContent(
                     }
                 }
             }
+            if (onDeleteClick != null) item {
+                EntityDeleteButton(stringResource(Res.string.entity_delete_source), onDeleteClick)
+            }
             recordDetailsHeader(details)
             if (details.expanded) {
                 item {
                     RecordGroup {
                         if (state.mode is AddSourceMode.Edit) {
                             SourceTypeSelector(draft.type) { onIntent(AddSourceIntent.UpdateType(it)) }
+                            val original = state.existingSource
+                            if (original != null && onNavigateToTransactions != null) {
+                                RecordRow(stringResource(Res.string.entity_view_transactions), onClick = {
+                                    onNavigateToTransactions(original)
+                                    onIntent(AddSourceIntent.OnDismiss)
+                                }) { FintrackBodyMediumText(original.name) }
+                            }
                         }
                         RecordInput(
                             label = stringResource(Res.string.description_label),
@@ -283,9 +275,6 @@ fun AddSourceContent(
                     val card = draft.cardNumber.orEmpty()
                     CardItem(name = draft.name, cardNumber = card, bank = remember(card) { Bank.fromCardNumber(card) }, iconId = draft.iconId)
                 }
-            }
-            if (onDeleteClick != null) item {
-                EntityDeleteButton(stringResource(Res.string.entity_delete_source), onDeleteClick)
             }
         }
     }

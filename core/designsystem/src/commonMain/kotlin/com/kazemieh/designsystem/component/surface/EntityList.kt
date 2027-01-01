@@ -12,6 +12,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,6 +104,7 @@ fun EntityList(
     itemGroups: List<EntityItemGroup>? = null,
     dockAddButton: Boolean = false,
     onReorder: (() -> Unit)? = null,
+    onManage: (() -> Unit)? = null,
     initialSelectionId: Long? = null,
     onConfirmItem: ((EntityItem) -> Unit)? = null,
     selectable: (EntityItem) -> Boolean = { true },
@@ -243,6 +245,7 @@ fun EntityList(
                                         item = item,
                                         mainColor = color,
                                         showActions = showActions,
+                                        compactActions = onManage != null,
                                         onEdit = { onEditClick(item) },
                                         onDelete = { onDeleteClick(item) },
                                         onSetDefault = onSetDefaultClick?.let { callback -> { callback(item) } },
@@ -271,12 +274,12 @@ fun EntityList(
                                 Text(stringResource(Res.string.label_management),
                                     Modifier.padding(horizontal = inset, vertical = 16.dp),
                                     fontSize = 17.sp, fontWeight = FontWeight.Bold, color = palette.text)
-                                FintrackCard(Modifier.fillMaxWidth().padding(horizontal = inset), padding = 10.dp, onClick = onReorder) {
+                                FintrackCard(Modifier.fillMaxWidth().padding(horizontal = inset), padding = if (onManage != null) 14.dp else 10.dp, onClick = onManage ?: onReorder) {
                                     Row(Modifier.fillMaxWidth().heightIn(min = 42.dp),
                                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         Box(Modifier.size(42.dp).background(palette.accentSoft, RoundedCornerShape(17.dp)),
                                             contentAlignment = Alignment.Center) {
-                                            Icon(DesignIcons.GripVertical, null, Modifier.size(21.dp), tint = palette.accent)
+                                            Icon(if (onManage != null) DesignIcons.Settings2 else DesignIcons.GripVertical, null, Modifier.size(21.dp), tint = palette.accent)
                                         }
                                         Column(Modifier.weight(1f)) {
                                             Text(stringResource(Res.string.record_manage), fontSize = 15.sp,
@@ -387,6 +390,7 @@ fun EntityRow(
     onMoveUp: () -> Unit = {},
     onMoveDown: () -> Unit = {},
     checked: Boolean? = null,
+    compactActions: Boolean = false,
     shape: Shape = MaterialTheme.shapes.large
 ) {
     val surfaceColors = LocalFintrackColors.current
@@ -398,13 +402,18 @@ fun EntityRow(
         modifier = modifier
             .padding(start = if (isSubCategory) 24.dp else 0.dp)
             .then(if (checked != null) Modifier.semantics { selected = checked } else Modifier)
-            .clickable(enabled = !isReorderMode, onClick = onClick),
+            .then(if (compactActions && showActions) Modifier.combinedClickable(
+                onClick = onClick,
+                onLongClickLabel = stringResource(Res.string.entity_actions, item.name),
+                onLongClick = { actionsExpanded = true }
+            ) else Modifier.clickable(enabled = !isReorderMode, onClick = onClick)),
         shape = shape,
         tone = CardTone.Default,
-        padding = 10.dp
+        padding = if (compactActions) 0.dp else 10.dp
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(if (compactActions)
+                Modifier.padding(horizontal = 14.dp, vertical = 3.dp).heightIn(min = 62.dp) else Modifier),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -455,7 +464,7 @@ fun EntityRow(
                         color = surfaceColors.text,
                         maxLines = 1
                     )
-                    if (item.isDefault) {
+                    if (item.isDefault && !compactActions) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
@@ -532,7 +541,7 @@ fun EntityRow(
                         color = surfaceColors.text2
                     )
                 }
-            } else if (showActions) {
+            } else if (showActions && !compactActions) {
                 Box {
                     IconButton(onClick = { actionsExpanded = true }) {
                         Icon(DesignIcons.EllipsisVertical,

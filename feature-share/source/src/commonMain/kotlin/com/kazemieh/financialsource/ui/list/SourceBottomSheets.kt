@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,6 +26,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +41,7 @@ import androidx.compose.ui.Modifier
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FinTrackLeadingIcon
@@ -97,7 +100,16 @@ private fun SourceBottomSheetCore(
         }
     }
 
+    // Choose the initial sheet anchor from the real list, including the empty case.
+    if (!state.loaded) return
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+    val pickerHeight = when {
+        !clickable || isEditMode || state.isReorderShow -> androidx.compose.ui.unit.Dp.Infinity
+        largeText -> 528.dp
+        state.sources.size > 2 -> 472.dp
+        else -> 410.dp
+    }
 
     ModalBottomSheet(
         scrimColor = DesignEffects.sheetScrim,
@@ -112,7 +124,7 @@ private fun SourceBottomSheetCore(
     ) {
         Box(
             modifier = Modifier
-                .heightIn(max = if (clickable) 442.dp else androidx.compose.ui.unit.Dp.Infinity)
+                .heightIn(max = pickerHeight)
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
@@ -122,28 +134,35 @@ private fun SourceBottomSheetCore(
             ) {
                 ScreenHeader(
                     title = stringResource(if (clickable) Res.string.record_source else Res.string.source),
-                    onClose = {
-                        viewModel.onIntent(SourceIntent.ResetFlags)
-                        onDismiss()
-                    },
+                    titleMaxLines = 2,
                     trailingContent = {
-                        if (showEditButton) {
-                            Row {
-                                IconButton(onClick = { viewModel.onIntent(SourceIntent.OnToggleReorder) }) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.Sort,
-                                        contentDescription = null,
-                                        tint = if (state.isReorderShow) FintrackGreen else LocalFintrackColors.current.text2
-                                    )
+                        if (state.isReorderShow || !clickable) {
+                            IconButton(onClick = { viewModel.onIntent(SourceIntent.OnToggleReorder) }) {
+                                Icon(if (state.isReorderShow) DesignIcons.Check else DesignIcons.Settings2,
+                                    stringResource(if (state.isReorderShow) Res.string.label_done else Res.string.record_reorder),
+                                    tint = LocalFintrackColors.current.accent)
+                            }
+                        } else if (showEditButton) {
+                            var menu by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { menu = true }) {
+                                    Icon(DesignIcons.Ellipsis, stringResource(Res.string.record_manage),
+                                        tint = LocalFintrackColors.current.text2)
                                 }
-                                TextButton(onClick = { isEditMode = !isEditMode }) {
-                                    FintrackLabelMediumText(
-                                        text = if (isEditMode) stringResource(Res.string.cancell_) else stringResource(
-                                            Res.string.edit
-                                        )
-                                    )
+                                DropdownMenu(menu, { menu = false }) {
+                                    DropdownMenuItem(text = {
+                                        Text(stringResource(if (isEditMode) Res.string.cancell_ else Res.string.edit))
+                                    }, onClick = { menu = false; isEditMode = !isEditMode })
+                                    DropdownMenuItem(text = { Text(stringResource(Res.string.record_reorder)) },
+                                        onClick = { menu = false; viewModel.onIntent(SourceIntent.OnToggleReorder) })
                                 }
                             }
+                        }
+                        IconButton(onClick = {
+                            viewModel.onIntent(SourceIntent.ResetFlags)
+                            onDismiss()
+                        }) {
+                            Icon(DesignIcons.X, stringResource(Res.string.a11y_close), tint = LocalFintrackColors.current.text)
                         }
                     }
                 )
@@ -156,6 +175,7 @@ private fun SourceBottomSheetCore(
                     title = stringResource(Res.string.backup_stats_sources),
                     addLabel = stringResource(Res.string.label_new_source),
                     initialSelectionId = selectedId,
+                    dockAddButton = true,
                     onConfirmItem = if (clickable && !isEditMode) { item ->
                         state.filteredSources.find { it.id == item.id }?.let {
                             viewModel.onIntent(SourceIntent.SelectedSource(it))
@@ -179,18 +199,21 @@ private fun SourceBottomSheetCore(
                             EntityItem(
                                 id = source.id ?: 0L,
                                 name = source.name,
-                                sub = if (com.kazemieh.designsystem.LocalHideBalance.current) null else
-                                    source.formattedBalance + " " + sourceCurrency(source.currencyCode).symbol,
+                                sub = when {
+                                    com.kazemieh.designsystem.LocalHideBalance.current -> null
+                                    clickable && !isEditMode -> stringResource(Res.string.label_balance)
+                                    else -> source.formattedBalance + " " + sourceCurrency(source.currencyCode).symbol
+                                },
+                                symbol = source.walletSymbol(),
+                                tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
                                 iconId = source.iconId,
                                 colorId = source.colorId,
                                 isDefault = !clickable && source.isDefault
                             )
                         },
                     onItemClick = { item ->
-                        if (clickable) {
-                            state.sources.find { it.id == item.id }?.let {
-                                viewModel.onIntent(SourceIntent.SelectedSource(it))
-                            }
+                        state.sources.find { it.id == item.id }?.let {
+                            viewModel.onIntent(if (isEditMode) SourceIntent.OnEditClick(it) else SourceIntent.SelectedSource(it))
                         }
                     },
                     onAddClick = { viewModel.onIntent(SourceIntent.OnAddSourceClick) },
@@ -230,7 +253,9 @@ private fun SourceBottomSheetCore(
                     onDismiss()
                 }
             },
-            setSource = { viewModel.onIntent(SourceIntent.SelectedSource(it)) }
+            setSource = {
+                viewModel.onIntent(if (clickable && !isEditMode) SourceIntent.SelectedSource(it) else SourceIntent.ResetFlags)
+            }
         )
     }
 

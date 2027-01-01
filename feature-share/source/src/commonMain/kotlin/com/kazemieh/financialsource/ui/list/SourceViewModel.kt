@@ -32,6 +32,7 @@ class SourceViewModel(
     private val _effect = Channel<SourceEffect>()
     val effect = _effect.receiveAsFlow()
 
+    private var observation: kotlinx.coroutines.Job? = null
     private val _searchQuery = MutableStateFlow("")
 
     fun onIntent(intent: SourceIntent) {
@@ -51,7 +52,7 @@ class SourceViewModel(
                 viewModelScope.launch {
                     _effect.send(SourceEffect.AddedSource(intent.selectedSources))
                     _searchQuery.value = ""
-                    _state.update { SourceState() }
+                    _state.update { it.copy(selectedSources = null, isAddShow = false, isDeleteShow = false, isReorderShow = false) }
                 }
             }
 
@@ -108,7 +109,8 @@ class SourceViewModel(
     }
 
     private fun loadAllFinancialSource() {
-        viewModelScope.launch {
+        if (observation?.isActive == true) return
+        observation = viewModelScope.launch {
             observeSourcesUseCase()
                 .combine(_searchQuery) { sources, query ->
                     val filtered = sources.filter {
@@ -121,6 +123,7 @@ class SourceViewModel(
                 .collect { (all, filtered, balances) ->
                     _state.update {
                         it.copy(
+                            loaded = true,
                             sources = all,
                             filteredSources = filtered,
                             items = filtered.map { s -> s.toItemUi() }.toSet(),
@@ -144,7 +147,8 @@ data class SourceState(
     val isAddShow: Boolean = false,
     val searchQuery: String = "",
     val balancesByCurrency: List<SourceCurrencyBalance> = emptyList(),
-    val isReorderShow: Boolean = false
+    val isReorderShow: Boolean = false,
+    val loaded: Boolean = false
 )
 
 

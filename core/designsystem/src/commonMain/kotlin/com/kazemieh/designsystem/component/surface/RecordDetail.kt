@@ -8,6 +8,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import com.kazemieh.designsystem.CalendarSystem
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.jalali.JalaliCalendar
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -38,6 +46,7 @@ fun RecordDetail(
     onAdd: () -> Unit,
     summary: @Composable () -> Unit,
     relatedTitles: List<String>,
+    sourceHistory: Boolean = false,
     information: @Composable ColumnScope.() -> Unit = {},
     related: @Composable (Int) -> Unit
 ) {
@@ -45,7 +54,25 @@ fun RecordDetail(
     var section by rememberSaveable { mutableStateOf(0) }
     val palette = LocalFintrackColors.current
     val inset = LocalSpacing.current.pageInset
-    FintrackScreen(title = name, onBack = onBack) {
+    var showActions by remember { mutableStateOf(false) }
+    val calendar = LocalCalendarSystem.current
+    val zone = TimeZone.currentSystemDefault()
+    fun month(row: TransactionWithRelations): String {
+        val timestamp = row.transaction.timeStamp
+        return when (calendar) {
+            CalendarSystem.JALALI -> JalaliCalendar.fromTimestamp(timestamp, zone).let { "${it.monthString} ${it.year}" }
+            CalendarSystem.GREGORIAN -> Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(zone).let {
+                "${it.monthNumber.toString().padStart(2, '0')} / ${it.year}"
+            }
+        }
+    }
+    if (showActions) EntityActionsBottomSheet(name, isDefault = onDelete == null,
+        onDismiss = { showActions = false }, onEdit = onEdit, onDelete = onDelete ?: {}, onFilter = onFilter)
+    FintrackScreen(title = name, onBack = onBack, trailingContent = {
+        if (sourceHistory) IconButton(onClick = { showActions = true }) {
+            Icon(DesignIcons.Ellipsis, stringResource(Res.string.entity_actions, name), tint = palette.text)
+        }
+    }) {
         Column(Modifier.fillMaxSize()) {
             summary()
             Tabs(listOf(stringResource(Res.string.navigation_transactions),
@@ -53,11 +80,13 @@ fun RecordDetail(
                 page, { page = it }, Modifier.padding(horizontal = inset, vertical = 8.dp))
             Box(Modifier.weight(1f)) {
                 when (page) {
-                    0 -> LazyColumn(contentPadding = PaddingValues(horizontal = inset, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    0 -> LazyColumn(contentPadding = PaddingValues(horizontal = inset, vertical = if (sourceHistory) 0.dp else 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (sourceHistory) 6.dp else 10.dp)) {
                         item {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(Res.string.recent_transactions), Modifier.weight(1f),
+                                val heading = if (sourceHistory && transactions.isNotEmpty())
+                                    localizedDigits(month(transactions.first())) else stringResource(Res.string.recent_transactions)
+                                Text(heading, Modifier.weight(1f),
                                     color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 TextButton(onClick = onFilter) {
                                     Text(stringResource(Res.string.view_all), fontSize = 13.sp, color = palette.accent)
@@ -65,10 +94,15 @@ fun RecordDetail(
                             }
                         }
                         if (transactions.isEmpty()) item { EmptyList() }
-                        if (transactions.size > 0) item {
+                        val count = when {
+                            transactions.size < 2 -> transactions.size
+                            sourceHistory && month(transactions[0]) != month(transactions[1]) -> 1
+                            else -> 2
+                        }
+                        if (count > 0) item {
                             RecordGroup {
-                                transactions.take(2).forEach { row ->
-                                    RecordTransaction(row) { onTransactionClick(row) }
+                                transactions.take(count).forEach { row ->
+                                    TransactionSummary(row, Modifier.clickable { onTransactionClick(row) }, recent = sourceHistory)
                                 }
                             }
                         }
@@ -79,9 +113,13 @@ fun RecordDetail(
                                 if (onDelete != null) DetailAction(DesignIcons.Trash2, stringResource(Res.string.delete), onDelete)
                             }
                         }
-                        items((transactions.size - 2).coerceAtLeast(0)) { index ->
-                            val row = transactions[index + 2]
-                            RecordGroup { RecordTransaction(row) { onTransactionClick(row) } }
+                        items(transactions.size - count) { index ->
+                            val row = transactions[index + count]
+                            if (sourceHistory && month(row) != month(transactions[index + count - 1])) {
+                                Text(localizedDigits(month(row)), Modifier.padding(vertical = 8.dp),
+                                    color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            }
+                            RecordGroup { TransactionSummary(row, Modifier.clickable { onTransactionClick(row) }, recent = sourceHistory) }
                         }
                     }
                     1 -> Column(Modifier.fillMaxSize()) {
@@ -118,9 +156,4 @@ private fun RowScope.DetailAction(icon: ImageVector, label: String, onClick: () 
             Text(label, color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
-}
-
-@Composable
-private fun RecordTransaction(row: TransactionWithRelations, onClick: () -> Unit) {
-    TransactionSummary(row, Modifier.clickable(onClick = onClick))
 }

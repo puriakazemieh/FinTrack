@@ -128,6 +128,7 @@ fun DashboardScreen(
     customizeHome: Boolean = false,
     viewModel: DashboardViewModel = koinViewModel(),
     onNavigateToTransactions: (Any?) -> Unit = {},
+    onOpenSource: (Long) -> Unit,
     onNavigateToSearch: () -> Unit = {},
     onNavigateToBudget: () -> Unit = {},
     onNavigateToGoal: () -> Unit = {},
@@ -227,7 +228,7 @@ fun DashboardScreen(
                         onToggleVisibility = { viewModel.onIntent(DashboardIntent.ToggleBalanceVisibility) },
                         onAddSourceClick = { viewModel.onIntent(DashboardIntent.ShowAddSource()) },
                         onSourceClick = { source ->
-                            viewModel.onIntent(DashboardIntent.ShowAddSource(source))
+                            source.id?.let(onOpenSource)
                         },
                         modifier = Modifier.padding(horizontal = space.pageInset)
                     )
