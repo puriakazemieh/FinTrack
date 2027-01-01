@@ -1,0 +1,11 @@
+<resources>
+    <string name="goal_form_saving">پس‌انداز</string>
+    <string name="goal_form_debt">کاهش بدهی</string>
+    <string name="goal_form_initial">مبلغ اولیه</string>
+    <string name="goal_form_date">تاریخ هدف</string>
+    <string name="goal_form_clear_date">پاک کردن تاریخ هدف</string>
+    <string name="goal_list_saved_for">پس‌انداز %1$s</string>
+    <string name="goal_list_target">هدف %1$s</string>
+    <string name="goal_list_remaining">%1$s تا هدف</string>
+    <string name="goal_contribution_goal">هدف</string>
+</resources>

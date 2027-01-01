@@ -1,6 +1,9 @@
 package com.kazemieh.goals.presentation
 
 import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordRow
+import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.LocalCurrency
 import com.kazemieh.designsystem.component.surface.Tabs
 import com.kazemieh.designsystem.component.surface.WidgetRecord
@@ -12,6 +15,7 @@ import com.kazemieh.designsystem.component.surface.ListAddButton
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import com.kazemieh.common.separateWithCommas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -72,6 +76,7 @@ fun GoalScreen(
     var selectedGoalId by rememberSaveable { mutableLongStateOf(0L) }
     var amountToAdd by rememberSaveable { mutableStateOf("") }
 
+    var detailGoalId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showStages by rememberSaveable { mutableStateOf(false) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var showBaskets by rememberSaveable { mutableStateOf(false) }
@@ -94,7 +99,7 @@ fun GoalScreen(
                     if (showSearch) viewModel.onIntent(GoalIntent.UpdateSearchQuery(""))
                     showSearch = !showSearch
                 }) {
-                    Icon(if (showSearch) DesignIcons.X else DesignIcons.Search,
+                    Icon(if (showSearch) DesignIcons.X else DesignIcons.Ellipsis,
                         stringResource(if (showSearch) Res.string.a11y_close else Res.string.label_search))
                 }
             }
@@ -108,8 +113,8 @@ fun GoalScreen(
             )
 
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = space.pageInset, vertical = space.mediumLarge),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = space.pageInset, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(space.medium)
             ) {
                 when (state.currentTab) {
@@ -135,12 +140,7 @@ fun GoalScreen(
                         items(results, key = { it.id }) { goal ->
                             GoalCard(
                                 goal = goal,
-                                onAddAmount = {
-                                    selectedGoalId = goal.id
-                                    amountToAdd = ""
-                                    showAddAmountDialog = true
-                                },
-                                onEdit = { viewModel.onIntent(GoalIntent.ShowAddGoal(goal)) }
+                                onClick = { detailGoalId = goal.id }
                             )
                         }
                         item {
@@ -168,28 +168,27 @@ fun GoalScreen(
                     }
                 }
 
-                item { Spacer(Modifier.height(100.dp)) }
             }
-        }
 
-        ListAddButton(
-            label = stringResource(when (state.currentTab) {
-                GoalTab.BASKET -> Res.string.savings_create_basket
-                GoalTab.ROADMAP -> if (fund == null) Res.string.list_create_goal else Res.string.savings_view_fund
-                GoalTab.GOALS -> Res.string.list_create_goal
-            }),
-            onClick = {
-                when (state.currentTab) {
-                    GoalTab.BASKET -> {
-                        createBasket = true
-                        showBaskets = true
+            ListAddButton(
+                label = stringResource(when (state.currentTab) {
+                    GoalTab.BASKET -> Res.string.savings_create_basket
+                    GoalTab.ROADMAP -> if (fund == null) Res.string.list_create_goal else Res.string.savings_view_fund
+                    GoalTab.GOALS -> Res.string.list_create_goal
+                }),
+                onClick = {
+                    when (state.currentTab) {
+                        GoalTab.BASKET -> {
+                            createBasket = true
+                            showBaskets = true
+                        }
+                        GoalTab.ROADMAP -> viewModel.onIntent(GoalIntent.ShowAddGoal(fund))
+                        GoalTab.GOALS -> viewModel.onIntent(GoalIntent.ShowAddGoal())
                     }
-                    GoalTab.ROADMAP -> viewModel.onIntent(GoalIntent.ShowAddGoal(fund))
-                    GoalTab.GOALS -> viewModel.onIntent(GoalIntent.ShowAddGoal())
                 }
-            },
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
+            )
+
+        }
 
         if (showStages) {
             RoadmapStages(state) { showStages = false }
@@ -209,6 +208,24 @@ fun GoalScreen(
             AddGoalBottomSheet(
                 goal = state.selectedGoal,
                 onDismiss = { viewModel.onIntent(GoalIntent.ShowAddGoal()) }
+            )
+        }
+
+        state.goals.firstOrNull { it.id == detailGoalId }?.let { goal ->
+            GoalDetailSheet(
+                goal = goal,
+                basket = state.baskets.find { it.id == goal.basketId }?.name,
+                onDismiss = { detailGoalId = null },
+                onEdit = {
+                    detailGoalId = null
+                    viewModel.onIntent(GoalIntent.ShowAddGoal(goal))
+                },
+                onContribution = {
+                    detailGoalId = null
+                    selectedGoalId = goal.id
+                    amountToAdd = ""
+                    showAddAmountDialog = true
+                }
             )
         }
 
@@ -257,16 +274,16 @@ private fun RoundUpSummaryCard(state: GoalState, onClick: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = DesignIcons.Coins,
-                contentDescription = null,
-                tint = surfaceColors.accent
-            )
+            Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(surfaceColors.accentSoft),
+                contentAlignment = Alignment.Center) {
+                Icon(DesignIcons.Coins, null, tint = surfaceColors.accent)
+            }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 FintrackTitleMediumText(text = stringResource(Res.string.savings_auto))
-                FintrackBodyMediumText(text = subtitle, color = surfaceColors.text3)
+                FintrackBodyMediumText(text = subtitle, color = surfaceColors.text2)
             }
+            Icon(DesignIcons.ChevronRight, null, Modifier.size(16.dp), tint = surfaceColors.text2)
         }
     }
 }
@@ -383,7 +400,7 @@ private fun GoalTabs(selected: GoalTab, onSelect: (GoalTab) -> Unit) {
         ),
         active = order.indexOf(selected),
         onChange = { onSelect(order[it]) },
-        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 6.dp)
+        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp)
     )
 }
 
@@ -647,51 +664,95 @@ private fun ManageBasketsBottomSheet(
 @Composable
 private fun GoalSummaryHero(state: GoalState) {
     val hidden = LocalHideBalance.current
+    val colors = LocalFintrackColors.current
+    val goal = state.goals.firstOrNull { it.progress < 1f } ?: state.goals.firstOrNull()
     FinancialSummaryCard(
-        title = stringResource(Res.string.label_total_saved),
-        value = if (hidden) "••••••" else localizedDigits(state.totalSavedAmount.separateWithCommas())
+        title = goal?.let { stringResource(Res.string.goal_list_saved_for, it.name) }
+            ?: stringResource(Res.string.label_total_saved),
+        value = if (hidden) "••••••" else (goal?.savedAmount ?: 0).separateWithCommas(),
+        unit = goal?.let { localizedCurrencyUnit(com.kazemieh.money.Currency.valueOf(it.currencyCode)) },
+        titleIcon = { Icon(DesignIcons.Target, null, tint = colors.onBalance) }
     ) {
-        FintrackBodyMediumText(
-            text = localizedDigits(
-                stringResource(
-                    Res.string.label_goal_summary,
-                    if (hidden) "••••••" else state.totalTargetAmount.separateWithCommas(),
-                    state.totalPercent
-                )
-            ),
-            color = LocalFintrackColors.current.onBalance
-        )
+        if (goal != null) {
+            FintrackLabelMediumText(
+                stringResource(Res.string.goal_list_target, widgetAmount(goal.targetAmount, goal.currencyCode)) +
+                    (goal.endDate?.let { " · " + DateUtils.formatDate(it) } ?: ""),
+                color = colors.onBalance
+            )
+        }
     }
 }
 
 @Composable
-private fun GoalCard(
-    goal: com.kazemieh.common.model.Goal,
-    onAddAmount: () -> Unit,
-    onEdit: () -> Unit
-) {
+private fun GoalCard(goal: Goal, onClick: () -> Unit) {
     val colors = LocalFintrackColors.current
-    FintrackCard(padding = 0.dp, onClick = onEdit) {
-        Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
+    FintrackCard(Modifier.fillMaxWidth(), onClick = onClick) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 FintrackTitleMediumText(goal.name, Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                IconButton(onClick = onAddAmount) {
-                    Icon(DesignIcons.Plus, stringResource(Res.string.label_add_to_goal),
-                        Modifier.size(20.dp), tint = colors.accent)
-                }
-                Text(stringResource(Res.string.percentage_format, localizedDigits(goal.percent.toString())),
-                    fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.accent)
+                FintrackLabelMediumText(
+                    stringResource(Res.string.percentage_format, localizedDigits(goal.percent.toString())),
+                    color = colors.text, fontWeight = FontWeight.Bold
+                )
             }
-            WidgetProgress(goal.progress)
-            Spacer(Modifier.height(8.dp))
+            GoalProgress(goal.progress)
             FintrackLabelMediumText(
-                text = stringResource(Res.string.budget_detail_spent,
-                    widgetAmount(goal.savedAmount, goal.currencyCode),
-                    widgetAmount(goal.targetAmount, goal.currencyCode)),
+                stringResource(Res.string.goal_list_remaining,
+                    widgetAmount((goal.targetAmount - goal.savedAmount).coerceAtLeast(0), goal.currencyCode)),
                 color = colors.text2
             )
-            if (goal.description.isNotBlank()) {
-                FintrackLabelSmallText(goal.description, color = colors.text2, maxLines = 2)
+        }
+    }
+}
+
+@Composable
+private fun GoalProgress(progress: Float) {
+    val colors = LocalFintrackColors.current
+    Box(Modifier.fillMaxWidth().height(9.dp).clip(CircleShape).background(colors.divider)) {
+        Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape)
+            .background(colors.accent))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GoalDetailSheet(
+    goal: Goal,
+    basket: String?,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onContribution: () -> Unit
+) {
+    SheetFrame(
+        title = goal.name,
+        onDismiss = onDismiss,
+        primaryButtonText = stringResource(Res.string.savings_increase),
+        onPrimaryClick = onContribution,
+        trailingContent = {
+            IconButton(onClick = onEdit) { Icon(DesignIcons.Pencil, stringResource(Res.string.edit)) }
+        }
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            GoalCard(goal, onClick = onEdit)
+            RecordGroup {
+                RecordRow(stringResource(Res.string.label_target_amount)) {
+                    FintrackBodyMediumText(widgetAmount(goal.targetAmount, goal.currencyCode))
+                }
+                RecordRow(stringResource(Res.string.label_saved_amount)) {
+                    FintrackBodyMediumText(widgetAmount(goal.savedAmount, goal.currencyCode))
+                }
+                goal.endDate?.let { date ->
+                    RecordRow(stringResource(Res.string.goal_form_date)) {
+                        FintrackBodyMediumText(DateUtils.formatDate(date))
+                    }
+                }
+                basket?.let {
+                    RecordRow(stringResource(Res.string.savings_baskets_tab)) { FintrackBodyMediumText(it) }
+                }
+                if (goal.description.isNotBlank()) {
+                    RecordRow(stringResource(Res.string.description)) { FintrackBodyMediumText(goal.description) }
+                }
             }
         }
     }
@@ -707,7 +768,7 @@ private fun AddAmountDialog(
     onAmountChange: (String) -> Unit
 ) {
     val colors = LocalFintrackColors.current
-    val unit = com.kazemieh.money.Currency.valueOf(goal.currencyCode).symbol
+    val unit = localizedCurrencyUnit(com.kazemieh.money.Currency.valueOf(goal.currencyCode))
     val amount = amountValue.toLongOrNull()
     val projected = balanceAfterContribution(goal.savedAmount, amount)
     val valid = projected != null
@@ -731,16 +792,19 @@ private fun AddAmountDialog(
                 value = amountValue,
                 visualTransformation = com.kazemieh.designsystem.component.NumberCommaTransformation(),
                 onValueChange = { input ->
-                    if (input.length <= 19 && input.all(Char::isDigit)) onAmountChange(input)
+                    if (input.length <= 19 && input.all(Char::isDigit)) {
+                        onAmountChange(input.map { it.digitToInt().digitToChar() }.joinToString(""))
+                    }
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                 singleLine = true,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
                 ),
-                textStyle = MaterialTheme.typography.headlineLarge.copy(
+                textStyle = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = if (amountValue.length > 10) 28.sp else 37.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    color = colors.text, fontWeight = FontWeight.Bold
+                    color = colors.accentDeep, fontWeight = FontWeight.Bold
                 ),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
                 decorationBox = { input ->
@@ -753,18 +817,19 @@ private fun AddAmountDialog(
             if (!valid && amountValue.isNotEmpty()) {
                 FintrackBodyMediumText(stringResource(Res.string.savings_invalid), color = MaterialTheme.colorScheme.error)
             }
-            FintrackCard(Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            RecordGroup {
+                RecordRow(stringResource(Res.string.goal_contribution_goal), showArrow = false) {
                     FintrackTitleMediumText(goal.name)
+                }
+            }
+            FintrackCard(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         FintrackBodyMediumText(stringResource(Res.string.savings_after))
                         FintrackBodyMediumText(stringResource(Res.string.percentage_format,
                             localizedDigits((progress * 100).toInt().toString())))
                     }
-                    LinearProgressIndicator(
-                        progress = { progress }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
-                        color = colors.action, trackColor = colors.divider
-                    )
+                    GoalProgress(progress)
                     if (!hidden) {
                         FintrackBodyMediumText(
                             stringResource(Res.string.budget_detail_spent,

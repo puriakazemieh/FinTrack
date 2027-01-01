@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.model.Goal
 import com.kazemieh.common.model.GoalTemplate
 import com.kazemieh.domain.usecase.GoalUseCases
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +24,8 @@ class AddGoalViewModel(
 
     private val _effect = Channel<AddGoalEffect>()
     val effect = _effect.receiveAsFlow()
+
+    private var originalGoal: Goal? = null
 
     init {
         observeData()
@@ -44,6 +47,7 @@ class AddGoalViewModel(
     fun onIntent(intent: AddGoalIntent) {
         when (intent) {
             is AddGoalIntent.InitialData -> {
+                originalGoal = intent.goal
                 if (intent.goal != null) {
                     intent.goal.let { goal ->
                         _state.update {
@@ -67,22 +71,24 @@ class AddGoalViewModel(
                     }
                 } else {
                     _state.update {
-                        it.copy(
-                            startDate = Clock.System.now().toEpochMilliseconds()
+                        AddGoalState(
+                            startDate = Clock.System.now().toEpochMilliseconds(),
+                            templates = it.templates,
+                            baskets = it.baskets
                         )
                     }
                 }
             }
             is AddGoalIntent.UpdateName -> _state.update { it.copy(name = intent.name) }
-            is AddGoalIntent.UpdateTargetAmount -> _state.update { it.copy(targetAmount = intent.amount) }
-            is AddGoalIntent.UpdateSavedAmount -> _state.update { it.copy(savedAmount = intent.amount) }
+            is AddGoalIntent.UpdateTargetAmount -> _state.update { it.copy(targetAmount = normalizedAmount(intent.amount, it.targetAmount)) }
+            is AddGoalIntent.UpdateSavedAmount -> _state.update { it.copy(savedAmount = normalizedAmount(intent.amount, it.savedAmount)) }
             is AddGoalIntent.UpdateStartDate -> _state.update { it.copy(startDate = intent.date) }
             is AddGoalIntent.UpdateEndDate -> {
                 _state.update { it.copy(endDate = intent.date) }
                 calculateMonthlyTarget()
             }
             is AddGoalIntent.UpdateRecurrence -> _state.update { it.copy(recurrence = intent.recurrence) }
-            is AddGoalIntent.UpdateMonthlyTarget -> _state.update { it.copy(monthlyTarget = intent.amount) }
+            is AddGoalIntent.UpdateMonthlyTarget -> _state.update { it.copy(monthlyTarget = normalizedAmount(intent.amount, it.monthlyTarget)) }
             is AddGoalIntent.UpdateType -> _state.update { it.copy(type = intent.type) }
             is AddGoalIntent.UpdateCategory -> _state.update { it.copy(category = intent.category) }
             is AddGoalIntent.UpdatePriority -> _state.update { it.copy(priority = intent.priority) }
@@ -114,34 +120,48 @@ class AddGoalViewModel(
         }
     }
 
+    private fun normalizedAmount(input: String, previous: String): String {
+        if (input.length > 19 || input.any { !it.isDigit() }) return previous
+        return input.map { it.digitToInt().digitToChar() }.joinToString("")
+    }
+
     private fun saveGoal() {
+        val current = _state.value
+        if (current.isLoading || !current.canSave) return
+        val target = current.targetAmount.toLongOrNull() ?: return
+        val goal = (originalGoal ?: Goal(name = current.name.trim(), targetAmount = target)).copy(
+            name = current.name.trim(),
+            targetAmount = target,
+            savedAmount = current.savedAmount.toLongOrNull() ?: 0,
+            startDate = current.startDate,
+            endDate = current.endDate,
+            recurrence = current.recurrence,
+            monthlyTarget = current.monthlyTarget.toLongOrNull() ?: 0,
+            type = current.type,
+            category = current.category,
+            priority = current.priority,
+            description = current.description,
+            templateId = current.templateId,
+            basketId = current.basketId
+        )
+        _state.update { it.copy(isLoading = true, saveFailed = false) }
         viewModelScope.launch {
-            val currentState = _state.value
-            val goal = Goal(
-                id = currentState.id,
-                name = currentState.name,
-                targetAmount = currentState.targetAmount.toLongOrNull() ?: 0L,
-                savedAmount = currentState.savedAmount.toLongOrNull() ?: 0L,
-                startDate = currentState.startDate,
-                endDate = currentState.endDate,
-                recurrence = currentState.recurrence,
-                monthlyTarget = currentState.monthlyTarget.toLongOrNull() ?: 0L,
-                type = currentState.type,
-                category = currentState.category,
-                priority = currentState.priority,
-                description = currentState.description,
-                templateId = currentState.templateId,
-                basketId = currentState.basketId
-            )
-            
-            if (goal.id == 0L) {
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.GoalCreated)
-                goalUseCases.addGoal(goal)
-            } else {
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.GoalUpdated)
-                goalUseCases.updateGoal(goal)
+            try {
+                if (goal.id == 0L) {
+                    goalUseCases.addGoal(goal)
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.GoalCreated)
+                } else {
+                    goalUseCases.updateGoal(goal)
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.GoalUpdated)
+                }
+                _effect.send(AddGoalEffect.GoalSaved)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update { it.copy(saveFailed = true) }
+            } finally {
+                _state.update { it.copy(isLoading = false) }
             }
-            _effect.send(AddGoalEffect.GoalSaved)
         }
     }
 }

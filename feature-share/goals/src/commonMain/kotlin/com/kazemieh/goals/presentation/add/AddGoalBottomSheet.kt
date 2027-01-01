@@ -104,7 +104,10 @@ fun AddGoalContent(
         onClose = onClose,
         backInsteadOfClose = true,
         showCloseAction = true,
-        showHero = false
+        showHero = false,
+        primaryEnabled = state.canSave,
+        isLoading = state.isLoading,
+        feedbackText = if (state.saveFailed) stringResource(Res.string.entity_save_failed) else null
     ) {
         val details = rememberRecordDetails(record = state.id)
         LazyColumn(
@@ -119,9 +122,64 @@ fun AddGoalContent(
                     onAmountChange = { onIntent(AddGoalIntent.UpdateTargetAmount(it)) },
                     onCalcClick = { showTargetCalculator = true },
                     label = stringResource(Res.string.label_target_amount),
-                    autoFocus = false
+                    autoFocus = false,
+                    required = false,
+                    verticalPadding = 0.dp
                 )
             }
+
+            item {
+                val isDebt = state.type == GoalType.DEBT_PAYOFF
+                Tabs(
+                    listOf(stringResource(Res.string.goal_form_saving), stringResource(Res.string.goal_form_debt)),
+                    active = if (isDebt) 1 else 0,
+                    onChange = { index ->
+                        if ((index == 1) != isDebt) {
+                            onIntent(AddGoalIntent.UpdateType(if (index == 1) GoalType.DEBT_PAYOFF else GoalType.SAVINGS))
+                            onIntent(AddGoalIntent.UpdateTemplateId(null))
+                        }
+                    }
+                )
+            }
+
+            item {
+                RecordGroup {
+                    RecordInput(
+                        label = stringResource(Res.string.label_title),
+                        value = state.name,
+                        placeholder = stringResource(Res.string.hint_enter_goal_name),
+                        onChange = { onIntent(AddGoalIntent.UpdateName(it)) }
+                    )
+                    RecordAmount(
+                        label = stringResource(Res.string.goal_form_initial),
+                        value = state.savedAmount,
+                        onChange = { onIntent(AddGoalIntent.UpdateSavedAmount(it)) },
+                        onCalculator = { showSavedCalculator = true }
+                    )
+                    RecordRow(stringResource(Res.string.goal_form_date), onClick = { openEndDatePicker.value = true }) {
+                        FintrackBodyMediumText(state.endDate?.let(DateUtils::formatDate)
+                            ?: stringResource(Res.string.label_no_end_date))
+                    }
+                    var showBasketPicker by remember { mutableStateOf(false) }
+                    RecordRow(stringResource(Res.string.label_financial_basket), onClick = { showBasketPicker = true }) {
+                        FintrackBodyMediumText(state.baskets.find { it.id == state.basketId }?.name
+                            ?: stringResource(Res.string.label_no_basket))
+                    }
+                    if (showBasketPicker) {
+                        BasketPickerSheet(
+                            state = state,
+                            onSelect = {
+                                onIntent(AddGoalIntent.UpdateBasketId(it))
+                                showBasketPicker = false
+                            },
+                            onDismiss = { showBasketPicker = false }
+                        )
+                    }
+                }
+            }
+
+            recordDetailsHeader(details)
+            if (!details.expanded) return@LazyColumn
 
             item {
                 Field(
@@ -148,76 +206,11 @@ fun AddGoalContent(
                 }
             }
 
-            item {
-                RecordGroup(inset = false) {
-                    Column(Modifier.padding(horizontal = 16.dp)) {
-                        RecordInput(
-                            label = stringResource(Res.string.label_title),
-                            value = state.name,
-                            placeholder = stringResource(Res.string.hint_enter_goal_name),
-                            onChange = { onIntent(AddGoalIntent.UpdateName(it)) }
-                        )
-                        RecordAmount(
-                            label = stringResource(Res.string.label_saved_amount),
-                            value = state.savedAmount,
-                            onChange = { onIntent(AddGoalIntent.UpdateSavedAmount(it)) },
-                            onCalculator = { showSavedCalculator = true }
-                        )
-                    }
-                    Field(
-                        label = stringResource(Res.string.label_end_date),
-                        onClick = { openEndDatePicker.value = true },
-                        trailingAction = {
-                            Icon(Icons.Default.Info, null, modifier = Modifier.size(14.dp).clickable { helpTextRes = Res.string.help_end_date }, tint = surfaceColors.text3)
-                        }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            PickerValue(
-                                label = state.endDate?.let { DateUtils.formatDate(it) } ?: stringResource(Res.string.label_no_end_date),
-                                icon = Icons.Default.DateRange
-                            )
-                            if (state.endDate != null) {
-                                FintrackLabelSmallText(
-                                    text = stringResource(Res.string.action_clear),
-                                    color = FintrackGreen,
-                                    modifier = Modifier.clickable {
-                                        onIntent(AddGoalIntent.UpdateEndDate(null))
-                                    }
-                                )
-                            }
-                        }
-                    }
-                    var showBasketPicker by remember { mutableStateOf(false) }
-                    Field(
-                        label = stringResource(Res.string.label_financial_basket),
-                        onClick = { showBasketPicker = true }
-                    ) {
-                        val basketName = state.baskets.find { it.id == state.basketId }?.name
-                        PickerValue(
-                            label = basketName ?: stringResource(Res.string.label_no_basket),
-                            icon = Icons.Default.ShoppingBasket
-                        )
-                    }
-
-                    if (showBasketPicker) {
-                        BasketPickerSheet(
-                            state = state,
-                            onSelect = {
-                                onIntent(AddGoalIntent.UpdateBasketId(it))
-                                showBasketPicker = false
-                            },
-                            onDismiss = { showBasketPicker = false }
-                        )
-                    }
+            if (state.endDate != null) item {
+                TextButton(onClick = { onIntent(AddGoalIntent.UpdateEndDate(null)) }) {
+                    Text(stringResource(Res.string.goal_form_clear_date))
                 }
             }
-
-
-            recordDetailsHeader(details)
-            if (!details.expanded) return@LazyColumn
 
             item {
                 RecordGroup(inset = false) {

@@ -1,0 +1,11 @@
+<resources>
+    <string name="goal_form_saving">Sparen</string>
+    <string name="goal_form_debt">Schuldenabbau</string>
+    <string name="goal_form_initial">Startbetrag</string>
+    <string name="goal_form_date">Zieldatum</string>
+    <string name="goal_form_clear_date">Zieldatum entfernen</string>
+    <string name="goal_list_saved_for">Ersparnisse für %1$s</string>
+    <string name="goal_list_target">Ziel %1$s</string>
+    <string name="goal_list_remaining">Noch %1$s</string>
+    <string name="goal_contribution_goal">Ziel</string>
+</resources>

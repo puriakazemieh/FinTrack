@@ -15,6 +15,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--goal", default="سفر", help="Name of a saved goal in the test fixture")
     args = parser.parse_args()
 
     def adb(*command):
@@ -53,9 +54,10 @@ def main():
 
     tap(capture("dashboard", "ابزارها"), "ابزارها")
     tap(capture("tools", "هدف‌ها"), "هدف‌ها")
-    add = "افزودن به این هدف"
-    goals = capture("goals", "هدف‌های مالی", "افزودن هدف", "جستجو", add)
-    tap(goals, add)
+    add = "افزایش پس‌انداز"
+    goals = capture("goals", "هدف‌های مالی", "افزودن هدف", "جستجو", args.goal)
+    tap(goals, args.goal)
+    tap(capture("detail", add, "ویرایش"), add)
     capture("contribution", "افزایش پس‌انداز", "input")
     adb("shell", "input", "keyevent", "4")
     tap(capture("returned", "جستجو"), "جستجو")
@@ -63,10 +65,10 @@ def main():
     adb("shell", "input", "text", "ftnomatch49128")
     adb("shell", "input", "keyevent", "4")
     empty = capture("empty", "جست‌وجوی بدون نتیجه", "پاک کردن")
-    if add in empty:
+    if args.goal in empty:
         raise AssertionError("Hidden goal still actionable after filtering")
     tap(empty, "پاک کردن")
-    tap(capture("cleared", add, "سبدها"), "سبدها")
+    tap(capture("cleared", args.goal, "سبدها"), "سبدها")
     tap(capture("baskets", "سبدهای پس‌انداز", "ایجاد سبد"), "ایجاد سبد")
     capture("create", "عنوان", "ذخیره")
     adb("shell", "input", "keyevent", "4")

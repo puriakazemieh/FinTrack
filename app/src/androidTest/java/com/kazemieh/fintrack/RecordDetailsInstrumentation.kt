@@ -29,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -845,6 +845,54 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("تنظیمات بیشتر")
                     tap("ذخیره تنظیمات")
                     await("تنظیمات")
+                    passed++
+                }
+                "goalDesign" -> {
+                    stage = "goals"
+                    tap("هدف‌ها")
+                    await("هدف‌های مالی")
+                    await("سفر به شیراز")
+                    capture("012")
+                    tap("سفر به شیراز")
+                    await("افزایش پس‌انداز")
+                    capture("goal-detail")
+                    tap("افزایش پس‌انداز")
+                    setField(await("contribution amount") { it.isEditable }, "۱۰۰۰۰۰۰", "1000000")
+                    await("enabled contribution") { it.matches("افزودن به این هدف") && it.isEnabled }
+                    uiAutomation.waitForIdle(300, 5000)
+                    capture("085")
+                    tap("افزودن به این هدف")
+                    await("هدف‌های مالی")
+                    val repo = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.GoalRepository>()
+                    kotlinx.coroutines.runBlocking {
+                        kotlinx.coroutines.withTimeout(5000) {
+                            repo.observeGoals().first { goals ->
+                                goals.any { it.name == "سفر به شیراز" && it.savedAmount == 16000000L }
+                            }
+                        }
+                    }
+                    passed++
+                    tap("افزودن هدف")
+                    await("ساخت هدف")
+                    check(nodes().filter { it.matches("ساخت هدف") }.none { it.isEnabled && it.isClickable })
+                    tap("کاهش بدهی")
+                    tap("پس‌انداز")
+                    setField(await("goal target") { it.isEditable },
+                        "25000000")
+                    enter("عنوان", "پس‌انداز آموزشی")
+                    capture("038")
+                    if (nodes().none { it.matches(more) }) scroll()
+                    tap(more)
+                    await("شروع")
+                    capture("goal-more")
+                    tap("ساخت هدف")
+                    await("هدف‌های مالی")
+                    if (nodes().none { it.matches("پس‌انداز آموزشی") }) scroll()
+                    tap("پس‌انداز آموزشی")
+                    await("افزایش پس‌انداز")
+                    tap("ویرایش")
+                    await("ذخیره هدف")
+                    await("persisted target") { it.hasValue("25000000") }
                     passed++
                 }
                 "budgets", "budgetForm" -> {

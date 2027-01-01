@@ -25,8 +25,14 @@ data class AddGoalState(
     val basketId: Long? = null,
     val templates: List<GoalTemplate> = emptyList(),
     val baskets: List<GoalBasket> = emptyList(),
-    val isLoading: Boolean = false
-)
+    val isLoading: Boolean = false,
+    val saveFailed: Boolean = false
+) {
+    val canSave: Boolean
+        get() = name.isNotBlank() && (targetAmount.toLongOrNull() ?: 0) > 0 &&
+            (savedAmount.isBlank() || (savedAmount.toLongOrNull() ?: -1) >= 0) &&
+            (monthlyTarget.isBlank() || (monthlyTarget.toLongOrNull() ?: -1) >= 0)
+}
 
 sealed interface AddGoalIntent {
     data class InitialData(val goal: Goal?) : AddGoalIntent
