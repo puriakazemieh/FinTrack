@@ -9,13 +9,10 @@ import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
 import com.kazemieh.common.model.*
@@ -57,40 +54,6 @@ internal fun DebtSummaryCard(
                     debtMoney(records.sumOf { it.debt.amount }, code),
                 color = colors.onBalance
             )
-        }
-    }
-}
-
-@Composable
-internal fun DebtRecordCard(item: DebtWithRelations, onOpen: () -> Unit) {
-    val colors = LocalFintrackColors.current
-    val debt = item.debt
-    val state = when {
-        debt.isSettled && debt.type == DebtType.OWED_TO_ME -> Res.string.credit_collected
-        debt.isSettled -> Res.string.debt_paid
-        debt.type == DebtType.OWED_TO_ME -> Res.string.debt_list_receivable_label
-        else -> Res.string.debt_list_payable_label
-    }
-    FintrackCard(Modifier.fillMaxWidth(), padding = 14.dp, onClick = onOpen) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(44.dp).background(colors.accentSoft, RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center) {
-                Icon(if (debt.isSettled) DesignIcons.Check else DesignIcons.Handshake, null, tint = colors.accent)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FintrackTitleSmallText(item.person.name, fontWeight = FontWeight.Bold)
-                FintrackLabelSmallText(
-                    (debt.description?.takeIf { it.isNotBlank() } ?: stringResource(state)) +
-                        " · " + debtDate(debt.dueDate ?: debt.date, short = true),
-                    color = colors.text2, maxLines = 2
-                )
-                if (debt.isSettled && !debt.description.isNullOrBlank()) {
-                    FintrackLabelSmallText(stringResource(state), color = colors.text2)
-                }
-            }
-            FintrackLabelMediumText(widgetAmount(debt.amount, debt.currencyCode), fontWeight = FontWeight.Bold,
-                modifier = Modifier.widthIn(max = 125.dp))
         }
     }
 }

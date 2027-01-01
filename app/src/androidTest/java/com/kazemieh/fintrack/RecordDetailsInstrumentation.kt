@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -429,6 +429,106 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         setField(await("transaction search") { it.isEditable }, purchase)
                         openReceipt("search")
                         returnToList()
+                    }
+                }
+                "relatedCommitments" -> {
+                    val records = listOf(
+                        Triple("منابع مالی", "ملت", "source"),
+                        Triple("دسته‌ها", "خوراک", "category"),
+                        Triple("اشخاص", "مریم احمدی", "person"),
+                        Triple("برچسب‌ها", "کار", "tag")
+                    )
+                    fun selectSection(label: String) {
+                        repeat(3) {
+                            if (nodes().any { it.matches(label) }) {
+                                tap(label)
+                                return
+                            }
+                            val tabs = await("commitment tabs") { node ->
+                                val bounds = Rect()
+                                node.getBoundsInScreen(bounds)
+                                node.isScrollable && bounds.width() > bounds.height()
+                            }
+                            check(tabs.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
+                            SystemClock.sleep(400)
+                        }
+                        error("Missing commitment tab $label")
+                    }
+                    fun reveal(label: String, matches: (AccessibilityNodeInfo) -> Boolean = { it.matches(label) }): AccessibilityNodeInfo {
+                        for (direction in listOf(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) {
+                            repeat(4) {
+                                val visible = nodes()
+                                visible.firstOrNull(matches)?.let { return it }
+                                val list = visible.lastOrNull { it.isScrollable } ?: return@repeat
+                                if (list.performAction(direction)) SystemClock.sleep(450)
+                            }
+                        }
+                        return await(label, matches)
+                    }
+                    for ((tool, name, key) in records) {
+                        stage = "$section $key"
+                        if (nodes().none { it.matches(tool) }) scroll()
+                        tap(tool)
+                        tap(name)
+                        if (key == "person") {
+                            await("مشاهده همه")
+                            capture("commitments-person-preview")
+                            tap("مشاهده همه")
+                        } else {
+                            tap("تعهدات")
+                        }
+                        reveal("طلب")
+                        reveal("بدهی")
+                        val debtDescription = reveal("linked debt") {
+                            it.text?.startsWith("قرض آزمون") == true
+                        }.text.toString()
+                        capture("commitments-$key")
+                        if (key == "source" || key == "person") {
+                            tap(debtDescription)
+                            await("ویرایش")
+                            await("ذخیره")
+                            back()
+                            if (key == "source") back()
+                            await("تعهدات")
+                            reveal("بدهی")
+                        }
+                        if (key == "source" || key == "category") {
+                            selectSection("اقساط")
+                            await("وام مسکن")
+                            if (key == "source") capture("commitments-installments")
+                            selectSection("چک‌ها")
+                            await("چک آزمایشی")
+                            await("پرداختی")
+                            if (key == "source") capture("commitments-checks")
+                            selectSection("هزینه‌های ثابت")
+                            await("اجاره خانه")
+                            if (key == "source") capture("commitments-fixed")
+                        }
+                        if (key == "category") {
+                            selectSection("لیست خرید")
+                            await("شیر")
+                        }
+                        if (key == "source") {
+                            selectSection("بودجه‌ها")
+                            await("خوراک")
+                            capture("commitments-budgets")
+                        }
+                        if (key == "tag") {
+                            selectSection("یادداشت‌ها")
+                            await("خرید خانه")
+                            await("یادداشت قفل‌شده")
+                            check(nodes().none { it.matches("PRIVATE_NOTE") || it.matches("PRIVATE_TEXT") })
+                        }
+                        back()
+                        if (key == "source") {
+                            tap("سامان")
+                            tap("تعهدات")
+                            await("هیچ موردی برای نمایش وجود ندارد")
+                            capture("commitments-empty")
+                            back()
+                        }
+                        back()
+                        passed++
                     }
                 }
                 "entityDetailActions" -> {

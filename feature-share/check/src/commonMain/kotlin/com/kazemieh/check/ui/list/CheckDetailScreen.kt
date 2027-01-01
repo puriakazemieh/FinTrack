@@ -1,9 +1,7 @@
 package com.kazemieh.check.ui.list
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -13,9 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kazemieh.check.ui.add.checkReminderLabel
 import com.kazemieh.common.model.*
@@ -28,33 +24,6 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 private fun checkTitle(check: Check) = check.description?.takeIf(String::isNotBlank)
     ?: check.personName ?: stringResource(Res.string.label_unknown_person)
-
-@Composable
-internal fun CheckRecordCard(check: Check, onOpen: () -> Unit) {
-    val colors = LocalFintrackColors.current
-    FintrackCard(Modifier.fillMaxWidth(), padding = 14.dp, onClick = onOpen) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(44.dp).background(colors.accentSoft, RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center) {
-                Icon(DesignIcons.Banknote, null, tint = colors.accent)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FintrackTitleSmallText(checkTitle(check), fontWeight = FontWeight.Bold)
-                val serial = check.serialNumber?.let {
-                    stringResource(Res.string.check_serial_short, localizedDigits(it))
-                }
-                FintrackLabelSmallText(listOfNotNull(serial, checkDate(check.dueDate, short = true)).joinToString(" · "),
-                    color = colors.text2)
-                if (check.status != CheckStatus.PENDING) {
-                    FintrackLabelSmallText(checkStatusLabel(check.status), color = colors.text2)
-                }
-            }
-            FintrackLabelMediumText(widgetAmount(check.amount, check.currencyCode),
-                modifier = Modifier.widthIn(max = 120.dp), fontWeight = FontWeight.Bold)
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -164,9 +133,9 @@ private fun CheckDetailRow(label: String, value: String) {
 }
 
 @Composable
-private fun checkDate(timestamp: Long, short: Boolean = false): String {
+private fun checkDate(timestamp: Long): String {
     val value = formatCalendarDate(timestamp, LocalCalendarSystem.current)
-    return localizedDigits((if (short) value.substringBeforeLast(" / ") else value).replace(" / ", " "))
+    return localizedDigits(value.replace(" / ", " "))
 }
 
 @Composable

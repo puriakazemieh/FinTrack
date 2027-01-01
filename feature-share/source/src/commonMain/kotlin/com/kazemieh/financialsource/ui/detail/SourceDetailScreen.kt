@@ -3,25 +3,18 @@ package com.kazemieh.financialsource.ui.detail
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import com.kazemieh.designsystem.DesignIcons
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kazemieh.common.model.CheckStatus
 import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.common.withLRM
-import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.surface.*
-import com.kazemieh.designsystem.component.surface.EntityItem
-import com.kazemieh.designsystem.component.surface.EntityList
-import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
-import com.kazemieh.designsystem.component.surface.FintrackScreen
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -45,7 +38,7 @@ fun SourceDetailScreen(
     val tabs = listOf(
         stringResource(Res.string.navigation_debts),
         stringResource(Res.string.navigation_installment),
-        stringResource(Res.string.title_check_management),
+        stringResource(Res.string.tool_short_title_check_management),
         stringResource(Res.string.title_fixed_expense_management),
         stringResource(Res.string.label_budgets)
     )
@@ -89,78 +82,23 @@ fun SourceDetailScreen(
                     )
                 }
             ) { section ->
-                val selectedTabIndex = section + 1
-                when (selectedTabIndex) {
-                    1 -> SourceDetailEntityList(
-                        stringResource(Res.string.navigation_debts),
-                        state.debts.map { debt ->
-                            EntityItem(
-                                id = debt.debt.id,
-                                name = debt.debt.description ?: debt.person.name,
-                                sub = debt.person.name,
-                                badge = debt.debt.amount.toPersianPrice(),
-                                color = if (debt.debt.isSettled) LocalFintrackColors.current.text3 else FintrackGreen
-                            )
-                        },
-                        onItemClick = { onDebtClick(it.id) }
-                    )
-                    2 -> SourceDetailEntityList(
-                        stringResource(Res.string.navigation_installment),
-                        state.installments.map { installment ->
-                            EntityItem(
-                                id = installment.installment.id,
-                                name = installment.installment.title,
-                                sub = installment.category?.name,
-                                badge = installment.installment.installmentAmount.toPersianPrice(),
-                                color = if (installment.installment.isCompleted) LocalFintrackColors.current.text3 else FintrackGreen
-                            )
-                        },
-                        onItemClick = { onInstallmentClick(it.id) }
-                    )
-                    3 -> SourceDetailEntityList(
-                        stringResource(Res.string.title_check_management),
-                        state.checks.map { check ->
-                            val status = when (check.status) {
-                                CheckStatus.PENDING -> stringResource(Res.string.label_check_status_ongoing)
-                                CheckStatus.PASSED -> stringResource(Res.string.label_check_status_passed)
-                                CheckStatus.REJECTED -> stringResource(Res.string.label_check_status_returned)
-                                CheckStatus.CANCELLED -> stringResource(Res.string.label_check_status_cancelled)
-                            }
-                            EntityItem(
-                                id = check.id,
-                                name = check.description ?: check.personName.orEmpty(),
-                                sub = status,
-                                badge = check.amount.toPersianPrice(),
-                                color = if (check.status == CheckStatus.REJECTED) MaterialTheme.colorScheme.error else FintrackGreen
-                            )
-                        },
-                        onItemClick = { onCheckClick(it.id) }
-                    )
-                    4 -> SourceDetailEntityList(
-                        stringResource(Res.string.title_fixed_expense_management),
-                        state.fixedExpenses.map { expense ->
-                            EntityItem(
-                                id = expense.id,
-                                name = expense.title,
-                                sub = expense.description ?: expense.categoryName,
-                                badge = expense.amount.toPersianPrice(),
-                                color = if (expense.isActive) FintrackGreen else LocalFintrackColors.current.text3
-                            )
-                        },
-                        onItemClick = { onFixedExpenseClick(it.id) }
-                    )
-                    else -> SourceDetailEntityList(
-                        stringResource(Res.string.label_budgets),
-                        state.budgets.map { budget ->
-                            EntityItem(
-                                id = budget.budget.id ?: 0L,
-                                name = budget.category?.name ?: stringResource(Res.string.label_budgets),
-                                badge = budget.budget.amount.toPersianPrice(),
-                                color = FintrackGreen
-                            )
-                        },
-                        onItemClick = { item -> if (item.id > 0L) onBudgetClick(item.id) }
-                    )
+                when (section) {
+                    0 -> RelatedRecordList(state.debts, { it.debt.id }) { item ->
+                        DebtRecordCard(item) { onDebtClick(item.debt.id) }
+                    }
+                    1 -> RelatedRecordList(state.installments, { it.installment.id }) { item ->
+                        InstallmentCommitmentCard(item.installment) { onInstallmentClick(item.installment.id) }
+                    }
+                    2 -> RelatedRecordList(state.checks, { it.id }) { item ->
+                        CheckRecordCard(item) { onCheckClick(item.id) }
+                    }
+                    3 -> RelatedRecordList(state.fixedExpenses, { it.id }) { item ->
+                        FixedExpenseCard(item, showFrequency = true) { onFixedExpenseClick(item.id) }
+                    }
+                    else -> RelatedRecordList(state.budgets) { item ->
+                        val id = item.budget.id?.takeIf { it > 0 }
+                        BudgetCommitmentCard(item, onOpen = id?.let { { onBudgetClick(it) } })
+                    }
                 }
             }
             if (editing) com.kazemieh.financialsource.ui.add.AddSourceBottomSheet(
@@ -177,24 +115,4 @@ fun SourceDetailScreen(
 
         }
     }
-}
-
-@Composable
-private fun SourceDetailEntityList(
-    title: String,
-    items: List<EntityItem>,
-    onItemClick: (EntityItem) -> Unit = {}
-) {
-    EntityList(
-        title = title,
-        query = "",
-        onQueryChange = {},
-        onAddClick = {},
-        items = items,
-        onItemClick = onItemClick,
-        onEditClick = {},
-        onDeleteClick = {},
-        showActions = false,
-        showAddFab = false
-    )
 }

@@ -55,6 +55,7 @@ fun RecordDetail(
     var expanded by rememberSaveable { mutableStateOf(false) }
     val preview = page == 1 && !expanded && commitmentPreview != null
     var section by rememberSaveable { mutableStateOf(0) }
+    val relatedTabScroll = rememberScrollState()
     val palette = LocalFintrackColors.current
     val inset = LocalSpacing.current.pageInset
     val calendar = LocalCalendarSystem.current
@@ -130,7 +131,11 @@ fun RecordDetail(
                             commitmentPreview { expanded = true }
                         }
                     } else Column(Modifier.fillMaxSize()) {
-                        ScrollableFintrackTabs(relatedTitles, section, { section = it })
+                        ScrollableFintrackTabs(
+                            relatedTitles, section, { section = it },
+                            Modifier.padding(horizontal = inset).padding(bottom = 4.dp),
+                            scrollState = relatedTabScroll
+                        )
                         key(section) { related(section) }
                     }
                     else -> Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(inset)) {
