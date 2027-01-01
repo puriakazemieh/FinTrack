@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -2466,6 +2466,56 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("ویرایش")
                     await("ذخیره هدف")
                     await("persisted target") { it.hasValue("25000000") }
+                    passed++
+                }
+                "budgetDetailDelete", "budgetDetailDeleteSeries" -> {
+                    stage = section
+                    val koin = org.koin.java.KoinJavaComponent.getKoin()
+                    val budgets = koin.get<com.kazemieh.domain.repository.BudgetRepository>()
+                    val transactions = koin.get<com.kazemieh.data_contract.datasource.TransactionLocalDataSource>()
+                    val deleteSeries = section == "budgetDetailDeleteSeries"
+                    val (otherPeriodId, transactionIds) = kotlinx.coroutines.runBlocking {
+                        val budget = checkNotNull(budgets.getBudgetWithProgressById(1L)).budget
+                        check(budgets.updateBudget(budget) == 1)
+                        val otherId = budgets.addBudget(budget.copy(
+                            id = null,
+                            startAt = budget.startAt - 45L * 86_400_000L,
+                            seriesId = budget.resolvedSeriesId()
+                        ))
+                        otherId to transactions.getAllTransactions().map { it.id }.toSet()
+                    }
+                    tap("بودجه‌ها")
+                    tap("خوراک")
+                    await("خرید سوپرمارکت")
+                    val menu = "عملیات بودجهٔ خوراک"
+                    fun openDelete() {
+                        tap(menu)
+                        tap("حذف")
+                        await("حذف بودجه")
+                        await("فقط این دوره")
+                        await("همهٔ دوره‌های این بودجه")
+                    }
+                    tap(menu)
+                    capture("budget-detail-delete-menu")
+                    tap("حذف")
+                    await("حذف بودجه")
+                    capture("budget-detail-delete-confirmation")
+                    tap("لغو")
+                    await("خرید سوپرمارکت")
+                    kotlinx.coroutines.runBlocking { check(budgets.getBudgetWithProgressById(1L) != null) }
+                    passed++
+
+                    openDelete()
+                    tap(if (deleteSeries) "همهٔ دوره‌های این بودجه" else "فقط این دوره")
+                    tap("حذف")
+                    await("به تفکیک دسته")
+                    check(nodes().none { it.matches("خوراک") })
+                    kotlinx.coroutines.runBlocking {
+                        check(budgets.getBudgetWithProgressById(1L) == null)
+                        check((budgets.getBudgetWithProgressById(otherPeriodId) == null) == deleteSeries)
+                        check(budgets.getBudgetWithProgressById(2L) != null)
+                        check(transactions.getAllTransactions().map { it.id }.toSet() == transactionIds)
+                    }
                     passed++
                 }
                 "budgets", "budgetForm" -> {

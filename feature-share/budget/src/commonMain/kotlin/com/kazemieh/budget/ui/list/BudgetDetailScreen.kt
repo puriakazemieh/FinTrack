@@ -23,12 +23,15 @@ import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.util.DateUtils
 import com.kazemieh.common.withLRM
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.*
+import com.kazemieh.designsystem.component.surface.ActionMenuItem
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.HeaderActionMenu
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.money.Currency
 import com.kazemieh.money.MoneyFormatter
@@ -55,12 +58,14 @@ internal fun BudgetDetailScreen(
     failed: Boolean,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
+    onDelete: () -> Unit,
     onTransactionClick: (TransactionWithRelations) -> Unit,
     onRetry: () -> Unit,
     onAll: (() -> Unit)?
 ) {
     val budget = item.budget
     val name = item.category?.name ?: stringResource(Res.string.label_unknown)
+    val title = stringResource(Res.string.budget_detail_title, name)
     val colors = LocalFintrackColors.current
     val hidden = LocalHideBalance.current
     val currency = Currency.valueOf(budget.currencyCode)
@@ -79,7 +84,18 @@ internal fun BudgetDetailScreen(
     }
     PlatformBackHandler(onBack = onDismiss)
     Box(Modifier.fillMaxSize().background(colors.bg0)) {
-        FintrackScreen(title = stringResource(Res.string.budget_detail_title, name), onBack = onDismiss) {
+        FintrackScreen(
+            title = title,
+            onBack = onDismiss,
+            trailingContent = {
+                HeaderActionMenu(stringResource(Res.string.entity_actions, title)) { dismiss ->
+                    ActionMenuItem(stringResource(Res.string.delete), DesignIcons.Trash2, destructive = true) {
+                        dismiss()
+                        onDelete()
+                    }
+                }
+            }
+        ) {
             Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = 8.dp)) {
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 12.dp),

@@ -95,6 +95,14 @@ fun BudgetScreen(
         }
     }
 
+    state.pendingDeleteBudget?.let { pending ->
+        BudgetDeleteConfirmation(
+            item = pending,
+            onDismiss = { viewModel.onIntent(BudgetIntent.CancelDeleteBudget) },
+            onConfirm = { allPeriods -> viewModel.onIntent(BudgetIntent.ConfirmDeleteBudget(allPeriods)) }
+        )
+    }
+
     val listState = rememberLazyListState()
     state.detailId?.let { id ->
         val item = (state.dailyBudgets + state.weeklyBudgets + state.monthlyBudgets + state.yearlyBudgets)
@@ -107,6 +115,7 @@ fun BudgetScreen(
                 failed = state.expenseLoadFailed,
                 onDismiss = close,
                 onEdit = { close(); viewModel.onIntent(BudgetIntent.ShowAddBudget(item)) },
+                onDelete = { viewModel.onIntent(BudgetIntent.DeleteBudget(item)) },
                 onTransactionClick = onTransactionClick,
                 onRetry = { viewModel.onIntent(BudgetIntent.ShowDetail(item)) },
                 onAll = onNavigateToTransactions?.let { navigate ->
@@ -231,53 +240,6 @@ fun BudgetScreen(
             )
         }
 
-        state.pendingDeleteBudget?.let { pending ->
-            var selectedScope by remember(pending.budget.id) { mutableStateOf<BudgetDeleteScope?>(null) }
-            DeleteBottomSheet(
-                title = stringResource(Res.string.budget_delete_title),
-                itemName = pending.category?.name ?: "",
-                message = stringResource(Res.string.budget_delete_message, pending.category?.name ?: ""),
-                confirmButtonText = stringResource(Res.string.delete),
-                confirmEnabled = selectedScope != null,
-                dismissButtonText = stringResource(Res.string.cancell_),
-                dismissClicked = { viewModel.onIntent(BudgetIntent.CancelDeleteBudget) },
-                confirmClicked = {
-                    val scope = selectedScope ?: return@DeleteBottomSheet
-                    viewModel.onIntent(
-                        BudgetIntent.ConfirmDeleteBudget(
-                            deleteAllSeries = scope == BudgetDeleteScope.ALL_SERIES
-                        )
-                    )
-                },
-                content = {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FintrackLabelMediumText(
-                            text = stringResource(Res.string.budget_delete_scope_hint),
-                            fontWeight = FontWeight.SemiBold,
-                            color = LocalFintrackColors.current.text2
-                        )
-                        BudgetDeleteScopeOption(
-                            title = stringResource(Res.string.budget_delete_single_period),
-                            description = stringResource(Res.string.budget_delete_single_period_desc),
-                            selected = selectedScope == BudgetDeleteScope.SINGLE_PERIOD,
-                            onClick = { selectedScope = BudgetDeleteScope.SINGLE_PERIOD }
-                        )
-                        BudgetDeleteScopeOption(
-                            title = stringResource(Res.string.budget_delete_all_series),
-                            description = stringResource(Res.string.budget_delete_all_series_desc),
-                            selected = selectedScope == BudgetDeleteScope.ALL_SERIES,
-                            onClick = { selectedScope = BudgetDeleteScope.ALL_SERIES }
-                        )
-                    }
-                }
-            )
-        }
-
         state.cloneCandidates?.let { candidates ->
             SheetFrame(
                 title = stringResource(when (state.cloneTargetPeriod) {
@@ -394,6 +356,55 @@ internal fun BudgetProgress(item: BudgetWithProgress, tint: Color) {
     Box(Modifier.fillMaxWidth().height(9.dp).clip(CircleShape).background(LocalFintrackColors.current.divider)) {
         Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(CircleShape).background(tint))
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BudgetDeleteConfirmation(
+    item: BudgetWithProgress,
+    onDismiss: () -> Unit,
+    onConfirm: (allPeriods: Boolean) -> Unit
+) {
+    var selectedScope by remember(item.budget.id) { mutableStateOf<BudgetDeleteScope?>(null) }
+    DeleteBottomSheet(
+        title = stringResource(Res.string.budget_delete_title),
+        itemName = item.category?.name ?: "",
+        message = stringResource(Res.string.budget_delete_message, item.category?.name ?: ""),
+        confirmButtonText = stringResource(Res.string.delete),
+        confirmEnabled = selectedScope != null,
+        dismissButtonText = stringResource(Res.string.cancell_),
+        dismissClicked = onDismiss,
+        confirmClicked = {
+            val scope = selectedScope ?: return@DeleteBottomSheet
+            onConfirm(scope == BudgetDeleteScope.ALL_SERIES)
+        },
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FintrackLabelMediumText(
+                    text = stringResource(Res.string.budget_delete_scope_hint),
+                    fontWeight = FontWeight.SemiBold,
+                    color = LocalFintrackColors.current.text2
+                )
+                BudgetDeleteScopeOption(
+                    title = stringResource(Res.string.budget_delete_single_period),
+                    description = stringResource(Res.string.budget_delete_single_period_desc),
+                    selected = selectedScope == BudgetDeleteScope.SINGLE_PERIOD,
+                    onClick = { selectedScope = BudgetDeleteScope.SINGLE_PERIOD }
+                )
+                BudgetDeleteScopeOption(
+                    title = stringResource(Res.string.budget_delete_all_series),
+                    description = stringResource(Res.string.budget_delete_all_series_desc),
+                    selected = selectedScope == BudgetDeleteScope.ALL_SERIES,
+                    onClick = { selectedScope = BudgetDeleteScope.ALL_SERIES }
+                )
+            }
+        }
+    )
 }
 
 @Composable

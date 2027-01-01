@@ -472,6 +472,7 @@ class BudgetViewModel(
             } else {
                 budgetToDelete.budget.id?.let { deleteBudgetUseCase(it) }
             }
+            if (_state.value.detailId == budgetToDelete.budget.id) showDetail(null)
             analytics.track(com.kazemieh.common.analytics.ProductEvent.BudgetDeleted)
             _state.update { it.copy(pendingDeleteBudget = null) }
         }
