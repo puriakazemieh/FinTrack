@@ -1,0 +1,21 @@
+<resources>
+    <string name="cloud_backup_title">Cloud-Sicherung</string>
+    <string name="cloud_backup_providers">Google Drive, Dropbox oder OneDrive über die Android-Dateiauswahl oder das Teilen-Menü verwenden.</string>
+    <string name="cloud_backup_connect">Sicherungsordner verbinden</string>
+    <string name="cloud_backup_save_folder">Im verbundenen Ordner speichern</string>
+    <string name="cloud_backup_disconnect">Ordner trennen</string>
+    <string name="cloud_backup_choose">Cloud-Speicherort auswählen</string>
+    <string name="cloud_backup_share">An Cloud-App senden</string>
+    <string name="cloud_backup_password_title">Sicherungsdatei verschlüsseln</string>
+    <string name="cloud_backup_unlock">Verschlüsselte Sicherung öffnen</string>
+    <string name="cloud_backup_continue">Mit Sicherung fortfahren</string>
+    <string name="cloud_backup_preview">Vorschau öffnen</string>
+    <string name="cloud_backup_password_hint">Ein Passwort mit mindestens 12 Zeichen wählen und zur Wiederherstellung aufbewahren.</string>
+    <string name="cloud_backup_password">Sicherungspasswort</string>
+    <string name="cloud_backup_repeat">Sicherungspasswort wiederholen</string>
+    <string name="cloud_backup_invalid">Das Passwort ist falsch oder die Sicherungsdatei ist ungültig.</string>
+    <string name="cloud_backup_written">Die verschlüsselte Sicherung wurde am ausgewählten Ort gespeichert.</string>
+    <string name="cloud_backup_failed">Der ausgewählte Ort ist nicht erreichbar oder die Sicherung konnte nicht gespeichert werden.</string>
+    <string name="cloud_backup_unavailable">Verschlüsselte Cloud-Sicherungen benötigen Android 8 oder neuer.</string>
+    <string name="cloud_backup_mismatch">Die Passwörter stimmen nicht überein.</string>
+</resources>

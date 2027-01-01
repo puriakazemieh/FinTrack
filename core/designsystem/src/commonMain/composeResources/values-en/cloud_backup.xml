@@ -1,0 +1,21 @@
+<resources>
+    <string name="cloud_backup_title">Cloud backup</string>
+    <string name="cloud_backup_providers">Use Google Drive, Dropbox or OneDrive in the Android file picker or share menu.</string>
+    <string name="cloud_backup_connect">Connect backup folder</string>
+    <string name="cloud_backup_save_folder">Save to connected folder</string>
+    <string name="cloud_backup_disconnect">Disconnect folder</string>
+    <string name="cloud_backup_choose">Choose cloud location</string>
+    <string name="cloud_backup_share">Send to cloud app</string>
+    <string name="cloud_backup_password_title">Encrypt backup file</string>
+    <string name="cloud_backup_unlock">Unlock encrypted backup</string>
+    <string name="cloud_backup_continue">Continue with backup</string>
+    <string name="cloud_backup_preview">Open preview</string>
+    <string name="cloud_backup_password_hint">Choose a password of at least 12 characters and keep it for restoring the backup.</string>
+    <string name="cloud_backup_password">Backup password</string>
+    <string name="cloud_backup_repeat">Repeat backup password</string>
+    <string name="cloud_backup_invalid">The password is incorrect or the backup file is invalid.</string>
+    <string name="cloud_backup_written">The encrypted backup was saved to the selected location.</string>
+    <string name="cloud_backup_failed">Could not access the selected location or save the backup.</string>
+    <string name="cloud_backup_unavailable">Encrypted cloud backups require Android 8 or later.</string>
+    <string name="cloud_backup_mismatch">The passwords do not match.</string>
+</resources>

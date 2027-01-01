@@ -1297,7 +1297,9 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     passed++
                 }
                 "settingsReviewDisplay", "settingsReviewCurrency", "settingsReviewBackup",
-                "settingsReviewTools", "settingsReviewSupport", "settingsReviewPrivacy", "settingsReviewLocalBackup" -> {
+                "settingsReviewTools", "settingsReviewSupport", "settingsReviewPrivacy", "settingsReviewLocalBackup",
+                "settingsReviewCloudBackup", "settingsReviewServerRestore", "settingsReviewAdvisorEndpoint",
+                "settingsReviewFreshRates", "settingsReviewCloudFolder" -> {
                     stage = section
                     val moreSettings = "تنظیمات بیشتر"
                     fun reveal(label: String) {
@@ -1402,6 +1404,187 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             capture("settings-export")
                             back()
                             await("ایجاد نسخه پشتیبان")
+                        }
+                        "settingsReviewServerRestore" -> {
+                            val repo = org.koin.java.KoinJavaComponent.getKoin()
+                                .get<com.kazemieh.domain.repository.TransactionRepository>()
+                            check(kotlinx.coroutines.runBlocking { repo.getSourceById(987654) } == null)
+                            tap("پشتیبان‌گیری و بازیابی")
+                            repeat(2) {
+                                tap(moreSettings)
+                                tap("بازیابی از سرور")
+                                await("بازیابی اطلاعات؟")
+                                tap("بازیابی")
+                                await("نتیجه بازیابی") { it.text?.contains("به‌روزشده بازیابی شد") == true }
+                                val source = kotlinx.coroutines.runBlocking {
+                                    kotlinx.coroutines.withTimeout(6000) {
+                                        repo.observeSources().first { rows -> rows.any { it.id == 987654L } }
+                                            .single { it.id == 987654L }
+                                    }
+                                }
+                                check(source.name == "QA server restore" && source.balance == 123456L)
+                            }
+                            capture("cloud-services-server-restore")
+                        }
+                        "settingsReviewAdvisorEndpoint" -> {
+                            val repo = org.koin.java.KoinJavaComponent.getKoin()
+                                .get<com.kazemieh.domain.repository.AiAdvisorRepository>()
+                            val config = repo.getConfig()
+                            try {
+                                repo.saveConfig(config.copy(enabled = true, baseUrl = "http://127.0.0.1:18756",
+                                    apiKey = "qa-fixture", model = "qa-model"))
+                                val reply = kotlinx.coroutines.runBlocking {
+                                    kotlinx.coroutines.withTimeout(20000) { repo.generateInsight("خلاصه ساختگی QA: خرج ۱۰۰ تومان") }
+                                }
+                                check(reply == "پاسخ آزمایشی سرویس مشاور") { "Missing HTTP fixture response" }
+                            } finally {
+                                repo.saveConfig(config)
+                            }
+                        }
+                        "settingsReviewFreshRates" -> {
+                            val repo = org.koin.java.KoinJavaComponent.getKoin()
+                                .get<com.kazemieh.domain.repository.AssetRepository>()
+                            val before = repo.observeRates()
+                            val started = kotlin.time.Clock.System.now()
+                            val cached = kotlinx.coroutines.runBlocking { before.first().associateBy { it.code } }
+                            val refreshed = kotlinx.coroutines.runBlocking {
+                                kotlinx.coroutines.withTimeout(60000) { repo.syncRates() }
+                            }
+                            val fresh = refreshed.filter { quote ->
+                                quote.price > 0 && quote.lastUpdate >= started &&
+                                    cached[quote.code]?.lastUpdate != quote.lastUpdate
+                            }
+                            check(fresh.isNotEmpty()) { "No fresh market response; cached=${cached.size}, returned=${refreshed.size}" }
+                            sendStatus(0, Bundle().apply { putInt("market", fresh.size) })
+                        }
+                        "settingsReviewCloudFolder" -> {
+                            val path = "/sdcard/Documents/DarabinCloudQA"
+                            fun shell(command: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                                uiAutomation.executeShellCommand(command)
+                            ).bufferedReader().use { it.readText() }
+                            shell("mkdir -p $path")
+                            tap("پشتیبان‌گیری و بازیابی")
+                            reveal("اتصال پوشه پشتیبان")
+                            tap("اتصال پوشه پشتیبان")
+                            fun folderNode(vararg names: String) = documentNode(names.joinToString(" / ")) { node ->
+                                node.text?.toString() in names &&
+                                    generateSequence(node) { it.parent }.any { it.isClickable }
+                            }
+                            fun pickFolder(node: AccessibilityNodeInfo) {
+                                var row = node
+                                while (!row.isClickable) row = checkNotNull(row.parent)
+                                check(row.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            }
+                            val initial = folderNode("Documents", "DarabinCloudQA")
+                            if (initial.text?.toString() == "Documents") {
+                                pickFolder(initial)
+                                pickFolder(folderNode("DarabinCloudQA"))
+                            } else pickFolder(initial)
+                            val useFolder = { node: AccessibilityNodeInfo ->
+                                node.isClickable && (node.text?.toString()?.equals("Use this folder", true) == true ||
+                                    node.viewIdResourceName?.endsWith(":id/container_save") == true ||
+                                    node.matches("استفاده از این پوشه"))
+                            }
+                            check(documentNode("Use this folder", useFolder)
+                                .performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            val allow = documentNode("Allow folder access") {
+                                it.isClickable && (it.text?.toString()?.equals("Allow", true) == true ||
+                                    it.viewIdResourceName == "android:id/button1" || it.matches("اجازه دادن"))
+                            }
+                            check(allow.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            await("DarabinCloudQA")
+                            back()
+                            tap("پشتیبان‌گیری و بازیابی")
+                            reveal("ذخیره در پوشه متصل")
+                            await("DarabinCloudQA")
+                            tap("ذخیره در پوشه متصل")
+                            await("رمزگذاری فایل پشتیبان")
+                            val passwordFields = nodes().filter { it.isEditable && it.isPassword }
+                            check(passwordFields.size == 2)
+                            for (field in passwordFields) {
+                                check(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "folder-fixture-password")
+                                }))
+                            }
+                            tap("ادامه و ذخیره فایل")
+                            await("فایل پشتیبان رمزدار در محل انتخابی ذخیره شد.")
+                            val files = shell("ls $path").lineSequence()
+                                .filter { it.matches(Regex("Darabin-[0-9]+[.]backup")) }.toList()
+                            check(files.size == 1)
+                            check(shell("head -n 1 $path/${files.single()}").trim() == "DarabinBackup/1")
+                            capture("cloud-backup-connected-folder")
+                            tap("قطع اتصال پوشه")
+                            check(nodes().none { it.matches("DarabinCloudQA") || it.matches("ذخیره در پوشه متصل") })
+                            check(shell("ls $path").contains(files.single()))
+                            shell("rm -f $path/${files.single()}")
+                            shell("rmdir $path")
+                            reveal("ارسال به برنامه ابری")
+                            tap("ارسال به برنامه ابری")
+                            await("رمزگذاری فایل پشتیبان")
+                            nodes().filter { it.isEditable && it.isPassword }.also { check(it.size == 2) }.forEach { field ->
+                                check(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "share-fixture-password")
+                                }))
+                            }
+                            tap("ادامه و ذخیره فایل")
+                            val deadline = SystemClock.elapsedRealtime() + 6000
+                            fun chooserVisible(): Boolean {
+                                val name = uiAutomation.rootInActiveWindow?.packageName?.toString()
+                                return name == "android" || name?.contains("intentresolver") == true
+                            }
+                            while (!chooserVisible() && SystemClock.elapsedRealtime() < deadline) {
+                                SystemClock.sleep(150)
+                            }
+                            check(chooserVisible())
+                            val staged = File(targetContext.cacheDir, "cloud_backups").listFiles().orEmpty()
+                                .maxByOrNull { it.lastModified() } ?: error("No encrypted share file")
+                            check(staged.bufferedReader().use { it.readLine() } == "DarabinBackup/1")
+                            back()
+                            staged.delete()
+                        }
+                        "settingsReviewCloudBackup" -> {
+                            val password = "cloud-backup-fixture-2026"
+                            fun passwordField(index: Int, value: String) {
+                                val field = nodes().filter { it.isEditable && it.isPassword }.getOrNull(index)
+                                    ?: error("Missing editable password field $index")
+                                check(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
+                                }))
+                            }
+                            tap("پشتیبان‌گیری و بازیابی")
+                            reveal("انتخاب محل ذخیره ابری")
+                            tap("انتخاب محل ذخیره ابری")
+                            await("رمزگذاری فایل پشتیبان")
+                            passwordField(0, password)
+                            passwordField(1, password)
+                            tap("ادامه و ذخیره فایل")
+                            val name = documentNode("cloud backup filename") {
+                                it.isEditable && it.text?.toString()?.matches(Regex("Darabin-[0-9]+[.]backup")) == true
+                            }.text.toString()
+                            val save = documentNode("Save encrypted backup") {
+                                it.isClickable && (it.viewIdResourceName?.endsWith(":id/action_menu_save") == true ||
+                                    it.text?.toString()?.equals("Save", ignoreCase = true) == true || it.matches("ذخیره"))
+                            }
+                            check(save.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            await("فایل پشتیبان رمزدار در محل انتخابی ذخیره شد.")
+                            reveal("بازیابی از فایل")
+                            tap("بازیابی از فایل")
+                            var selected = documentNode("saved encrypted file") { it.text?.toString() == name }
+                            while (!selected.isClickable) selected = checkNotNull(selected.parent)
+                            check(selected.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            await("باز کردن پشتیبان رمزدار")
+                            passwordField(0, "incorrect-fixture-password")
+                            tap("باز کردن پیش‌نمایش")
+                            await("رمز درست نیست یا فایل پشتیبان معتبر نیست.")
+                            check(nodes().none { it.matches("جایگزینی داده‌ها") })
+                            passwordField(0, password)
+                            tap("باز کردن پیش‌نمایش")
+                            await("بازیابی اطلاعات؟")
+                            await(name)
+                            capture("cloud-backup-restore-preview")
+                            tap("جایگزینی داده‌ها")
+                            await("بازیابی با موفقیت انجام شد")
+                            uiAutomation.executeShellCommand("rm -f /sdcard/Download/$name /sdcard/Documents/$name").close()
                         }
                         "settingsReviewLocalBackup" -> {
                             tap("پشتیبان‌گیری و بازیابی")

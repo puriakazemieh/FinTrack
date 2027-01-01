@@ -67,7 +67,8 @@ fun BackupRestoreScreen(
     localBackup: (() -> Unit)? = null,
     localRestore: (() -> Unit)? = null,
     lastLocalBackup: String? = null,
-    localFileBusy: Boolean = false
+    localFileBusy: Boolean = false,
+    cloudBackup: @Composable () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val spacing = LocalSpacing.current
@@ -124,11 +125,9 @@ fun BackupRestoreScreen(
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
                 item { BackupStatus(state, lastLocalBackup) }
+                item { cloudBackup() }
                 item {
                     RecordGroup(inset = false) {
-                        RecordSwitch(stringResource(Res.string.settings_backup_google), state.isGoogleDriveEnabled) {
-                            viewModel.onIntent(SyncIntent.ToggleGoogleDrive(it))
-                        }
                         RecordSwitch(stringResource(Res.string.sync_server_enable), state.isServerSyncEnabled) { openServer() }
                     }
                 }
@@ -151,16 +150,16 @@ fun BackupRestoreScreen(
                         }
                     }
                 }
-                item {
-                    Button(
-                        onClick = localRestore ?: { pendingRestore = true },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                        enabled = !state.isLoading && !localFileBusy,
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.accentSoft, contentColor = colors.accentDeep)
-                    ) { Text(stringResource(if (localRestore != null) Res.string.settings_restore_file
-                        else Res.string.restore_server_action), fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-                }
+            }
+            Button(
+                onClick = localRestore ?: { pendingRestore = true },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 54.dp),
+                enabled = !state.isLoading && !localFileBusy,
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.accentSoft, contentColor = colors.accentDeep)
+            ) {
+                Text(stringResource(if (localRestore != null) Res.string.settings_restore_file
+                    else Res.string.restore_server_action), fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
             FintrackButton(
                 stringResource(Res.string.settings_backup_create),

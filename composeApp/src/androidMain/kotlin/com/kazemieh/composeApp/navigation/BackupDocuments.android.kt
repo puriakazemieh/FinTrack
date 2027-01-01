@@ -1,5 +1,8 @@
 package com.kazemieh.composeApp.navigation
 
+import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,8 +19,10 @@ import kotlinx.coroutines.withContext
 internal actual fun rememberBackupDocuments(
     onRead: (String, String) -> Unit,
     generate: suspend () -> String,
+    generateCloud: suspend () -> String,
     onReadFailed: () -> Unit,
-    onWriteCompleted: (Boolean) -> Unit
+    onWriteCompleted: (Boolean) -> Unit,
+    onCloudResult: (CloudBackupResult) -> Unit
 ): BackupDocuments? {
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
@@ -37,7 +42,7 @@ internal actual fun rememberBackupDocuments(
                             while (true) {
                                 val count = reader.read(buffer)
                                 if (count < 0) break
-                                require(length <= MAX_BACKUP_CHARS - count)
+                                require(length <= CloudBackupCipher.maxDocumentChars - count)
                                 appendRange(buffer, 0, count)
                             }
                         }
@@ -52,7 +57,7 @@ internal actual fun rememberBackupDocuments(
             }
         }
     }
-    val createDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+    val createDocument = rememberLauncherForActivityResult(LocalBackupDocument()) { uri ->
         if (uri != null) scope.launch {
             try {
                 val content = withContext(Dispatchers.Default) { generateContent.value() }
@@ -69,8 +74,12 @@ internal actual fun rememberBackupDocuments(
     }
     return BackupDocuments(
         open = { openDocument.launch(arrayOf("*/*")) },
-        create = { createDocument.launch("Darabin-${System.currentTimeMillis()}.backup") }
+        create = { createDocument.launch("Darabin-${System.currentTimeMillis()}.backup") },
+        cloud = if (Build.VERSION.SDK_INT >= 26) rememberCloudBackupDocuments(generateCloud, onCloudResult) else null
     )
 }
 
-private const val MAX_BACKUP_CHARS = 64 * 1024 * 1024
+private class LocalBackupDocument : ActivityResultContracts.CreateDocument("application/octet-stream") {
+    override fun createIntent(context: Context, input: String): Intent =
+        super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+}

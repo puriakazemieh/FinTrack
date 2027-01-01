@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import kotlin.time.Clock
 
-private data class BackupPreview(val name: String, val content: String, val info: BackupFileInfo)
+private data class BackupPreview(val name: String, val content: String, val info: BackupFileInfo, val encrypted: Boolean)
 private const val LAST_LOCAL_BACKUP = "pref_last_local_backup_timestamp"
 
 @Composable
@@ -43,15 +43,21 @@ internal fun BackupSettingsDestination(onBack: () -> Unit) {
     val preferences = koinInject<PreferenceUseCases>()
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<BackupPreview?>(null) }
+    var cloudFile by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var cloudTarget by remember { mutableStateOf<CloudBackupTarget?>(null) }
+    var cloudPasswordError by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var lastBackup by remember { mutableStateOf(preferences.getStringPreference(LAST_LOCAL_BACKUP, "").toLongOrNull()) }
     val documents = rememberBackupDocuments(
         onRead = { name, content ->
-            scope.launch {
+            if (content.startsWith(CLOUD_BACKUP_HEADER)) {
+                cloudPasswordError = false
+                cloudFile = name to content
+            } else scope.launch {
                 busy = true
                 try {
                     val info = withContext(Dispatchers.Default) { backup.preview(content) }
-                    pending = BackupPreview(name, content, info)
+                    pending = BackupPreview(name, content, info, encrypted = true)
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (_: Exception) {
@@ -62,6 +68,7 @@ internal fun BackupSettingsDestination(onBack: () -> Unit) {
             }
         },
         generate = { backup.exportToJson() },
+        generateCloud = { backup.exportToJson(encrypt = false) },
         onReadFailed = {
             scope.launch { SnackbarController.showMessage(UiText.StringResourceText(Res.string.backup_restore_failed)) }
         },
@@ -77,16 +84,75 @@ internal fun BackupSettingsDestination(onBack: () -> Unit) {
                     else UiText.StringResourceText(Res.string.backup_export_failed, listOf("JSON"))
                 )
             }
+        },
+        onCloudResult = { result ->
+            scope.launch {
+                SnackbarController.showMessage(UiText.StringResourceText(
+                    if (result == CloudBackupResult.Saved) Res.string.cloud_backup_written
+                    else Res.string.cloud_backup_failed
+                ))
+            }
         }
     )
+    val cloud = documents?.cloud
     BackupRestoreScreen(
         onBackClick = onBack,
         exportSheet = { onDismiss -> ExportSheet(onClose = onDismiss) },
         localBackup = documents?.create,
         localRestore = documents?.open,
         lastLocalBackup = lastBackup?.let { localizedDigits(DateUtils.formatTimestamp(it)) },
-        localFileBusy = busy
+        localFileBusy = busy || cloud?.busy == true,
+        cloudBackup = {
+            if (cloud != null) CloudBackupActions(cloud, busy) { cloudTarget = it }
+        }
     )
+    if (cloud != null) {
+        cloudTarget?.let { target ->
+            CloudBackupPassword(
+                creating = true,
+                busy = false,
+                error = false,
+                onDismiss = { cloudTarget = null },
+                onConfirm = { password ->
+                    cloudTarget = null
+                    cloud.save(target, password)
+                }
+            )
+        }
+        cloudFile?.let { (name, content) ->
+            CloudBackupPassword(
+                creating = false,
+                busy = busy,
+                error = cloudPasswordError,
+                onDismiss = { if (!busy) cloudFile = null },
+                onConfirm = { password ->
+                    if (!busy) {
+                        busy = true
+                        cloudPasswordError = false
+                        scope.launch {
+                            try {
+                                val plain = cloud.decrypt(content, password)
+                                val info = withContext(Dispatchers.Default) { backup.preview(plain, encrypted = false) }
+                                pending = BackupPreview(name, plain, info, encrypted = false)
+                                cloudFile = null
+                            } catch (cancel: CancellationException) {
+                                throw cancel
+                            } catch (_: Exception) {
+                                cloudPasswordError = true
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                }
+            )
+        }
+    } else if (cloudFile != null) {
+        LaunchedEffect(cloudFile) {
+            cloudFile = null
+            SnackbarController.showMessage(UiText.StringResourceText(Res.string.cloud_backup_unavailable))
+        }
+    }
     pending?.let { preview ->
         SheetFrame(
             title = stringResource(Res.string.settings_restore_title),
@@ -101,7 +167,7 @@ internal fun BackupSettingsDestination(onBack: () -> Unit) {
                     busy = true
                     scope.launch {
                         try {
-                            withContext(Dispatchers.Default) { backup.importFromJson(preview.content) }
+                            withContext(Dispatchers.Default) { backup.importFromJson(preview.content, encrypted = preview.encrypted) }
                             SnackbarController.showMessage(UiText.StringResourceText(Res.string.backup_restore_success))
                         } catch (cancel: CancellationException) {
                             throw cancel

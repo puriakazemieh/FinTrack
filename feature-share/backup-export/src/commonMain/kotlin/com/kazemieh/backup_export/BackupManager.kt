@@ -23,8 +23,8 @@ class BackupManager(
         return if (encrypt) SecurityUtils.encrypt(jsonString) else jsonString
     }
 
-    fun preview(jsonString: String): BackupFileInfo {
-        val data = decodeBackup(jsonString, encrypted = true)
+    fun preview(jsonString: String, encrypted: Boolean = true): BackupFileInfo {
+        val data = decodeBackup(jsonString, encrypted)
         return BackupFileInfo(data.backupTimestamp, data.transactions.size)
     }
 

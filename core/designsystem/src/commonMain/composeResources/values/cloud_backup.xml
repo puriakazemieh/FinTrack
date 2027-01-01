@@ -1,0 +1,21 @@
+<resources>
+    <string name="cloud_backup_title">پشتیبان ابری</string>
+    <string name="cloud_backup_providers">از Google Drive، Dropbox یا OneDrive در فایل‌گزین یا منوی ارسال اندروید استفاده کنید.</string>
+    <string name="cloud_backup_connect">اتصال پوشه پشتیبان</string>
+    <string name="cloud_backup_save_folder">ذخیره در پوشه متصل</string>
+    <string name="cloud_backup_disconnect">قطع اتصال پوشه</string>
+    <string name="cloud_backup_choose">انتخاب محل ذخیره ابری</string>
+    <string name="cloud_backup_share">ارسال به برنامه ابری</string>
+    <string name="cloud_backup_password_title">رمزگذاری فایل پشتیبان</string>
+    <string name="cloud_backup_unlock">باز کردن پشتیبان رمزدار</string>
+    <string name="cloud_backup_continue">ادامه و ذخیره فایل</string>
+    <string name="cloud_backup_preview">باز کردن پیش‌نمایش</string>
+    <string name="cloud_backup_password_hint">رمزی با حداقل ۱۲ نویسه انتخاب کنید و آن را برای بازیابی نگه دارید.</string>
+    <string name="cloud_backup_password">رمز فایل پشتیبان</string>
+    <string name="cloud_backup_repeat">تکرار رمز فایل</string>
+    <string name="cloud_backup_invalid">رمز درست نیست یا فایل پشتیبان معتبر نیست.</string>
+    <string name="cloud_backup_written">فایل پشتیبان رمزدار در محل انتخابی ذخیره شد.</string>
+    <string name="cloud_backup_failed">دسترسی به محل انتخابی یا ذخیره فایل پشتیبان ممکن نشد.</string>
+    <string name="cloud_backup_unavailable">باز کردن پشتیبان رمزدار به اندروید ۸ یا بالاتر نیاز دارد.</string>
+    <string name="cloud_backup_mismatch">دو رمز یکسان نیستند.</string>
+</resources>
