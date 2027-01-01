@@ -55,8 +55,9 @@ class AddSourceViewModel(
             is AddSourceIntent.UpdateBranchName -> updateDraft { it.copy(branchName = intent.value) }
             is AddSourceIntent.UpdateSmsSender -> updateDraft { it.copy(smsSender = intent.value) }
             is AddSourceIntent.UpdateCvv2 -> updateDraft { it.copy(cvv2 = intent.value?.take(4)) }
-            is AddSourceIntent.UpdateExpirationMonth -> updateDraft { it.copy(expirationMonth = intent.value?.take(2)) }
-            is AddSourceIntent.UpdateExpirationYear -> updateDraft { it.copy(expirationYear = intent.value?.take(2)) }
+            is AddSourceIntent.UpdateExpiration -> updateDraft {
+                it.copy(expirationMonth = intent.month, expirationYear = intent.year)
+            }
             is AddSourceIntent.UpdateShabaNumber -> updateDraft { it.copy(shabaNumber = intent.value) }
 
             is AddSourceIntent.UpdateType -> updateDraft {
@@ -325,8 +326,7 @@ sealed interface AddSourceIntent {
     data class UpdateShabaNumber(val value: String?) : AddSourceIntent
     data class UpdateAccountNumber(val value: String?) : AddSourceIntent
     data class UpdateCvv2(val value: String?) : AddSourceIntent
-    data class UpdateExpirationMonth(val value: String?) : AddSourceIntent
-    data class UpdateExpirationYear(val value: String?) : AddSourceIntent
+    data class UpdateExpiration(val month: String?, val year: String?) : AddSourceIntent
     data class UpdateBranchCode(val value: String?) : AddSourceIntent
     data class UpdateBranchName(val value: String?) : AddSourceIntent
     data class UpdateSmsSender(val value: String?) : AddSourceIntent

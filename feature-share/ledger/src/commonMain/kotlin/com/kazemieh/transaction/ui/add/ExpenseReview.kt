@@ -70,6 +70,7 @@ internal fun TransferFeeField(state: AddTransactionState, onIntent: (AddTransact
         placeholder = stringResource(Res.string.label_zero),
         keyboard = KeyboardType.Number,
         transformation = NumberCommaTransformation(),
+        allowNumberCalculator = true,
         numberMaxLength = 12
     ) { onIntent(AddTransactionIntent.SetAmountTransfer(it)) }
 }

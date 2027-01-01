@@ -116,6 +116,7 @@ private fun LoanField(value: String, label: String, currencyAmount: Boolean, cha
         label = label,
         value = value,
         keyboard = KeyboardType.Number,
+        allowNumberCalculator = currencyAmount,
         placeholder = stringResource(Res.string.label_zero),
         transformation = if (currencyAmount) NumberCommaTransformation() else PersianNumberTransformation(),
         showKeyboardOnRowTap = true

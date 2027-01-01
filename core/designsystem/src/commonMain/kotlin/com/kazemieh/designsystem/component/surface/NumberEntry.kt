@@ -174,18 +174,24 @@ fun NumberEntrySheet(
     phonePrefix: Boolean = false
 ) {
     if (!state.isOpen) return
-    var draft by if (maskReadout) remember { mutableStateOf(value) }
-        else rememberSaveable { mutableStateOf(value) }
+    val initial = value.map { it.digitToIntOrNull()?.digitToChar() ?: it }.joinToString("")
+    var draft by if (maskReadout) remember { mutableStateOf(initial) }
+        else rememberSaveable { mutableStateOf(initial) }
     var calculating by rememberSaveable { mutableStateOf(startWithCalculator) }
     var calculatorError by rememberSaveable { mutableStateOf(false) }
     fun close() = state.close()
+    val plain = !calculator && !groupDigits
+    val valid = if (plain && !fractional && !signed) {
+        val digits = if (phonePrefix) draft.removePrefix("+") else draft
+        draft.isEmpty() || (digits.isNotEmpty() && digits.all { it in '0'..'9' })
+    } else draft.isEmpty() || draft.toDoubleOrNull()?.isFinite() == true
     if (!startWithCalculator) SheetFrame(
         title = label,
         onDismiss = ::close,
-        modifier = Modifier.fillMaxHeight(.78f).navigationBarsPadding(),
-        isFullScreen = true,
+        modifier = if (plain) Modifier else Modifier.fillMaxHeight(.78f).navigationBarsPadding(),
+        isFullScreen = !plain,
         primaryButtonText = stringResource(Res.string.confirm),
-        primaryEnabled = draft.isEmpty() || draft.toDoubleOrNull()?.isFinite() == true,
+        primaryEnabled = valid,
         onPrimaryClick = {
             onChange(draft.removeSuffix("."))
             close()

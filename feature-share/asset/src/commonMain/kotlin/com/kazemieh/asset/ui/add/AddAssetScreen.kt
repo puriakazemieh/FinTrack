@@ -352,6 +352,7 @@ fun AddAssetScreen(
                             placeholder = stringResource(Res.string.label_zero),
                             keyboard = KeyboardType.Number,
                             transformation = NumberCommaTransformation(),
+                            allowNumberCalculator = true,
                             numberEntryState = priceEntry,
                             numberMaxLength = 12,
                             showKeyboardOnRowTap = true

@@ -633,6 +633,7 @@ fun ShoppingItemSheet(
                             placeholder = stringResource(Res.string.label_zero),
                             keyboard = KeyboardType.Decimal,
                             transformation = shoppingPriceTransformation(unitPrice),
+                            allowNumberCalculator = true,
                             showKeyboardOnRowTap = true,
                             onChange = { input ->
                                 shoppingDecimalInput(input, maxWholeDigits = 12, maxFractionDigits = 8)?.let {

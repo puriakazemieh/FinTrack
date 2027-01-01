@@ -1,5 +1,7 @@
 package com.kazemieh.financialsource.ui.add
 
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.jalaliMonthNameResource
 import com.kazemieh.designsystem.component.surface.recordDetailsHeader
 import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import androidx.compose.foundation.background
@@ -124,6 +126,7 @@ fun AddSourceContent(
     onDeleteClick: (() -> Unit)? = null
 ) {
     val showSmsSenderPicker = remember { androidx.compose.runtime.mutableStateOf(false) }
+    var expirationPart by remember(state.mode) { mutableStateOf<ExpirationPart?>(null) }
     var balanceInput by remember(state.mode) {
         val text = state.draft.balance.takeUnless { it == 0L }?.toString().orEmpty()
         mutableStateOf(TextFieldValue(text, TextRange(text.length)))
@@ -210,7 +213,7 @@ fun AddSourceContent(
                         FintrackBodyMediumText(sourceCurrency(draft.currencyCode).symbol, color = surfaceColors.text)
                     }
                     RecordInput(stringResource(Res.string.record_opening), balanceInput.text,
-                        stringResource(Res.string.label_zero), number, SourceBalanceTransformation(), allowNegative = true) { text ->
+                        stringResource(Res.string.label_zero), number, SourceBalanceTransformation(), allowNegative = true, allowNumberCalculator = true) { text ->
                         parseSourceBalance(text)?.let { amount ->
                             balanceInput = TextFieldValue(text, TextRange(text.length))
                             onIntent(AddSourceIntent.UpdateBalance(amount))
@@ -243,12 +246,17 @@ fun AddSourceContent(
                         ) { onIntent(AddSourceIntent.UpdateDescription(it)) }
                         if (credit) {
                             RecordInput(stringResource(Res.string.label_cvv2), draft.cvv2.orEmpty(), keyboard = number,
+                                numberMaxLength = 4,
                                 transformation = androidx.compose.ui.text.input.PasswordVisualTransformation()) { onIntent(AddSourceIntent.UpdateCvv2(it)) }
-                            RecordInput(stringResource(Res.string.label_exp_month), draft.expirationMonth.orEmpty(), keyboard = number) {
-                                onIntent(AddSourceIntent.UpdateExpirationMonth(it))
+                            RecordRow(stringResource(Res.string.label_exp_month), { expirationPart = ExpirationPart.MONTH }) {
+                                val month = expirationNumber(draft.expirationMonth)?.takeIf { it in 1..12 }
+                                FintrackBodyMediumText(
+                                    if (month != null) stringResource(jalaliMonthNameResource(month))
+                                    else localizedDigits(draft.expirationMonth.orEmpty())
+                                )
                             }
-                            RecordInput(stringResource(Res.string.label_exp_year), draft.expirationYear.orEmpty(), keyboard = number) {
-                                onIntent(AddSourceIntent.UpdateExpirationYear(it))
+                            RecordRow(stringResource(Res.string.label_exp_year), { expirationPart = ExpirationPart.YEAR }) {
+                                FintrackBodyMediumText(localizedDigits(draft.expirationYear.orEmpty()))
                             }
                             RecordInput(stringResource(Res.string.label_shaba_no_ir), draft.shabaNumber.orEmpty(),
                                 keyboard = number, transformation = FourDigitGroupingTransformation(), numberMaxLength = 24,
@@ -276,6 +284,15 @@ fun AddSourceContent(
                 }
             }
         }
+    }
+    expirationPart?.takeIf { credit }?.let { part ->
+        CardExpirationSheet(
+            initialMonth = draft.expirationMonth,
+            initialYear = draft.expirationYear,
+            initialPart = part,
+            onDismiss = { expirationPart = null },
+            onSelect = { month, year -> onIntent(AddSourceIntent.UpdateExpiration(month, year)) }
+        )
     }
     if (showSmsSenderPicker.value) {
         val items = remember(bankSenders) {

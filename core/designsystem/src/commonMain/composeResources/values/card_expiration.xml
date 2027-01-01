@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="card_expiration_title">تاریخ انقضای کارت</string>
+    <string name="card_expiration_preview">ماه %1$s · سال %2$s</string>
+</resources>

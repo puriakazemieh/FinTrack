@@ -34,7 +34,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -1359,6 +1359,117 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("بانک سامان")
                     passed++
                 }
+                "sourceNumberKinds" -> {
+                    stage = section
+                    val calculator = "ماشین‌حساب"
+                    val expiry = "تاریخ انقضای کارت"
+                    val shaba = "شماره شبا (بدون IR)"
+                    val year = "۰۶"
+                    val ledger = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.TransactionRepository>()
+
+                    fun reveal(label: String) {
+                        repeat(6) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+
+                    fun pressCell(label: String) {
+                        val cell = await(label)
+                        val bounds = Rect()
+                        cell.getBoundsInScreen(bounds)
+                        tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+                    }
+
+                    fun digits(vararg keys: String) {
+                        for (key in keys) tap("رقم " + key.map { "۰۱۲۳۴۵۶۷۸۹"[it.digitToInt()] }.joinToString(""))
+                    }
+
+                    fun openNumber(label: String, amount: Boolean = false) {
+                        reveal(label)
+                        tap(label)
+                        await("رقم ۱")
+                        if (amount) await(calculator) else check(nodes().none { it.matches(calculator) })
+                        val ime = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                            uiAutomation.executeShellCommand("dumpsys input_method")
+                        ).bufferedReader().use { it.readText() }
+                        check("mInputShown=true" !in ime)
+                    }
+
+                    tap("منابع مالی")
+                    tap("منبع جدید")
+                    enter("نام", "QA-number-card")
+                    openNumber("شماره کارت")
+                    digits("2", "9", "000", "000", "000", "000", "1", "8")
+                    tap("تایید")
+                    openNumber("مانده اولیه", amount = true)
+                    capture("number-amount-calculator")
+                    back()
+
+                    reveal(more)
+                    tap(more)
+                    openNumber("CVV2")
+                    digits("0", "1", "2", "3")
+                    capture("number-cvv2")
+                    tap("تایید")
+
+                    reveal("ماه")
+                    tap("ماه")
+                    await(expiry)
+                    check(nodes().none { it.matches(calculator) || it.matches("رقم ۱") })
+                    capture("number-expiry-month")
+                    pressCell("آذر")
+                    await("ماه آذر · سال —")
+                    pressCell(year)
+                    await("ماه آذر · سال ۰۶")
+                    capture("number-expiry-year")
+                    tap("تایید")
+                    reveal("سال")
+                    tap("سال")
+                    await("ماه آذر · سال ۰۶")
+                    back()
+
+                    openNumber(shaba)
+                    digits("000", "000", "000", "000", "000", "000", "000", "1", "2", "3")
+                    capture("number-shaba")
+                    tap("تایید")
+                    openNumber("شماره حساب")
+                    digits("0", "4", "2")
+                    tap("تایید")
+                    openNumber("کد شعبه")
+                    digits("0", "0", "5")
+                    tap("تایید")
+                    tap("ذخیره منبع")
+                    await("QA-number-card")
+                    val source = kotlinx.coroutines.runBlocking {
+                        ledger.observeSources().first().single { it.name == "QA-number-card" }
+                    }
+                    check(source.cardNumber == "2900000000000018")
+                    check(source.cvv2 == "0123")
+                    check(source.expirationMonth == "09" && source.expirationYear == "06")
+                    check(source.shabaNumber == "0".repeat(21) + "123")
+                    check(source.accountNumber == "042" && source.branchCode == "005")
+
+                    tap("QA-number-card")
+                    tap("عملیات QA-number-card")
+                    tap("ویرایش")
+                    reveal(more)
+                    tap(more)
+                    reveal("ماه")
+                    tap("ماه")
+                    await("ماه آذر · سال ۰۶")
+                    pressCell("دی")
+                    back()
+                    tap("ذخیره تغییرات")
+                    await("عملیات QA-number-card")
+                    val saved = kotlinx.coroutines.runBlocking {
+                        ledger.observeSources().first().single { it.name == "QA-number-card" }
+                    }
+                    check(saved.expirationMonth == "09" && saved.expirationYear == "06")
+                    passed++
+                }
                 "sources" -> {
                     stage = section
                     tap("منابع مالی")
@@ -2431,11 +2542,11 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         ).bufferedReader().use { it.readText() }
                         check("mInputShown=true" !in ime) { "System keyboard opened" }
                     }
-                    fun keypad(digits: String, key: String? = null) {
+                    fun keypad(digits: String, key: String? = null, amount: Boolean = true) {
                         val digit = await("custom keypad") { it.contentDescription?.startsWith("رقم ") == true }
                         check(digit.isVisibleToUser)
                         assertNoSystemKeyboard()
-                        await("ماشین‌حساب")
+                        if (amount) await("ماشین‌حساب") else check(nodes().none { it.matches("ماشین‌حساب") })
                         if (key != null) capture(key)
                         if (nodes().any { it.isEnabled && it.matches("پاک‌کردن") }) tap("پاک‌کردن")
                         for (char in digits) {
@@ -2515,7 +2626,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         tap("وام جدید")
                         reveal("تعداد کل اقساط")
                         tap("تعداد کل اقساط")
-                        keypad("12", "forms-installment")
+                        keypad("12", "forms-installment", amount = false)
                         await("۱۲")
                         passed++
                     }

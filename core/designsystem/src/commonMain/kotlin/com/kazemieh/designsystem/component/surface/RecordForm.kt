@@ -104,6 +104,7 @@ fun RecordInput(
     numberMaxLength: Int = 19,
     allowNegative: Boolean = false,
     numberPrefix: String = "",
+    allowNumberCalculator: Boolean = false,
     showNumberCalculator: Boolean = true,
     onChange: (String) -> Unit
 ) {
@@ -112,7 +113,8 @@ fun RecordInput(
         val open = rememberOpenNumberEntry(entry)
         val prefix = numberPrefix
         val sensitive = transformation is androidx.compose.ui.text.input.PasswordVisualTransformation
-        val calculatorAllowed = !maskCard && !sensitive && keyboard != KeyboardType.Phone && prefix.isEmpty()
+        val calculatorAllowed = allowNumberCalculator && !maskCard && !sensitive &&
+            keyboard != KeyboardType.Phone && prefix.isEmpty()
         val calcEntry = rememberNumberEntryState()
         val openCalc = rememberOpenNumberEntry(calcEntry)
         val display = when {
@@ -133,7 +135,7 @@ fun RecordInput(
                 }
                 val localized = com.kazemieh.designsystem.component.localizedDigits(display)
                 val displayText = buildAnnotatedString {
-                    if (keyboard == KeyboardType.Phone && value.isNotEmpty()) {
+                    if (!calculatorAllowed && value.isNotEmpty()) {
                         withStyle(ParagraphStyle(textDirection = TextDirection.Ltr)) { append(localized) }
                     } else {
                         append(localized)
@@ -149,11 +151,13 @@ fun RecordInput(
             maxLength = numberMaxLength,
             calculator = calculatorAllowed,
             maskReadout = sensitive,
-            groupDigits = calculatorAllowed && numberMaxLength != 32,
+            groupDigits = calculatorAllowed,
             phonePrefix = keyboard == KeyboardType.Phone)
-        NumberEntrySheet(calcEntry, label, value.removePrefix(prefix), ::update,
-            fractional = fractional, signed = allowNegative, maxLength = numberMaxLength,
-            startWithCalculator = true)
+        if (calculatorAllowed && showNumberCalculator) {
+            NumberEntrySheet(calcEntry, label, value.removePrefix(prefix), ::update,
+                fractional = fractional, signed = allowNegative, maxLength = numberMaxLength,
+                startWithCalculator = true)
+        }
         return
     }
     var focused by remember { mutableStateOf(false) }
@@ -235,6 +239,7 @@ fun RecordAmount(
                 keyboard = if (fractional) KeyboardType.Decimal else KeyboardType.Number,
                 transformation = if (fractional) VisualTransformation.None else NumberCommaTransformation(),
                 numberMaxLength = 12,
+                allowNumberCalculator = true,
                 showNumberCalculator = false,
                 onChange = { text ->
                     if (text.length <= 12 && text.all { it.isDigit() || (fractional && it == '.') } &&

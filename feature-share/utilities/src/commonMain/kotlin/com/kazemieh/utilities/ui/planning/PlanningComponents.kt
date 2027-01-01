@@ -66,9 +66,11 @@ internal fun PlanRow(title: String, value: String = "", sub: String? = null, cli
 }
 
 @Composable
-internal fun PlanField(label: String, text: String, number: Boolean = false, change: (String) -> Unit) {
+internal fun PlanField(
+    label: String, text: String, number: Boolean = false, amount: Boolean = number, change: (String) -> Unit
+) {
     if (number) {
-        RecordInput(label, text, keyboard = KeyboardType.Number, onChange = change)
+        RecordInput(label, text, keyboard = KeyboardType.Number, allowNumberCalculator = amount, onChange = change)
     } else {
         OutlinedTextField(text, { change(it.take(100)) }, label = { Text(label) },
             singleLine = true, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium)

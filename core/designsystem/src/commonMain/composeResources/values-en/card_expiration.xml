@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="card_expiration_title">Card expiration</string>
+    <string name="card_expiration_preview">Month %1$s · Year %2$s</string>
+</resources>

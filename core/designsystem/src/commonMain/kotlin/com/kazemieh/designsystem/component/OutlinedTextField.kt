@@ -102,8 +102,8 @@ fun FintrackOutlinedTextField(
         }
         NumberEntrySheet(entry, stringResource(fintrack.core.designsystem.generated.resources.Res.string.amount),
             value, onValueChange, fractional = finalKeyboardOptions.keyboardType == KeyboardType.Decimal,
-            signed = isPrice, calculator = !isFourDigitGroup && finalKeyboardOptions.keyboardType != KeyboardType.Phone,
-            groupDigits = finalKeyboardOptions.keyboardType != KeyboardType.Phone,
+            signed = isPrice, calculator = isPrice,
+            groupDigits = isPrice,
             phonePrefix = finalKeyboardOptions.keyboardType == KeyboardType.Phone)
         return
     }

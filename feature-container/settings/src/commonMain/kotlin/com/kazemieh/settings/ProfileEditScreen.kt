@@ -143,7 +143,7 @@ fun ProfileEditScreen(
                             ProfileGender(state.gender) { onIntent(ProfileEditIntent.UpdateGender(it)) }
                             ProfileDivider()
                             RecordInput(stringResource(Res.string.label_monthly_income), state.income,
-                                keyboard = KeyboardType.Number,
+                                keyboard = KeyboardType.Number, allowNumberCalculator = true,
                                 onChange = { onIntent(ProfileEditIntent.UpdateIncome(it)) })
                         }
                     }

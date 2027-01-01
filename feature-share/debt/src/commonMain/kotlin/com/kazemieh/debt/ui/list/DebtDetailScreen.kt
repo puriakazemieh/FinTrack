@@ -200,6 +200,7 @@ internal fun DebtSettlementBottomSheet(
                         label = stringResource(Res.string.debt_payment_amount),
                         value = sheetState.partialAmount,
                         keyboard = androidx.compose.ui.text.input.KeyboardType.Number,
+                        allowNumberCalculator = true,
                         transformation = NumberCommaTransformation(),
                         placeholder = stringResource(Res.string.label_zero),
                         showKeyboardOnRowTap = true,

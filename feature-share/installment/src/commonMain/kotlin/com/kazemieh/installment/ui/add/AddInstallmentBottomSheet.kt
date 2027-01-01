@@ -165,6 +165,7 @@ fun AddInstallmentBottomSheet(
                             label = stringResource(Res.string.loan_amount),
                             value = state.totalAmount,
                             keyboard = KeyboardType.Number,
+                            allowNumberCalculator = true,
                             transformation = NumberCommaTransformation(),
                             placeholder = stringResource(Res.string.label_zero),
                             showKeyboardOnRowTap = true

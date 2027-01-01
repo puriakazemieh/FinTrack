@@ -23,6 +23,9 @@ import com.kazemieh.common.model.AssetType
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackOutlinedTextField
 import com.kazemieh.designsystem.component.surface.SheetFrame
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordInput
+import com.kazemieh.designsystem.component.NumberCommaTransformation
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.action_save
 import fintrack.core.designsystem.generated.resources.description
@@ -80,29 +83,22 @@ fun CustomAssetSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            FintrackOutlinedTextField(
-                value = quantity,
-                onValueChange = { quantity = it },
-                label = { FintrackBodyMediumText(stringResource(Res.string.label_quantity)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Next
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            FintrackOutlinedTextField(
-                value = currentPrice,
-                onValueChange = { currentPrice = it },
-                label = { FintrackBodyMediumText(stringResource(Res.string.label_current_unit_value)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
+            RecordGroup {
+                RecordInput(
+                    label = stringResource(Res.string.label_quantity),
+                    value = quantity,
+                    keyboard = KeyboardType.Decimal,
+                    onChange = { quantity = it }
+                )
+                RecordInput(
+                    label = stringResource(Res.string.label_current_unit_value),
+                    value = currentPrice,
+                    keyboard = KeyboardType.Number,
+                    transformation = NumberCommaTransformation(),
+                    allowNumberCalculator = true,
+                    onChange = { currentPrice = it }
+                )
+            }
 
             FintrackOutlinedTextField(
                 value = description,

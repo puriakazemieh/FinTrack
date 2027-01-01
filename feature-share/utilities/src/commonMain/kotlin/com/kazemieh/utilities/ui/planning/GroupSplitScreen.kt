@@ -215,7 +215,7 @@ private fun SplitForm(s: GroupState, draft: SplitDraft, send: (SplitIntent) -> U
                     }
                 }
                 if (draft.mode != ShareMode.EQUAL) PlanField(name + " • " +
-                    if (draft.mode == ShareMode.PERCENT) "%" else unit, draft.entries[index], true) { input ->
+                    if (draft.mode == ShareMode.PERCENT) "%" else unit, draft.entries[index], true, amount = draft.mode != ShareMode.PERCENT) { input ->
                     edit(draft.copy(entries = draft.entries.mapIndexed { i, v -> if (i == index) input else v }))
                 }
                 if (index > 0) TextButton(onClick = {
