@@ -42,7 +42,7 @@ fun TagDetailScreen(
     onCheckClick: (Long) -> Unit = {},
     onFixedExpenseClick: (Long) -> Unit = {},
     onBudgetClick: (Long) -> Unit = {},
-    onFilter: (com.kazemieh.common.model.Tag) -> Unit,
+    onViewAllTransactions: (com.kazemieh.common.model.Tag) -> Unit,
     transactionSheet: @Composable (com.kazemieh.common.model.Tag, () -> Unit) -> Unit,
     viewModel: TagDetailViewModel = koinViewModel { parametersOf(tagId) }
 ) {
@@ -76,7 +76,7 @@ fun TagDetailScreen(
                 transactions = state.transactions,
                 onTransactionClick = onTransactionClick,
                 onEdit = { editing = true },
-                onFilter = { onFilter(record) },
+                onViewAllTransactions = { onViewAllTransactions(record) },
                 onDelete = { deleting = true },
                 onAdd = { adding = true },
                 relatedTitles = tabs,
@@ -211,7 +211,7 @@ fun TagDetailScreen(
                 selectedTag = record,
                 onDismiss = { editing = false },
                 onDeleted = onBack,
-                onNavigateToTransactions = onFilter,
+                onNavigateToTransactions = onViewAllTransactions,
                 setTag = { editing = false }
             )
             if (deleting) com.kazemieh.tag.ui.delete.DeleteTagBottomSheet(

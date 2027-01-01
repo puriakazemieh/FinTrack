@@ -40,7 +40,7 @@ fun SourceDetailScreen(
     onCheckClick: (Long) -> Unit = {},
     onFixedExpenseClick: (Long) -> Unit = {},
     onBudgetClick: (Long) -> Unit = {},
-    onFilter: (com.kazemieh.common.model.Source) -> Unit,
+    onViewAllTransactions: (com.kazemieh.common.model.Source) -> Unit,
     transactionSheet: @Composable (com.kazemieh.common.model.Source, () -> Unit) -> Unit,
     viewModel: SourceDetailViewModel = koinViewModel { parametersOf(sourceId) }
 ) {
@@ -73,7 +73,7 @@ fun SourceDetailScreen(
                 transactions = state.transactions,
                 onTransactionClick = onTransactionClick,
                 onEdit = { editing = true },
-                onFilter = { onFilter(record) },
+                onViewAllTransactions = { onViewAllTransactions(record) },
                 onDelete = if (record.isDefault) null else ({ deleting = true }),
                 onAdd = { adding = true },
                 relatedTitles = tabs,
@@ -176,7 +176,7 @@ fun SourceDetailScreen(
                 selectedSource = record,
                 onDismiss = { editing = false },
                 onDeleted = onBack,
-                onNavigateToTransactions = onFilter,
+                onNavigateToTransactions = onViewAllTransactions,
                 setSource = { editing = false }
             )
             if (deleting) com.kazemieh.financialsource.ui.delete.DeleteSourceBottomSheet(

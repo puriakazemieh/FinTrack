@@ -41,7 +41,7 @@ fun CategoryDetailScreen(
     onFixedExpenseClick: (Long) -> Unit = {},
     onShoppingClick: (Long) -> Unit = {},
     onBudgetClick: (Long) -> Unit = {},
-    onFilter: (com.kazemieh.common.model.Category) -> Unit,
+    onViewAllTransactions: (com.kazemieh.common.model.Category) -> Unit,
     transactionSheet: @Composable (com.kazemieh.common.model.Category, () -> Unit) -> Unit,
     viewModel: CategoryDetailViewModel = koinViewModel { parametersOf(categoryId) }
 ) {
@@ -74,7 +74,7 @@ fun CategoryDetailScreen(
                 transactions = state.transactions,
                 onTransactionClick = onTransactionClick,
                 onEdit = { editing = true },
-                onFilter = { onFilter(record) },
+                onViewAllTransactions = { onViewAllTransactions(record) },
                 onDelete = if (record.isDefault) null else ({ deleting = true }),
                 onAdd = { adding = true },
                 relatedTitles = tabs,
@@ -180,7 +180,7 @@ fun CategoryDetailScreen(
                 selectedCategory = record, transactionType = record.type,
                 onDismiss = { editing = false },
                 onDeleted = onBack,
-                onNavigateToTransactions = onFilter,
+                onNavigateToTransactions = onViewAllTransactions,
                 setCategory = { viewModel.onIntent(CategoryDetailIntent.Edited(it)); editing = false }
             )
             if (deleting) com.kazemieh.category.ui.delete.DeleteCategoryBottomSheet(

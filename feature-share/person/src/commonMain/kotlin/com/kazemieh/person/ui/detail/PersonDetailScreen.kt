@@ -61,7 +61,7 @@ fun PersonDetailScreen(
     onCheckClick: (Long) -> Unit = {},
     onFixedExpenseClick: (Long) -> Unit = {},
     onBudgetClick: (Long) -> Unit = {},
-    onFilter: (com.kazemieh.common.model.Person) -> Unit,
+    onViewAllTransactions: (com.kazemieh.common.model.Person) -> Unit,
     transactionSheet: @Composable (com.kazemieh.common.model.Person, () -> Unit) -> Unit,
     viewModel: PersonDetailViewModel = koinViewModel { parametersOf(personId) }
 ) {
@@ -130,7 +130,7 @@ fun PersonDetailScreen(
                 transactions = state.transactions,
                 onTransactionClick = onTransactionClick,
                 onEdit = { editing = true },
-                onFilter = { onFilter(record) },
+                onViewAllTransactions = { onViewAllTransactions(record) },
                 onDelete = { deleting = true },
                 onAdd = { adding = true },
                 relatedTitles = tabs,
@@ -377,7 +377,7 @@ fun PersonDetailScreen(
                 selectedPerson = record,
                 onDismiss = { editing = false },
                 onDeleted = onBack,
-                onNavigateToTransactions = onFilter,
+                onNavigateToTransactions = onViewAllTransactions,
                 setPerson = { editing = false }
             )
             if (deleting) com.kazemieh.person.ui.delete.DeletePersonBottomSheet(

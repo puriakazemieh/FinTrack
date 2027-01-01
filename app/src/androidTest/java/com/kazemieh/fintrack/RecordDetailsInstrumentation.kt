@@ -34,7 +34,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -335,6 +335,56 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         }
                         back()
                         await(row)
+                        back()
+                        passed++
+                    }
+                }
+                "entityDetailActions" -> {
+                    val lists = listOf(
+                        Triple("منابع مالی", "سامان", "ملت"),
+                        Triple("دسته‌ها", "حمل‌ونقل", "خوراک"),
+                        Triple("اشخاص", "مریم احمدی", null),
+                        Triple("برچسب‌ها", "کار", null)
+                    )
+                    for ((tool, row, protectedRow) in lists) {
+                        stage = "$section $tool"
+                        if (nodes().none { it.matches(tool) }) scroll()
+                        tap(tool)
+                        tap(row)
+                        await("تعهدات")
+                        if (tool != "اشخاص") tap("تعهدات")
+                        check(nodes().none { it.matches("ویرایش") || it.matches("حذف") || it.matches("فیلتر") })
+                        tap("تراکنش‌ها")
+                        await("مشاهده همه")
+                        check(nodes().none { it.matches("ویرایش") || it.matches("حذف") || it.matches("فیلتر") })
+                        if (tool == "منابع مالی") capture("entity-detail-transactions")
+                        val actions = "عملیات $row"
+                        tap(actions)
+                        await("بستن")
+                        await("ویرایش")
+                        await("حذف")
+                        check(nodes().none { it.matches("فیلتر") || it.matches("نمایش تراکنش‌ها") })
+                        if (tool == "منابع مالی") capture("entity-detail-menu")
+                        tap("ویرایش")
+                        await("ذخیره تغییرات")
+                        back()
+                        await("تعهدات")
+                        tap(actions)
+                        tap("حذف")
+                        tap("لغو")
+                        await("تعهدات")
+                        back()
+                        if (protectedRow != null) {
+                            tap(protectedRow)
+                            await("تعهدات")
+                            tap("عملیات $protectedRow")
+                            await("ویرایش")
+                            check(nodes().none { it.matches("حذف") })
+                            back()
+                            await("تعهدات")
+                            back()
+                        }
+                        await("پرکاربردها")
                         back()
                         passed++
                     }

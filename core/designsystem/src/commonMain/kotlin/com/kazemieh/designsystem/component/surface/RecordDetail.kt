@@ -1,14 +1,11 @@
 package com.kazemieh.designsystem.component.surface
 
 import com.kazemieh.designsystem.DesignIcons
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import com.kazemieh.designsystem.CalendarSystem
 import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.component.localizedDigits
@@ -22,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,7 +37,7 @@ fun RecordDetail(
     transactions: List<TransactionWithRelations>,
     onTransactionClick: (TransactionWithRelations) -> Unit,
     onEdit: () -> Unit,
-    onFilter: () -> Unit,
+    onViewAllTransactions: () -> Unit,
     onDelete: (() -> Unit)?,
     onAdd: () -> Unit,
     summary: @Composable () -> Unit,
@@ -60,7 +56,6 @@ fun RecordDetail(
     var section by rememberSaveable { mutableStateOf(0) }
     val palette = LocalFintrackColors.current
     val inset = LocalSpacing.current.pageInset
-    var showActions by remember { mutableStateOf(false) }
     val calendar = LocalCalendarSystem.current
     val zone = TimeZone.currentSystemDefault()
     fun month(row: TransactionWithRelations): String {
@@ -72,18 +67,18 @@ fun RecordDetail(
             }
         }
     }
-    val actions: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DetailAction(DesignIcons.Pencil, stringResource(Res.string.edit), onEdit)
-            DetailAction(DesignIcons.ListFilter, stringResource(Res.string.filter), onFilter)
-            if (onDelete != null) DetailAction(DesignIcons.Trash2, stringResource(Res.string.delete), onDelete)
-        }
-    }
-    if (showActions) EntityActionsBottomSheet(name, isDefault = onDelete == null,
-        onDismiss = { showActions = false }, onEdit = onEdit, onDelete = onDelete ?: {}, onFilter = onFilter)
     FintrackScreen(title = name, onBack = onBack, trailingContent = {
-        if (monthlyHistory) IconButton(onClick = { showActions = true }) {
-            Icon(DesignIcons.Ellipsis, stringResource(Res.string.entity_actions, name), tint = palette.text)
+        HeaderActionMenu(stringResource(Res.string.entity_actions, name)) { dismiss ->
+            ActionMenuItem(stringResource(Res.string.edit), DesignIcons.Pencil) {
+                dismiss()
+                onEdit()
+            }
+            if (onDelete != null) {
+                ActionMenuItem(stringResource(Res.string.delete), DesignIcons.Trash2, destructive = true) {
+                    dismiss()
+                    onDelete()
+                }
+            }
         }
     }) {
         Column(Modifier.fillMaxSize()) {
@@ -101,7 +96,7 @@ fun RecordDetail(
                                     localizedDigits(month(transactions.first())) else stringResource(Res.string.recent_transactions)
                                 Text(heading, Modifier.weight(1f),
                                     color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                TextButton(onClick = onFilter) {
+                                TextButton(onClick = onViewAllTransactions) {
                                     Text(stringResource(Res.string.view_all), fontSize = 13.sp, color = palette.accent)
                                 }
                             }
@@ -119,9 +114,6 @@ fun RecordDetail(
                                 }
                             }
                         }
-                        item {
-                            actions()
-                        }
                         items(transactions.size - count) { index ->
                             val row = transactions[index + count]
                             if (monthlyHistory && month(row) != month(transactions[index + count - 1])) {
@@ -135,7 +127,6 @@ fun RecordDetail(
                         Column(Modifier.fillMaxSize().padding(horizontal = inset).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             commitmentPreview { expanded = true }
-                            actions()
                         }
                     } else Column(Modifier.fillMaxSize()) {
                         ScrollableFintrackTabs(relatedTitles, section, { section = it })
@@ -157,22 +148,6 @@ fun RecordDetail(
             } else if (page == 1 && section == 0 && onAddDebt != null) {
                 ListAddButton(stringResource(Res.string.add_debt), onAddDebt)
             } else ListAddButton(stringResource(Res.string.check_record_transaction_title), onAdd)
-        }
-    }
-}
-
-@Composable
-private fun RowScope.DetailAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    val palette = LocalFintrackColors.current
-    FintrackCard(Modifier.weight(1f), onClick = onClick, padding = 12.dp,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(44.dp).background(palette.accentSoft,
-                androidx.compose.foundation.shape.RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.size(22.dp), tint = palette.accent)
-            }
-            Text(label, color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

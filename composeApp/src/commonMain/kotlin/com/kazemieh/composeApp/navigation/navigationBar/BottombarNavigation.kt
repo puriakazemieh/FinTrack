@@ -321,7 +321,7 @@ fun NavGraphBuilder.bottomBarNavGraph(
             val args = backStackEntry.toRoute<Screen.TagDetail>()
             var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             com.kazemieh.tag.ui.detail.TagDetailScreen(
-                onFilter = { navigateToTransactions(it) },
+                onViewAllTransactions = { navigateToTransactions(it) },
                 transactionSheet = { record, dismiss ->
                     com.kazemieh.transaction.ui.add.AddTransactionBottomSheet(
                         initialTag = record,
@@ -349,7 +349,7 @@ fun NavGraphBuilder.bottomBarNavGraph(
             val args = backStackEntry.toRoute<Screen.CategoryDetail>()
             var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             com.kazemieh.category.ui.detail.CategoryDetailScreen(
-                onFilter = { navigateToTransactions(it) },
+                onViewAllTransactions = { navigateToTransactions(it) },
                 transactionSheet = { record, dismiss ->
                     com.kazemieh.transaction.ui.add.AddTransactionBottomSheet(
                         initialCategory = record,
@@ -375,7 +375,7 @@ fun NavGraphBuilder.bottomBarNavGraph(
             val args = backStackEntry.toRoute<Screen.SourceDetail>()
             var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             com.kazemieh.financialsource.ui.detail.SourceDetailScreen(
-                onFilter = { navigateToTransactions(it) },
+                onViewAllTransactions = { navigateToTransactions(it) },
                 transactionSheet = { record, dismiss ->
                     com.kazemieh.transaction.ui.add.AddTransactionBottomSheet(
                         initialSource = record,
@@ -463,7 +463,7 @@ fun NavGraphBuilder.bottomBarNavGraph(
             val args = backStackEntry.toRoute<Screen.PersonDetail>()
             var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             PersonDetailScreen(
-                onFilter = { navigateToTransactions(it) },
+                onViewAllTransactions = { navigateToTransactions(it) },
                 transactionSheet = { record, dismiss ->
                     com.kazemieh.transaction.ui.add.AddTransactionBottomSheet(
                         initialPerson = record,
