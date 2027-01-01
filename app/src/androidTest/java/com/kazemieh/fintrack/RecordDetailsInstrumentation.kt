@@ -20,8 +20,12 @@ import android.view.accessibility.AccessibilityNodeInfo
 import java.io.File
 import kotlinx.coroutines.flow.first
 import com.kazemieh.common.model.Source
+import com.kazemieh.common.model.SyncStatus
+import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
 import com.kazemieh.domain.usecase.*
+import com.kazemieh.installment.ui.InstallmentIntent
+import com.kazemieh.installment.ui.InstallmentViewModel
 
 /** Persian FTDesign fixture, 390 × 844 dp, default tool order. Persistence scenarios require a disposable fixture. */
 class RecordDetailsInstrumentation : Instrumentation() {
@@ -35,8 +39,39 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("expenseReportReference", "firstTransactionReference", "marketRefreshReference", "advisorReference", "converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section.startsWith("finance") || section in setOf("expenseReportReference", "firstTransactionReference", "marketRefreshReference", "advisorReference", "converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
+    }
+
+    private data class LedgerSnapshot(val source: Long, val destination: Long, val transactions: Long)
+
+    private fun ledgerSnapshot(): LedgerSnapshot = kotlinx.coroutines.runBlocking {
+        val repo = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.TransactionRepository>()
+        LedgerSnapshot(checkNotNull(repo.getSourceById(1)).balance,
+            checkNotNull(repo.getSourceById(2)).balance, repo.getTransactionCount())
+    }
+
+    private fun confirmTwice(label: String) {
+        var action = await(label)
+        while (!action.isClickable) action = checkNotNull(action.parent) { "No confirmation action for $label" }
+        check(action.isEnabled && action.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        action.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
+    private fun waitForLedger(expected: LedgerSnapshot) {
+        repeat(60) {
+            if (ledgerSnapshot() == expected) {
+                SystemClock.sleep(800)
+                check(ledgerSnapshot() == expected) { "Repeated confirmation changed the ledger: ${ledgerSnapshot()}" }
+                return
+            }
+            SystemClock.sleep(150)
+        }
+        error("$stage expected $expected, got ${ledgerSnapshot()}")
+    }
+
+    private fun reportFinancial(frame: String, before: LedgerSnapshot, detail: String = "") {
+        sendStatus(0, Bundle().apply { putString("ledger", "$frame $before -> ${ledgerSnapshot()} $detail".trimEnd()) })
     }
 
     private fun nodes(): List<AccessibilityNodeInfo> {
@@ -219,7 +254,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (!section.startsWith("settingsReview") && section !in setOf("expenseReportReference", "firstTransactionReference", "dateTimePickerDesign", "profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (!section.startsWith("settingsReview") && section !in setOf("financeTransfer", "financeDelete", "financeCurrency", "expenseReportReference", "firstTransactionReference", "dateTimePickerDesign", "profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -4221,6 +4256,173 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         }
                         close()
                     }
+                }
+                "financeTransfer" -> {
+                    val repo = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.TransactionRepository>()
+                    for (fee in listOf(0L, 350L)) {
+                        stage = "$section $fee"
+                        val before = ledgerSnapshot()
+                        tap("افزودن تراکنش")
+                        await("تمام")
+                        tap("۲")
+                        tap("۰۰۰")
+                        tap("تمام")
+                        tap("انتقال")
+                        tap("به")
+                        tap("سامان")
+                        if (fee > 0) {
+                            tap("کارمزد")
+                            for (digit in listOf("۳", "۵", "۰")) tap("رقم $digit")
+                            tap("تمام")
+                        }
+                        if (fee == 0L) capture("finance-072-plain") else capture("finance-072-fee")
+                        confirmTwice("ذخیره تراکنش")
+                        waitForLedger(before.copy(source = before.source - 2000 - fee,
+                            destination = before.destination + 2000, transactions = before.transactions + 1))
+                        val recorded = kotlinx.coroutines.runBlocking { repo.getAllTransactions().maxBy { it.id } }
+                        check(recorded.type == TransactionType.TRANSFER && recorded.amount == 2000L &&
+                            recorded.amountTransfer == fee && recorded.sourceId == 1L && recorded.sourceEndId == 2L)
+                        reportFinancial("072", before, "fee=$fee")
+                        await("افزودن تراکنش")
+                        passed++
+                    }
+                }
+                "financeDelete" -> {
+                    stage = section
+                    val repo = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.TransactionRepository>()
+                    val purchase = "خرید سوپرمارکت"
+                    val record = kotlinx.coroutines.runBlocking { repo.getAllTransactions().single { it.description == purchase } }
+                    val before = ledgerSnapshot()
+                    tap("تراکنش‌ها")
+                    if (nodes().none { it.matches(purchase) }) scroll()
+                    tap(purchase)
+                    tap("عملیات رسید تراکنش")
+                    tap("حذف تراکنش")
+                    await("حذف این تراکنش؟")
+                    capture("finance-076")
+                    confirmTwice("حذف تراکنش")
+                    waitForLedger(before.copy(source = before.source + record.amount, transactions = before.transactions - 1))
+                    kotlinx.coroutines.runBlocking { com.kazemieh.domain.usecase.DeleteTransactionUseCase(repo)(record) }
+                    check(ledgerSnapshot() == before.copy(source = before.source + record.amount, transactions = before.transactions - 1))
+                    check(kotlinx.coroutines.runBlocking {
+                        repo.getAllTransactions().none { it.id == record.id && it.syncStatus != SyncStatus.DELETED }
+                    })
+                    reportFinancial("076", before, "removed=${record.id}, replay=unchanged")
+                    passed++
+                }
+                "financeCurrency" -> {
+                    stage = section
+                    val koin = org.koin.java.KoinJavaComponent.getKoin()
+                    val repo = koin.get<com.kazemieh.domain.repository.TransactionRepository>()
+                    val before = ledgerSnapshot()
+                    val rows = kotlinx.coroutines.runBlocking { repo.getAllTransactions().associateBy { it.id } }
+                    tap("تنظیمات")
+                    tap("واحد پول")
+                    setField(await("currency search") { it.isEditable }, "IRR")
+                    tap("IRR")
+                    await("هر تومان")
+                    capture("finance-099")
+                    tap("تایید تبدیل")
+                    confirmTwice("تایید و اعمال تبدیل")
+                    waitForLedger(before.copy(source = before.source * 10, destination = before.destination * 10))
+                    kotlinx.coroutines.runBlocking {
+                        val after = repo.getAllTransactions().associateBy { it.id }
+                        check(after.keys == rows.keys && rows.all { (id, old) ->
+                            val converted = checkNotNull(after[id])
+                            converted.amount == old.amount * 10 && converted.amountTransfer == old.amountTransfer * 10 &&
+                                converted.currencyCode == "IRR"
+                        })
+                        check((1L..2L).all { repo.getSourceById(it)?.currencyCode == "IRR" })
+                    }
+                    reportFinancial("099", before, "IRT→IRR")
+                    passed++
+                }
+                "financeBudget" -> {
+                    stage = section
+                    val repo = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.BudgetRepository>()
+                    fun budgets() = kotlinx.coroutines.runBlocking {
+                        repo.observeBudgetsWithProgress(0, Long.MAX_VALUE).first().map { it.budget }
+                    }
+                    val before = ledgerSnapshot()
+                    val originals = budgets()
+                    check(originals.size == 3)
+                    tap("بودجه‌ها")
+                    tap("کپی از ماه قبل")
+                    await("کپی ۳ بودجه")
+                    capture("finance-100")
+                    confirmTwice("کپی ۳ بودجه")
+                    await("خوراک")
+                    SystemClock.sleep(600)
+                    val all = budgets()
+                    val copies = all.filter { candidate -> originals.none { it.id == candidate.id } }
+                    check(all.size == 6 && copies.size == 3 && all.containsAll(originals))
+                    check(copies.associate { it.categoryId to it.amount } == originals.associate { it.categoryId to it.amount })
+                    val current = checkNotNull(DateFilterHelper.getRange(DateFilterType.THIS_MONTH))
+                    check(copies.all { it.startAt in current.start..current.end })
+                    check(nodes().none { it.matches("کپی از ماه قبل") })
+                    check(ledgerSnapshot() == before)
+                    reportFinancial("100", before, "budgets=${originals.size}→${all.size}")
+                    passed++
+                }
+                "financeFixed" -> {
+                    stage = section
+                    val repo = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.FixedExpenseRepository>()
+                    val before = ledgerSnapshot()
+                    val item = kotlinx.coroutines.runBlocking { checkNotNull(repo.getFixedExpenseById(1)) }
+                    check(kotlinx.coroutines.runBlocking { repo.getFixedExpensePostings(1).isEmpty() })
+                    tap("هزینه ثابت")
+                    tap("اینترنت خانه")
+                    tap("افزودن به تراکنش‌ها")
+                    await("تأیید و ثبت")
+                    capture("finance-101")
+                    confirmTwice("تأیید و ثبت")
+                    waitForLedger(before.copy(source = before.source - item.amount, transactions = before.transactions + 1))
+                    kotlinx.coroutines.runBlocking {
+                        val posted = repo.getFixedExpensePostings(1).single()
+                        check(!posted.isRepeat && posted.periodDueDate == item.nextDueDate)
+                        check(checkNotNull(repo.getFixedExpenseById(1)).nextDueDate > item.nextDueDate)
+                    }
+                    reportFinancial("101", before, "postings=0→1")
+                    passed++
+                }
+                "financeInstallment" -> {
+                    stage = section
+                    val koin = org.koin.java.KoinJavaComponent.getKoin()
+                    val repo = koin.get<com.kazemieh.domain.repository.InstallmentRepository>()
+                    val before = ledgerSnapshot()
+                    val plan = kotlinx.coroutines.runBlocking { checkNotNull(repo.getInstallmentById(1)) }
+                    check(plan.paidInstallments == 4)
+                    setField(await("tool search") { it.isEditable }, "اقساط")
+                    tap("اقساط")
+                    tap("وام خودرو")
+                    tap("پرداخت قسط ۵")
+                    await("ثبت پرداخت")
+                    capture("finance-102")
+                    confirmTwice("ثبت پرداخت")
+                    waitForLedger(before.copy(source = before.source - plan.installmentAmount,
+                        transactions = before.transactions + 1))
+                    val paid = kotlinx.coroutines.runBlocking { checkNotNull(repo.getInstallmentById(1)) }
+                    check(paid.paidInstallments == 5 && paid.nextDueDate > plan.nextDueDate)
+                    val replayViewModel = koin.get<InstallmentViewModel>()
+                    runOnMainSync { replayViewModel.onIntent(InstallmentIntent.Init) }
+                    kotlinx.coroutines.runBlocking {
+                        kotlinx.coroutines.withTimeout(5000) {
+                            replayViewModel.state.first { state ->
+                                (state.upcomingMonth + state.overdue).any {
+                                    it.isPayable && it.installmentWithRelations.installment == paid
+                                }
+                            }
+                        }
+                    }
+                    runOnMainSync {
+                        replayViewModel.onIntent(InstallmentIntent.MarkAsPaid(plan, "QA replay", "", ""))
+                    }
+                    waitForLedger(before.copy(source = before.source - plan.installmentAmount,
+                        transactions = before.transactions + 1))
+                    check(kotlinx.coroutines.runBlocking { repo.getInstallmentById(1) } == paid)
+                    reportFinancial("102", before, "paid=${plan.paidInstallments}→${paid.paidInstallments}, replay=unchanged")
+                    passed++
                 }
                 "transaction" -> {
                     stage = "003"

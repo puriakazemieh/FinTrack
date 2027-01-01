@@ -26,7 +26,7 @@ sealed interface InstallmentIntent {
     data object Init : InstallmentIntent
     data class UpdateSearchQuery(val query: String) : InstallmentIntent
     data class MarkAsPaid(
-        val installmentId: Long,
+        val reviewedInstallment: Installment,
         val transactionDescription: String,
         val reminderTitle: String,
         val reminderMessage: String
@@ -208,14 +208,15 @@ class InstallmentViewModel(
 
     private fun markAsPaid(intent: InstallmentIntent.MarkAsPaid) {
         val current = _state.value
-        val expected = (current.upcomingMonth + current.future + current.overdue)
-            .firstOrNull { it.installmentWithRelations.installment.id == intent.installmentId && it.isPayable }
-            ?.installmentWithRelations?.installment ?: return
-        if (!pendingPayments.add(intent.installmentId)) return
+        val expected = intent.reviewedInstallment
+        val payable = (current.upcomingMonth + current.overdue).any {
+            it.isPayable && it.installmentWithRelations.installment == expected
+        }
+        if (!payable || !pendingPayments.add(expected.id)) return
         viewModelScope.launch {
             try {
                 val result = useCases.markInstallmentAsPaidUseCase(
-                    installmentId = intent.installmentId,
+                    installmentId = expected.id,
                     transactionDescription = intent.transactionDescription,
                     reminderTitle = intent.reminderTitle,
                     reminderMessage = intent.reminderMessage,
@@ -237,7 +238,7 @@ class InstallmentViewModel(
             } catch (e: Exception) {
                 _effects.send(InstallmentEffect.ShowMessage(getString(Res.string.transaction_failed)))
             } finally {
-                pendingPayments.remove(intent.installmentId)
+                pendingPayments.remove(expected.id)
             }
         }
     }

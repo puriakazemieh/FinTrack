@@ -201,17 +201,19 @@ class CurrencySettingsViewModel(
     }
 
     private fun confirmAndConvert() {
-        val rate = _state.value.conversionRate.toDoubleOrNull()
+        val current = _state.value
+        if (current.isConverting) return
+        val rate = current.conversionRate.toDoubleOrNull()
         if (rate == null || !rate.isFinite() || rate <= 0) {
             _state.update {
                 it.copy(rateError = UiText.StringResourceText(Res.string.currency_error_invalid_rate))
             }
             return
         }
-        val newCurrency = _state.value.pendingCurrency ?: return
-        val oldCurrency = _state.value.selectedCurrency
+        val newCurrency = current.pendingCurrency ?: return
+        val oldCurrency = current.selectedCurrency
+        _state.update { it.copy(isConverting = true) }
         viewModelScope.launch {
-            _state.update { it.copy(isConverting = true) }
             try {
                 currencyRepository.batchConvertCurrency(rate, oldCurrency.code, newCurrency.code)
                 val json = Json.encodeToString(newCurrency)

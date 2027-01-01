@@ -230,7 +230,7 @@ fun InstallmentsScreen(
                                 onShowSchedule = { scheduleInstallment = it },
                                 onPay = { inst, paymentDesc, reminderTitle, reminderMsg ->
                                     payment = InstallmentIntent.MarkAsPaid(
-                                        installmentId = inst.id,
+                                        reviewedInstallment = inst,
                                         transactionDescription = paymentDesc,
                                         reminderTitle = reminderTitle,
                                         reminderMessage = reminderMsg
@@ -302,7 +302,7 @@ fun InstallmentsScreen(
 
         payment?.let { request ->
             val item = (state.upcomingMonth + state.future + state.overdue)
-                .firstOrNull { it.installmentWithRelations.installment.id == request.installmentId && it.isPayable }
+                .firstOrNull { it.installmentWithRelations.installment == request.reviewedInstallment && it.isPayable }
             if (item != null) {
                 val loan = item.installmentWithRelations.installment
                 InstallmentPaymentReview(

@@ -46,7 +46,7 @@ internal fun InstallmentScheduleScreen(
     val lastPaid = rows.lastOrNull { it.status == ScheduleRowStatus.PAID }
     val firstOutstanding = rows.firstOrNull { it.status != ScheduleRowStatus.PAID }
     val payment = InstallmentIntent.MarkAsPaid(
-        installment.id,
+        installment,
         stringResource(Res.string.payment_for, installment.title),
         stringResource(Res.string.notif_installment_title),
         stringResource(Res.string.notif_installment_desc, installment.title)

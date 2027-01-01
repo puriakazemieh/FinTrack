@@ -89,6 +89,7 @@ dependencies {
     androidTestImplementation(project(":core:data-contract"))
     androidTestImplementation(project(":feature-share:debt"))
     androidTestImplementation(project(":feature-share:backup-export"))
+    androidTestImplementation(project(":feature-share:installment"))
     implementation(project(":composeApp"))
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
