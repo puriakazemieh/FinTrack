@@ -1,0 +1,12 @@
+<resources>
+    <string name="asset_trade_date_buy">تاریخ خرید</string>
+    <string name="asset_trade_date_sell">تاریخ فروش</string>
+    <string name="asset_payment_source">منبع پرداخت</string>
+    <string name="asset_receiving_source">منبع دریافت</string>
+    <string name="asset_search">جست‌وجوی دارایی</string>
+    <string name="asset_value_today">ارزش امروز</string>
+    <string name="asset_history_purchase">خرید %1$s</string>
+    <string name="asset_history_sale">فروش %1$s</string>
+    <string name="asset_price_per_gram">قیمت هر گرم</string>
+    <string name="asset_actions">عملیات دارایی</string>
+</resources>

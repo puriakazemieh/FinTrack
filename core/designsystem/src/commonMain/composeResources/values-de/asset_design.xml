@@ -1,0 +1,12 @@
+<resources>
+    <string name="asset_trade_date_buy">Kaufdatum</string>
+    <string name="asset_trade_date_sell">Verkaufsdatum</string>
+    <string name="asset_payment_source">Zahlungsquelle</string>
+    <string name="asset_receiving_source">Empfangskonto</string>
+    <string name="asset_search">Vermögenswerte suchen</string>
+    <string name="asset_value_today">Aktueller Wert</string>
+    <string name="asset_history_purchase">Kauf %1$s</string>
+    <string name="asset_history_sale">Verkauf %1$s</string>
+    <string name="asset_price_per_gram">Preis je Gramm</string>
+    <string name="asset_actions">Aktionen für Vermögenswert</string>
+</resources>

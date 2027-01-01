@@ -29,7 +29,9 @@ data class Asset(
     val iconId: Int,
     val lastUpdate: Instant? = null,
     override val updatedAt: Long = 0,
-    override val syncStatus: SyncStatus = SyncStatus.SYNCED
+    override val syncStatus: SyncStatus = SyncStatus.SYNCED,
+    val purchaseDate: Long? = null,
+    val purchaseSourceId: Long? = null
 ) : SyncableEntity {
     val totalPurchaseValue: Long = (quantity * purchasePrice).toLong()
     val totalCurrentValue: Long = (quantity * (currentPrice ?: purchasePrice)).toLong()

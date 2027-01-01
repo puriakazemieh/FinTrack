@@ -40,10 +40,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class AssetState(
+    val isSavingAsset: Boolean = false,
+    val assetSaveFailed: Boolean = false,
     val assets: List<Asset> = emptyList(),
     val aggregatedAssets: List<Asset> = emptyList(),
     val filteredAssets: List<Asset> = emptyList(),
     val selectedAsset: Asset? = null,
+    val selectedAssetSource: Source? = null,
     val history: List<AssetHistory> = emptyList(),
     val marketRates: List<AssetRate> = emptyList(),
     val isLoading: Boolean = false,
@@ -157,9 +160,10 @@ class AssetViewModel(
             AssetIntent.LoadAssets -> observeAssets()
             AssetIntent.LoadFormData -> ensureFormDataLoaded()
             is AssetIntent.LoadAsset -> loadAsset(intent.id)
-            is AssetIntent.AssetFormOpened -> analytics.track(
-                com.kazemieh.common.analytics.ProductEvent.AssetFormOpened(intent.isEdit)
-            )
+            is AssetIntent.AssetFormOpened -> {
+                _state.update { it.copy(assetSaveFailed = false) }
+                analytics.track(com.kazemieh.common.analytics.ProductEvent.AssetFormOpened(intent.isEdit))
+            }
             is AssetIntent.AssetFormDismissed -> analytics.track(
                 com.kazemieh.common.analytics.ProductEvent.AssetFormDismissed(intent.isEdit)
             )
@@ -261,7 +265,8 @@ class AssetViewModel(
         viewModelScope.launch {
             val assets = assetUseCases.observeAssets().first()
             val asset = assets.find { it.id == id }
-            _state.update { it.copy(selectedAsset = asset) }
+            val source = asset?.purchaseSourceId?.let { transactionRepository.getSourceById(it) }
+            _state.update { it.copy(selectedAsset = asset, selectedAssetSource = source) }
         }
     }
 
@@ -272,7 +277,7 @@ class AssetViewModel(
         historyJob = viewModelScope.launch {
             analytics.track(com.kazemieh.common.analytics.ProductEvent.AssetHistoryViewed(type.name))
             assetUseCases.observeAssetHistory(id).collect { history ->
-                _state.update { it.copy(history = history) }
+                _state.update { it.copy(history = history.filter { snapshot -> snapshot.syncStatus != SyncStatus.DELETED }) }
             }
         }
     }
@@ -366,6 +371,7 @@ class AssetViewModel(
     private fun addAsset(asset: Asset, registerTransaction: Boolean, category: Category?, source: Source?, persons: Set<Person>?, tags: Set<Tag>?, isBuy: Boolean) {
         if (isSubmittingAsset) return
         isSubmittingAsset = true
+        _state.update { it.copy(isSavingAsset = true, assetSaveFailed = false) }
         viewModelScope.launch {
             try {
                 val existingAssetId = asset.id
@@ -396,6 +402,7 @@ class AssetViewModel(
                         val tx = Transaction(
                             id = 0L,
                             amount = asset.totalPurchaseValue,
+                            timeStamp = asset.purchaseDate ?: kotlin.time.Clock.System.now().toEpochMilliseconds(),
                             categoryId = category.id ?: 0L,
                             sourceId = source.id ?: 0L,
                             description = assetTransactionDescription(asset.name, id, isBuy),
@@ -431,8 +438,13 @@ class AssetViewModel(
                     )
                 )
                 _effect.send(AssetEffect.AssetAdded(asset.copy(id = id)))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update { it.copy(assetSaveFailed = true) }
             } finally {
                 isSubmittingAsset = false
+                _state.update { it.copy(isSavingAsset = false) }
             }
         }
     }

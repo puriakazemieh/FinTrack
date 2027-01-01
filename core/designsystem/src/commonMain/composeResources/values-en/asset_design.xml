@@ -1,0 +1,12 @@
+<resources>
+    <string name="asset_trade_date_buy">Purchase date</string>
+    <string name="asset_trade_date_sell">Sale date</string>
+    <string name="asset_payment_source">Payment source</string>
+    <string name="asset_receiving_source">Receiving account</string>
+    <string name="asset_search">Search assets</string>
+    <string name="asset_value_today">Current value</string>
+    <string name="asset_history_purchase">Purchased %1$s</string>
+    <string name="asset_history_sale">Sold %1$s</string>
+    <string name="asset_price_per_gram">Price per gram</string>
+    <string name="asset_actions">Asset actions</string>
+</resources>

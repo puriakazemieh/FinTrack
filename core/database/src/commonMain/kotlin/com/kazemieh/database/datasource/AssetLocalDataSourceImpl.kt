@@ -48,6 +48,8 @@ class AssetLocalDataSourceImpl(
                 colorId = asset.colorId.toLong(),
                 iconId = asset.iconId.toLong(),
                 lastUpdate = asset.lastUpdate?.toEpochMilliseconds(),
+                purchaseDate = asset.purchaseDate,
+                purchaseSourceId = asset.purchaseSourceId,
                 updatedAt = now,
                 syncStatus = 1
             )
@@ -70,6 +72,8 @@ class AssetLocalDataSourceImpl(
                 colorId = asset.colorId.toLong(),
                 iconId = asset.iconId.toLong(),
                 lastUpdate = asset.lastUpdate?.toEpochMilliseconds(),
+                purchaseDate = asset.purchaseDate,
+                purchaseSourceId = asset.purchaseSourceId,
                 updatedAt = now,
                 syncStatus = 1,
                 id = asset.id ?: 0
@@ -177,6 +181,8 @@ class AssetLocalDataSourceImpl(
                         colorId = asset.colorId.toLong(),
                         iconId = asset.iconId.toLong(),
                         lastUpdate = asset.lastUpdate?.toEpochMilliseconds(),
+                        purchaseDate = asset.purchaseDate,
+                        purchaseSourceId = asset.purchaseSourceId,
                         updatedAt = asset.updatedAt,
                         syncStatus = asset.syncStatus.value.toLong(),
                         id = id
@@ -195,6 +201,8 @@ class AssetLocalDataSourceImpl(
                         colorId = asset.colorId.toLong(),
                         iconId = asset.iconId.toLong(),
                         lastUpdate = asset.lastUpdate?.toEpochMilliseconds(),
+                        purchaseDate = asset.purchaseDate,
+                        purchaseSourceId = asset.purchaseSourceId,
                         updatedAt = asset.updatedAt,
                         syncStatus = asset.syncStatus.value.toLong()
                     )

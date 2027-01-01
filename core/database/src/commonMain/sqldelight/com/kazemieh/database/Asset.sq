@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS asset (
     iconId INTEGER NOT NULL,
     lastUpdate INTEGER,
     updatedAt INTEGER NOT NULL DEFAULT 0,
-    syncStatus INTEGER NOT NULL DEFAULT 0
+    syncStatus INTEGER NOT NULL DEFAULT 0,
+    purchaseDate INTEGER,
+    purchaseSourceId INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS asset_history (
@@ -28,8 +30,8 @@ CREATE TABLE IF NOT EXISTS asset_history (
 );
 
 addAsset:
-INSERT INTO asset(name, type, quantity, purchasePrice, currentPrice, currency, marketCode, description, colorId, iconId, lastUpdate, updatedAt, syncStatus)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO asset(name, type, quantity, purchasePrice, currentPrice, currency, marketCode, description, colorId, iconId, lastUpdate, updatedAt, syncStatus, purchaseDate, purchaseSourceId)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 observeAssets:
 SELECT * FROM asset WHERE syncStatus != 2 ORDER BY id DESC;
@@ -39,7 +41,7 @@ SELECT * FROM asset WHERE id = ? AND syncStatus != 2;
 
 updateAsset:
 UPDATE asset
-SET name = ?, type = ?, quantity = ?, purchasePrice = ?, currentPrice = ?, currency = ?, marketCode = ?, description = ?, colorId = ?, iconId = ?, lastUpdate = ?, updatedAt = ?, syncStatus = ?
+SET name = ?, type = ?, quantity = ?, purchasePrice = ?, currentPrice = ?, currency = ?, marketCode = ?, description = ?, colorId = ?, iconId = ?, lastUpdate = ?, updatedAt = ?, syncStatus = ?, purchaseDate = ?, purchaseSourceId = ?
 WHERE id = ? AND syncStatus != 2;
 
 updateAssetPrice:
@@ -78,9 +80,9 @@ SELECT count(*) FROM asset WHERE id = ?;
 
 updateFullAsset:
 UPDATE asset
-SET name = ?, type = ?, quantity = ?, purchasePrice = ?, currentPrice = ?, currency = ?, marketCode = ?, description = ?, colorId = ?, iconId = ?, lastUpdate = ?, updatedAt = ?, syncStatus = ?
+SET name = ?, type = ?, quantity = ?, purchasePrice = ?, currentPrice = ?, currency = ?, marketCode = ?, description = ?, colorId = ?, iconId = ?, lastUpdate = ?, updatedAt = ?, syncStatus = ?, purchaseDate = ?, purchaseSourceId = ?
 WHERE id = ?;
 
 insertFullAsset:
-INSERT OR REPLACE INTO asset(id, name, type, quantity, purchasePrice, currentPrice, currency, marketCode, description, colorId, iconId, lastUpdate, updatedAt, syncStatus)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO asset(id, name, type, quantity, purchasePrice, currentPrice, currency, marketCode, description, colorId, iconId, lastUpdate, updatedAt, syncStatus, purchaseDate, purchaseSourceId)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);

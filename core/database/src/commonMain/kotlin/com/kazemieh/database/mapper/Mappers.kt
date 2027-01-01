@@ -773,6 +773,8 @@ fun AssetDb.toAsset() = Asset(
     colorId = colorId.toInt(),
     iconId = iconId.toInt(),
     lastUpdate = lastUpdate?.let { kotlin.time.Instant.fromEpochMilliseconds(it) },
+    purchaseDate = purchaseDate,
+    purchaseSourceId = purchaseSourceId,
     updatedAt = updatedAt,
     syncStatus = SyncStatus.fromInt(syncStatus.toInt())
 )

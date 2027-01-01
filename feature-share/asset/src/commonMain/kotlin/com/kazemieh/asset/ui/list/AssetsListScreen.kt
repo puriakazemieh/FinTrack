@@ -1,23 +1,25 @@
 package com.kazemieh.asset.ui.list
 
-
-import com.kazemieh.designsystem.component.localizedCurrencyUnit
-import com.kazemieh.designsystem.component.localizedDigits
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,12 +32,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.asset.ui.AssetFilter
 import com.kazemieh.asset.ui.AssetIntent
 import com.kazemieh.asset.ui.AssetViewModel
+import com.kazemieh.asset.ui.add.quantityUnit
 import com.kazemieh.asset.ui.component.AssetActionsSheet
 import com.kazemieh.asset.ui.component.AssetCompositionBar
 import com.kazemieh.asset.ui.component.AssetHistorySheet
@@ -53,45 +59,27 @@ import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
-import com.kazemieh.designsystem.component.model.UiText
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.component.surface.Chip
-import com.kazemieh.designsystem.component.surface.EntityItem
-import com.kazemieh.designsystem.component.surface.EntityList
-import com.kazemieh.designsystem.component.surface.EntitySummary
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.ListAddButton
+import com.kazemieh.designsystem.component.surface.SearchBar
 import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.surface.Tabs
 import com.kazemieh.designsystem.component.surface.ToolTone
+import com.kazemieh.designsystem.component.surface.iconColors
 import com.kazemieh.financialsource.ui.list.SourceFilterSelectionContent
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
 import com.kazemieh.tag.ui.list.TagFilterSelectionContent
 import fintrack.core.designsystem.generated.resources.*
 import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.asset_type_crypto
-import fintrack.core.designsystem.generated.resources.asset_type_custom
-import fintrack.core.designsystem.generated.resources.asset_type_fx_physical
-import fintrack.core.designsystem.generated.resources.asset_type_gold_extended
-import fintrack.core.designsystem.generated.resources.asset_type_stock
-import fintrack.core.designsystem.generated.resources.btn_clear_all
-import fintrack.core.designsystem.generated.resources.btn_no_asset_only
-import fintrack.core.designsystem.generated.resources.btn_yes_delete
-import fintrack.core.designsystem.generated.resources.category
-import fintrack.core.designsystem.generated.resources.financial_sources
-import fintrack.core.designsystem.generated.resources.label_asset_linked_transaction
-import fintrack.core.designsystem.generated.resources.label_asset_profit_loss_short
-import fintrack.core.designsystem.generated.resources.label_percentage
-import fintrack.core.designsystem.generated.resources.label_retry
-import fintrack.core.designsystem.generated.resources.label_total_assets_value
-import fintrack.core.designsystem.generated.resources.label_type
-import fintrack.core.designsystem.generated.resources.label_units_count
-import fintrack.core.designsystem.generated.resources.list_create_asset
-import fintrack.core.designsystem.generated.resources.persons
-import fintrack.core.designsystem.generated.resources.tags
-import fintrack.core.designsystem.generated.resources.title_assets_management
-import fintrack.core.designsystem.generated.resources.title_delete_linked_transaction
-import fintrack.core.designsystem.generated.resources.title_quick_filters
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -119,7 +107,8 @@ fun AssetsListScreen(
     var selectedAssetForHistory by remember { mutableStateOf<Asset?>(null) }
     var assetPendingDeletion by remember { mutableStateOf<Asset?>(null) }
     var transactionToDelete by remember { mutableStateOf<Asset?>(null) }
-    var showAssetFilter by remember { mutableStateOf(false) }
+    var showAssetFilter by rememberSaveable { mutableStateOf(false) }
+    var showOptions by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.onIntent(AssetIntent.AssetListOpened)
@@ -128,116 +117,90 @@ fun AssetsListScreen(
     FintrackScreen(
         title = stringResource(Res.string.title_assets_management),
         trailingContent = {
-            IconButton(onClick = { viewModel.onIntent(AssetIntent.SyncRates(RefreshTrigger.MANUAL)) }) {
-                Icon(
-                    Icons.Default.Refresh,
-                    contentDescription = stringResource(Res.string.label_retry)
-                )
+            IconButton(onClick = { showOptions = !showOptions }) {
+                Icon(DesignIcons.SlidersHorizontal, stringResource(Res.string.title_quick_filters))
             }
         },
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            val positions = state.aggregatedAssets
             val hidden = LocalHideBalance.current
-            val currencySymbol = localizedCurrencyUnit()
-            val totalSummary = listOf(
-                EntitySummary(
-                    label = UiText.StringResourceText(Res.string.label_total_assets_value),
-                    value = if (hidden) "••••••" else state.totalValue.toPersianPrice(),
-                    unit = currencySymbol,
-                    symbol = DesignIcons.Gem
-                )
-            )
+            val currency = localizedCurrencyUnit()
+            val colors = LocalFintrackColors.current
+            val positions = remember(state.filteredAssets) { state.filteredAssets.sortedBy { it.type.ordinal } }
+            val inset = LocalSpacing.current.pageInset
             var showProfit by rememberSaveable { mutableStateOf(false) }
             val groups = listOf(
                 emptySet(), setOf(AssetType.GOLD), setOf(AssetType.FX),
                 AssetType.entries.toSet() - AssetType.GOLD - AssetType.FX
             )
-            val visibleAssets = state.filteredAssets
-            val hasStocks = positions.any { it.type == AssetType.STOCK }
-
-            EntityList(
-                title = stringResource(Res.string.title_assets_management),
-                query = state.searchQuery,
-                onQueryChange = { viewModel.onIntent(AssetIntent.UpdateSearchQuery(it)) },
-                onAddClick = { onAddAsset(null) },
-                addLabel = stringResource(Res.string.list_create_asset),
-                dockAddButton = true,
-                emptyHint = stringResource(Res.string.title_assets_management),
-                modifier = if (hasStocks) Modifier.weight(1f) else Modifier.fillMaxSize(),
-                summary = totalSummary,
-                beforeSearch = {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = inset, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
+                item {
+                    FinancialSummaryCard(
+                        title = stringResource(Res.string.label_total_assets_value),
+                        value = if (hidden) "••••••" else state.totalValue.toPersianPrice(),
+                        unit = currency,
+                        modifier = Modifier.padding(bottom = 14.dp),
+                        titleIcon = { Icon(DesignIcons.Gem, null, tint = colors.onBalance) }
+                    )
+                }
+                item {
                     Tabs(
                         tabs = listOf(Res.string.all, Res.string.asset_type_gold, Res.string.asset_type_fx,
                             Res.string.asset_others).map { stringResource(it) },
+                        modifier = Modifier.padding(bottom = 14.dp),
                         active = groups.indexOf(state.filter.types),
-                        onChange = { index ->
-                            viewModel.onIntent(AssetIntent.UpdateFilter(state.filter.copy(types = groups[index])))
-                        },
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                        onChange = { index -> viewModel.onIntent(AssetIntent.UpdateFilter(state.filter.copy(types = groups[index]))) }
                     )
-                },
-                afterSearch = {
-                    AssetComposition(state.composition, hidden, currencySymbol, showProfit, state.totalProfitOrLoss) {
-                        showProfit = !showProfit
-                    }
-                },
-                items = visibleAssets.map { asset ->
-                    val displayName = asset.name.ifBlank { asset.type.getLabel() }
-                    EntityItem(
-                        id = asset.id ?: 0L,
-                        name = displayName,
-                        sub = if (hidden) null else stringResource(
-                            Res.string.label_units_count, localizedDigits(asset.quantity.formatAssetQuantity())
-                        ),
-                        badge = if (hidden || !showProfit) null else stringResource(
-                            Res.string.label_percentage, localizedDigits(asset.profitOrLossPercentage.formatOneDecimal())
-                        ),
-                        color = if (asset.profitOrLoss >= 0) FintrackGreen else FintrackRed,
-                        tone = if (asset.type == AssetType.GOLD) ToolTone.Debt else ToolTone.Default,
-                        symbol = when (asset.type) {
-                            AssetType.GOLD -> DesignIcons.Gem
-                            AssetType.FX -> DesignIcons.Banknote
-                            AssetType.STOCK -> DesignIcons.ChartLine
-                            AssetType.CRYPTO -> DesignIcons.Coins
-                            AssetType.CUSTOM -> null
-                        },
-                        iconId = asset.iconId,
-                        trailingContent = {
-                            FintrackBodyMediumText(if (hidden) "••••••" else localizedDigits(asset.totalCurrentValue.toPersianPrice()))
+                }
+                item {
+                    SearchBar(
+                        query = state.searchQuery,
+                        onQueryChange = { viewModel.onIntent(AssetIntent.UpdateSearchQuery(it)) },
+                        placeholder = stringResource(Res.string.asset_search),
+                        modifier = Modifier.padding(bottom = 14.dp)
+                    )
+                }
+                if (showOptions) {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                viewModel.onIntent(AssetIntent.FilterOpened)
+                                showAssetFilter = true
+                            }) { FintrackBodyMediumText(stringResource(Res.string.filter)) }
+                            TextButton(onClick = { viewModel.onIntent(AssetIntent.SyncRates(RefreshTrigger.MANUAL)) }) {
+                                FintrackBodyMediumText(stringResource(Res.string.label_retry))
+                            }
                         }
-                    )
-                },
-                onItemClick = { item ->
-                    state.assets.find { it.id == item.id }?.let { asset ->
-                        viewModel.onIntent(AssetIntent.ActionsOpened(asset.type))
-                        selectedAssetForActions = asset
                     }
-                },
-                onFilterClick = null,
-                onEditClick = { item ->
-                    onAddAsset(item.id)
-                },
-                onDeleteClick = { item ->
-                    assetPendingDeletion = state.assets.find { it.id == item.id }
-                },
-                searchTrailing = {
-                    IconButton(onClick = {
-                        viewModel.onIntent(AssetIntent.FilterOpened)
-                        showAssetFilter = true
-                    }) {
-                        Icon(
-                            imageVector = Icons.Default.FilterList,
-                            contentDescription = stringResource(Res.string.title_quick_filters),
-                            tint = if (state.filter == AssetFilter()) MaterialTheme.colorScheme.onSurfaceVariant else FintrackGreen
-                        )
+                }
+                item {
+                    Box(Modifier.padding(bottom = 12.dp)) {
+                        AssetComposition(state.composition, hidden, currency, showProfit, state.totalProfitOrLoss) {
+                            showProfit = !showProfit
+                        }
                     }
-                },
-                showActions = false
-            )
-
-            StocksPortfolio(assets = positions)
+                }
+                if (state.filteredAssets.isEmpty() && !state.isLoading) {
+                    item { EmptyList(stringResource(Res.string.title_assets_management)) }
+                } else {
+                    itemsIndexed(positions, key = { _, position -> position.id ?: 0L }) { index, position ->
+                        val top = if (index == 0) 22.dp else 0.dp
+                        val bottom = if (index == positions.lastIndex) 22.dp else 0.dp
+                        AssetPositionRow(position, hidden, showProfit, RoundedCornerShape(top, top, bottom, bottom)) {
+                            selectedAssetForHistory = position
+                        }
+                    }
+                }
+                if (state.aggregatedAssets.any { it.type == AssetType.STOCK }) {
+                    item { StocksPortfolio(assets = state.aggregatedAssets) }
+                }
+            }
+            ListAddButton(stringResource(Res.string.list_create_asset), onClick = { onAddAsset(null) })
         }
     }
 
@@ -251,7 +214,7 @@ fun AssetsListScreen(
             },
             onViewHistory = {
                 viewModel.onIntent(AssetIntent.ActionSelected("view_history"))
-                selectedAssetForHistory = it
+                selectedAssetForHistory = state.aggregatedAssets.firstOrNull { position -> position.id == it.id } ?: it
                 selectedAssetForActions = null
             },
             onDelete = {
@@ -265,6 +228,14 @@ fun AssetsListScreen(
         AssetHistorySheet(
             asset = asset,
             onDismiss = { selectedAssetForHistory = null },
+            lots = state.assets.filter {
+                it.type == asset.type && it.positionKey() == asset.positionKey()
+            },
+            onActions = { lot ->
+                viewModel.onIntent(AssetIntent.ActionsOpened(lot.type))
+                selectedAssetForHistory = null
+                selectedAssetForActions = lot
+            },
             onEdit = {
                 selectedAssetForHistory = null
                 viewModel.onIntent(AssetIntent.ActionSelected("edit"))
@@ -453,6 +424,55 @@ private fun AssetFilterSection(
     }
 }
 
+private fun Asset.positionKey() = marketCode?.trim()?.lowercase()?.takeIf(String::isNotEmpty) ?: name.trim().lowercase()
+
+@Composable
+private fun AssetPositionRow(
+    asset: Asset, hidden: Boolean, showProfit: Boolean, shape: RoundedCornerShape, onClick: () -> Unit
+) {
+    val colors = LocalFintrackColors.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp)
+            .clip(shape).background(colors.cardSurface).clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        val (iconTint, iconBackground) = if (asset.type == AssetType.GOLD) ToolTone.Debt.iconColors()
+            else colors.accent to colors.accentSoft
+        Box(
+            Modifier.size(38.dp).background(iconBackground, RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(when (asset.type) {
+                AssetType.GOLD -> DesignIcons.Gem
+                AssetType.FX -> DesignIcons.Banknote
+                AssetType.STOCK -> DesignIcons.ChartLine
+                AssetType.CRYPTO -> DesignIcons.Coins
+                AssetType.CUSTOM -> DesignIcons.Wallet
+            }, null, tint = iconTint, modifier = Modifier.size(19.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            FintrackBodyMediumText(asset.name.ifBlank { asset.type.getLabel() }, fontWeight = FontWeight.Bold)
+            if (!hidden) {
+                FintrackLabelSmallText(
+                    localizedDigits(asset.quantity.formatAssetQuantity()) + " " + asset.type.quantityUnit(asset.marketCode),
+                    color = colors.text2
+                )
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            FintrackBodyMediumText(if (hidden) "••••••" else localizedDigits(asset.totalCurrentValue.toPersianPrice()),
+                fontWeight = FontWeight.SemiBold)
+            if (showProfit && !hidden) {
+                FintrackLabelSmallText(stringResource(Res.string.label_percentage,
+                    localizedDigits(asset.profitOrLossPercentage.formatOneDecimal())),
+                    color = if (asset.profitOrLoss >= 0) colors.accent else MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
 @Composable
 private fun AssetComposition(
     composition: Map<AssetType, Double>,
@@ -464,7 +484,7 @@ private fun AssetComposition(
 ) {
     if (composition.isEmpty()) return
     val colors = LocalFintrackColors.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+    Column(Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AssetCompositionBar(composition, Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth().clickable(enabled = !hidden, onClick = onToggle),

@@ -15,6 +15,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import java.io.File
 import kotlinx.coroutines.flow.first
 import com.kazemieh.common.model.Source
+import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
 import com.kazemieh.domain.usecase.*
 
 /** Persian FTDesign fixture, 390 × 844 dp, default tool order. Persistence scenarios require a disposable fixture. */
@@ -29,7 +30,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -1589,7 +1590,6 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     passed++
                     stage = "087"
                     tap("طلای ۱۸ عیار")
-                    tap("مشاهده تاریخچه")
                     await("ویرایش دارایی")
                     capture(stage)
                     tap("نمودار سود و زیان طلای ۱۸ عیار")
@@ -1690,6 +1690,134 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     check(nodes().none { it.matches("گالری") })
                     passed++
                 }
+                "assetDesign" -> {
+                    stage = "asset list"
+                    fun reveal(label: String) {
+                        repeat(5) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+                    fun checkAssetIme(label: String) {
+                        val ime = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                            uiAutomation.executeShellCommand("dumpsys input_method")
+                        ).bufferedReader().use { it.readText() }
+                        check("mInputShown=true" in ime) { "Numeric keyboard did not open for $label" }
+                    }
+                    fun openNumber(label: String, tapValue: Boolean) {
+                        fun field(focused: Boolean = false): AccessibilityNodeInfo {
+                            val title = Rect()
+                            await(label).getBoundsInScreen(title)
+                            return await("editable $label") {
+                                val bounds = Rect()
+                                it.getBoundsInScreen(bounds)
+                                it.isEditable && (!focused || it.isFocused) &&
+                                    title.centerY() in bounds.top..bounds.bottom
+                            }
+                        }
+                        if (tapValue) {
+                            val bounds = Rect()
+                            field().getBoundsInScreen(bounds)
+                            tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+                        } else tap(label)
+                        field(focused = true)
+                        checkAssetIme(label)
+                    }
+                    setField(await("tool search") { it.isEditable }, "دارایی")
+                    tap("دارایی‌ها")
+                    await("طلای ۱۸ عیار")
+                    await("دلار آمریکا")
+                    capture("013")
+                    tap("طلا")
+                    check(nodes().none { it.matches("دلار آمریکا") })
+                    tap("همه")
+                    tap("طلای ۱۸ عیار")
+                    await("ارزش امروز")
+                    await("ویرایش دارایی")
+                    capture("087")
+                    tap("نمودار سود و زیان طلای ۱۸ عیار")
+                    await("سود / زیان بر اساس قیمت خرید")
+                    capture("087-chart")
+                    back()
+                    val repository = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.AssetRepository>()
+                    val legacy = kotlinx.coroutines.runBlocking { repository.observeAssets().first().single { it.id == 1L } }
+                    check(legacy.purchaseDate == null && legacy.purchaseSourceId == null)
+                    android.database.sqlite.SQLiteDatabase.openDatabase(
+                        targetContext.getDatabasePath("fintrack.db").path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+                    ).use { database ->
+                        check(database.version >= 44)
+                        database.rawQuery("PRAGMA integrity_check", null).use {
+                            check(it.moveToFirst() && it.getString(0) == "ok")
+                        }
+                    }
+                    passed++
+
+                    stage = "asset numeric input"
+                    tap("دارایی جدید")
+                    tap("نوع")
+                    tap("طلا")
+                    tap("طلای آزمایشی")
+                    openNumber("مقدار / تعداد", tapValue = true)
+                    capture("asset-keyboard-quantity")
+                    sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_2)
+                    await("number from keyboard") { it.hasValue("2") }
+                    enter("مقدار / تعداد", "۲٫۵", "2.5")
+                    back()
+                    openNumber("قیمت هر گرم", tapValue = false)
+                    capture("asset-keyboard-price")
+                    enter("قیمت هر گرم", "۸۰۰۰۰۰۰", "8000000")
+                    back()
+                    val summary = Rect()
+                    await("purchase summary") { it.text?.startsWith("ارزش خرید") == true }.getBoundsInScreen(summary)
+                    tapAt(summary.exactCenterX(), summary.exactCenterY())
+                    await("price focused from summary") { it.hasValue("8000000") && it.isFocused }
+                    checkAssetIme("ارزش خرید")
+                    back()
+                    await("ثبت دارایی")
+                    passed++
+
+                    stage = "asset registration"
+                    reveal("منبع پرداخت")
+                    tap("منبع پرداخت")
+                    tap("ملت")
+                    if (nodes().any { it.matches("تأیید انتخاب") }) tap("تأیید انتخاب")
+                    reveal("تاریخ خرید")
+                    tap("تاریخ خرید")
+                    await("انتخاب تاریخ")
+                    tap("۲۰")
+                    tap("تایید")
+                    uiAutomation.waitForIdle(300, 5000)
+                    capture("014")
+                    tap("ثبت دارایی")
+                    await("دارایی جدید")
+                    val saved = kotlinx.coroutines.runBlocking {
+                        repository.observeAssets().first().single { it.name == "طلای آزمایشی" }
+                    }
+                    check(saved.quantity == 2.5 && saved.purchasePrice == 8_000_000L && saved.totalPurchaseValue == 20_000_000L)
+                    check(saved.purchaseSourceId == 1L)
+                    val date = checkNotNull(saved.purchaseDate)
+                    val actual = kotlinx.datetime.Instant.fromEpochMilliseconds(date)
+                        .toPersianDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
+                    check(actual.day == 20)
+                    tap("طلای آزمایشی")
+                    tap("ویرایش دارایی")
+                    await("quantity in edit") { it.hasValue("2.5") }
+                    await("price in edit") { it.hasValue("8000000") }
+                    reveal("ملت")
+                    reveal(more)
+                    tap(more)
+                    reveal("توضیحات")
+                    enter("توضیحات", "یادداشت آزمایشی")
+                    tap("ذخیره")
+                    await("دارایی جدید")
+                    kotlinx.coroutines.runBlocking {
+                        val updated = repository.observeAssets().first().single { it.id == saved.id }
+                        check(updated.purchaseDate == date && updated.purchaseSourceId == 1L && updated.description == "یادداشت آزمایشی")
+                    }
+                    passed++
+                }
                 "asset" -> {
                     stage = "014"
                     scroll()
@@ -1697,6 +1825,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tapAt(390f, 1550f)
                     await("ثبت به عنوان تراکنش")
                     capture(stage)
+                    tap(more)
                     tap("معامله")
                     tap("فروش")
                     await("فروش")
