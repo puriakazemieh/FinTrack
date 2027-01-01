@@ -30,7 +30,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -161,7 +161,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (section !in setOf("dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (section !in setOf("smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -531,6 +531,55 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         }
                         passed++
                     }
+                }
+                "smsDesign" -> {
+                    stage = section
+                    val pending = "پیامک‌های جدید (۱)"
+                    val ignored = "نادیده‌گرفته‌شده‌ها (۱)"
+                    val banner = "۱ پیامک بانکی جدید شناسایی شد"
+                    fun awaitSelectedTab(label: String) {
+                        await(label) { node -> node.matches(label) &&
+                            generateSequence(node) { it.parent }.any { it.isSelected }
+                        }
+                    }
+                    tap(banner)
+                    capture("sms-design-pending")
+                    awaitSelectedTab(pending)
+
+                    if (nodes().none { it.matches("دسته‌بندی") }) scroll()
+                    tap("دسته‌بندی")
+                    await("انتخاب دسته")
+                    capture("sms-design-categories")
+                    tap("حمل‌ونقل")
+                    await("حمل‌ونقل")
+                    check(nodes().none { it.matches("انتخاب دسته") })
+
+                    if (nodes().none { it.matches("منبع مالی") }) scroll()
+                    tap("منبع مالی")
+                    await("انتخاب منبع")
+                    capture("sms-design-sources")
+                    tap("سامان")
+                    await("سامان")
+                    check(nodes().none { it.matches("انتخاب منبع") })
+
+                    val repository = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.SmsDraftRepository>()
+                    kotlinx.coroutines.runBlocking {
+                        val draft = checkNotNull(repository.getSmsDraftById(1))
+                        check(draft.categoryId == 7L && draft.sourceId == 2L)
+                        check(repository.getSmsDraftById(2)?.ignoredAt != null)
+                    }
+                    if (nodes().none { it.matches(ignored) }) {
+                        check(await("SMS list") { it.isScrollable }
+                            .performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))
+                        SystemClock.sleep(700)
+                    }
+                    tap(ignored)
+                    awaitSelectedTab(ignored)
+                    capture("sms-design-ignored")
+                    tap(pending)
+                    awaitSelectedTab(pending)
+                    passed++
                 }
                 "dashboard", "dashboardIgnored" -> {
                     stage = section

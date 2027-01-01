@@ -29,8 +29,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
@@ -50,12 +51,11 @@ import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.surface.Chip
-import com.kazemieh.designsystem.component.surface.EntityChip
-import com.kazemieh.designsystem.component.surface.Field
 import com.kazemieh.designsystem.component.surface.FintrackCard
-import com.kazemieh.designsystem.component.surface.ScreenHeader
-import com.kazemieh.designsystem.picker.FinTrackIcons
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
+import com.kazemieh.designsystem.component.surface.RecordRow
+import com.kazemieh.designsystem.component.surface.Tabs
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.currency_toman_full
@@ -64,7 +64,6 @@ import fintrack.core.designsystem.generated.resources.sms_review_amount
 import fintrack.core.designsystem.generated.resources.card_suffix_label
 import fintrack.core.designsystem.generated.resources.category
 import fintrack.core.designsystem.generated.resources.edit
-import fintrack.core.designsystem.generated.resources.label_most_used
 import fintrack.core.designsystem.generated.resources.notif_action_register
 import fintrack.core.designsystem.generated.resources.action_delete_all
 import fintrack.core.designsystem.generated.resources.select_category
@@ -72,7 +71,6 @@ import fintrack.core.designsystem.generated.resources.select_source
 import fintrack.core.designsystem.generated.resources.sms_sheet_sub
 import fintrack.core.designsystem.generated.resources.sms_sheet_title
 import fintrack.core.designsystem.generated.resources.source
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -110,27 +108,13 @@ fun SmsDetectionSheet(
     var pickingDraft by remember { mutableStateOf<SmsDraft?>(null) }
     var pickingType by remember { mutableStateOf<PickerType?>(null) }
 
-    val pickerColors = com.kazemieh.designsystem.picker.FinTrackPickerColors.rainbow()
-    val pickerColorsById = remember(pickerColors) { pickerColors.associateBy({ it.id }, { it.color }) }
     val categoriesById = remember(categories) { categories.associateBy { it.id } }
     val sourcesById = remember(sources) { sources.associateBy { it.id } }
     val displayCurrency = remember(currency) { smsDisplayCurrency(currency) }
     val unitLabel = stringResource(
         if (displayCurrency.code == "IRT") Res.string.currency_toman_full else Res.string.currency_rial_full
     )
-    val defaultCategoryColor = FintrackGreen
-    val frequentCategoryChipsByType = remember(mostUsedCategories, pickerColorsById, defaultCategoryColor) {
-        mostUsedCategories.groupBy { it.type }.mapValues { (_, list) ->
-            list.take(3).map { cat ->
-                Triple(cat, cat.name, pickerColorsById[cat.colorId] ?: defaultCategoryColor)
-            }
-        }
-    }
-    val frequentSourceChips = remember(mostUsedSources, pickerColorsById) {
-        mostUsedSources.take(3).map { src ->
-            Triple(src, src.name, pickerColorsById[src.colorId] ?: com.kazemieh.designsystem.FintrackBlue)
-        }
-    }
+    val mostUsedCategoriesByType = remember(mostUsedCategories) { mostUsedCategories.groupBy { it.type } }
     val banksByName = remember(drafts) {
         drafts.asSequence().map { it.bankName }.distinct().associateWith { smsBank(it) }
     }
@@ -172,14 +156,18 @@ fun SmsDetectionSheet(
                     }
                     item(key = "sms_actions") {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(selected = !showingIgnored, onClick = { onSelectList(false) }, enabled = !isBusy,
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                    label = { FintrackLabelMediumText(stringResource(Res.string.sms_pending_list, localizedInteger(pendingCount))) })
-                                FilterChip(selected = showingIgnored, onClick = { onSelectList(true) }, enabled = !isBusy,
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                    label = { FintrackLabelMediumText(stringResource(Res.string.sms_ignored_list, localizedInteger(ignoredCount))) })
-                            }
+                            Tabs(
+                                tabs = listOf(
+                                    stringResource(Res.string.sms_pending_list, localizedInteger(pendingCount)),
+                                    stringResource(Res.string.sms_ignored_list, localizedInteger(ignoredCount))
+                                ),
+                                active = if (showingIgnored) 1 else 0,
+                                enabled = !isBusy,
+                                onChange = { index ->
+                                    val ignored = index == 1
+                                    if (ignored != showingIgnored) onSelectList(ignored)
+                                }
+                            )
                             if (showingIgnored) FintrackBodyMediumText(stringResource(Res.string.sms_ignored_retention))
                             FintrackBodyMediumText(stringResource(Res.string.sms_ready_count,
                                 localizedInteger(drafts.size), localizedInteger(readyIds.size)))
@@ -214,9 +202,8 @@ fun SmsDetectionSheet(
                             bankTitle = bankTitles[bank] ?: stringResource(bank.title),
                             categoriesById = categoriesById,
                             sourcesById = sourcesById,
-                            pickerColorsById = pickerColorsById,
-                            frequentCategoryChips = frequentCategoryChipsByType[draft.type].orEmpty(),
-                            frequentSourceChips = frequentSourceChips,
+                            mostUsedCategories = mostUsedCategoriesByType[draft.type].orEmpty(),
+                            mostUsedSources = mostUsedSources,
                             displayCurrency = displayCurrency,
                             unitLabel = unitLabel,
                             isReady = draft.id in readyIds, enabled = !isBusy, error = errors[draft.id],
@@ -238,48 +225,45 @@ fun SmsDetectionSheet(
         }
     }
 
-    if (pickingDraft != null && pickingType != null) {
-        if (pickingType == PickerType.Category) {
-            CategoryPickerBottomSheet(
-                transactionType = pickingDraft!!.type,
+    pickingDraft?.let { draft ->
+        val dismissPicker = {
+            pickingDraft = null
+            pickingType = null
+        }
+        when (pickingType) {
+            PickerType.Category -> CategoryPickerBottomSheet(
+                transactionType = draft.type,
+                selectedId = draft.categoryId,
                 onCategoryClick = { category ->
-                    onUpdateDraft(pickingDraft!!.copy(categoryId = category.id))
-                    pickingDraft = null
-                    pickingType = null
+                    onUpdateDraft(draft.copy(categoryId = category.id))
+                    dismissPicker()
                 },
-                onDismiss = {
-                    pickingDraft = null
-                    pickingType = null
-                }
+                onDismiss = dismissPicker
             )
-        } else {
-            SourcePickerBottomSheet(
+            PickerType.Source -> SourcePickerBottomSheet(
+                selectedId = draft.sourceId,
                 onSourceClick = { source ->
-                    onUpdateDraft(pickingDraft!!.copy(sourceId = source.id))
-                    pickingDraft = null
-                    pickingType = null
+                    onUpdateDraft(draft.copy(sourceId = source.id))
+                    dismissPicker()
                 },
-                onDismiss = {
-                    pickingDraft = null
-                    pickingType = null
-                }
+                onDismiss = dismissPicker
             )
+            null -> Unit
         }
     }
 }
 
-enum class PickerType { Category, Source }
+private enum class PickerType { Category, Source }
 
 @Composable
-fun SmsDraftItem(
+private fun SmsDraftItem(
     draft: SmsDraft,
     bankPainter: androidx.compose.ui.graphics.painter.Painter? = null,
     bankTitle: String? = null,
     categoriesById: Map<Long?, Category>,
     sourcesById: Map<Long?, Source>,
-    pickerColorsById: Map<Int, Color>,
-    frequentCategoryChips: List<Triple<Category, String, Color>>,
-    frequentSourceChips: List<Triple<Source, String, Color>>,
+    mostUsedCategories: List<Category>,
+    mostUsedSources: List<Source>,
     displayCurrency: com.kazemieh.money.Currency,
     unitLabel: String,
     onQuickRegister: () -> Unit,
@@ -390,68 +374,33 @@ fun SmsDraftItem(
                 }
             }
             error?.let { FintrackInlineFeedback(it.asString(), isError = true, announce = false) }
-            // Quick Pickers - Unified shared EntityPickerField matching AddTransaction UI
             if (amountReview != null) {
                 FintrackLabelSmallText(text = stringResource(Res.string.sms_review_amount), color = FintrackRed)
             }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Category Selection
-                val selectedCategory = categoriesById[draft.categoryId]
-                val selectedCategoryIcon = remember(selectedCategory?.iconId) {
-                    selectedCategory?.let { FinTrackIcons.findIcon(it.iconId).resource }
-                }
-                val categoryFrequentItems = remember(frequentCategoryChips, draft.categoryId) {
-                    frequentCategoryChips.map { (cat, name, color) ->
-                        com.kazemieh.designsystem.component.surface.FrequentChipItem(
-                            value = cat,
-                            label = name,
-                            color = color,
-                            isSelected = cat.id == draft.categoryId
-                        )
-                    }
-                }
-                com.kazemieh.designsystem.component.surface.EntityPickerField(
+            RecordGroup(inset = false) {
+                SmsDraftChoice(
                     label = stringResource(Res.string.category),
-                    valueText = selectedCategory?.name ?: stringResource(Res.string.select_category),
-                    required = true,
-                    enabled = enabled,
-                    selectedIconRes = selectedCategoryIcon,
-                    selectedIconTint = selectedCategory?.let { pickerColorsById[it.colorId] ?: FintrackGreen } ?: surfaceColors.text,
-                    frequentItems = categoryFrequentItems,
-                    onClick = { onPick(PickerType.Category) },
-                    onFrequentItemClick = { category ->
-                        onUpdate(draft.copy(categoryId = category.id))
-                    }
+                    value = categoriesById[draft.categoryId]?.name ?: stringResource(Res.string.select_category),
+                    onClick = if (enabled) ({ onPick(PickerType.Category) }) else null
                 )
+                RecordQuickChoices(
+                    items = mostUsedCategories,
+                    name = { it.name },
+                    selected = { it.id == draft.categoryId },
+                    enabled = enabled
+                ) { category -> onUpdate(draft.copy(categoryId = category.id)) }
 
-                // Source Selection
-                val selectedSource = sourcesById[draft.sourceId]
-                val selectedSourceIcon = remember(selectedSource?.iconId) {
-                    selectedSource?.let { FinTrackIcons.findIcon(it.iconId).resource }
-                }
-                val sourceFrequentItems = remember(frequentSourceChips, draft.sourceId) {
-                    frequentSourceChips.map { (src, name, color) ->
-                        com.kazemieh.designsystem.component.surface.FrequentChipItem(
-                            value = src,
-                            label = name,
-                            color = color,
-                            isSelected = src.id == draft.sourceId
-                        )
-                    }
-                }
-                com.kazemieh.designsystem.component.surface.EntityPickerField(
+                SmsDraftChoice(
                     label = stringResource(Res.string.source),
-                    valueText = selectedSource?.name ?: stringResource(Res.string.select_source),
-                    required = true,
-                    enabled = enabled,
-                    selectedIconRes = selectedSourceIcon,
-                    selectedIconTint = selectedSource?.let { pickerColorsById[it.colorId] ?: com.kazemieh.designsystem.FintrackBlue } ?: surfaceColors.text,
-                    frequentItems = sourceFrequentItems,
-                    onClick = { onPick(PickerType.Source) },
-                    onFrequentItemClick = { source ->
-                        onUpdate(draft.copy(sourceId = source.id))
-                    }
+                    value = sourcesById[draft.sourceId]?.name ?: stringResource(Res.string.select_source),
+                    onClick = if (enabled) ({ onPick(PickerType.Source) }) else null
                 )
+                RecordQuickChoices(
+                    items = mostUsedSources,
+                    name = { it.name },
+                    selected = { it.id == draft.sourceId },
+                    enabled = enabled
+                ) { source -> onUpdate(draft.copy(sourceId = source.id)) }
             }
 
             Row(
@@ -489,94 +438,17 @@ fun SmsDraftItem(
 }
 
 @Composable
-private fun FieldWithMostUsed(
-    label: String,
-    title: String,
-    iconRes: Any?,
-    mostUsedItems: List<Any>,
-    enabled: Boolean,
-    onPick: () -> Unit,
-    onItemClick: (Any) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Field(
-            label = label,
-            required = true,
-            enabled = enabled,
-            onClick = onPick
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FintrackBodyMediumText(
-                    text = title,
-                    fontWeight = FontWeight.SemiBold
-                )
-                if (iconRes != null) {
-                    Icon(
-                        painter = painterResource(iconRes as DrawableResource),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        }
-
-        if (mostUsedItems.isNotEmpty()) {
-            MostUsedRow(
-                items = mostUsedItems,
-                enabled = enabled,
-                onItemClick = onItemClick
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedRow(
-    items: List<Any>,
-    enabled: Boolean,
-    onItemClick: (Any) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        FintrackLabelSmallText(
-            text = stringResource(Res.string.label_most_used),
-            fontSize = 10.sp,
-            color = LocalFintrackColors.current.text3
+private fun SmsDraftChoice(label: String, value: String, onClick: (() -> Unit)?) {
+    RecordRow(label = label, onClick = onClick, required = true) {
+        Text(
+            text = value,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = LocalFintrackColors.current.text,
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
-        FlowRow(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items.forEach { item ->
-                val name = when (item) {
-                    is Category -> item.name
-                    is Source -> item.name
-                    else -> ""
-                }
-
-                Chip(
-                    color = FintrackGreen,
-                    enabled = enabled,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    onClick = { onItemClick(item) }
-                ) {
-                    FintrackLabelSmallText(
-                        text = name,
-                        color = FintrackGreen,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        }
     }
 }
 

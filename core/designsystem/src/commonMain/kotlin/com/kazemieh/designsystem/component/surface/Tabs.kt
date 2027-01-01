@@ -49,7 +49,8 @@ fun Tabs(
     active: Int,
     onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    counts: List<Int>? = null
+    counts: List<Int>? = null,
+    enabled: Boolean = true
 ) {
     Box(
         modifier = modifier.fillMaxWidth()
@@ -77,7 +78,7 @@ fun Tabs(
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(12.dp))
                         .background(bgColor)
-                        .selectable(selected = isActive, role = Role.Tab) { onChange(index) }
+                        .selectable(selected = isActive, enabled = enabled, role = Role.Tab) { onChange(index) }
                         .padding(horizontal = 6.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {

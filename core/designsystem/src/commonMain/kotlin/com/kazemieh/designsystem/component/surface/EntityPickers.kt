@@ -196,11 +196,13 @@ fun <T> RecordQuickChoices(
     items: List<T>,
     name: (T) -> String,
     selected: (T) -> Boolean = { false },
+    enabled: Boolean = true,
     onSelect: (T) -> Unit
 ) {
     val color = LocalFintrackColors.current.accent
     FrequentChipsRow(
         items.take(3).map { FrequentChipItem(it, name(it), color, selected(it)) },
+        enabled = enabled,
         onItemClick = onSelect
     )
 }
