@@ -1,5 +1,9 @@
 package com.kazemieh.notes.ui.edit
 
+import androidx.compose.runtime.remember
+import org.koin.compose.koinInject
+import com.kazemieh.domain.usecase.ObserveMostUsedTagsUseCase
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -86,6 +90,10 @@ fun NoteEditContent(
     noteId: Long
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val observeMostUsedTags = koinInject<ObserveMostUsedTagsUseCase>()
+    val mostUsedTags by remember(observeMostUsedTags) { observeMostUsedTags() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+
     var showTagSheet by remember { mutableStateOf(false) }
     val showDatePicker = remember { mutableStateOf(false) }
     val showTimePicker = remember { mutableStateOf(false) }
@@ -212,20 +220,32 @@ fun NoteEditContent(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            SectionContainer(
-                title = stringResource(Res.string.tags),
-                onAddClick = { showTagSheet = true },
-                addLabel = stringResource(Res.string.btn_add_tag)
-            ) {
-                state.selectedTags.forEach { tag ->
-                    val color = pickerColors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
-                    RemovableChip(
-                        label = stringResource(Res.string.label_tag_prefix, tag.name),
-                        color = color,
-                        onRemove = {
-                            viewModel.onIntent(NoteEditIntent.OnTagsChanged(state.selectedTags.filter { it.id != tag.id }))
-                        }
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SectionContainer(
+                    title = stringResource(Res.string.tags),
+                    onAddClick = { showTagSheet = true },
+                    addLabel = stringResource(Res.string.btn_add_tag)
+                ) {
+                    state.selectedTags.forEach { tag ->
+                        val color = pickerColors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
+                        RemovableChip(
+                            label = stringResource(Res.string.label_tag_prefix, tag.name),
+                            color = color,
+                            onRemove = {
+                                viewModel.onIntent(NoteEditIntent.OnTagsChanged(state.selectedTags.filter { it.id != tag.id }))
+                            }
+                        )
+                    }
+                }
+
+                RecordQuickChoices(
+                    items = mostUsedTags,
+                    name = { it.name },
+                    selected = { choice -> state.selectedTags.any { it.id == choice.id } }
+                ) { tag ->
+                    val current = state.selectedTags
+                    val next = if (current.any { it.id == tag.id }) current.filterNot { it.id == tag.id } else current + tag
+                    viewModel.onIntent(NoteEditIntent.OnTagsChanged(next))
                 }
             }
 

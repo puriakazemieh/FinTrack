@@ -1,5 +1,9 @@
 package com.kazemieh.financialsource.ui.list
 
+import androidx.compose.runtime.remember
+import org.koin.compose.koinInject
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
+import com.kazemieh.domain.usecase.ObserveMostUsedSourcesUseCase
 import com.kazemieh.designsystem.component.surface.FilterActions
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
@@ -31,6 +35,18 @@ fun SourceFilterSelectionContent(
     val surfaceColors = LocalFintrackColors.current
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    val observeMostUsed = koinInject<ObserveMostUsedSourcesUseCase>()
+    val mostUsed by remember(observeMostUsed) { observeMostUsed() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val available = state.sources.associateBy { it.id }
+    val fullSet = state.sources.toSet()
+    val currentSelection = if (isAllSelected) fullSet else selectedSources
+    val onToggle: (Source) -> Unit = { item ->
+        val next = if (item in currentSelection) currentSelection - item else currentSelection + item
+        val all = next.size == fullSet.size
+        onSelectionChanged(if (all) emptySet() else next, all)
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterActions(
             all = isAllSelected,
@@ -39,6 +55,12 @@ fun SourceFilterSelectionContent(
                 onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
             },
             onAdd = { viewModel.onIntent(SourceIntent.OnAddSourceClick) }
+        )
+        RecordQuickChoices(
+            items = mostUsed.mapNotNull { available[it.id] },
+            name = { it.name },
+            selected = { !isAllSelected && it in selectedSources },
+            onSelect = onToggle
         )
 
         FlowRow(
@@ -51,20 +73,7 @@ fun SourceFilterSelectionContent(
                 Chip(
                     active = active,
                     filledSelection = true,
-                    onClick = {
-                        val fullSet = state.sources.toSet()
-                        val currentSelected = if (isAllSelected) fullSet else selectedSources
-                        val newSet = currentSelected.toMutableSet()
-                        
-                        if (newSet.contains(source)) {
-                            newSet.remove(source)
-                        } else {
-                            newSet.add(source)
-                        }
-                        
-                        val isAllNow = newSet.size == fullSet.size
-                        onSelectionChanged(if (isAllNow) emptySet() else newSet, isAllNow)
-                    },
+                    onClick = { onToggle(source) },
                     onLongClick = { viewModel.onIntent(SourceIntent.OnEditClick(source)) }
                 ) {
                     FintrackLabelSmallText(

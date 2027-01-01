@@ -1,5 +1,9 @@
 package com.kazemieh.tag.ui.delete
 
+import androidx.compose.runtime.remember
+import org.koin.compose.koinInject
+import com.kazemieh.domain.usecase.ObserveMostUsedTagsUseCase
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -65,6 +69,16 @@ fun DeleteTagBottomSheet(
         moveToAnotherText = stringResource(Res.string.move_to_another_tag),
         targetPlaceholderText = stringResource(Res.string.select_tag),
         targetValue = state.moveTag?.name,
+        targetShortcuts = {
+            val observeMostUsed = koinInject<ObserveMostUsedTagsUseCase>()
+            val mostUsed by remember(observeMostUsed) { observeMostUsed() }
+                .collectAsStateWithLifecycle(initialValue = emptyList())
+            RecordQuickChoices(
+                items = mostUsed.filter { it.id != tag.id },
+                name = { it.name },
+                selected = { it.id == state.moveTag?.id }
+            ) { target -> viewModel.onIntent(DeleteTagIntent.SetMoveTag(target)) }
+        },
         isDeleteAll = state.isDeleteAllData,
         isTargetError = state.isTagError,
         onSelectDeleteAll = { viewModel.onIntent(DeleteTagIntent.DeleteAllTransaction) },

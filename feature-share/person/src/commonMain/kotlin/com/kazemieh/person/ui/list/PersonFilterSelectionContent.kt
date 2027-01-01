@@ -1,5 +1,9 @@
 package com.kazemieh.person.ui.list
 
+import androidx.compose.runtime.remember
+import org.koin.compose.koinInject
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
+import com.kazemieh.domain.usecase.ObserveMostUsedPersonsUseCase
 import com.kazemieh.designsystem.component.surface.FilterActions
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
@@ -31,6 +35,18 @@ fun PersonFilterSelectionContent(
     val surfaceColors = LocalFintrackColors.current
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    val observeMostUsed = koinInject<ObserveMostUsedPersonsUseCase>()
+    val mostUsed by remember(observeMostUsed) { observeMostUsed() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val available = state.persons.associateBy { it.id }
+    val fullSet = state.persons.toSet()
+    val currentSelection = if (isAllSelected) fullSet else selectedPersons
+    val onToggle: (Person) -> Unit = { item ->
+        val next = if (item in currentSelection) currentSelection - item else currentSelection + item
+        val all = next.size == fullSet.size
+        onSelectionChanged(if (all) emptySet() else next, all)
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterActions(
             all = isAllSelected,
@@ -39,6 +55,12 @@ fun PersonFilterSelectionContent(
                 onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
             },
             onAdd = { viewModel.onIntent(PersonIntent.ShowAddPerson) }
+        )
+        RecordQuickChoices(
+            items = mostUsed.mapNotNull { available[it.id] },
+            name = { it.name },
+            selected = { !isAllSelected && it in selectedPersons },
+            onSelect = onToggle
         )
 
         FlowRow(
@@ -51,20 +73,7 @@ fun PersonFilterSelectionContent(
                 Chip(
                     active = active,
                     filledSelection = true,
-                    onClick = {
-                        val fullSet = state.persons.toSet()
-                        val currentSelected = if (isAllSelected) fullSet else selectedPersons
-                        val newSet = currentSelected.toMutableSet()
-                        
-                        if (newSet.contains(person)) {
-                            newSet.remove(person)
-                        } else {
-                            newSet.add(person)
-                        }
-                        
-                        val isAllNow = newSet.size == fullSet.size
-                        onSelectionChanged(if (isAllNow) emptySet() else newSet, isAllNow)
-                    },
+                    onClick = { onToggle(person) },
                     onLongClick = { viewModel.onIntent(PersonIntent.OnEditClick(person)) }
                 ) {
                     FintrackLabelSmallText(

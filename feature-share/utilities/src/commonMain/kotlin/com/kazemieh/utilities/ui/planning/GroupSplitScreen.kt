@@ -1,5 +1,6 @@
 package com.kazemieh.utilities.ui.planning
 
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.toggleable
@@ -167,6 +168,9 @@ private fun SplitForm(s: GroupState, draft: SplitDraft, send: (SplitIntent) -> U
                     { names[it] }) { edit(draft.copy(payer = it)) }
                 PlanChoice(stringResource(Res.string.plan_account), s.accounts.map { it.id }, draft.account,
                     { id -> s.accounts.find { it.id == id }?.name.orEmpty() }) { edit(draft.copy(account = it)) }
+                RecordQuickChoices(s.mostUsedSources, { it.name }, { it.id == draft.account }) { source ->
+                    edit(draft.copy(account = source.id))
+                }
             } else {
                 PlanRow(stringResource(Res.string.plan_payer), me)
                 PlanRow(stringResource(Res.string.plan_account), account?.name.orEmpty())
@@ -185,6 +189,10 @@ private fun SplitForm(s: GroupState, draft: SplitDraft, send: (SplitIntent) -> U
             val available = s.people.filter { it !in names }
             if (available.isNotEmpty()) PlanChoice(stringResource(Res.string.plan_people),
                 available, "", { it.ifBlank { stringResource(Res.string.plan_choose) } }, ::add)
+            RecordQuickChoices(
+                items = s.mostUsedPeople.filter { it.name in available },
+                name = { it.name }
+            ) { add(it.name) }
             PlanField(stringResource(Res.string.plan_member), draft.member) { edit(draft.copy(member = it)) }
             TextButton(onClick = { add(draft.member) }, enabled = draft.member.isNotBlank() && draft.member.trim() !in names) {
                 Text(stringResource(Res.string.plan_add))

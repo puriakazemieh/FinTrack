@@ -1,5 +1,10 @@
 package com.kazemieh.category.ui.add
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import org.koin.compose.koinInject
+import com.kazemieh.domain.usecase.ObserveMostUsedCategoriesUseCase
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -162,6 +167,7 @@ fun AddCategoryContent(
                     )
                     ParentCategorySelector(
                         parentCategories = state.parentCategories,
+                        transactionType = state.draft.type,
                         selectedParentId = state.draft.parentId,
                         currentCategoryId = (state.mode as? AddCategoryMode.Edit)?.categoryId,
                         onParentSelected = { onIntent(AddCategoryIntent.UpdateParentId(it)) }
@@ -221,6 +227,7 @@ fun AddCategoryContent(
 @Composable
 private fun ParentCategorySelector(
     parentCategories: List<Category>,
+    transactionType: TransactionType,
     selectedParentId: Long?,
     currentCategoryId: Long?,
     onParentSelected: (Long?) -> Unit
@@ -230,6 +237,11 @@ private fun ParentCategorySelector(
 
     val availableParents = parentCategories.filter { it.id != currentCategoryId }
 
+    val observeMostUsed = koinInject<ObserveMostUsedCategoriesUseCase>()
+    val mostUsed by remember(observeMostUsed, transactionType) { observeMostUsed(transactionType, limit = 12) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val parentsById = availableParents.associateBy { it.id }
+
     val surfaceColors = LocalFintrackColors.current
     Column {
         RecordRow(stringResource(Res.string.category_form_parent), { expanded = !expanded }) {
@@ -237,6 +249,14 @@ private fun ParentCategorySelector(
                 text = selectedParent?.name ?: stringResource(Res.string.category_form_root),
                 color = surfaceColors.text
             )
+        }
+        RecordQuickChoices(
+            items = mostUsed.mapNotNull { parentsById[it.id] },
+            name = { it.name },
+            selected = { it.id == selectedParentId }
+        ) { parent ->
+            onParentSelected(parent.id)
+            expanded = false
         }
         if (expanded) {
             Column(

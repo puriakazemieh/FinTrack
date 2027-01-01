@@ -58,6 +58,7 @@ fun DeleteWithMoveBottomSheetContent(
     confirmButtonText: String,
     dismissButtonText: String,
     isLoading: Boolean = false,
+    targetShortcuts: (@Composable () -> Unit)? = null,
 ) {
     val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
@@ -131,56 +132,59 @@ fun DeleteWithMoveBottomSheetContent(
                 modifier = Modifier.padding(top = space.medium)
             ) {
                 val hasValue = !targetValue.isNullOrBlank()
-                FintrackCard(
-                    onClick = onPickTarget,
-                    enabled = !isLoading,
-                    padding = 14.dp,
-                    tone = CardTone.Strong,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .then(
-                            if (isTargetError) Modifier.border(
-                                width = 1.dp,
-                                color = MaterialTheme.colorScheme.error,
-                                shape = RoundedCornerShape(16.dp)
-                            ) else Modifier
-                        )
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FintrackCard(
+                        onClick = onPickTarget,
+                        enabled = !isLoading,
+                        padding = 14.dp,
+                        tone = CardTone.Strong,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .then(
+                                if (isTargetError) Modifier.border(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.error,
+                                    shape = RoundedCornerShape(16.dp)
+                                ) else Modifier
+                            )
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                FintrackLabelSmallText(
-                                    text = if (hasValue) stringResource(Res.string.move) else targetPlaceholderText,
-                                    color = if (isTargetError) MaterialTheme.colorScheme.error else surfaceColors.text3
-                                )
-                                FintrackLabelSmallText(
-                                    text = stringResource(Res.string.required_star),
-                                    color = MaterialTheme.colorScheme.error
-                                )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    FintrackLabelSmallText(
+                                        text = if (hasValue) stringResource(Res.string.move) else targetPlaceholderText,
+                                        color = if (isTargetError) MaterialTheme.colorScheme.error else surfaceColors.text3
+                                    )
+                                    FintrackLabelSmallText(
+                                        text = stringResource(Res.string.required_star),
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                                if (hasValue) {
+                                    FintrackBodyMediumText(
+                                        text = targetValue.orEmpty(),
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = surfaceColors.text
+                                    )
+                                }
                             }
-                            if (hasValue) {
-                                FintrackBodyMediumText(
-                                    text = targetValue.orEmpty(),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = surfaceColors.text
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = surfaceColors.text2,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = surfaceColors.text2,
-                            modifier = Modifier.size(20.dp)
-                        )
                     }
+                    targetShortcuts?.invoke()
                 }
             }
         }

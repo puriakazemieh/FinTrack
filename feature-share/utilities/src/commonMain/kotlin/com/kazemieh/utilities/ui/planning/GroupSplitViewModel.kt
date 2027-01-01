@@ -27,6 +27,7 @@ data class GroupState(
     val people: List<String> = emptyList(), val expenses: List<TransactionWithRelations> = emptyList(),
     val draft: SplitDraft? = null, val detail: Long? = null, val history: Boolean = false,
     val invalid: Boolean = false, val failed: Boolean = false, val currency: String? = null,
+    val mostUsedSources: List<Source> = emptyList(), val mostUsedPeople: List<Person> = emptyList(),
     val pageSize: Int = 50, val ready: Boolean = false, val saving: Boolean = false
 )
 
@@ -53,7 +54,15 @@ class GroupSplitViewModel(
     val effect = _effect.receiveAsFlow()
     private var job: Job? = null
 
-    init { observe(50) }
+    init {
+        observe(50)
+        ledger.observeMostUsedSources(5)
+            .onEach { sources -> _state.update { it.copy(mostUsedSources = sources) } }
+            .launchIn(viewModelScope)
+        ledger.observeMostUsedPersons(5)
+            .onEach { people -> _state.update { it.copy(mostUsedPeople = people) } }
+            .launchIn(viewModelScope)
+    }
 
     private fun observe(count: Int) {
         job?.cancel()

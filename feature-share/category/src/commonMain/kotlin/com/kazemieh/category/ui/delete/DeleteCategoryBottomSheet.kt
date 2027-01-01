@@ -1,6 +1,11 @@
 package com.kazemieh.category.ui.delete
 
 
+import com.kazemieh.domain.usecase.ObserveCategoriesFlatUseCase
+import androidx.compose.runtime.remember
+import org.koin.compose.koinInject
+import com.kazemieh.domain.usecase.ObserveMostUsedCategoriesUseCase
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -59,6 +64,22 @@ fun DeleteCategoryBottomSheet(
         moveToAnotherText = stringResource(Res.string.move_to_another_category),
         targetPlaceholderText = stringResource(Res.string.select_category),
         targetValue = state.moveCategory?.name,
+        targetShortcuts = {
+            val observeMostUsed = koinInject<ObserveMostUsedCategoriesUseCase>()
+            val mostUsed by remember(observeMostUsed, category.type) { observeMostUsed(category.type) }
+                .collectAsStateWithLifecycle(initialValue = emptyList())
+                val observeCategories = koinInject<ObserveCategoriesFlatUseCase>()
+                val categories by remember(observeCategories, category.type) { observeCategories(category.type) }
+                    .collectAsStateWithLifecycle(initialValue = emptyList())
+                val parentIds = categories.mapNotNull { it.parentId }.toSet()
+                val leaves = categories.filter { it.id !in parentIds && it.id != category.id && it.parentId != category.id }
+                    .associateBy { it.id }
+            RecordQuickChoices(
+                items = mostUsed.mapNotNull { leaves[it.id] },
+                name = { it.name },
+                selected = { it.id == state.moveCategory?.id }
+            ) { target -> viewModel.onIntent(DeleteCategoryIntent.SetMoveCategory(target)) }
+        },
         isDeleteAll = state.isDeleteAllData,
         isTargetError = state.isCategoryError,
         onSelectDeleteAll = { viewModel.onIntent(DeleteCategoryIntent.DeleteAllTransaction) },

@@ -1,5 +1,11 @@
 package com.kazemieh.debt.ui.list
 
+import com.kazemieh.domain.usecase.ObserveMostUsedSourcesUseCase
+import androidx.compose.runtime.remember
+import org.koin.compose.koinInject
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kazemieh.domain.usecase.ObserveMostUsedCategoriesUseCase
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -154,19 +160,21 @@ internal fun DebtSettlementBottomSheet(
     var showSourcePicker by remember(debt.id) { mutableStateOf(false) }
     var showCategoryPicker by remember(debt.id) { mutableStateOf(false) }
     val editable = !sheetState.isSubmitting && !sheetState.stale
+    val transactionType = if (receivable) TransactionType.INCOME else TransactionType.EXPENSE
+    val observeMostUsedCategories = koinInject<ObserveMostUsedCategoriesUseCase>()
+    val observeMostUsedSources = koinInject<ObserveMostUsedSourcesUseCase>()
+    val mostUsedCategories by remember(observeMostUsedCategories, transactionType) {
+        observeMostUsedCategories(transactionType)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val mostUsedSources by remember(observeMostUsedSources) { observeMostUsedSources() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+
     SheetFrame(
         title = stringResource(Res.string.debt_settlement_title, item.person.name),
         onDismiss = onDismiss,
         isFullScreen = true,
         closeAtEnd = true,
         gesturesEnabled = false,
-        trailingContent = {
-            if (sheetState.postAsTransaction && sheetState.selectedCategory != null && editable) {
-                IconButton(onClick = { showCategoryPicker = true }) {
-                    Icon(DesignIcons.ListFilter, stringResource(Res.string.review_expense_category))
-                }
-            }
-        },
         primaryButtonText = stringResource(if (receivable) Res.string.debt_collection_confirm else Res.string.debt_payment_confirm),
         primaryEnabled = editable && sheetState.amountToSettle != null,
         onPrimaryClick = onConfirm
@@ -209,14 +217,26 @@ internal fun DebtSettlementBottomSheet(
                     } else null) {
                         FintrackBodyMediumText(sheetState.selectedSource?.name ?: stringResource(Res.string.select_source))
                     }
+                    RecordQuickChoices(
+                        items = mostUsedSources.filter { it.currencyCode == debt.currencyCode },
+                        name = { it.name },
+                        selected = { it.id == sheetState.selectedSource?.id },
+                        enabled = editable,
+                        onSelect = onSourceSelected
+                    )
                     sheetState.sourceError?.let { FintrackInlineFeedback(it.asString(), isError = true) }
-                    if (sheetState.selectedCategory == null || sheetState.categoryError != null) {
-                        RecordRow(stringResource(Res.string.review_expense_category), onClick = if (editable) {
-                            { showCategoryPicker = true }
-                        } else null) {
-                            FintrackBodyMediumText(sheetState.selectedCategory?.name ?: stringResource(Res.string.select_category))
-                        }
+                    RecordRow(stringResource(Res.string.review_expense_category), onClick = if (editable) {
+                        { showCategoryPicker = true }
+                    } else null) {
+                        FintrackBodyMediumText(sheetState.selectedCategory?.name ?: stringResource(Res.string.select_category))
                     }
+                    RecordQuickChoices(
+                        items = mostUsedCategories,
+                        name = { it.name },
+                        selected = { it.id == sheetState.selectedCategory?.id },
+                        enabled = editable,
+                        onSelect = onCategorySelected
+                    )
                     sheetState.categoryError?.let { FintrackInlineFeedback(it.asString(), isError = true) }
                 }
                 DebtDetailRow(stringResource(Res.string.date), debtDate(paymentDate, short = true))
@@ -249,7 +269,7 @@ internal fun DebtSettlementBottomSheet(
         showEditButton = false
     )
     if (showCategoryPicker) CategoryPickerBottomSheet(
-        transactionType = if (receivable) TransactionType.INCOME else TransactionType.EXPENSE,
+        transactionType = transactionType,
         onCategoryClick = { onCategorySelected(it); showCategoryPicker = false },
         onDismiss = { showCategoryPicker = false },
         showEditButton = false

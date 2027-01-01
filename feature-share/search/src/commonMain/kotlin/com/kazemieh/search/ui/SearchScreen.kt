@@ -1,5 +1,7 @@
 package com.kazemieh.search.ui
 
+import com.kazemieh.designsystem.component.surface.FrequentChipItem
+import com.kazemieh.designsystem.component.surface.FrequentChipsRow
 import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
@@ -264,30 +266,15 @@ private fun SearchEmptyState(
                     }
                 }
 
-                mostUsedCategories.forEach { category ->
-                    Chip(onClick = { onCategoryClick(category) }) {
-                        FintrackLabelMediumText(text = category.name)
-                    }
-                }
-
-                mostUsedSources.forEach { source ->
-                    Chip(onClick = { onSourceClick(source) }) {
-                        FintrackLabelMediumText(text = source.name)
-                    }
-                }
-
-                mostUsedPersons.forEach { person ->
-                    Chip(onClick = { onPersonClick(person) }) {
-                        FintrackLabelMediumText(text = person.name)
-                    }
-                }
-
-                mostUsedTags.forEach { tag ->
-                    Chip(onClick = { onTagClick(tag) }) {
-                        FintrackLabelMediumText(text = tag.name)
-                    }
-                }
             }
+            val accent = LocalFintrackColors.current.accent
+            val shortcuts =
+                mostUsedCategories.map { category -> FrequentChipItem({ onCategoryClick(category) }, category.name, accent) } +
+                mostUsedSources.map { source -> FrequentChipItem({ onSourceClick(source) }, source.name, accent) } +
+                mostUsedPersons.map { person -> FrequentChipItem({ onPersonClick(person) }, person.name, accent) } +
+                mostUsedTags.map { tag -> FrequentChipItem({ onTagClick(tag) }, tag.name, accent) }
+            FrequentChipsRow(shortcuts, onItemClick = { it() })
+
         }
         item { Spacer(modifier = Modifier.height(space.large)) }
     }

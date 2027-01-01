@@ -30,7 +30,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -161,7 +161,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (section !in setOf("smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (section !in setOf("frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -531,6 +531,88 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         }
                         passed++
                     }
+                }
+                "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter" -> {
+                    stage = section
+                    fun bounds(node: AccessibilityNodeInfo) = Rect().also(node::getBoundsInScreen)
+                    fun lookupShortcut(field: String, value: String): AccessibilityNodeInfo? {
+                        val visible = nodes()
+                        val row = visible.firstOrNull { it.matches(field) } ?: return null
+                        val caption = visible.firstOrNull { it.matches("پراستفاده‌ها") &&
+                            bounds(it).top >= bounds(row).bottom } ?: return null
+                        return visible.firstOrNull { it.matches(value) &&
+                            kotlin.math.abs(bounds(it).centerY() - bounds(caption).centerY()) < 50 }
+                    }
+                    fun shortcut(field: String, value: String): AccessibilityNodeInfo {
+                        repeat(12) {
+                            lookupShortcut(field, value)?.let { return it }
+                            val list = nodes().firstOrNull { node ->
+                                val rect = bounds(node)
+                                node.isScrollable && rect.height() > rect.width() / 2
+                            }
+                            if (list == null || !list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+                                capture("frequent-debug")
+                                error("$stage missing $value below $field. Visible: " +
+                                    nodes().mapNotNull { it.text?.toString() }.joinToString(" | "))
+                            }
+                            SystemClock.sleep(500)
+                        }
+                        error("$stage missing shortcut $value below $field")
+                    }
+                    fun select(field: String, value: String, selected: String = value) {
+                        val chip = shortcut(field, value)
+                        val hit = bounds(chip)
+                        tapAt(hit.exactCenterX(), hit.exactCenterY())
+                        val fieldBounds = bounds(await(field))
+                        await("field $field displaying $selected") { node ->
+                            val rect = bounds(node)
+                            node.text?.toString()?.contains(selected) == true &&
+                                kotlin.math.abs(rect.centerY() - fieldBounds.centerY()) < 52
+                        }
+                    }
+                    fun openTool(name: String) {
+                        setField(await("tool search") { it.isEditable }, name)
+                        tap(name)
+                    }
+                    when (section) {
+                        "frequentLoan" -> {
+                            openTool("اقساط")
+                            tap("وام جدید")
+                            repeat(4) { if (nodes().none { it.matches(more) }) scroll() }
+                            tap(more)
+                            select("برچسب‌ها", "کار")
+                            select("افراد مرتبط", "مریم احمدی")
+                            capture("frequent-loan")
+                        }
+                        "frequentNote" -> {
+                            openTool("یادداشت‌ها")
+                            tap("یادداشت جدید")
+                            val chip = shortcut("برچسب‌ها", "کار")
+                            val hit = bounds(chip)
+                            tapAt(hit.exactCenterX(), hit.exactCenterY())
+                            await("selected note tag") { it.text?.toString()?.contains("#کار") == true }
+                            capture("frequent-note")
+                            val selected = bounds(shortcut("برچسب‌ها", "کار"))
+                            tapAt(selected.exactCenterX(), selected.exactCenterY())
+                            check(nodes().none { it.text?.toString()?.contains("#کار") == true })
+                        }
+                        "frequentBudget" -> {
+                            openTool("بودجه‌ها")
+                            tap("بودجه جدید")
+                            select("دسته", "خوراک")
+                            capture("frequent-budget")
+                        }
+                        "frequentFilter" -> {
+                            tap("تراکنش‌ها")
+                            tap("فیلتر")
+                            val chip = shortcut("منابع مالی", "ملت")
+                            val hit = bounds(chip)
+                            tapAt(hit.exactCenterX(), hit.exactCenterY())
+                            shortcut("منابع مالی", "ملت")
+                            capture("frequent-filter")
+                        }
+                    }
+                    passed++
                 }
                 "smsDesign" -> {
                     stage = section

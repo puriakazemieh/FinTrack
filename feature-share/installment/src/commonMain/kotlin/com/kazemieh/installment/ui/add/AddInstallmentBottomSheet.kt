@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -25,14 +24,11 @@ import com.kazemieh.common.model.InstallmentFrequency
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.toSignedPersianPrice
 import com.kazemieh.common.util.DateUtils
-import com.kazemieh.designsystem.FintrackBlue
-import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
-import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.installment.ui.add.component.LoanCalculatorCard
 import com.kazemieh.jalali.JalaliCalendar
@@ -270,9 +266,9 @@ fun AddInstallmentBottomSheet(
                             FintrackBodyMediumText(state.tags.joinToString { it.name }
                                 .ifBlank { stringResource(Res.string.btn_add_tag) })
                         }
-                        MostUsedTagChips(state.mostUsedTags, state.tags) { tag ->
+                        RecordQuickChoices(state.mostUsedTags, { it.name }, { choice -> state.tags.any { it.id == choice.id } }) { tag ->
                             viewModel.onIntent(AddInstallmentIntent.SetTags(
-                                if (tag in state.tags) state.tags - tag else state.tags + tag
+                                if (state.tags.any { it.id == tag.id }) state.tags.filterNot { it.id == tag.id }.toSet() else state.tags + tag
                             ))
                         }
                         RecordRow(stringResource(Res.string.label_related_persons), onClick = {
@@ -282,9 +278,9 @@ fun AddInstallmentBottomSheet(
                             FintrackBodyMediumText(state.persons.joinToString { it.name }
                                 .ifBlank { stringResource(Res.string.btn_add_person) })
                         }
-                        MostUsedPersonChips(state.mostUsedPersons, state.persons) { person ->
+                        RecordQuickChoices(state.mostUsedPersons, { it.name }, { choice -> state.persons.any { it.id == choice.id } }) { person ->
                             viewModel.onIntent(AddInstallmentIntent.SetPersons(
-                                if (person in state.persons) state.persons - person else state.persons + person
+                                if (state.persons.any { it.id == person.id }) state.persons.filterNot { it.id == person.id }.toSet() else state.persons + person
                             ))
                         }
                     }
@@ -365,43 +361,6 @@ private fun RecurrenceSelector(selected: InstallmentFrequency, onSelect: (Instal
         onSelect = onSelect
     )
 }
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedTagChips(items: List<com.kazemieh.common.model.Tag>, selectedItems: Set<com.kazemieh.common.model.Tag>, onItemClick: (com.kazemieh.common.model.Tag) -> Unit) {
-    if (items.isEmpty()) return
-    val colors = FinTrackPickerColors.rainbow()
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
-        FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items.take(3).forEach { tag ->
-                val active = selectedItems.contains(tag)
-                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
-                Chip(color = color, active = active, onClick = { onItemClick(tag) }) {
-                    FintrackLabelSmallText(text = "#${tag.name}", color = if (active) androidx.compose.ui.graphics.Color.White else color, fontSize = 10.sp)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedPersonChips(items: List<com.kazemieh.common.model.Person>, selectedItems: Set<com.kazemieh.common.model.Person>, onItemClick: (com.kazemieh.common.model.Person) -> Unit) {
-    if (items.isEmpty()) return
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
-        FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items.take(3).forEach { person ->
-                val active = selectedItems.contains(person)
-                Chip(color = FintrackGreen, active = active, onClick = { onItemClick(person) }) {
-                    FintrackLabelSmallText(text = person.name, color = if (active) androidx.compose.ui.graphics.Color.White else FintrackGreen, fontSize = 10.sp)
-                }
-            }
-        }
-    }
-}
-
 
 private fun String.loanDigits(maxLength: Int): String? =
     takeIf { length <= maxLength && all(Char::isDigit) }?.map { it.digitToInt().digitToChar() }?.joinToString("")

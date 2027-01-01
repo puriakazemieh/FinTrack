@@ -1,5 +1,9 @@
 package com.kazemieh.tag.ui.list
 
+import androidx.compose.runtime.remember
+import org.koin.compose.koinInject
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
+import com.kazemieh.domain.usecase.ObserveMostUsedTagsUseCase
 import com.kazemieh.designsystem.component.surface.FilterActions
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
@@ -31,6 +35,18 @@ fun TagFilterSelectionContent(
 
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    val observeMostUsed = koinInject<ObserveMostUsedTagsUseCase>()
+    val mostUsed by remember(observeMostUsed) { observeMostUsed() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val available = state.tags.associateBy { it.id }
+    val fullSet = state.tags.toSet()
+    val currentSelection = if (isAllSelected) fullSet else selectedTags
+    val onToggle: (Tag) -> Unit = { item ->
+        val next = if (item in currentSelection) currentSelection - item else currentSelection + item
+        val all = next.size == fullSet.size
+        onSelectionChanged(if (all) emptySet() else next, all)
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterActions(
             all = isAllSelected,
@@ -39,6 +55,12 @@ fun TagFilterSelectionContent(
                 onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
             },
             onAdd = { viewModel.onIntent(TagIntent.ShowAddTag) }
+        )
+        RecordQuickChoices(
+            items = mostUsed.mapNotNull { available[it.id] },
+            name = { it.name },
+            selected = { !isAllSelected && it in selectedTags },
+            onSelect = onToggle
         )
 
         FlowRow(
@@ -51,20 +73,7 @@ fun TagFilterSelectionContent(
                 Chip(
                     active = active,
                     filledSelection = true,
-                    onClick = {
-                        val fullSet = state.tags.toSet()
-                        val currentSelected = if (isAllSelected) fullSet else selectedTags
-                        val newSet = currentSelected.toMutableSet()
-                        
-                        if (newSet.contains(tag)) {
-                            newSet.remove(tag)
-                        } else {
-                            newSet.add(tag)
-                        }
-                        
-                        val isAllNow = newSet.size == fullSet.size
-                        onSelectionChanged(if (isAllNow) emptySet() else newSet, isAllNow)
-                    },
+                    onClick = { onToggle(tag) },
                     onLongClick = { viewModel.onIntent(TagIntent.OnEditClick(tag)) }
                 ) {
                     FintrackLabelSmallText(

@@ -126,7 +126,7 @@ fun <T> FrequentChipsRow(
         FintrackLabelSmallText(
             text = label,
             fontSize = 10.sp,
-            color = surfaceColors.text3
+            color = surfaceColors.text2
         )
         FlowRow(
             modifier = Modifier.weight(1f),
@@ -144,7 +144,8 @@ fun <T> FrequentChipsRow(
                         text = item.label,
                         color = surfaceColors.text,
                         fontWeight = if (item.isSelected) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 11.sp
+                        fontSize = 11.sp,
+                        maxLines = 2
                     )
                 }
             }

@@ -1,5 +1,9 @@
 package com.kazemieh.category.ui.list
 
+import androidx.compose.runtime.remember
+import org.koin.compose.koinInject
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
+import com.kazemieh.domain.usecase.ObserveMostUsedCategoriesUseCase
 import com.kazemieh.designsystem.component.surface.FilterActions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,6 +58,19 @@ fun CategoryFilterSelectionContent(
     val expenseCategories =
         if (showExpense) state.categories.filter { it.type == TransactionType.EXPENSE } else emptyList()
 
+    val observeMostUsed = koinInject<ObserveMostUsedCategoriesUseCase>()
+    val categoryType = selectedTransactionType.takeUnless { it == TransactionType.ALL }
+    val mostUsed by remember(observeMostUsed, categoryType) { observeMostUsed(categoryType) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val available = (incomeCategories + expenseCategories).associateBy { it.id }
+    val fullSet = state.categories.toSet()
+    val currentSelection = if (isAllSelected) fullSet else selectedCategories
+    val onToggle: (Category) -> Unit = { item ->
+        val next = if (item in currentSelection) currentSelection - item else currentSelection + item
+        val all = next.size == fullSet.size
+        onSelectionChanged(if (all) emptySet() else next, all)
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterActions(
             all = isAllSelected,
@@ -62,6 +79,12 @@ fun CategoryFilterSelectionContent(
                 onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
             },
             onAdd = { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) }
+        )
+        RecordQuickChoices(
+            items = mostUsed.mapNotNull { available[it.id] },
+            name = { it.name },
+            selected = { !isAllSelected && it in selectedCategories },
+            onSelect = onToggle
         )
 
         if (incomeCategories.isNotEmpty()) {
@@ -76,20 +99,7 @@ fun CategoryFilterSelectionContent(
                     Chip(
                         active = active,
                         filledSelection = true,
-                        onClick = {
-                            val fullSet = state.categories.toSet()
-                            val currentSelected = if (isAllSelected) fullSet else selectedCategories
-                            val newSet = currentSelected.toMutableSet()
-
-                            if (newSet.contains(category)) {
-                                newSet.remove(category)
-                            } else {
-                                newSet.add(category)
-                            }
-
-                            val isAllNow = newSet.size == fullSet.size
-                            onSelectionChanged(if (isAllNow) emptySet() else newSet, isAllNow)
-                        },
+                        onClick = { onToggle(category) },
                         onLongClick = { viewModel.onIntent(CategoryIntent.OnEditClick(category)) }
                     ) {
                         FintrackLabelSmallText(
@@ -113,20 +123,7 @@ fun CategoryFilterSelectionContent(
                     Chip(
                         active = active,
                         filledSelection = true,
-                        onClick = {
-                            val fullSet = state.categories.toSet()
-                            val currentSelected = if (isAllSelected) fullSet else selectedCategories
-                            val newSet = currentSelected.toMutableSet()
-
-                            if (newSet.contains(category)) {
-                                newSet.remove(category)
-                            } else {
-                                newSet.add(category)
-                            }
-
-                            val isAllNow = newSet.size == fullSet.size
-                            onSelectionChanged(if (isAllNow) emptySet() else newSet, isAllNow)
-                        },
+                        onClick = { onToggle(category) },
                         onLongClick = { viewModel.onIntent(CategoryIntent.OnEditClick(category)) }
                     ) {
                         FintrackLabelSmallText(

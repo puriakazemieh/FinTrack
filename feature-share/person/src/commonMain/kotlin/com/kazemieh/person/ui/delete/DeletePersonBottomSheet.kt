@@ -1,5 +1,9 @@
 package com.kazemieh.person.ui.delete
 
+import androidx.compose.runtime.remember
+import org.koin.compose.koinInject
+import com.kazemieh.domain.usecase.ObserveMostUsedPersonsUseCase
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -56,6 +60,16 @@ fun DeletePersonBottomSheet(
         moveToAnotherText = stringResource(Res.string.move_to_another_person),
         targetPlaceholderText = stringResource(Res.string.select_person),
         targetValue = state.movePerson?.name,
+        targetShortcuts = {
+            val observeMostUsed = koinInject<ObserveMostUsedPersonsUseCase>()
+            val mostUsed by remember(observeMostUsed) { observeMostUsed() }
+                .collectAsStateWithLifecycle(initialValue = emptyList())
+            RecordQuickChoices(
+                items = mostUsed.filter { it.id != person.id },
+                name = { it.name },
+                selected = { it.id == state.movePerson?.id }
+            ) { target -> viewModel.onIntent(DeletePersonIntent.SetMovePerson(target)) }
+        },
         isDeleteAll = state.isDeleteAllData,
         isTargetError = state.isPersonError,
         onSelectDeleteAll = { viewModel.onIntent(DeletePersonIntent.DeleteAllTransaction) },

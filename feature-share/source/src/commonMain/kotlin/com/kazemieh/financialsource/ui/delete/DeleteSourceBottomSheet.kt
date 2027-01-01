@@ -1,5 +1,9 @@
 package com.kazemieh.financialsource.ui.delete
 
+import androidx.compose.runtime.remember
+import org.koin.compose.koinInject
+import com.kazemieh.domain.usecase.ObserveMostUsedSourcesUseCase
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -56,6 +60,16 @@ fun DeleteSourceBottomSheet(
         moveToAnotherText = stringResource(Res.string.move_to_another_source),
         targetPlaceholderText = stringResource(Res.string.select_source),
         targetValue = state.moveSource?.name,
+        targetShortcuts = {
+            val observeMostUsed = koinInject<ObserveMostUsedSourcesUseCase>()
+            val mostUsed by remember(observeMostUsed) { observeMostUsed() }
+                .collectAsStateWithLifecycle(initialValue = emptyList())
+            RecordQuickChoices(
+                items = mostUsed.filter { it.id != source.id && it.currencyCode == source.currencyCode },
+                name = { it.name },
+                selected = { it.id == state.moveSource?.id }
+            ) { target -> viewModel.onIntent(DeleteSourceIntent.SetMoveSource(target)) }
+        },
         isDeleteAll = state.isDeleteAllData,
         isTargetError = state.isSourceError,
         onSelectDeleteAll = { viewModel.onIntent(DeleteSourceIntent.DeleteAllTransaction) },
