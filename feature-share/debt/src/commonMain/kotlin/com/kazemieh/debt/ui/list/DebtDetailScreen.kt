@@ -131,7 +131,7 @@ internal fun DebtDetailSheet(
                 debt.dueDate?.let { DebtDetailRow(stringResource(Res.string.debt_form_due), debtDate(it)) }
                 item.source?.let { DebtDetailRow(stringResource(Res.string.entry_source), it.name) }
                 item.category?.let { DebtDetailRow(stringResource(Res.string.review_expense_category), it.name) }
-                debt.description?.takeIf { it.isNotBlank() }?.let { DebtDetailRow(stringResource(Res.string.debt_form_description), it) }
+                debt.description?.takeIf { it.isNotBlank() }?.let { RecordDescription(stringResource(Res.string.debt_form_description), it) }
                 if (item.tags.isNotEmpty()) DebtDetailRow(stringResource(Res.string.tags), item.tags.joinToString { it.name })
                 if (debt.isSettled) DebtDetailRow(stringResource(Res.string.debt_status), stringResource(Res.string.debt_settled_tab))
             }

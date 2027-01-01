@@ -26,6 +26,7 @@ import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordInput
 import com.kazemieh.designsystem.component.NumberCommaTransformation
+import com.kazemieh.designsystem.component.withContentAlignment
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.action_save
 import fintrack.core.designsystem.generated.resources.description
@@ -103,6 +104,7 @@ fun CustomAssetSheet(
             FintrackOutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
+                textStyle = androidx.compose.material3.MaterialTheme.typography.bodyMedium.withContentAlignment(),
                 label = { FintrackBodyMediumText(stringResource(Res.string.description)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

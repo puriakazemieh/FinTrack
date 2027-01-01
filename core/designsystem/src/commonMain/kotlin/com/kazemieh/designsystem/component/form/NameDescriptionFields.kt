@@ -15,6 +15,7 @@ import com.kazemieh.designsystem.component.FinTrackLeadingIcon
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackOutlinedTextField
 import com.kazemieh.designsystem.component.LeadingIconStyle
+import com.kazemieh.designsystem.component.withContentAlignment
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import fintrack.core.designsystem.generated.resources.Res
@@ -83,6 +84,7 @@ fun NameDescriptionFields(
     FintrackOutlinedTextField(
         value = description,
         onValueChange = onDescriptionChange,
+        textStyle = MaterialTheme.typography.bodyMedium.withContentAlignment(),
         label = { FintrackBodyMediumText(text = descriptionLabel) }
     )
 }

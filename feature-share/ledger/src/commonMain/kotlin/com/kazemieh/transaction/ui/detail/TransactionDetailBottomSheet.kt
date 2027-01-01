@@ -102,7 +102,7 @@ fun TransactionDetailBottomSheet(
                     FintrackCard(Modifier.fillMaxWidth(), padding = 16.dp, onClick = { onEdit(transactionWithRelations) }) {
                         Column {
                             tx.description?.takeIf { it.isNotBlank() }?.let {
-                                ReceiptRow(stringResource(Res.string.review_expense_description), it)
+                                ReceiptRow(stringResource(Res.string.review_expense_description), it, description = true)
                             }
                             ReceiptRow(stringResource(Res.string.entry_source), transactionWithRelations.source.name)
                             transactionWithRelations.sourceEnd?.takeIf { tx.type == TransactionType.TRANSFER }?.let {
@@ -144,15 +144,23 @@ fun TransactionDetailBottomSheet(
 }
 
 @Composable
-private fun ReceiptRow(label: String, value: String) {
+private fun ReceiptRow(label: String, value: String, description: Boolean = false) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 50.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FintrackBodyMediumText(label, color = LocalFintrackColors.current.text2)
-        FintrackBodyMediumText(value, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        if (description) {
+            ContentText(
+                value, Modifier.weight(1f),
+                color = LocalFintrackColors.current.text,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            )
+        } else {
+            FintrackBodyMediumText(value, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp),
             tint = LocalFintrackColors.current.text2)
     }

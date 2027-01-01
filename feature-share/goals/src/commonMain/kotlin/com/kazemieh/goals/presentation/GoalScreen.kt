@@ -1,5 +1,6 @@
 package com.kazemieh.goals.presentation
 
+import com.kazemieh.designsystem.component.surface.RecordDescription
 import com.kazemieh.designsystem.component.surface.LargeAmountCard
 
 import com.kazemieh.designsystem.DesignIcons
@@ -748,7 +749,7 @@ private fun GoalDetailSheet(
                     RecordRow(stringResource(Res.string.savings_baskets_tab)) { FintrackBodyMediumText(it) }
                 }
                 if (goal.description.isNotBlank()) {
-                    RecordRow(stringResource(Res.string.description)) { FintrackBodyMediumText(goal.description) }
+                    RecordDescription(stringResource(Res.string.description), goal.description)
                 }
             }
         }

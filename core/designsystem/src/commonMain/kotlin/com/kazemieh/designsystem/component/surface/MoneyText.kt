@@ -9,11 +9,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.designsystem.LocalCurrency
 import com.kazemieh.designsystem.LocalHideBalance
-import com.kazemieh.common.toPersianDigits
+import com.kazemieh.designsystem.currentFontFamily
 import com.kazemieh.money.Currency
 import com.kazemieh.money.MoneyFormatter
 import fintrack.core.designsystem.generated.resources.Res
@@ -39,9 +40,13 @@ fun MoneyText(
     ) {
         FintrackTitleMediumText(
             text = if (hidden) "••••••" else MoneyFormatter.format(amount, currency, false),
-            fontSize = size.sp,
-            fontWeight = weight,
-            color = color
+            style = MaterialTheme.typography.titleMedium.copy(
+                color = color,
+                fontSize = size.sp,
+                fontWeight = weight,
+                fontFamily = currentFontFamily(),
+                textDirection = TextDirection.Ltr
+            )
         )
         FintrackLabelSmallText(
             text = currency.symbol,

@@ -17,6 +17,7 @@ import com.kazemieh.common.model.ShoppingItem
 import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import com.kazemieh.designsystem.component.surface.RecordDescription
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordRow
 import com.kazemieh.designsystem.component.surface.SheetFrame
@@ -64,7 +65,7 @@ internal fun ShoppingDetailSheet(
                 if (item.tags.isNotEmpty()) {
                     ShoppingDetailRow(stringResource(Res.string.tags), item.tags.joinToString { it.name })
                 }
-                item.note?.takeIf { it.isNotBlank() }?.let { ShoppingDetailRow(stringResource(Res.string.label_note), it) }
+                item.note?.takeIf { it.isNotBlank() }?.let { RecordDescription(stringResource(Res.string.label_note), it) }
                 if (item.priority > 0) ShoppingDetailRow(stringResource(Res.string.shopping_sort_priority),
                     stringResource(Res.string.priority_high))
                 item.reminderTime?.let { ShoppingDetailRow(stringResource(Res.string.reminder), DateUtils.formatTimestamp(it)) }

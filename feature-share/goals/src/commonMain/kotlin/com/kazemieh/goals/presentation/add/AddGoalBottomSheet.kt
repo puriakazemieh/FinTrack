@@ -1,5 +1,6 @@
 package com.kazemieh.goals.presentation.add
 
+import com.kazemieh.designsystem.component.withContentAlignment
 import com.kazemieh.designsystem.component.surface.requiredFormFields
 import fintrack.core.designsystem.generated.resources.form_invalid_number
 import fintrack.core.designsystem.generated.resources.label_target_amount
@@ -561,11 +562,11 @@ private fun TitledField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text).withContentAlignment(),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { innerTextField ->
-                    Box {
+                    Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) {
                         if (value.isEmpty() && placeholder.isNotEmpty()) {
                             FintrackBodyMediumText(text = placeholder, color = surfaceColors.text3)
                         }

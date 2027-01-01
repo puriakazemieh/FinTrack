@@ -1,6 +1,8 @@
 package com.kazemieh.designsystem.component.surface
 
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import com.kazemieh.designsystem.component.ContentText
+import com.kazemieh.designsystem.component.withContentAlignment
 import fintrack.core.designsystem.generated.resources.label_required_marker
 
 import androidx.compose.foundation.selection.toggleable
@@ -89,6 +91,13 @@ fun RecordRow(label: String, onClick: (() -> Unit)? = null, showArrow: Boolean =
 }
 
 @Composable
+fun RecordDescription(label: String, value: String) {
+    RecordRow(label) {
+        ContentText(value, Modifier.fillMaxWidth(), color = LocalFintrackColors.current.text)
+    }
+}
+
+@Composable
 fun RecordInput(
     label: String,
     value: String,
@@ -133,11 +142,10 @@ fun RecordInput(
                             tint = LocalFintrackColors.current.accent)
                     }
                 }
-                val localized = com.kazemieh.designsystem.component.localizedDigits(display)
+                val text = if (allowNegative && value.isNotEmpty()) display.showPositiveSign() else display
+                val localized = com.kazemieh.designsystem.component.localizedDigits(text)
                 val displayText = buildAnnotatedString {
-                    if (!calculatorAllowed && value.isNotEmpty()) {
-                        withStyle(ParagraphStyle(textDirection = TextDirection.Ltr)) { append(localized) }
-                    } else {
+                    withStyle(ParagraphStyle(textDirection = TextDirection.Ltr)) {
                         append(localized)
                     }
                 }
@@ -170,6 +178,15 @@ fun RecordInput(
         )
     } else null
     val keyboardController = LocalSoftwareKeyboardController.current
+    val textStyle = MaterialTheme.typography.bodyMedium.copy(
+        color = colors.text,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold
+    )
+    val fieldStyle = if (multiline) textStyle.withContentAlignment() else textStyle.copy(
+        textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Left else TextAlign.Right,
+        textDirection = TextDirection.Content
+    )
     RecordRow(label, required = required, onClick = {
         focus.requestFocus()
         if (showKeyboardOnRowTap) keyboardController?.show()
@@ -189,15 +206,21 @@ fun RecordInput(
                 })
             } else transformation,
             cursorBrush = SolidColor(colors.accent),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Left else TextAlign.Right,
-                textDirection = if (keyboard == KeyboardType.Number || keyboard == KeyboardType.Decimal || keyboard == KeyboardType.Phone) TextDirection.Ltr else TextDirection.Content
-            ),
+            textStyle = fieldStyle,
             decorationBox = { field ->
                 Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
-                    if (value.isEmpty()) Text(placeholder, color = colors.text2, fontSize = 13.sp, maxLines = 1)
-                    field()
+                    if (multiline) {
+                        Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) {
+                            if (value.isEmpty()) {
+                                ContentText(placeholder, color = colors.text2,
+                                    style = fieldStyle.copy(fontSize = 13.sp), maxLines = 1)
+                            }
+                            field()
+                        }
+                    } else {
+                        if (value.isEmpty()) Text(placeholder, color = colors.text2, fontSize = 13.sp, maxLines = 1)
+                        field()
+                    }
                 }
             }
         )

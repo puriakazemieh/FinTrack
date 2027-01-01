@@ -22,6 +22,8 @@ import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.ContentText
+import androidx.compose.material3.LocalTextStyle
 import com.kazemieh.designsystem.formatCalendarDate
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.money.Currency
@@ -71,9 +73,13 @@ fun TransactionSummary(
                     Res.string.transaction_credit_collection else Res.string.transaction_debt_payment),
                     fontSize = 12.sp, color = ink)
             }
-            Text(tx.description?.takeIf { it.isNotBlank() } ?: row.category.name,
-                fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, color = palette.text)
+            ContentText(
+                tx.description?.takeIf { it.isNotBlank() } ?: row.category.name,
+                Modifier.fillMaxWidth(),
+                style = LocalTextStyle.current.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                color = palette.text
+            )
             val route = row.sourceEnd?.takeIf { tx.type == TransactionType.TRANSFER }?.let {
                 val arrow = if (LocalLayoutDirection.current == LayoutDirection.Rtl) " ← " else " → "
                 row.source.name + arrow + it.name

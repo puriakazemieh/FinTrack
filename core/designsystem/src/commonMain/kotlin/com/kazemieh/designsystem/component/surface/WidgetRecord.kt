@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kazemieh.common.withLRM
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalCurrency
 import com.kazemieh.designsystem.LocalFintrackColors
@@ -119,5 +120,6 @@ fun WidgetSummary(label: String, value: String, color: Color = LocalFintrackColo
 fun widgetAmount(amount: Long, currencyCode: String): String {
     if (LocalHideBalance.current) return "••••••"
     val currency = Currency.valueOf(currencyCode)
-    return localizedDigits(MoneyFormatter.format(amount, currency, currency.code != LocalCurrency.current.code))
+    val value = localizedDigits(MoneyFormatter.format(amount, currency, currency.code != LocalCurrency.current.code))
+    return if (amount < 0) value.withLRM() else value
 }

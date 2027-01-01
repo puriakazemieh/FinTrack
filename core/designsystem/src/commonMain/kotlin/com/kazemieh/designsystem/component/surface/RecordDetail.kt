@@ -135,8 +135,8 @@ fun RecordDetail(
                     else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(inset)) {
                         RecordGroup {
                             RecordRow(stringResource(Res.string.record_name), onEdit) { Text(name, color = palette.text) }
-                            if (!description.isNullOrBlank()) RecordRow(stringResource(Res.string.description_label)) {
-                                Text(description, color = palette.text)
+                            if (!description.isNullOrBlank()) {
+                                RecordDescription(stringResource(Res.string.description_label), description)
                             }
                             information()
                         }

@@ -35,6 +35,7 @@ import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.component.ContentText
 import com.kazemieh.designsystem.component.FinTrackLeadingIcon
 import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
@@ -50,7 +51,7 @@ import fintrack.core.designsystem.generated.resources.all
 import fintrack.core.designsystem.generated.resources.amount_label
 import fintrack.core.designsystem.generated.resources.amount_transfer_label
 import fintrack.core.designsystem.generated.resources.delete
-import fintrack.core.designsystem.generated.resources.description_with_value
+import fintrack.core.designsystem.generated.resources.description_label
 import fintrack.core.designsystem.generated.resources.edit
 import fintrack.core.designsystem.generated.resources.incoming
 import fintrack.core.designsystem.generated.resources.label_transfer_arrow
@@ -264,10 +265,10 @@ fun TransactionItem(
                 val desc = trx.description
                 if (!desc.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(space.small))
-                    FintrackBodyMediumText(
-                        text = stringResource(Res.string.description_with_value, desc),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FintrackBodyMediumText(stringResource(Res.string.description_label))
+                        ContentText(desc, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                    }
                 }
 
                 // ---------- Tags ----------

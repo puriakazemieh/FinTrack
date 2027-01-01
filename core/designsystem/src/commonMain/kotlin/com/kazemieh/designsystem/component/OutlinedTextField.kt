@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
+import com.kazemieh.common.withLRM
 import com.kazemieh.designsystem.LocalSpacing
 
 @Composable
@@ -97,7 +98,7 @@ fun FintrackOutlinedTextField(
             ) {
                 label?.invoke()
                 if (value.isEmpty()) placeholder?.invoke()
-                else FintrackBodyMediumText(visualTransformation.filter(AnnotatedString(value)).text.text)
+                else FintrackBodyMediumText(visualTransformation.filter(AnnotatedString(value)).text.text.withLRM())
             }
         }
         NumberEntrySheet(entry, stringResource(fintrack.core.designsystem.generated.resources.Res.string.amount),
@@ -173,6 +174,8 @@ class NumberCommaTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val originalText = text.text
         val transformedText = originalText.toPersianPrice()
+        val signLength = if (originalText.firstOrNull() in listOf('+', '-', '−')) 1 else 0
+        val integerLength = originalText.substringBefore('.').length - signLength
 
         return TransformedText(
             text = AnnotatedString(transformedText),
@@ -181,13 +184,10 @@ class NumberCommaTransformation : VisualTransformation {
                     if (offset <= 0) return 0
                     if (offset >= originalText.length) return transformedText.length
 
-                    var result = offset
-                    for (i in 1 until originalText.length) {
-                        if ((originalText.length - i) % 3 == 0) {
-                            if (i < offset) result++
-                        }
-                    }
-                    return result.coerceIn(0, transformedText.length)
+                    val digitsBefore = (offset - signLength).coerceIn(0, integerLength)
+                    if (digitsBefore == 0) return offset
+                    val commasBefore = (integerLength - 1) / 3 - (integerLength - digitsBefore) / 3
+                    return (offset + commasBefore).coerceAtMost(transformedText.length)
                 }
 
                 override fun transformedToOriginal(offset: Int): Int {

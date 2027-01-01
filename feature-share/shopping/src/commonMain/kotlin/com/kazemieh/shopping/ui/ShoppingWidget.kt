@@ -4,6 +4,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
+import com.kazemieh.designsystem.component.ContentText
 import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -78,7 +79,8 @@ fun ShoppingWidget(
                     )
                 )
                 if (expanded && note.isNotBlank()) {
-                    Text(note, color = LocalFintrackColors.current.text2, fontSize = 13.sp)
+                    ContentText(note, Modifier.fillMaxWidth(), color = LocalFintrackColors.current.text2,
+                        style = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 13.sp))
                 }
             }
             if (items.size > visibleCount) {

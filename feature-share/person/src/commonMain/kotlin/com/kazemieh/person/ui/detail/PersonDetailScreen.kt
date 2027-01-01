@@ -28,6 +28,7 @@ import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalCurrency
 import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.formatCalendarDate
+import com.kazemieh.designsystem.component.ContentText
 import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.sp
@@ -83,7 +84,7 @@ fun PersonDetailScreen(
             title = { Text(stringResource(Res.string.settle_debt_desc, state.person?.name.orEmpty())) },
             text = {
                 Column {
-                    Text(pending.description.orEmpty())
+                    ContentText(pending.description.orEmpty(), Modifier.fillMaxWidth())
                     if (!hidden) Text(localizedDigits(pending.amount.toPersianPrice()) + " " + pending.currencyCode)
                     Text(stringResource(Res.string.debt_settle_confirm))
                 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import com.kazemieh.designsystem.component.withContentAlignment
 
 /**
  * Renders the markdown a note body uses (headings, bold/italic/strikethrough, bullet and
@@ -81,7 +82,8 @@ fun MarkdownRenderer(
                 line.startsWith("# ") -> {
                     Text(
                         text = inline(line.removePrefix("# ")),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold).withContentAlignment(),
                         color = baseColor
                     )
                 }
@@ -100,7 +102,8 @@ fun MarkdownRenderer(
                 else -> {
                     Text(
                         text = inline(line),
-                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyMedium.withContentAlignment(),
                         color = baseColor
                     )
                 }

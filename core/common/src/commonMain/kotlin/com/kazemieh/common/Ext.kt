@@ -30,7 +30,12 @@ fun String.toEnglishDigits(): String {
  * Formats a number with comma separators every 3 digits.
  * Example: 1250000 -> 1,250,000
  */
-fun String.separateWithCommas(): String = this.reversed().chunked(3).joinToString(",").reversed()
+fun String.separateWithCommas(): String {
+    val sign = firstOrNull()?.takeIf { it == '-' || it == '+' || it == '−' }?.toString().orEmpty()
+    val magnitude = drop(sign.length)
+    val integer = magnitude.substringBefore('.')
+    return sign + integer.reversed().chunked(3).joinToString(",").reversed() + magnitude.drop(integer.length)
+}
 fun Long.separateWithCommas(): String = toString().separateWithCommas()
 fun Int.separateWithCommas(): String = toString().separateWithCommas()
 
@@ -47,12 +52,12 @@ fun String.toPersianPrice(): String = separateWithCommas().toPersianDigits()
  * Formats a value with a sign (+/-), Persian digits, and comma separators.
  * Useful for displaying transaction amounts or balance changes.
  */
-fun Long.toSignedPersianPrice(): String =
-    when {
-        this < 0 -> "- ${(-this).toPersianPrice()}".withLRM().toPersianDigits()
-        this > 0 -> "+ ${this.toPersianPrice()}".withLRM().toPersianDigits()
-        else -> "0".toPersianDigits()
-    }
+fun Long.toSignedPersianPrice(): String {
+    if (this == 0L) return "۰"
+    val magnitude = if (MoneyPrivacy.maskAmounts) "••••••" else toString().removePrefix("-").toPersianPrice()
+    val sign = if (this < 0) "-" else "+"
+    return "$sign $magnitude".withLRM()
+}
 fun Int.toSignedPersianPrice(): String = toLong().toSignedPersianPrice()
 
 /**

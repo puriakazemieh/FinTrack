@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.currentFontFamily
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackDisplayLargeText
 
@@ -41,8 +43,16 @@ fun FinancialSummaryCard(
                 modifier = Modifier.weight(1f), color = colors.onBalance)
             titleIcon?.invoke()
         }
-        if (valueContent == null) FintrackDisplayLargeText(localizedDigits(value), color = colors.onBalance)
-        else valueContent()
+        if (valueContent == null) {
+            FintrackDisplayLargeText(
+                localizedDigits(value),
+                style = MaterialTheme.typography.displayLarge.copy(
+                    color = colors.onBalance,
+                    fontFamily = currentFontFamily(),
+                    textDirection = TextDirection.Ltr
+                )
+            )
+        } else valueContent()
         details()
     }
 }

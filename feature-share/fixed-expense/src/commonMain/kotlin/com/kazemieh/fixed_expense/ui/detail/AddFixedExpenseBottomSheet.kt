@@ -1,5 +1,6 @@
 package com.kazemieh.fixed_expense.ui.detail
 
+import com.kazemieh.designsystem.component.withContentAlignment
 import com.kazemieh.designsystem.component.surface.requiredFormFields
 import fintrack.core.designsystem.generated.resources.amount
 import fintrack.core.designsystem.generated.resources.hint_optional_note
@@ -487,12 +488,12 @@ private fun NoteCard(
             BasicTextField(
                 value = value,
                 onValueChange = { if (it.length <= 250) onValueChange(it) },
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalFintrackColors.current.text),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalFintrackColors.current.text).withContentAlignment(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { innerTextField ->
-                    Box {
+                    Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) {
                         if (value.isEmpty()) {
                             FintrackBodyMediumText(
                                 text = stringResource(Res.string.hint_transaction_description)

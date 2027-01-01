@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import com.kazemieh.common.DateFilterHelper
 import com.kazemieh.common.DateFilterType
+import com.kazemieh.common.separateWithCommas
 import com.kazemieh.common.persiandatetime.extensions.persianMonth
 import kotlinx.datetime.TimeZone
 import android.view.InputDevice
@@ -34,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -1498,6 +1499,89 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("بانک سامان")
                     tap("تأیید انتخاب")
                     await("بانک سامان")
+                    passed++
+                }
+                "descriptionDirection" -> {
+                    stage = section
+                    check("-123".separateWithCommas() == "-123")
+                    check("+1234.50".separateWithCommas() == "+1,234.50")
+                    check(Long.MIN_VALUE.separateWithCommas() == "-9,223,372,036,854,775,808")
+                    val sample = "Rent\nاجاره"
+                    fun characterBounds(node: AccessibilityNodeInfo, index: Int): android.graphics.RectF {
+                        val key = AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY
+                        check(node.refreshWithExtraData(key, Bundle().apply {
+                            putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX, index)
+                            putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH, 1)
+                        })) { "Cannot measure character $index" }
+                        return checkNotNull(node.extras.getParcelableArray(key)?.firstOrNull() as? android.graphics.RectF) {
+                            "Missing bounds for character $index"
+                        }
+                    }
+                    fun checkParagraphs(node: AccessibilityNodeInfo) {
+                        val bounds = Rect()
+                        node.getBoundsInScreen(bounds)
+                        val english = characterBounds(node, 0).centerX()
+                        val persian = characterBounds(node, sample.indexOf('\n') + 1).centerX()
+                        check(english < bounds.centerX() && persian > bounds.centerX()) {
+                            "Expected English on the left and Persian on the right of $bounds, got $english and $persian"
+                        }
+                    }
+                    fun checkSign(amount: String) {
+                        val value = await(amount)
+                        check(characterBounds(value, 0).centerX() < characterBounds(value, 1).centerX())
+                    }
+
+                    tap("منابع مالی")
+                    tap("منبع جدید")
+                    enter("نام", "QA-bidi")
+                    tap("مانده اولیه")
+                    tap("رقم ۱")
+                    tap("رقم ۲")
+                    tap("رقم ۳")
+                    checkSign("+۱۲۳")
+                    capture("bidi-positive")
+                    tap("±")
+                    checkSign("-۱۲۳")
+                    capture("bidi-negative")
+                    tap("تمام")
+                    checkSign("-۱۲۳")
+                    tap("مانده اولیه")
+                    tap("±")
+                    tap("تمام")
+                    checkSign("+۱۲۳")
+                    tap("مانده اولیه")
+                    tap("±")
+                    tap("تمام")
+
+                    if (nodes().none { it.matches(more) }) scroll()
+                    tap(more)
+                    if (nodes().none { it.matches("توضیحات") }) scroll()
+                    enter("توضیحات", sample)
+                    fun descriptionField() = await("mixed description input") {
+                        it.isEditable && it.text?.toString() == sample
+                    }
+                    val fieldBounds = Rect()
+                    descriptionField().getBoundsInScreen(fieldBounds)
+                    var save = await("ذخیره منبع")
+                    while (!save.isClickable) save = checkNotNull(save.parent)
+                    val saveBounds = Rect()
+                    save.getBoundsInScreen(saveBounds)
+                    if (fieldBounds.bottom >= saveBounds.top - 24) scroll()
+                    capture("bidi-description-input")
+                    checkParagraphs(descriptionField())
+                    tap("ذخیره منبع")
+                    tap("QA-bidi")
+                    await("negative saved balance") { it.text?.toString()?.trimStart('\u200E') == "-۱۲۳" }
+                    tap("اطلاعات")
+                    val savedDescription = await(sample)
+                    capture("bidi-description-detail")
+                    checkParagraphs(savedDescription)
+                    val repository = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.TransactionRepository>()
+                    kotlinx.coroutines.runBlocking {
+                        val source = repository.observeSources().first().single { it.name == "QA-bidi" }
+                        check(source.description == sample && source.balance == -123L)
+                    }
                     passed++
                 }
                 "sharedAmountSheet" -> {

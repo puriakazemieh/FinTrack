@@ -25,6 +25,7 @@ import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.surface.RecordDescription
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordRow
@@ -109,7 +110,7 @@ internal fun FixedExpenseDetailSheet(
                 if (expense.personNames.isNotEmpty()) {
                     DetailRow(stringResource(Res.string.label_related_persons), expense.personNames.joinToString())
                 }
-                expense.description?.takeIf { it.isNotBlank() }?.let { DetailRow(stringResource(Res.string.description), it) }
+                expense.description?.takeIf { it.isNotBlank() }?.let { RecordDescription(stringResource(Res.string.description), it) }
             }
             FixedExpensePostingAction(
                 status = status,

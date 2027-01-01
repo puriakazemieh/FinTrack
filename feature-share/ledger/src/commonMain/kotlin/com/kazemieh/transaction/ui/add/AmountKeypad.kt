@@ -4,6 +4,7 @@ import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +46,7 @@ internal fun AmountReadout(state: AddTransactionState) {
             style = typography.copy(
                 color = if (state.isAmountError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onPrimaryContainer,
                 textAlign = TextAlign.Center,
+                textDirection = TextDirection.Ltr,
                 fontSize = 37.sp,
                 fontWeight = FontWeight.ExtraBold,
                 lineHeight = 48.sp,

@@ -34,10 +34,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.common.separateWithCommas
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
@@ -146,6 +148,7 @@ fun NumericReadout(value: String, modifier: Modifier = Modifier, textSize: Int =
             fontFamily = currentFontFamily(),
             color = LocalFintrackColors.current.accentDeep,
             textAlign = TextAlign.Center,
+            textDirection = TextDirection.Ltr,
             fontSize = textSize.sp,
             fontWeight = FontWeight.ExtraBold,
             lineHeight = (textSize + 8).sp
@@ -194,7 +197,8 @@ fun NumberEntrySheet(
     }
     val preview = when {
         maskReadout -> "•".repeat(draft.length)
-        groupDigits -> groupedNumber(draft)
+        signed && groupDigits -> draft.separateWithCommas().showPositiveSign()
+        groupDigits -> draft.separateWithCommas()
         else -> draft
     }
     if (!startWithCalculator && plain) {
@@ -292,10 +296,5 @@ internal fun String.withNumberKey(key: String?, maxLength: Int): String {
     return candidate.takeIf { it.length <= maxLength } ?: this
 }
 
-private fun groupedNumber(value: String): String {
-    val integer = value.substringBefore('.')
-    val sign = if (integer.startsWith('-')) "-" else ""
-    val digits = integer.removePrefix("-")
-    val separated = digits.reversed().chunked(3).joinToString(",").reversed()
-    return sign + separated + if ('.' in value) "." + value.substringAfter('.') else ""
-}
+internal fun String.showPositiveSign(): String =
+    if (firstOrNull()?.isDigit() == true && any { (it.digitToIntOrNull() ?: 0) > 0 }) "+$this" else this

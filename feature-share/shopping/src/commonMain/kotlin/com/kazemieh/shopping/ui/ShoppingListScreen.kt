@@ -1,5 +1,6 @@
 package com.kazemieh.shopping.ui
 
+import com.kazemieh.designsystem.component.withContentAlignment
 import com.kazemieh.designsystem.component.surface.requiredFormFields
 import fintrack.core.designsystem.generated.resources.form_invalid_number
 
@@ -958,13 +959,13 @@ private fun TitledInput(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = singleLine,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text).withContentAlignment(),
                 keyboardOptions = KeyboardOptions(imeAction = if (singleLine) ImeAction.Next else ImeAction.Default, keyboardType = keyboardType),
                 keyboardActions = KeyboardActions.Default,
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { innerTextField ->
-                    Box {
+                    Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) {
                         if (value.isEmpty()) {
                             FintrackBodyMediumText(text = placeholder, color = surfaceColors.text3)
                         }
