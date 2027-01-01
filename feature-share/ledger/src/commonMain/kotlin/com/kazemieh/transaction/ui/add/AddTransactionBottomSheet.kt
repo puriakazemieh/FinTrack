@@ -447,18 +447,14 @@ private fun ColumnScope.AddTransactionContent(
     }
     val clearance = keypadClearance
     val keyHeight = 52.dp * 4 + 8.dp * 3
-    val fieldsHeight = 54.dp * (if (transfer) 4 else 3) + 12.dp
-    val roomForFields = clearance != null && clearance >= keyHeight + fieldsHeight + 24.dp
     if (showKeypad && clearance != null) {
         val showAmountInSheet = clearance < keyHeight + 32.dp
-        val actionGap = (clearance - keyHeight - fieldsHeight - 24.dp).coerceIn(12.dp, 38.dp)
         AmountKeypadSheet(
             onDismiss = { showKeypad = false },
             onDone = { showKeypad = false },
             onKey = { key -> onIntent(AddTransactionIntent.AmountKey(key)) },
             isKeyEnabled = { key -> !state.isLoading && state.amount.afterKey(key) != state.amount },
-            scrimColor = if (showAmountInSheet) DesignEffects.sheetScrim else Color.Transparent,
-            actionGap = actionGap
+            scrimColor = if (showAmountInSheet) DesignEffects.sheetScrim else Color.Transparent
         ) {
             if (showAmountInSheet) AmountReadout(state)
         }
@@ -523,10 +519,6 @@ private fun ColumnScope.AddTransactionContent(
             }
         }
 
-        // Avoid a partially obscured selector on short screens. Dismissing the
-        // keypad restores the whole group without changing any form selections.
-        if (showKeypad && !roomForFields) return@LazyColumn
-
         item(key = "transactionFields") {
             RecordGroup {
                 if (!transfer) {
@@ -535,7 +527,7 @@ private fun ColumnScope.AddTransactionContent(
                         value = state.category?.name ?: stringResource(Res.string.select_category),
                         error = state.isCategoryError
                     ) { pick(AddTransactionSheet.CategoryPicker) }
-                    if (!showKeypad) RecordQuickChoices(state.mostUsedCategories, { it.name }, { it.id == state.category?.id }) {
+                    RecordQuickChoices(state.mostUsedCategories, { it.name }, { it.id == state.category?.id }) {
                         dispatch(AddTransactionIntent.SetCategory(it))
                     }
                 }
@@ -544,7 +536,7 @@ private fun ColumnScope.AddTransactionContent(
                     value = state.source?.name ?: stringResource(Res.string.select_source),
                     error = state.isSourceError
                 ) { pick(AddTransactionSheet.SourcePicker) }
-                if (!showKeypad) RecordQuickChoices(state.mostUsedSources, { it.name }, { it.id == state.source?.id }) {
+                RecordQuickChoices(state.mostUsedSources, { it.name }, { it.id == state.source?.id }) {
                     dispatch(AddTransactionIntent.SetSource(it))
                 }
                 if (transfer) {
@@ -553,7 +545,7 @@ private fun ColumnScope.AddTransactionContent(
                         value = state.sourceEnd?.name ?: stringResource(Res.string.select_source),
                         error = state.isSourceEndError
                     ) { pick(AddTransactionSheet.SourceEndPicker) }
-                    if (!showKeypad) RecordQuickChoices(state.mostUsedSources, { it.name }, { it.id == state.sourceEnd?.id }) {
+                    RecordQuickChoices(state.mostUsedSources, { it.name }, { it.id == state.sourceEnd?.id }) {
                         dispatch(AddTransactionIntent.SetSourceEnd(it))
                     }
                     TransferFeeField(state, onIntent)
@@ -564,9 +556,6 @@ private fun ColumnScope.AddTransactionContent(
                 ) { pick(AddTransactionSheet.DatePicker) }
             }
         }
-
-        // Do not leave partially covered shortcuts above the amount sheet.
-        if (showKeypad) return@LazyColumn
 
         if (state.relatedSmsDrafts.isNotEmpty()) item { RelatedDrafts(state, onIntent) }
 

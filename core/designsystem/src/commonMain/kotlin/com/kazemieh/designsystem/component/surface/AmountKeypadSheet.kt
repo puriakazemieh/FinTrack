@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kazemieh.designsystem.LocalFintrackColors
 import fintrack.core.designsystem.generated.resources.Res
@@ -34,7 +33,6 @@ fun AmountKeypadSheet(
     doneEnabled: Boolean = true,
     fractional: Boolean = false,
     signed: Boolean = false,
-    actionGap: Dp = 12.dp,
     scrimColor: Color = DesignEffects.sheetScrim,
     readout: @Composable () -> Unit = {}
 ) {
@@ -64,7 +62,7 @@ fun AmountKeypadSheet(
             Button(
                 onClick = onDone,
                 enabled = doneEnabled,
-                modifier = Modifier.fillMaxWidth().padding(top = actionGap).heightIn(min = 54.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 54.dp),
                 shape = MaterialTheme.shapes.large,
                 colors = ButtonDefaults.buttonColors(containerColor = colors.action, contentColor = colors.onAction)
             ) {

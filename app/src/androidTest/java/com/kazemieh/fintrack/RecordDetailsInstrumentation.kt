@@ -39,7 +39,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section.startsWith("finance") || section in setOf("expenseReportReference", "firstTransactionReference", "marketRefreshReference", "advisorReference", "converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section.startsWith("finance") || section in setOf("expenseReportReference", "firstTransactionReference", "marketRefreshReference", "advisorReference", "converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "frequentTransaction", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -254,7 +254,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (!section.startsWith("settingsReview") && section !in setOf("financeTransfer", "financeDelete", "financeCurrency", "expenseReportReference", "firstTransactionReference", "dateTimePickerDesign", "profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (!section.startsWith("settingsReview") && section !in setOf("financeTransfer", "financeDelete", "financeCurrency", "expenseReportReference", "firstTransactionReference", "dateTimePickerDesign", "profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "frequentTransaction", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -1077,6 +1077,74 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         }
                         passed++
                     }
+                }
+                "frequentTransaction" -> {
+                    stage = section
+                    val cases = org.koin.java.KoinJavaComponent.getKoin().get<TransactionUseCaseGroup>()
+                    fun visibleRow(field: String, ranked: List<String>): List<AccessibilityNodeInfo> {
+                        check(ranked.size >= 4) { "Fixture needs four choices for $field" }
+                        fun bounds(node: AccessibilityNodeInfo) = Rect().also(node::getBoundsInScreen)
+                        repeat(8) {
+                            val visible = nodes()
+                            val fieldNode = visible.firstOrNull { it.matches(field) }
+                            val caption = fieldNode?.let { item ->
+                                visible.firstOrNull { it.matches("پراستفاده‌ها") && bounds(it).top >= bounds(item).bottom }
+                            }
+                            if (caption != null) {
+                                val center = bounds(caption).centerY()
+                                val row = visible.filter { node ->
+                                    ranked.any { node.matches(it) } && kotlin.math.abs(bounds(node).centerY() - center) <= 8
+                                }
+                                if (row.isNotEmpty()) {
+                                    check(row.size == 3 && ranked.take(3).all { choice -> row.any { it.matches(choice) } })
+                                    return row
+                                }
+                            }
+                            scroll()
+                        }
+                        error("Missing single-line shortcuts below $field")
+                    }
+                    val (categories, sources, people, tags) = kotlinx.coroutines.runBlocking {
+                        listOf(
+                            cases.observeMostUsedCategoriesUseCase(TransactionType.EXPENSE).first().map { it.name },
+                            cases.observeMostUsedSourcesUseCase().first().map { it.name },
+                            cases.observeMostUsedPersonsUseCase().first().map { it.name },
+                            cases.observeMostUsedTagsUseCase().first().map { it.name }
+                        )
+                    }
+                    tap("افزودن تراکنش")
+                    await("تمام")
+                    capture("quick-transaction-keypad")
+                    tap("تمام")
+                    await("ذخیره تراکنش")
+                    visibleRow("دسته", categories)
+                    visibleRow("منبع", sources)
+                    capture("quick-transaction-closed")
+
+                    tap("ورود مبلغ")
+                    await("تمام")
+                    tap("۲")
+                    tap("تمام")
+                    await("ذخیره تراکنش")
+                    visibleRow("دسته", categories)
+                    visibleRow("منبع", sources)
+                    if (nodes().none { it.matches("جزئیات و پیوست‌ها") }) scroll()
+                    tap("جزئیات و پیوست‌ها")
+                    fun chooseFromRow(field: String, ranked: List<String>) {
+                        val first = ranked.first()
+                        val chip = visibleRow(field, ranked).first { it.matches(first) }
+                        val hit = Rect().also(chip::getBoundsInScreen)
+                        tapAt(hit.exactCenterX(), hit.exactCenterY())
+                        val fieldCenter = Rect().also(await(field)::getBoundsInScreen).centerY()
+                        await("$first applied to $field") { node ->
+                            node.matches(first) &&
+                                kotlin.math.abs(Rect().also(node::getBoundsInScreen).centerY() - fieldCenter) <= 8
+                        }
+                    }
+                    chooseFromRow("افراد مرتبط", people)
+                    chooseFromRow("برچسب‌ها", tags)
+                    capture("quick-transaction-details")
+                    passed++
                 }
                 "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter" -> {
                     stage = section

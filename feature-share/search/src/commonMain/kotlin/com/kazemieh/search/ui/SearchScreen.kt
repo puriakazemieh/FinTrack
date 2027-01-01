@@ -264,12 +264,11 @@ private fun SearchEmptyState(
                 }
 
             }
-            val accent = LocalFintrackColors.current.accent
             val shortcuts =
-                mostUsedCategories.map { category -> FrequentChipItem({ onCategoryClick(category) }, category.name, accent) } +
-                mostUsedSources.map { source -> FrequentChipItem({ onSourceClick(source) }, source.name, accent) } +
-                mostUsedPersons.map { person -> FrequentChipItem({ onPersonClick(person) }, person.name, accent) } +
-                mostUsedTags.map { tag -> FrequentChipItem({ onTagClick(tag) }, tag.name, accent) }
+                mostUsedCategories.map { category -> FrequentChipItem({ onCategoryClick(category) }, category.name) } +
+                mostUsedSources.map { source -> FrequentChipItem({ onSourceClick(source) }, source.name) } +
+                mostUsedPersons.map { person -> FrequentChipItem({ onPersonClick(person) }, person.name) } +
+                mostUsedTags.map { tag -> FrequentChipItem({ onTagClick(tag) }, tag.name) }
             FrequentChipsRow(shortcuts, onItemClick = { it() })
 
         }
