@@ -1836,6 +1836,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     }
 
                     tap("تنظیمات")
+                    await("ویرایش پروفایل")
+                    capture("profile-settings")
                     openProfile()
                     await("نام نمایشی")
                     await("هدف مالی")

@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -23,10 +26,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,8 +45,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalAppTheme
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.previewColors
 import com.kazemieh.designsystem.component.SnackbarController
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.localizedDigits
@@ -65,7 +70,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun ProfileEditScreen(
     onBack: () -> Unit,
     viewModel: ProfileEditViewModel = koinViewModel()
-) {
+) = CompositionLocalProvider(LocalFintrackColors provides LocalAppTheme.current.previewColors()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = LocalFintrackColors.current
     val inset = LocalSpacing.current.pageInset
@@ -99,15 +104,17 @@ fun ProfileEditScreen(
         )
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().background(colors.bg0)) {
         Column(Modifier.fillMaxSize().imePadding().padding(horizontal = inset).padding(top = 10.dp)) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 44.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
-                    Icon(DesignIcons.ArrowLeft, stringResource(Res.string.a11y_back), tint = colors.text)
+                Box(Modifier.width(32.dp).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+                    IconButton(onClick = onBack, modifier = Modifier.offset(x = (-4).dp).requiredSize(44.dp)) {
+                        Icon(DesignIcons.ArrowLeft, stringResource(Res.string.a11y_back), tint = colors.text)
+                    }
                 }
                 Text(
                     stringResource(Res.string.profile_my_title),
@@ -116,8 +123,10 @@ fun ProfileEditScreen(
                     fontWeight = FontWeight.ExtraBold,
                     color = colors.text
                 )
-                IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
-                    Icon(DesignIcons.X, stringResource(Res.string.a11y_close), Modifier.size(22.dp), tint = colors.text)
+                Box(Modifier.width(32.dp).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+                    IconButton(onClick = onBack, modifier = Modifier.offset(x = 4.dp).requiredSize(44.dp)) {
+                        Icon(DesignIcons.X, stringResource(Res.string.a11y_close), Modifier.size(22.dp), tint = colors.text)
+                    }
                 }
             }
             LazyColumn(
@@ -177,42 +186,20 @@ fun ProfileEditScreen(
 @Composable
 private fun ProfileFields(state: ProfileEditState, onIntent: (ProfileEditIntent) -> Unit) {
     RecordGroup {
-        ProfileRecord {
-            RecordInput(stringResource(Res.string.label_first_name), state.firstName, showKeyboardOnRowTap = true,
-                onChange = { onIntent(ProfileEditIntent.UpdateFirstName(it)) })
-        }
-        ProfileRecord {
-            RecordInput(stringResource(Res.string.label_last_name), state.lastName, showKeyboardOnRowTap = true,
-                onChange = { onIntent(ProfileEditIntent.UpdateLastName(it)) })
-        }
-        ProfileRecord {
-            RecordInput(stringResource(Res.string.profile_display_name), state.nickname, showKeyboardOnRowTap = true,
-                onChange = { onIntent(ProfileEditIntent.UpdateNickname(it)) })
-        }
-        ProfileRecord {
-            RecordInput(stringResource(Res.string.label_city), state.city, showKeyboardOnRowTap = true,
-                onChange = { onIntent(ProfileEditIntent.UpdateCity(it)) })
-        }
-        ProfileRecord {
-            RecordInput(stringResource(Res.string.label_job_title), state.jobTitle, showKeyboardOnRowTap = true,
-                onChange = { onIntent(ProfileEditIntent.UpdateJobTitle(it)) })
-        }
-        ProfileRecord {
-            RecordInput(stringResource(Res.string.label_financial_goal), state.financialGoal, showKeyboardOnRowTap = true,
-                onChange = { onIntent(ProfileEditIntent.UpdateFinancialGoal(it)) })
-        }
-        ProfileRecord {
-            RecordInput(stringResource(Res.string.profile_contact_number), state.phone, keyboard = KeyboardType.Phone,
-                onChange = { onIntent(ProfileEditIntent.UpdatePhone(it)) })
-        }
-    }
-}
-
-@Composable
-private fun ProfileRecord(content: @Composable () -> Unit) {
-    Box {
-        content()
-        HorizontalDivider(Modifier.align(Alignment.BottomCenter), color = LocalFintrackColors.current.divider)
+        RecordInput(stringResource(Res.string.label_first_name), state.firstName, showKeyboardOnRowTap = true,
+            onChange = { onIntent(ProfileEditIntent.UpdateFirstName(it)) })
+        RecordInput(stringResource(Res.string.label_last_name), state.lastName, showKeyboardOnRowTap = true,
+            onChange = { onIntent(ProfileEditIntent.UpdateLastName(it)) })
+        RecordInput(stringResource(Res.string.profile_display_name), state.nickname, showKeyboardOnRowTap = true,
+            onChange = { onIntent(ProfileEditIntent.UpdateNickname(it)) })
+        RecordInput(stringResource(Res.string.label_city), state.city, showKeyboardOnRowTap = true,
+            onChange = { onIntent(ProfileEditIntent.UpdateCity(it)) })
+        RecordInput(stringResource(Res.string.label_job_title), state.jobTitle, showKeyboardOnRowTap = true,
+            onChange = { onIntent(ProfileEditIntent.UpdateJobTitle(it)) })
+        RecordInput(stringResource(Res.string.label_financial_goal), state.financialGoal, showKeyboardOnRowTap = true,
+            onChange = { onIntent(ProfileEditIntent.UpdateFinancialGoal(it)) })
+        RecordInput(stringResource(Res.string.profile_contact_number), state.phone, keyboard = KeyboardType.Phone,
+            onChange = { onIntent(ProfileEditIntent.UpdatePhone(it)) })
     }
 }
 
@@ -237,11 +224,12 @@ private fun ProfileCompletion(progress: Float) {
                 color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, lineHeight = 25.sp)
             Text(
                 stringResource(Res.string.percentage_format, localizedDigits((progress * 100).toInt().toString())),
-                color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold
+                color = colors.text, fontSize = 15.sp, fontWeight = FontWeight(750)
             )
         }
         WidgetProgress(progress, thickness = 9.dp)
-        Text(stringResource(Res.string.profile_financial_optional), fontSize = 13.sp, lineHeight = 20.sp, color = colors.text2)
+        Text(stringResource(Res.string.profile_financial_optional), fontSize = 13.sp, lineHeight = 20.sp,
+            fontWeight = FontWeight.Medium, color = colors.text2)
     }
 }
 

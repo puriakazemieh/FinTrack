@@ -6,7 +6,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+
+val LocalAppTheme = staticCompositionLocalOf { AppTheme.PLAIN_LIGHT }
 
 val FintrackLightScheme = lightColorScheme(
     primary = md_theme_light_primary,
@@ -111,6 +114,7 @@ fun FintrackTheme(
 
     CompositionLocalProvider(
         LocalSpacing provides Dimensions(),
+        LocalAppTheme provides theme,
         LocalFintrackColors provides surfaceColors
     ) {
         MaterialTheme(

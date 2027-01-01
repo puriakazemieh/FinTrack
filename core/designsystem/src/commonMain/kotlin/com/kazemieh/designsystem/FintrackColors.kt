@@ -47,6 +47,7 @@ data class FintrackColors(
     val onAccent: Color,
     val balanceSurface: Color = bgAccent,
     val onBalance: Color = text,
+    val onBalanceSecondary: Color = Color(0xFFD9F6EB),
     val balanceTile: Color = Color(0xFF126858),
     val highlight: Color = accent,
     val action: Color = accent,

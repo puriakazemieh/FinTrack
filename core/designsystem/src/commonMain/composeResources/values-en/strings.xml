@@ -1171,7 +1171,7 @@
     <string name="profile_sync_now">Sink now</string>
     <string name="profile_stats_transactions">Transactions</string>
     <string name="profile_stats_active_days">Active days</string>
-    <string name="profile_stats_tools">Active tools</string>
+    <string name="profile_stats_tools">Tools</string>
     <string name="label_language">Language</string>
     <string name="label_german">Deutsch</string>
     <string name="title_language_settings">Choose language</string>

@@ -1,6 +1,7 @@
 package com.kazemieh.settings
 
 import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalAppTheme
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -428,7 +430,7 @@ fun SettingsScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = space.pageInset),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 100.dp)
+            contentPadding = PaddingValues(top = 6.dp, bottom = 100.dp)
         ) {
             item { ProfileHero(state, onNavigateToProfileEdit) }
             item { BackupSummary(state.lastSyncTime, onNavigateToBackupRestore) }
@@ -438,7 +440,7 @@ fun SettingsScreen(
                         title = stringResource(Res.string.label_theme),
                         icon = DesignIcons.Palette,
                         value = stringResource(
-                            if (state.isDarkModeEnabled) Res.string.theme_plain_dark else Res.string.theme_plain_light
+                            if (LocalAppTheme.current.isDark) Res.string.theme_plain_dark else Res.string.theme_plain_light
                         ),
                         onClick = onNavigateToThemeSettings
                     )
@@ -558,7 +560,6 @@ fun ProfileHero(
     state: SettingsState,
     onEditClick: () -> Unit
 ) {
-    val space = LocalSpacing.current
     val fullName = if (state.firstName.isNotEmpty() || state.lastName.isNotEmpty()) {
         "${state.firstName} ${state.lastName}".trim()
     } else {
@@ -568,13 +569,13 @@ fun ProfileHero(
 
     val colors = LocalFintrackColors.current
     Column(
-        Modifier.fillMaxWidth().background(colors.balanceSurface, MaterialTheme.shapes.large)
+        Modifier.fillMaxWidth().background(colors.balanceSurface, RoundedCornerShape(22.dp))
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
-                Modifier.size(52.dp).clip(MaterialTheme.shapes.medium).background(colors.highlight),
+                Modifier.size(52.dp).clip(RoundedCornerShape(21.dp)).background(colors.highlight),
                 contentAlignment = Alignment.Center
             ) {
                 val bitmap = remember(state.avatar) {
@@ -583,27 +584,39 @@ fun ProfileHero(
                 if (bitmap != null) {
                     Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 } else {
-                    Icon(DesignIcons.User, null, Modifier.size(28.dp), tint = colors.balanceSurface)
+                    Icon(DesignIcons.User, null, Modifier.size(30.dp), tint = colors.balanceSurface)
                 }
             }
-            Column(Modifier.weight(1f)) {
-                FintrackTitleMediumText(fullName, color = colors.onBalance, fontSize = 20.sp)
-                if (contactInfo.isNotBlank()) FintrackBodySmallText(contactInfo, color = colors.onBalance, maxLines = 1)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                FintrackTitleMediumText(
+                    fullName, color = colors.onBalance, fontSize = 20.sp,
+                    fontWeight = FontWeight(750), maxLines = 2
+                )
+                if (contactInfo.isNotBlank()) FintrackBodySmallText(
+                    contactInfo, color = colors.onBalanceSecondary, fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium, maxLines = 1
+                )
             }
-            IconButton(onClick = onEditClick) {
+            IconButton(onClick = onEditClick, modifier = Modifier.offset(x = 12.dp).size(44.dp)) {
                 Icon(DesignIcons.Pencil, stringResource(Res.string.title_edit_profile),
-                    tint = colors.onBalance)
+                    Modifier.size(19.dp), tint = colors.onBalance)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(space.mediumSmall)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(
                 state.transactionCount to Res.string.profile_stats_transactions,
                 state.activeDays to Res.string.profile_stats_active_days,
                 state.toolCount to Res.string.profile_stats_tools
             ).forEach { (value, label) ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    FintrackTitleMediumText(localizedInteger(value), color = colors.onBalance, fontSize = 20.sp)
-                    FintrackLabelSmallText(stringResource(label), color = colors.onBalance, fontSize = 13.sp)
+                    FintrackTitleMediumText(
+                        localizedInteger(value), color = colors.onBalance, fontSize = 20.sp,
+                        fontWeight = FontWeight(750)
+                    )
+                    FintrackLabelSmallText(
+                        stringResource(label), color = colors.onBalanceSecondary, fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }

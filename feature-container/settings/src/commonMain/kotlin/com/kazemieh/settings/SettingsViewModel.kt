@@ -60,7 +60,6 @@ class SettingsViewModel(
         loadSettings()
         loadProfile()
         loadStats()
-        observeThemeChanges()
         observeCurrencyChanges()
         preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_DISABLED_TOOLS, "")
             .onEach { csv ->
@@ -123,18 +122,11 @@ class SettingsViewModel(
     }
 
     private fun loadSettings() {
-        val currentThemeName = preferenceUseCases.getStringPreference(
-            FinTrackPreferences.PREF_THEME,
-            AppTheme.PLAIN_LIGHT.name
-        )
-        val currentTheme = AppTheme.fromPreference(currentThemeName)
-
         _state.update {
             it.copy(
                 homeCustomized = preferenceUseCases.getStringPreference(
                     FinTrackPreferences.PREF_DASHBOARD_WIDGETS, ""
                 ).isNotBlank(),
-                isDarkModeEnabled = currentTheme.isDark,
                 isFingerprintEnabled = preferenceUseCases.getBooleanPreference(
                     FinTrackPreferences.PREF_BIOMETRIC_ENABLED,
                     false
@@ -208,15 +200,6 @@ class SettingsViewModel(
                     }
                     _state.update { it.copy(selectedCurrency = currency) }
                 }
-            }
-            .launchIn(viewModelScope)
-    }
-
-    private fun observeThemeChanges() {
-        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_THEME, AppTheme.PLAIN_LIGHT.name)
-            .onEach { themeName ->
-                val theme = AppTheme.fromPreference(themeName)
-                _state.update { it.copy(isDarkModeEnabled = theme.isDark) }
             }
             .launchIn(viewModelScope)
     }
@@ -455,7 +438,6 @@ data class SettingsState(
     val email: String = "",
     val phone: String = "",
     val avatar: ByteArray? = null,
-    val isDarkModeEnabled: Boolean = false,
     val isFingerprintEnabled: Boolean = false,
     val isLockEnabled: Boolean = false,
     val isBackupEnabled: Boolean = true,

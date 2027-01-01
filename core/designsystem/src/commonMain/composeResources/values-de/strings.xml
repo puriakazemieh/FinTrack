@@ -1170,7 +1170,7 @@
     <string name="profile_sync_now">Jetzt sinken</string>
     <string name="profile_stats_transactions">Transaktionen</string>
     <string name="profile_stats_active_days">Aktive Tage</string>
-    <string name="profile_stats_tools">Aktive Tools</string>
+    <string name="profile_stats_tools">Tools</string>
     <string name="label_language">Sprache</string>
     <string name="label_german">Deutsch</string>
     <string name="title_language_settings">Sprache auswählen</string>

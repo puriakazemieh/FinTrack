@@ -1199,7 +1199,7 @@
     <string name="profile_sync_now">سینک الان</string>
     <string name="profile_stats_transactions">تراکنش</string>
     <string name="profile_stats_active_days">روز فعال</string>
-    <string name="profile_stats_tools">ابزار فعال</string>
+    <string name="profile_stats_tools">ابزار</string>
     <string name="label_language">زبان</string>
     <string name="label_german">Deutsch</string>
     <string name="title_language_settings">انتخاب زبان</string>
