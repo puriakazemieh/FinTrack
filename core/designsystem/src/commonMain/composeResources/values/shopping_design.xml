@@ -1,0 +1,16 @@
+<resources>
+    <string name="shopping_search_item">جست‌وجوی کالا</string>
+    <string name="shopping_weekly">خرید هفتگی</string>
+    <string name="shopping_progress_count">%1$s مورد از %2$s مورد خریداری شده</string>
+    <string name="shopping_remaining_total">جمع اقلام باقی‌مانده: %1$s</string>
+    <string name="shopping_not_purchased">خریداری‌نشده</string>
+    <string name="shopping_status">وضعیت</string>
+    <string name="shopping_mark_purchased">علامت‌گذاری به‌عنوان خریداری‌شده</string>
+    <string name="shopping_mark_unpurchased">بازگرداندن به اقلام مانده</string>
+    <string name="shopping_save_item">ذخیره کالا</string>
+    <string name="shopping_quantity">مقدار</string>
+    <string name="shopping_unit">واحد</string>
+    <string name="shopping_unit_price">قیمت واحد</string>
+    <string name="shopping_optional">اختیاری</string>
+    <string name="shopping_unit_hint">مثلاً کیلوگرم</string>
+</resources>

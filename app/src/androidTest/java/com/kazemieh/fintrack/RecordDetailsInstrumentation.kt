@@ -29,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -979,6 +979,88 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("کپی ۲ بودجه")
                     back()
                     await("کپی از ماه قبل")
+                    passed++
+                }
+                "shopDesign" -> {
+                    stage = section
+                    tap("لیست خرید")
+                    await("شیر")
+                    capture("033")
+                    tap("خریداری‌شده")
+                    await("نان")
+                    check(nodes().none { it.matches("شیر") })
+                    tap("همه")
+                    tap("افزودن کالا")
+                    await("قیمت واحد")
+                    fun priceField(): AccessibilityNodeInfo {
+                        val label = Rect()
+                        await("قیمت واحد").getBoundsInScreen(label)
+                        return await("editable price") {
+                            val bounds = Rect()
+                            it.getBoundsInScreen(bounds)
+                            it.isEditable && bounds.top <= label.centerY() && bounds.bottom >= label.centerY()
+                        }
+                    }
+                    fun checkIme() {
+                        val dump = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                            uiAutomation.executeShellCommand("dumpsys input_method")
+                        ).bufferedReader().use { it.readText() }
+                        check("mInputShown=true" in dump) { "The numeric keyboard did not open" }
+                    }
+                    fun openPrice() {
+                        val bounds = Rect()
+                        priceField().getBoundsInScreen(bounds)
+                        tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+                        check(priceField().isFocused)
+                        checkIme()
+                    }
+                    openPrice()
+                    capture("shop-keyboard")
+                    sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_7)
+                    await("keyboard entry") { it.hasValue("7") }
+                    back()
+                    val summary = Rect()
+                    await("summary amount") { it.hasValue("7") && !it.isFocused }.getBoundsInScreen(summary)
+                    tapAt(summary.exactCenterX(), summary.exactCenterY())
+                    val summaryField = await("focused summary") { it.hasValue("7") && it.isFocused }
+                    checkIme()
+                    setField(summaryField, "۷۵۰۰۰۰", "750000")
+                    back()
+                    passed++
+                    enter("نام کالا", "برنج")
+                    enter("مقدار", "۲٫۵", "2.5")
+                    enter("واحد", "کیلوگرم")
+                    setField(priceField(), "۳۰۰٬۰۰۰", "300000")
+                    await("derived total") { it.hasValue("750000") }
+                    uiAutomation.waitForIdle(300, 5000)
+                    capture("034")
+                    tap("ذخیره کالا")
+                    await("لیست خرید")
+                    if (nodes().none { it.matches("برنج") }) scroll()
+                    tap("برنج")
+                    await("علامت‌گذاری به‌عنوان خریداری‌شده")
+                    capture("shop-detail")
+                    tap("ویرایش")
+                    await("prefilled total") { it.hasValue("750000") }
+                    await("prefilled unit price") { it.hasValue("300000") }
+                    await("prefilled unit") { it.hasValue("کیلوگرم") }
+                    val repo = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.ShoppingRepository>()
+                    kotlinx.coroutines.runBlocking {
+                        val records = repo.observeShoppingItems().first()
+                        val rice = records.single { it.name == "برنج" }
+                        check(rice.estimatedPrice == 750000.0 && rice.quantity == 2.5 && rice.unit == "کیلوگرم" && rice.unitPrice == 300000.0)
+                        val legacy = records.single { it.name == "شیر" }
+                        check(legacy.estimatedPrice == 90000.0 && legacy.quantity == null && legacy.unitPrice == null &&
+                            legacy.note == "۲ بطری")
+                        check(repo.getShoppingItemById(rice.id) == rice)
+                    }
+                    android.database.sqlite.SQLiteDatabase.openDatabase(
+                        targetContext.getDatabasePath("fintrack.db").path, null,
+                        android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+                    ).use { database ->
+                        database.rawQuery("PRAGMA user_version", null).use { check(it.moveToFirst() && it.getInt(0) >= 42) }
+                        database.rawQuery("PRAGMA integrity_check", null).use { check(it.moveToFirst() && it.getString(0) == "ok") }
+                    }
                     passed++
                 }
                 "fixedDesign" -> {

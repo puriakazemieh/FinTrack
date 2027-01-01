@@ -21,6 +21,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.progressSemantics
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,17 +36,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,13 +61,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
+import com.kazemieh.designsystem.component.PersianNumberTransformation
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,12 +81,13 @@ import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.ShoppingItem
 import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.LocalCurrency
+import com.kazemieh.money.Currency
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
@@ -98,14 +102,14 @@ import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
 import com.kazemieh.designsystem.component.surface.AddFrame
 import com.kazemieh.designsystem.component.surface.Chip
-import com.kazemieh.designsystem.component.surface.Field
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.ListAddButton
-import com.kazemieh.designsystem.component.surface.RecordAmount
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordInput
+import com.kazemieh.designsystem.component.surface.RecordRow
+import com.kazemieh.designsystem.component.surface.RecordChoice
 import com.kazemieh.designsystem.component.surface.SearchBar
 import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.surface.Tabs
@@ -181,11 +185,13 @@ fun ShoppingListScreen(
     }
 
     var selectedGroup by rememberSaveable { mutableStateOf(0) }
+    var detailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showSort by rememberSaveable { mutableStateOf(false) }
     val active = state.filteredItems.filter { selectedGroup != 2 && !it.isChecked }
     val purchased = state.filteredItems.filter { selectedGroup != 1 && it.isChecked }
-    val total = state.items.filter { !it.isChecked }.sumOf { it.estimatedPrice }
+    val totals = state.items.filter { !it.isChecked }.groupBy { it.currencyCode }
     val canReorder = state.sortOrder == ShoppingSortOrder.MANUAL && active.size > 1
+    val shownItems = active + purchased
 
     FintrackScreen(
         title = stringResource(Res.string.shopping_list),
@@ -205,10 +211,11 @@ fun ShoppingListScreen(
                 SearchBar(
                     query = state.searchQuery,
                     onQueryChange = { viewModel.onIntent(ShoppingIntent.UpdateSearchQuery(it)) },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    placeholder = stringResource(Res.string.shopping_search_item)
                 )
 
-                IconButton(
+                if (showSort || state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) IconButton(
                     onClick = { viewModel.onIntent(ShoppingIntent.OnFilterClick) },
                     modifier = Modifier
                         .size(40.dp)
@@ -218,7 +225,7 @@ fun ShoppingListScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.FilterList,
-                        contentDescription = null,
+                        contentDescription = stringResource(Res.string.filter),
                         tint = if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) FintrackGreen else surfaceColors.text2
                     )
                 }
@@ -279,82 +286,69 @@ fun ShoppingListScreen(
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = LocalSpacing.current.pageInset, vertical = 6.dp)
             ) {
-                if (active.isEmpty() && purchased.isEmpty()) item { EmptyList() }
-                items(active, key = { "a_${it.id}" }) { item ->
-                    val index = active.indexOf(item)
-                    ReorderableItem(reorderState, key = "a_${item.id}") { isDragging ->
+                if (shownItems.isEmpty()) item { EmptyList() }
+                items(shownItems, key = { if (it.isChecked) "p_${it.id}" else "a_${it.id}" }) { item ->
+                    val index = shownItems.indexOf(item)
+                    val shape = RoundedCornerShape(
+                        topStart = if (index == 0) 22.dp else 0.dp,
+                        topEnd = if (index == 0) 22.dp else 0.dp,
+                        bottomStart = if (index == shownItems.lastIndex) 22.dp else 0.dp,
+                        bottomEnd = if (index == shownItems.lastIndex) 22.dp else 0.dp
+                    )
+                    ReorderableItem(reorderState, key = if (item.isChecked) "p_${item.id}" else "a_${item.id}") {
                         ShoppingRow(
                             item = item,
-                            canDrag = canReorder,
-                            dragHandleModifier = if (canReorder) Modifier.draggableHandle() else Modifier,
+                            shape = shape,
+                            dragHandle = if (canReorder && showSort && !item.isChecked) Modifier.draggableHandle() else null,
                             dragHandleContentDescription = dragHandleLabel,
-                            canMoveUp = canReorder && index > 0,
-                            canMoveDown = canReorder && index < active.lastIndex,
-                            onMoveUp = { viewModel.onIntent(ShoppingIntent.OnMoveItem(item.id, moveUp = true)) },
-                            onMoveDown = { viewModel.onIntent(ShoppingIntent.OnMoveItem(item.id, moveUp = false)) },
                             onToggle = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) },
-                            onEdit = { viewModel.onIntent(ShoppingIntent.OnEditItem(item)) },
-                            onDelete = { viewModel.onIntent(ShoppingIntent.OnDeleteClick(item.id)) },
-                            modifier = Modifier
+                            onOpen = { detailId = item.id }
                         )
                     }
                 }
-
-                if (purchased.isNotEmpty()) {
-                    item(key = "purchased_header") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 12.dp, bottom = 2.dp)
-                                .clickable { viewModel.onIntent(ShoppingIntent.OnTogglePurchasedVisibility) },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            FintrackLabelMediumText(
-                                text = stringResource(Res.string.shopping_purchased),
-                                color = surfaceColors.text3,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = if (state.showPurchased) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = surfaceColors.text3,
-                                modifier = Modifier.size(20.dp)
+                if (totals.isNotEmpty()) item {
+                    Column(Modifier.fillMaxWidth().padding(top = 12.dp)
+                        .background(surfaceColors.accentSoft, MaterialTheme.shapes.large).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        totals.forEach { (code, entries) ->
+                            val amount = if (LocalHideBalance.current) "••••••" else
+                                shoppingNumber(entries.sumOf { it.estimatedPrice }) +
+                                    " " + localizedCurrencyUnit(Currency.valueOf(code))
+                            FintrackBodyMediumText(
+                                stringResource(Res.string.shopping_remaining_total, amount), color = surfaceColors.accent
                             )
                         }
                     }
-
-                    if (state.showPurchased) {
-                        items(purchased, key = { "p_${it.id}" }) { item ->
-                            ShoppingRow(
-                                item = item,
-                                isPurchased = true,
-                                onToggle = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) },
-                                onEdit = { viewModel.onIntent(ShoppingIntent.OnEditItem(item)) },
-                                onDelete = { viewModel.onIntent(ShoppingIntent.OnDeleteClick(item.id)) }
-                            )
-                        }
-                    }
-                }
-                item {
-                    val amount = if (LocalHideBalance.current) "••••••" else localizedDigits(total.toLong().toPersianPrice())
-                    FintrackBodyMediumText(
-                        text = "${stringResource(Res.string.shopping_estimate)} • $amount ${localizedCurrencyUnit()}",
-                        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer,
-                            MaterialTheme.shapes.large).padding(16.dp),
-                        color = surfaceColors.accent
-                    )
                 }
             }
+            ListAddButton(
+                label = stringResource(Res.string.list_create_item),
+                onClick = { viewModel.onIntent(ShoppingIntent.OnAddClick) }
+            )
         }
+    }
 
-        ListAddButton(
-            label = stringResource(Res.string.list_create_item),
-            onClick = { viewModel.onIntent(ShoppingIntent.OnAddClick) },
-            modifier = Modifier.align(Alignment.BottomCenter)
+    val detail = state.items.firstOrNull { it.id == detailId }
+    LaunchedEffect(detail?.categoryId) {
+        viewModel.onIntent(ShoppingIntent.LoadDetailCategory(detail?.categoryId))
+    }
+    if (detail != null && state.editingItem == null && state.itemToDelete == null) {
+        val index = active.indexOfFirst { it.id == detail.id }
+        ShoppingDetailSheet(
+            item = detail,
+            category = state.detailCategory?.takeIf { it.id == detail.categoryId }?.name,
+            onDismiss = { detailId = null },
+            onToggle = { viewModel.onIntent(ShoppingIntent.OnToggleItem(detail)) },
+            onEdit = { viewModel.onIntent(ShoppingIntent.OnEditItem(detail)) },
+            onDelete = { viewModel.onIntent(ShoppingIntent.OnDeleteClick(detail.id)) },
+            moveUp = if (canReorder && index > 0) {
+                { viewModel.onIntent(ShoppingIntent.OnMoveItem(detail.id, moveUp = true)) }
+            } else null,
+            moveDown = if (canReorder && index in 0 until active.lastIndex) {
+                { viewModel.onIntent(ShoppingIntent.OnMoveItem(detail.id, moveUp = false)) }
+            } else null
         )
     }
 
@@ -416,217 +410,72 @@ private fun ShoppingSummary(checked: Int, count: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 FintrackBodyMediumText(
-                    text = stringResource(Res.string.shopping_progress),
+                    text = stringResource(Res.string.shopping_weekly),
                     modifier = Modifier.weight(1f),
                     fontWeight = FontWeight.Bold
                 )
-                FintrackBodyMediumText(text = localizedDigits("${(progress * 100).toInt()}%"), color = colors.accent)
+                FintrackBodyMediumText(text = localizedDigits("${(progress * 100).toInt()}%"), fontWeight = FontWeight.Bold)
             }
             Box(
                 Modifier.fillMaxWidth().height(8.dp).clip(MaterialTheme.shapes.small)
                     .background(colors.raisedSurface).progressSemantics(progress)
             ) {
-                Box(Modifier.fillMaxWidth(progress).height(8.dp).background(colors.action))
+                Box(Modifier.fillMaxWidth(progress).height(8.dp).background(colors.accent))
             }
             FintrackBodySmallText(
-                text = localizedDigits("$checked / $count • ${stringResource(Res.string.shopping_purchased)}"),
+                text = stringResource(Res.string.shopping_progress_count, localizedDigits(checked.toString()), localizedDigits(count.toString())),
                 color = colors.text2
             )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ShoppingRow(
     item: ShoppingItem,
-    isPurchased: Boolean = false,
-    canDrag: Boolean = false,
-    dragHandleModifier: Modifier = Modifier,
-    dragHandleContentDescription: String? = null,
-    canMoveUp: Boolean = false,
-    canMoveDown: Boolean = false,
-    onMoveUp: () -> Unit = {},
-    onMoveDown: () -> Unit = {},
+    shape: RoundedCornerShape,
+    dragHandle: Modifier?,
+    dragHandleContentDescription: String,
     onToggle: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier
+    onOpen: () -> Unit
 ) {
-    val surfaceColors = LocalFintrackColors.current
-    val nameColor = if (item.isChecked) surfaceColors.text3 else surfaceColors.text
-
-
-    FintrackCard(
-        padding = 10.dp,
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            CheckCircle(checked = item.isChecked, onClick = onToggle)
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+    val colors = LocalFintrackColors.current
+    FintrackCard(Modifier.fillMaxWidth(), padding = 12.dp, shape = shape, onClick = onOpen) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val statusLabel = stringResource(if (item.isChecked) Res.string.shopping_purchased else Res.string.shopping_not_purchased)
+            Box(
+                Modifier.size(48.dp).clip(RoundedCornerShape(17.dp)).background(colors.accentSoft)
+                    .toggleable(item.isChecked, role = Role.Checkbox, onValueChange = { onToggle() }),
+                contentAlignment = Alignment.Center
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FintrackTitleSmallText(
-                        text = item.name,
-                        fontWeight = FontWeight.SemiBold,
-                        color = nameColor,
-                        maxLines = 1,
-                        style = if (isPurchased) MaterialTheme.typography.titleSmall.copy(textDecoration = TextDecoration.LineThrough) else MaterialTheme.typography.titleSmall
-                    )
-                    if (item.priority > 0 && !item.isChecked) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(MaterialTheme.colorScheme.errorContainer)
-                                .padding(horizontal = 6.dp, vertical = 1.dp)
-                        ) {
-                            FintrackLabelSmallText(text = "!", color = FintrackRed, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-
-                if (item.tags.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        item.tags.forEach { tag ->
-                            FintrackLabelSmallText(
-                                text = "#${tag.name}",
-                                color = FintrackGreen,
-                                fontSize = 10.sp
-                            )
-                        }
-                    }
-                }
-
-                if (item.estimatedPrice > 0) {
-                    FintrackBodySmallText(
-                        text = item.estimatedPrice.toLong().toPersianPrice() + " " +
-                            com.kazemieh.money.Currency.valueOf(item.currencyCode).symbol,
-                        color = surfaceColors.text3,
-                        maxLines = 1
-                    )
-                }
-                item.note?.takeIf { it.isNotBlank() }?.let {
-                    FintrackBodySmallText(text = it, color = surfaceColors.text3, maxLines = 1)
+                Box(Modifier.size(19.dp).border(1.5.dp, colors.accent, RoundedCornerShape(4.dp)),
+                    contentAlignment = Alignment.Center) {
+                    if (item.isChecked) Icon(Icons.Default.Check, statusLabel, Modifier.size(15.dp), tint = colors.accent)
                 }
             }
-
-            if (canDrag) {
-                Box(
-                    modifier = dragHandleModifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(surfaceColors.cardSurface)
-                        .border(1.dp, surfaceColors.border, RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.DragHandle,
-                        contentDescription = dragHandleContentDescription,
-                        tint = surfaceColors.text2,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                FintrackTitleSmallText(item.name, fontWeight = FontWeight.Bold)
+                val subtitle = item.quantity?.let { quantity ->
+                    listOfNotNull(shoppingNumber(quantity), item.unit).joinToString(" ")
+                } ?: item.unit ?: item.note?.takeIf { it.isNotBlank() } ?: item.tags.firstOrNull()?.name
+                if (subtitle != null) FintrackBodySmallText(subtitle, color = colors.text2, maxLines = 1)
+                if (item.priority > 0) FintrackLabelSmallText(stringResource(Res.string.priority_high), color = FintrackRed)
             }
-            var menuExpanded by remember(item.id) { mutableStateOf(false) }
-            Box {
-                IconButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = stringResource(Res.string.entity_actions, item.name),
-                        tint = surfaceColors.text2
-                    )
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false }
-                ) {
-                    if (canMoveUp) {
-                        DropdownMenuItem(
-                            text = { FintrackBodyMediumText(stringResource(Res.string.shopping_move_up)) },
-                            leadingIcon = { Icon(Icons.Default.KeyboardArrowUp, null) },
-                            onClick = { menuExpanded = false; onMoveUp() }
-                        )
-                    }
-                    if (canMoveDown) {
-                        DropdownMenuItem(
-                            text = { FintrackBodyMediumText(stringResource(Res.string.shopping_move_down)) },
-                            leadingIcon = { Icon(Icons.Default.KeyboardArrowDown, null) },
-                            onClick = { menuExpanded = false; onMoveDown() }
-                        )
-                    }
-                    if (!isPurchased) {
-                        DropdownMenuItem(
-                            text = { FintrackBodyMediumText(stringResource(Res.string.edit)) },
-                            leadingIcon = { Icon(Icons.Default.Edit, null) },
-                            onClick = { menuExpanded = false; onEdit() }
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { FintrackBodyMediumText(stringResource(Res.string.delete), color = FintrackRed) },
-                        leadingIcon = { Icon(Icons.Default.Delete, null, tint = FintrackRed) },
-                        onClick = { menuExpanded = false; onDelete() }
-                    )
+            if (item.estimatedPrice > 0) {
+                FintrackLabelMediumText(shoppingMoney(item.estimatedPrice, item.currencyCode),
+                    fontWeight = FontWeight.Bold)
+            }
+            if (dragHandle != null) {
+                Box(dragHandle.size(40.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.DragHandle, dragHandleContentDescription, tint = colors.text2)
                 }
             }
         }
     }
 }
 
-@Composable
-private fun CheckCircle(checked: Boolean, onClick: () -> Unit) {
-    val surfaceColors = LocalFintrackColors.current
-    Box(
-        modifier = Modifier
-            .size(20.dp)
-            .clip(RoundedCornerShape(5.dp))
-            .background(if (checked) FintrackGreen else Color.Transparent)
-            .border(1.5.dp, if (checked) FintrackGreen else surfaceColors.border, RoundedCornerShape(5.dp))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        if (checked) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(13.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun RowActionIcon(
-    icon: ImageVector,
-    tint: Color,
-    contentDescription: String? = null,
-    onClick: () -> Unit
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(surfaceColors.cardSurface)
-            .border(1.dp, surfaceColors.border, RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(imageVector = icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(15.dp))
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShoppingItemSheet(
     item: ShoppingItem?,
@@ -639,9 +488,14 @@ fun ShoppingItemSheet(
 ) {
     val surfaceColors = LocalFintrackColors.current
     var name by remember(item?.id) { mutableStateOf(item?.name.orEmpty()) }
-    var price by remember {
-        mutableStateOf(item?.estimatedPrice?.takeIf { it > 0 }?.toLong()?.toString() ?: "")
-    }
+    val originalQuantity = item?.quantity?.toEntryText().orEmpty()
+    val originalUnitPrice = (item?.unitPrice ?: item?.estimatedPrice?.takeIf { it > 0 }
+        ?.div(item.quantity?.takeIf { it > 0 } ?: 1.0))?.toEntryText().orEmpty()
+    var quantity by rememberSaveable(item?.id) { mutableStateOf(originalQuantity) }
+    var unit by rememberSaveable(item?.id) { mutableStateOf(item?.unit.orEmpty()) }
+    var unitPrice by rememberSaveable(item?.id) { mutableStateOf(originalUnitPrice) }
+    var totalOverride by rememberSaveable(item?.id) { mutableStateOf<String?>(null) }
+    var checked by rememberSaveable(item?.id) { mutableStateOf(item?.isChecked ?: false) }
     var note by remember { mutableStateOf(item?.note ?: "") }
     var priority by remember { mutableStateOf(item?.priority ?: 0) }
     var reminderTime by remember { mutableStateOf(item?.reminderTime) }
@@ -656,21 +510,44 @@ fun ShoppingItemSheet(
     var pendingReminderDate by remember { mutableStateOf<Long?>(null) }
 
     val nameFocus = remember { FocusRequester() }
+    val amountFocus = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val currency = item?.let { Currency.valueOf(it.currencyCode) } ?: LocalCurrency.current
     val fields = rememberLazyListState()
     val formScope = rememberCoroutineScope()
     LaunchedEffect(initialCategory) {
         if (category == null) category = initialCategory
     }
 
+    val numericQuantity = quantity.toDoubleOrNull()?.takeIf { it > 0.0 }
+    val multiplier = numericQuantity ?: 1.0
+    val pricesUnchanged = quantity == originalQuantity && unitPrice == originalUnitPrice && totalOverride == null
+    val totalPrice = totalOverride?.toDoubleOrNull() ?: if (item != null && pricesUnchanged) item.estimatedPrice
+        else (unitPrice.toDoubleOrNull() ?: 0.0) * multiplier
+    val totalText = totalOverride ?: totalPrice.takeIf { it > 0.0 }?.toEntryText().orEmpty()
+    val canSave = name.isNotBlank() && (quantity.isBlank() || numericQuantity != null) &&
+        (unitPrice.isBlank() || unitPrice.toDoubleOrNull() != null) &&
+        (totalOverride.isNullOrBlank() || totalOverride?.toDoubleOrNull() != null)
+
+    fun updateTotal(input: String) {
+        val normalized = shoppingDecimalInput(input, maxWholeDigits = 15, maxFractionDigits = 8) ?: return
+        totalOverride = normalized
+        unitPrice = normalized.toDoubleOrNull()?.div(multiplier)?.toEntryText().orEmpty()
+    }
+
     fun buildItem(): ShoppingItem {
-        val base = item ?: ShoppingItem(name = name)
+        val base = item ?: ShoppingItem(name = name, currencyCode = currency.code)
         return base.copy(
             name = name.trim(),
-            estimatedPrice = price.toDoubleOrNull() ?: 0.0,
+            isChecked = checked,
+            estimatedPrice = totalPrice,
+            quantity = numericQuantity,
+            unit = unit.trim().ifBlank { null },
+            unitPrice = if (item != null && pricesUnchanged) item.unitPrice else unitPrice.toDoubleOrNull(),
             note = note.ifBlank { null },
             priority = priority,
             reminderTime = reminderTime,
-            categoryId = category?.id,
+            categoryId = category?.id ?: item?.categoryId,
             tags = tags.toList()
         )
     }
@@ -684,105 +561,152 @@ fun ShoppingItemSheet(
     ) {
         AddFrame(
             title = if (item == null) stringResource(Res.string.shopping_add_title) else stringResource(Res.string.edit),
-            primaryLabel = stringResource(if (item == null) Res.string.record_save_item else Res.string.save_),
+            primaryLabel = stringResource(if (item == null) Res.string.shopping_save_item else Res.string.save_),
             backInsteadOfClose = true,
             showCloseAction = true,
-            onPrimaryClick = { if (name.isNotBlank()) onConfirm(buildItem()) },
+            onPrimaryClick = { if (canSave) onConfirm(buildItem()) },
             onClose = onDismiss,
             showHero = false,
-            tertiaryLabel = if (item == null) stringResource(Res.string.add_and_next) else null,
-            onTertiaryClick = {
-                if (name.isNotBlank()) {
-                    onSaveAndNext?.invoke(buildItem())
-                    name = ""
-                    price = ""
-                    note = ""
-                    priority = 0
-                    reminderTime = null
-                    tags = emptySet()
-                    formScope.launch {
-                        fields.scrollToItem(0)
-                        nameFocus.requestFocus()
-                    }
-                }
-            }
+            primaryEnabled = canSave
         ) {
             val details = rememberRecordDetails(fields, item?.id)
             LazyColumn(
                 state = fields,
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 100.dp)
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
             ) {
                 item {
                     FinancialSummaryCard(
                         title = stringResource(Res.string.record_purchase_sum),
-                        value = localizedDigits((price.toLongOrNull() ?: 0L).toPersianPrice()),
-                        titleIcon = { Icon(Icons.Default.ShoppingCart, null, tint = surfaceColors.onBalance) }
+                        value = shoppingNumber(totalPrice),
+                        unit = localizedCurrencyUnit(currency),
+                        titleIcon = { Icon(Icons.Default.ShoppingCart, null, tint = surfaceColors.onBalance) },
+                        valueContent = {
+                            val label = stringResource(Res.string.record_purchase_sum)
+                            val ink = surfaceColors.onBalance
+                            val style = MaterialTheme.typography.displayLarge.copy(
+                                color = ink,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = if (totalText.length > 9) 25.sp else 34.sp,
+                                textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left,
+                                textDirection = TextDirection.Ltr
+                            )
+                            BasicTextField(
+                                value = totalText,
+                                onValueChange = ::updateTotal,
+                                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+                                textStyle = style,
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                                cursorBrush = SolidColor(ink),
+                                visualTransformation = shoppingPriceTransformation(totalText),
+                                decorationBox = { input ->
+                                    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                                        if (totalText.isEmpty()) androidx.compose.material3.Text(localizedDigits("0"), style = style)
+                                        input()
+                                    }
+                                }
+                            )
+                        }
                     )
                 }
                 item {
                     RecordGroup {
                         RecordInput(
                             label = stringResource(Res.string.shopping_title_label),
-                            value = name, focus = nameFocus, placeholder = stringResource(Res.string.shopping_list),
+                            value = name, focus = nameFocus, placeholder = stringResource(Res.string.shopping_title_label),
+                            showKeyboardOnRowTap = true,
                             onChange = { name = it }
                         )
-                        RecordAmount(
-                            label = stringResource(Res.string.estimated_price),
-                            value = price, onChange = { price = it },
-                            onCalculator = { showCalculator = true }
-                        )
-                    }
-                }
-                item {
-                    Field(
-                        label = stringResource(Res.string.category),
-                        required = false,
-                        onClick = { showCategoryPicker = true }
-                    ) {
-                        FintrackBodyMediumText(
-                            text = category?.name ?: stringResource(Res.string.select_category),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    MostUsedCategoryChips(
-                        items = mostUsedCategories,
-                        onItemClick = { category = it }
-                    )
-                }
-
-                item {
-                    Field(
-                        label = stringResource(Res.string.tags),
-                        required = false,
-                        onClick = { showTagPicker = true }
-                    ) {
-                        if (tags.isEmpty()) {
-                            FintrackBodyMediumText(text = stringResource(Res.string.tags), color = surfaceColors.text3)
-                        } else {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                tags.forEach { tag ->
-                                    Chip(color = FintrackGreen, onClick = { showTagPicker = true }) {
-                                        FintrackLabelSmallText(text = tag.name, color = FintrackGreen)
-                                    }
+                        RecordInput(
+                            label = stringResource(Res.string.shopping_quantity),
+                            value = quantity,
+                            placeholder = stringResource(Res.string.shopping_optional),
+                            keyboard = KeyboardType.Decimal,
+                            transformation = PersianNumberTransformation(),
+                            showKeyboardOnRowTap = true,
+                            onChange = { input ->
+                                shoppingDecimalInput(input, maxWholeDigits = 7, maxFractionDigits = 4)?.let {
+                                    quantity = it
+                                    totalOverride = null
                                 }
                             }
-                        }
-                    }
-                    Box(modifier = Modifier.padding(top = 4.dp)) {
-                        MostUsedTagChips(
-                            items = mostUsedTags,
-                            onItemClick = { tag ->
-                                tags = if (tags.contains(tag)) tags - tag else tags + tag
+                        )
+                        RecordInput(
+                            label = stringResource(Res.string.shopping_unit),
+                            value = unit,
+                            placeholder = stringResource(Res.string.shopping_unit_hint),
+                            showKeyboardOnRowTap = true,
+                            onChange = { if (it.length <= 40) unit = it }
+                        )
+                        RecordInput(
+                            label = stringResource(Res.string.shopping_unit_price),
+                            value = unitPrice,
+                            placeholder = stringResource(Res.string.label_zero),
+                            keyboard = KeyboardType.Decimal,
+                            transformation = shoppingPriceTransformation(unitPrice),
+                            focus = amountFocus,
+                            showKeyboardOnRowTap = true,
+                            onChange = { input ->
+                                shoppingDecimalInput(input, maxWholeDigits = 12, maxFractionDigits = 8)?.let {
+                                    unitPrice = it
+                                    totalOverride = null
+                                }
                             }
+                        )
+                        RecordRow(stringResource(Res.string.review_expense_category), onClick = { showCategoryPicker = true }) {
+                            FintrackBodyMediumText(category?.name ?: stringResource(Res.string.select_category))
+                        }
+                        RecordRow(stringResource(Res.string.tags), onClick = { showTagPicker = true }) {
+                            val names = tags.joinToString { it.name }
+                            FintrackBodyMediumText(names.ifBlank { stringResource(Res.string.tags) })
+                        }
+                        RecordChoice(
+                            label = stringResource(Res.string.shopping_status),
+                            options = listOf(false to stringResource(Res.string.shopping_not_purchased),
+                                true to stringResource(Res.string.shopping_purchased)),
+                            selected = checked,
+                            onSelect = { checked = it }
                         )
                     }
                 }
-
 
                 recordDetailsHeader(details)
                 if (!details.expanded) return@LazyColumn
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { showCalculator = true }) {
+                            FintrackBodyMediumText(stringResource(Res.string.label_calculator))
+                        }
+                        if (item == null && onSaveAndNext != null) {
+                            TextButton(enabled = canSave, onClick = {
+                                onSaveAndNext(buildItem())
+                                name = ""
+                                quantity = ""
+                                unit = ""
+                                unitPrice = ""
+                                totalOverride = null
+                                note = ""
+                                priority = 0
+                                reminderTime = null
+                                checked = false
+                                tags = emptySet()
+                                formScope.launch {
+                                    fields.scrollToItem(0)
+                                    withFrameNanos { }
+                                    nameFocus.requestFocus()
+                                    keyboardController?.show()
+                                }
+                            }) {
+                                FintrackBodyMediumText(stringResource(Res.string.add_and_next))
+                            }
+                        }
+                    }
+                    MostUsedCategoryChips(mostUsedCategories) { category = it }
+                    MostUsedTagChips(mostUsedTags) { tag -> tags = if (tag in tags) tags - tag else tags + tag }
+                }
+
 
                 item {
                     TitledInput(
@@ -863,9 +787,12 @@ fun ShoppingItemSheet(
 
     if (showCalculator) {
         CalculatorBottomSheet(
-            initialAmount = price,
+            initialAmount = unitPrice,
             onConfirm = {
-                price = it
+                shoppingDecimalInput(it, maxWholeDigits = 12, maxFractionDigits = 8)?.let { value ->
+                    unitPrice = value
+                    totalOverride = null
+                }
                 showCalculator = false
             },
             onDismiss = { showCalculator = false }

@@ -50,9 +50,9 @@ data class ShoppingState(
     val showAddSheet: Boolean = false,
     val editingItem: ShoppingItem? = null,
     val editingCategory: Category? = null,
+    val detailCategory: Category? = null,
     val mostUsedCategories: List<Category> = emptyList(),
     val mostUsedTags: List<Tag> = emptyList(),
-    val showPurchased: Boolean = false,
     val filterCategories: Set<Category> = emptySet(),
     val filterTags: Set<Tag> = emptySet(),
     val itemToDelete: Long? = null,
@@ -65,6 +65,7 @@ sealed interface ShoppingIntent {
     data object OnAddSheetDismiss : ShoppingIntent
     data class OnSaveNewItem(val item: ShoppingItem) : ShoppingIntent
     data class OnSaveAndNext(val item: ShoppingItem) : ShoppingIntent
+    data class LoadDetailCategory(val categoryId: Long?) : ShoppingIntent
     data class OnEditItem(val item: ShoppingItem?) : ShoppingIntent
     data class OnUpdateItem(val item: ShoppingItem) : ShoppingIntent
     data class OnToggleItem(val item: ShoppingItem) : ShoppingIntent
@@ -75,7 +76,6 @@ sealed interface ShoppingIntent {
     data class OnMoveItemById(val fromItemId: Long, val toItemId: Long) : ShoppingIntent
     data class OnMoveItem(val itemId: Long, val moveUp: Boolean) : ShoppingIntent
     data class OnChangeSortOrder(val order: ShoppingSortOrder) : ShoppingIntent
-    data object OnTogglePurchasedVisibility : ShoppingIntent
     data class OnFilterUpdate(val categories: Set<Category>, val tags: Set<Tag>) : ShoppingIntent
     data object OnFilterReset : ShoppingIntent
     data object OnFilterClick : ShoppingIntent
@@ -155,6 +155,8 @@ class ShoppingViewModel(
         }.launchIn(viewModelScope)
     }
 
+    private var detailCategoryJob: kotlinx.coroutines.Job? = null
+
     fun onIntent(intent: ShoppingIntent) {
         when (intent) {
             is ShoppingIntent.UpdateSearchQuery -> _searchQuery.value = intent.query
@@ -162,6 +164,16 @@ class ShoppingViewModel(
             ShoppingIntent.OnAddSheetDismiss -> _state.update { it.copy(showAddSheet = false) }
             is ShoppingIntent.OnSaveNewItem -> addItem(intent.item, dismiss = true)
             is ShoppingIntent.OnSaveAndNext -> addItem(intent.item, dismiss = false)
+            is ShoppingIntent.LoadDetailCategory -> {
+                detailCategoryJob?.cancel()
+                _state.update { it.copy(detailCategory = null) }
+                detailCategoryJob = intent.categoryId?.let { id ->
+                    viewModelScope.launch {
+                        val category = getCategory(id)
+                        _state.update { it.copy(detailCategory = category) }
+                    }
+                }
+            }
             is ShoppingIntent.OnEditItem -> openEditor(intent.item)
             is ShoppingIntent.OnUpdateItem -> updateItem(intent.item)
             is ShoppingIntent.OnToggleItem -> toggleItem(intent.item)
@@ -175,7 +187,6 @@ class ShoppingViewModel(
             is ShoppingIntent.OnMoveItemById -> moveItemById(intent.fromItemId, intent.toItemId)
             is ShoppingIntent.OnMoveItem -> moveItem(intent.itemId, intent.moveUp)
             is ShoppingIntent.OnChangeSortOrder -> _sortOrder.value = intent.order
-            ShoppingIntent.OnTogglePurchasedVisibility -> _state.update { it.copy(showPurchased = !it.showPurchased) }
             is ShoppingIntent.OnFilterUpdate -> {
                 _filterCategories.value = intent.categories
                 _filterTags.value = intent.tags
@@ -198,7 +209,7 @@ class ShoppingViewModel(
         val categoryId = item.categoryId ?: return
         viewModelScope.launch {
             val category = getCategory(categoryId)
-            _state.update { it.copy(editingCategory = category) }
+            _state.update { if (it.editingItem?.id == item.id) it.copy(editingCategory = category) else it }
         }
     }
 

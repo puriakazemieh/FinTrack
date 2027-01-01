@@ -1,0 +1,16 @@
+<resources>
+    <string name="shopping_search_item">Artikel suchen</string>
+    <string name="shopping_weekly">Wocheneinkauf</string>
+    <string name="shopping_progress_count">%1$s von %2$s Artikeln gekauft</string>
+    <string name="shopping_remaining_total">Verbleibende Summe: %1$s</string>
+    <string name="shopping_not_purchased">Nicht gekauft</string>
+    <string name="shopping_status">Status</string>
+    <string name="shopping_mark_purchased">Als gekauft markieren</string>
+    <string name="shopping_mark_unpurchased">Zu offenen Artikeln verschieben</string>
+    <string name="shopping_save_item">Artikel speichern</string>
+    <string name="shopping_quantity">Menge</string>
+    <string name="shopping_unit">Einheit</string>
+    <string name="shopping_unit_price">Stückpreis</string>
+    <string name="shopping_optional">Optional</string>
+    <string name="shopping_unit_hint">Zum Beispiel kg</string>
+</resources>

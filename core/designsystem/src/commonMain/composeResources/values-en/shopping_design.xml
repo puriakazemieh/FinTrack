@@ -1,0 +1,16 @@
+<resources>
+    <string name="shopping_search_item">Search items</string>
+    <string name="shopping_weekly">Weekly shopping</string>
+    <string name="shopping_progress_count">%1$s of %2$s items purchased</string>
+    <string name="shopping_remaining_total">Remaining total: %1$s</string>
+    <string name="shopping_not_purchased">Not purchased</string>
+    <string name="shopping_status">Status</string>
+    <string name="shopping_mark_purchased">Mark as purchased</string>
+    <string name="shopping_mark_unpurchased">Move to remaining items</string>
+    <string name="shopping_save_item">Save item</string>
+    <string name="shopping_quantity">Quantity</string>
+    <string name="shopping_unit">Unit</string>
+    <string name="shopping_unit_price">Unit price</string>
+    <string name="shopping_optional">Optional</string>
+    <string name="shopping_unit_hint">For example, kg</string>
+</resources>

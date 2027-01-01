@@ -19,5 +19,8 @@ data class ShoppingItem(
     val tags: List<Tag> = emptyList(),
     val position: Int = 0,
     override val updatedAt: Long = 0,
-    override val syncStatus: SyncStatus = SyncStatus.SYNCED
+    override val syncStatus: SyncStatus = SyncStatus.SYNCED,
+    val quantity: Double? = null,
+    val unit: String? = null,
+    val unitPrice: Double? = null
 ) : SyncableEntity

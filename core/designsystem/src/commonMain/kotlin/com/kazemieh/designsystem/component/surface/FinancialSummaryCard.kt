@@ -26,6 +26,7 @@ fun FinancialSummaryCard(
     unit: String? = localizedCurrencyUnit(),
     modifier: Modifier = Modifier,
     titleIcon: (@Composable () -> Unit)? = null,
+    valueContent: (@Composable () -> Unit)? = null,
     details: @Composable ColumnScope.() -> Unit = {}
 ) {
     val colors = LocalFintrackColors.current
@@ -40,7 +41,8 @@ fun FinancialSummaryCard(
                 modifier = Modifier.weight(1f), color = colors.onBalance)
             titleIcon?.invoke()
         }
-        FintrackDisplayLargeText(localizedDigits(value), color = colors.onBalance)
+        if (valueContent == null) FintrackDisplayLargeText(localizedDigits(value), color = colors.onBalance)
+        else valueContent()
         details()
     }
 }

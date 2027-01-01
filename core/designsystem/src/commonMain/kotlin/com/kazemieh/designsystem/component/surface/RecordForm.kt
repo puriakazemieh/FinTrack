@@ -20,6 +20,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -91,6 +92,7 @@ fun RecordInput(
     multiline: Boolean = false,
     maskCard: Boolean = false,
     focus: FocusRequester = remember { FocusRequester() },
+    showKeyboardOnRowTap: Boolean = false,
     onChange: (String) -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -102,7 +104,11 @@ fun RecordInput(
             value.take(4) + "•".repeat(value.length - 8) + value.takeLast(4)
         )
     } else null
-    RecordRow(label, onClick = { focus.requestFocus() }) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    RecordRow(label, onClick = {
+        focus.requestFocus()
+        if (showKeyboardOnRowTap) keyboardController?.show()
+    }) {
         BasicTextField(
             value = current, onValueChange = { editing = it; onChange(it.text) },
             modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }.semantics { contentDescription = label },
@@ -121,7 +127,7 @@ fun RecordInput(
             textStyle = MaterialTheme.typography.bodyMedium.copy(
                 color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Left else TextAlign.Right,
-                textDirection = if (keyboard == KeyboardType.Number || keyboard == KeyboardType.Phone) TextDirection.Ltr else TextDirection.Content
+                textDirection = if (keyboard == KeyboardType.Number || keyboard == KeyboardType.Decimal || keyboard == KeyboardType.Phone) TextDirection.Ltr else TextDirection.Content
             ),
             decorationBox = { field ->
                 Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {

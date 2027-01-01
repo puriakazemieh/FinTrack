@@ -1,0 +1,3 @@
+ALTER TABLE shopping_item_table ADD COLUMN quantity REAL;
+ALTER TABLE shopping_item_table ADD COLUMN unit TEXT;
+ALTER TABLE shopping_item_table ADD COLUMN unitPrice REAL;
