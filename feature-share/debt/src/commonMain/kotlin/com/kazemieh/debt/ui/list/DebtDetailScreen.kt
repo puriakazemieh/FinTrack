@@ -78,10 +78,7 @@ internal fun DebtDetailSheet(
             else stringResource(if (receivable) Res.string.action_collect_credit else Res.string.action_pay_debt),
         onPrimaryClick = onSettle,
         trailingContent = {
-            IconButton(onClick = onEdit) { Icon(DesignIcons.Pencil, stringResource(Res.string.edit)) }
-            IconButton(onClick = onDelete) {
-                Icon(DesignIcons.Trash2, stringResource(Res.string.delete), tint = MaterialTheme.colorScheme.error)
-            }
+            RecordActionsMenu(item.person.name, onEdit, onDelete)
         }
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),

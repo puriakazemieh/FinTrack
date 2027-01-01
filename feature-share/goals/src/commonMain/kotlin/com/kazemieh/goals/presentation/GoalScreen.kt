@@ -1,5 +1,7 @@
 package com.kazemieh.goals.presentation
 
+import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
+import com.kazemieh.designsystem.component.surface.RecordActionsMenu
 import com.kazemieh.designsystem.component.surface.ActionMenuItem
 import com.kazemieh.designsystem.component.surface.ListOptionsMenu
 import com.kazemieh.designsystem.component.surface.RecordDescription
@@ -62,6 +64,7 @@ import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GoalScreen(
     viewModel: GoalViewModel = koinViewModel(),
@@ -77,6 +80,7 @@ fun GoalScreen(
     var amountToAdd by rememberSaveable { mutableStateOf("") }
 
     var detailGoalId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var goalToDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showStages by rememberSaveable { mutableStateOf(false) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var showBaskets by rememberSaveable { mutableStateOf(false) }
@@ -221,11 +225,24 @@ fun GoalScreen(
                     detailGoalId = null
                     viewModel.onIntent(GoalIntent.ShowAddGoal(goal))
                 },
+                onDelete = { goalToDeleteId = goal.id },
                 onContribution = {
                     detailGoalId = null
                     selectedGoalId = goal.id
                     amountToAdd = ""
                     showAddAmountDialog = true
+                }
+            )
+        }
+
+        state.goals.firstOrNull { it.id == goalToDeleteId }?.let { goal ->
+            DeleteBottomSheet(
+                itemName = goal.name,
+                dismissClicked = { goalToDeleteId = null },
+                confirmClicked = {
+                    viewModel.onIntent(GoalIntent.DeleteGoal(goal.id))
+                    goalToDeleteId = null
+                    detailGoalId = null
                 }
             )
         }
@@ -603,6 +620,7 @@ private fun ManageBasketsBottomSheet(
     var showAddDialog by rememberSaveable { mutableStateOf(createImmediately) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val editingBasket = baskets.find { it.id == editingId }
+    var basketToDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
 
     val colors = LocalFintrackColors.current
@@ -644,21 +662,31 @@ private fun ManageBasketsBottomSheet(
                     FintrackCard(Modifier.fillMaxWidth(), padding = 8.dp) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             FintrackBodyMediumText(text = basket.name, modifier = Modifier.weight(1f))
-                            IconButton(onClick = {
-                                editingId = basket.id
-                                name = basket.name
-                                showAddDialog = true
-                            }) {
-                                Icon(DesignIcons.Pencil, stringResource(Res.string.edit), tint = colors.accent)
-                            }
-                            IconButton(onClick = { onDelete(basket.id) }) {
-                                Icon(DesignIcons.Trash2, stringResource(Res.string.delete), tint = MaterialTheme.colorScheme.error)
-                            }
+                            RecordActionsMenu(
+                                name = basket.name,
+                                onEdit = {
+                                    editingId = basket.id
+                                    name = basket.name
+                                    showAddDialog = true
+                                },
+                                onDelete = { basketToDeleteId = basket.id }
+                            )
                         }
                     }
                 }
             }
         }
+    }
+
+    baskets.firstOrNull { it.id == basketToDeleteId }?.let { basket ->
+        DeleteBottomSheet(
+            itemName = basket.name,
+            dismissClicked = { basketToDeleteId = null },
+            confirmClicked = {
+                onDelete(basket.id)
+                basketToDeleteId = null
+            }
+        )
     }
 }
 
@@ -722,6 +750,7 @@ private fun GoalDetailSheet(
     basket: String?,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
+    onDelete: () -> Unit,
     onContribution: () -> Unit
 ) {
     SheetFrame(
@@ -730,7 +759,7 @@ private fun GoalDetailSheet(
         primaryButtonText = stringResource(Res.string.savings_increase),
         onPrimaryClick = onContribution,
         trailingContent = {
-            IconButton(onClick = onEdit) { Icon(DesignIcons.Pencil, stringResource(Res.string.edit)) }
+            RecordActionsMenu(goal.name, onEdit, onDelete)
         }
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),

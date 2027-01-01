@@ -1,11 +1,11 @@
 package com.kazemieh.fixed_expense.ui.list
 
+import com.kazemieh.designsystem.component.surface.RecordActionsMenu
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -45,10 +45,7 @@ internal fun FixedExpenseDetailSheet(
         onDismiss = onDismiss,
         closeAtEnd = true,
         trailingContent = {
-            IconButton(onClick = onEdit) { Icon(DesignIcons.Pencil, stringResource(Res.string.edit)) }
-            IconButton(onClick = onDelete) {
-                Icon(DesignIcons.Trash2, stringResource(Res.string.delete), tint = MaterialTheme.colorScheme.error)
-            }
+            RecordActionsMenu(expense.displayTitle(), onEdit, onDelete)
         }
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),

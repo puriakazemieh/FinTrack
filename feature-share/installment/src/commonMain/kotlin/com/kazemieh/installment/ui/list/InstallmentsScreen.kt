@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
@@ -411,7 +410,6 @@ private fun InstallmentContractCard(
     val reminderMsg = stringResource(Res.string.notif_installment_desc, installment.title)
     val remainingAmount = installment.remainingLoanBalance
     val progressFraction = (displayInfo.percentage / 100f).coerceIn(0f, 1f)
-    var menuExpanded by remember(installment.id) { mutableStateOf(false) }
 
     FintrackCard(
         modifier = Modifier
@@ -449,28 +447,11 @@ private fun InstallmentContractCard(
                         )
                     }
                 }
-                Box {
-                    IconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(Res.string.entity_actions, installment.title),
-                            tint = surfaceColors.text2
-                        )
-                    }
-                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                        DropdownMenuItem(
-                            text = { FintrackBodyMediumText(stringResource(Res.string.edit)) },
-                            onClick = { menuExpanded = false; onEdit(installment.id) }
-                        )
-                        DropdownMenuItem(
-                            text = { FintrackBodyMediumText(stringResource(Res.string.delete), color = FintrackRed) },
-                            onClick = { menuExpanded = false; onDelete(installment) }
-                        )
-                    }
-                }
+                RecordActionsMenu(
+                    name = installment.title,
+                    onEdit = { onEdit(installment.id) },
+                    onDelete = { onDelete(installment) }
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

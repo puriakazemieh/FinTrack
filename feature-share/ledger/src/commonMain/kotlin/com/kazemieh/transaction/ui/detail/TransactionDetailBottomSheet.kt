@@ -66,9 +66,13 @@ fun TransactionDetailBottomSheet(
             primaryLabel = stringResource(Res.string.a11y_close),
             onPrimaryClick = onDismiss,
             trailingContent = {
-                IconButton(onClick = { onDelete(transactionWithRelations) }) {
-                    Icon(DesignIcons.Trash2, stringResource(Res.string.btn_delete_transaction), tint = palette.text)
-                }
+                RecordActionsMenu(
+                    name = stringResource(Res.string.receipt_title),
+                    onEdit = { onEdit(transactionWithRelations) },
+                    onDelete = { onDelete(transactionWithRelations) },
+                    editLabel = stringResource(Res.string.btn_edit_transaction),
+                    deleteLabel = stringResource(Res.string.btn_delete_transaction)
+                )
             }
         ) {
             LazyColumn(

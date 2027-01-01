@@ -234,6 +234,10 @@ fun AssetsListScreen(
                 selectedAssetForHistory = null
                 viewModel.onIntent(AssetIntent.ActionSelected("edit"))
                 onAddAsset(asset.id)
+            },
+            onDelete = { lot ->
+                viewModel.onIntent(AssetIntent.ActionSelected("delete"))
+                assetPendingDeletion = lot
             }
         )
     }
@@ -251,31 +255,24 @@ fun AssetsListScreen(
     }
 
     transactionToDelete?.let { asset ->
-        DeleteBottomSheet(
-            title = stringResource(Res.string.title_delete_linked_transaction),
-            itemName = asset.name,
-            itemType = stringResource(Res.string.label_asset_linked_transaction),
-            confirmButtonText = stringResource(Res.string.btn_yes_delete),
-            dismissButtonText = stringResource(Res.string.btn_no_asset_only),
-            dismissClicked = {
-                viewModel.onIntent(
-                    AssetIntent.DeleteAsset(
-                        asset.id ?: 0L,
-                        deleteTransaction = false
-                    )
-                )
+        val id = asset.id
+        if (id != null) {
+            fun delete(deleteTransaction: Boolean) {
+                viewModel.onIntent(AssetIntent.DeleteAsset(id, deleteTransaction))
                 transactionToDelete = null
-            },
-            confirmClicked = {
-                viewModel.onIntent(
-                    AssetIntent.DeleteAsset(
-                        asset.id ?: 0L,
-                        deleteTransaction = true
-                    )
-                )
-                transactionToDelete = null
+                selectedAssetForHistory = null
             }
-        )
+            DeleteBottomSheet(
+                title = stringResource(Res.string.title_delete_linked_transaction),
+                itemName = asset.name,
+                itemType = stringResource(Res.string.label_asset_linked_transaction),
+                confirmButtonText = stringResource(Res.string.btn_yes_delete),
+                secondaryButtonText = stringResource(Res.string.btn_no_asset_only),
+                dismissClicked = { transactionToDelete = null },
+                secondaryClicked = { delete(false) },
+                confirmClicked = { delete(true) }
+            )
+        }
     }
 
     if (showAssetFilter) {

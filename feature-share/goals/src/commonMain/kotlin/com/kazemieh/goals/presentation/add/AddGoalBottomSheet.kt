@@ -1,5 +1,6 @@
 package com.kazemieh.goals.presentation.add
 
+import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.designsystem.component.withContentAlignment
 import com.kazemieh.designsystem.component.surface.requiredFormFields
 import fintrack.core.designsystem.generated.resources.form_invalid_number
@@ -317,6 +318,7 @@ fun AddGoalContent(
                 showGoalTypePicker = false
             },
             onAddTemplate = { onIntent(AddGoalIntent.AddTemplate(it)) },
+            onUpdateTemplate = { onIntent(AddGoalIntent.UpdateTemplate(it)) },
             onDeleteTemplate = { onIntent(AddGoalIntent.DeleteTemplate(it)) },
             onDismiss = { showGoalTypePicker = false }
         )
@@ -391,6 +393,7 @@ private fun GoalTypePickerSheet(
     onSelectType: (GoalType) -> Unit,
     onSelectTemplate: (GoalTemplate) -> Unit,
     onAddTemplate: (GoalTemplate) -> Unit,
+    onUpdateTemplate: (GoalTemplate) -> Unit,
     onDeleteTemplate: (Long) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -403,14 +406,14 @@ private fun GoalTypePickerSheet(
         GoalType.INVESTMENT to Res.string.goal_type_investment
     )
 
-    var showAddDialog by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
+    var templateDraft by remember { mutableStateOf<GoalTemplate?>(null) }
+    var templateToDelete by remember { mutableStateOf<GoalTemplate?>(null) }
 
     SheetFrame(
         title = stringResource(Res.string.label_type_goal),
         onDismiss = onDismiss,
         primaryButtonText = stringResource(Res.string.label_add_goal_type),
-        onPrimaryClick = { showAddDialog = true }
+        onPrimaryClick = { templateDraft = GoalTemplate(name = "") }
     ) {
         LazyColumn(modifier = Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
@@ -442,29 +445,35 @@ private fun GoalTypePickerSheet(
                                 onToggle = { onSelectTemplate(template) }
                             )
                         }
-                        IconButton(onClick = { onDeleteTemplate(template.id) }) {
-                            Icon(Icons.Default.Delete, null, tint = Color.Red, modifier = Modifier.size(20.dp))
-                        }
+                        RecordActionsMenu(
+                            name = template.name,
+                            onEdit = { templateDraft = template },
+                            onDelete = { templateToDelete = template }
+                        )
                     }
                 }
             }
         }
     }
 
-    if (showAddDialog) {
+    templateDraft?.let { template ->
+        var name by remember(template) { mutableStateOf(template.name) }
+        val adding = template.id == 0L
         AlertDialog(
-            onDismissRequest = { showAddDialog = false },
+            onDismissRequest = { templateDraft = null },
             confirmButton = {
-                TextButton(onClick = {
-                    if (name.isNotEmpty()) {
-                        onAddTemplate(GoalTemplate(name = name))
-                        showAddDialog = false
+                TextButton(
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        val updated = template.copy(name = name.trim())
+                        if (adding) onAddTemplate(updated) else onUpdateTemplate(updated)
+                        templateDraft = null
                     }
-                }) {
-                    Text(stringResource(Res.string.confirm))
+                ) {
+                    Text(stringResource(if (adding) Res.string.confirm else Res.string.entity_save_changes))
                 }
             },
-            title = { Text(stringResource(Res.string.label_add_goal_type)) },
+            title = { Text(stringResource(if (adding) Res.string.label_add_goal_type else Res.string.edit)) },
             text = {
                 OutlinedTextField(
                     value = name,
@@ -472,6 +481,16 @@ private fun GoalTypePickerSheet(
                     label = { Text(stringResource(Res.string.label_title)) },
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+        )
+    }
+    templateToDelete?.let { template ->
+        DeleteBottomSheet(
+            itemName = template.name,
+            dismissClicked = { templateToDelete = null },
+            confirmClicked = {
+                templateToDelete = null
+                onDeleteTemplate(template.id)
             }
         )
     }

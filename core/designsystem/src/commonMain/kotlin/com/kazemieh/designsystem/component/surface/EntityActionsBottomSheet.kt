@@ -48,8 +48,60 @@ fun EntityActionsBottomSheet(
         onFilter?.let { action ->
             ActionMenuItem(stringResource(Res.string.entity_view_transactions), DesignIcons.ListFilter) { perform(action) }
         }
-        ActionMenuItem(stringResource(Res.string.edit), DesignIcons.Pencil) { perform(onEdit) }
-        if (!isDefault) ActionMenuItem(stringResource(Res.string.delete), DesignIcons.Trash2, destructive = true) { perform(onDelete) }
+        RecordActionItems(onDismiss, onEdit, onDelete.takeUnless { isDefault })
+    }
+}
+
+@Composable
+fun RecordActionsMenu(
+    name: String,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+    editLabel: String = stringResource(Res.string.edit),
+    deleteLabel: String = stringResource(Res.string.delete),
+    additionalActions: @Composable (dismiss: () -> Unit) -> Unit = {}
+) {
+    HeaderActionMenu(stringResource(Res.string.entity_actions, name)) { dismiss ->
+        additionalActions(dismiss)
+        RecordActionItems(dismiss, onEdit, onDelete, editLabel, deleteLabel)
+    }
+}
+
+@Composable
+fun RecordActionsSheet(
+    name: String,
+    onDismiss: () -> Unit,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+    editLabel: String = stringResource(Res.string.edit),
+    deleteLabel: String = stringResource(Res.string.delete),
+    additionalActions: @Composable () -> Unit = {}
+) {
+    ActionMenuSheet(title = stringResource(Res.string.entity_actions, name), onDismiss = onDismiss) {
+        additionalActions()
+        RecordActionItems(onDismiss, onEdit, onDelete, editLabel, deleteLabel)
+    }
+}
+
+@Composable
+private fun RecordActionItems(
+    onDismiss: () -> Unit,
+    onEdit: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+    editLabel: String = stringResource(Res.string.edit),
+    deleteLabel: String = stringResource(Res.string.delete)
+) {
+    onEdit?.let { edit ->
+        ActionMenuItem(editLabel, DesignIcons.Pencil) {
+            onDismiss()
+            edit()
+        }
+    }
+    onDelete?.let { delete ->
+        ActionMenuItem(deleteLabel, DesignIcons.Trash2, destructive = true) {
+            onDismiss()
+            delete()
+        }
     }
 }
 

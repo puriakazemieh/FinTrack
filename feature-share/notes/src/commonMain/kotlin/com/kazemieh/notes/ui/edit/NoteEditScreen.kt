@@ -1,5 +1,6 @@
 package com.kazemieh.notes.ui.edit
 
+import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import androidx.compose.runtime.remember
 import org.koin.compose.koinInject
 import com.kazemieh.domain.usecase.ObserveMostUsedTagsUseCase
@@ -66,7 +67,7 @@ fun NoteEditScreen(
     LaunchedEffect(Unit) {
         viewModel.effect.collectLatest { effect ->
             when (effect) {
-                NoteEditEffect.SaveSuccess -> onBack()
+                NoteEditEffect.SaveSuccess, NoteEditEffect.DeleteSuccess -> onBack()
                 is NoteEditEffect.ShowError -> {}
             }
         }
@@ -83,6 +84,7 @@ fun NoteEditScreen(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun NoteEditContent(
     viewModel: NoteEditViewModel,
@@ -99,6 +101,7 @@ fun NoteEditContent(
     val showTimePicker = remember { mutableStateOf(false) }
     var showColorPicker by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember(noteId) { mutableStateOf(false) }
     var pendingReminderDate by remember { mutableStateOf<Long?>(null) }
 
     val canSave = !state.isUnavailable && !state.isUnlockRequired && (noteId == 0L || state.id == noteId)
@@ -111,7 +114,7 @@ fun NoteEditContent(
     }
 
     PlatformBackHandler(
-        enabled = !showDiscardDialog && !showTagSheet && !showDatePicker.value && !showTimePicker.value,
+        enabled = !showDiscardDialog && !showDeleteDialog && !showTagSheet && !showDatePicker.value && !showTimePicker.value,
         onBack = requestClose
     )
 
@@ -126,6 +129,14 @@ fun NoteEditContent(
         primaryEnabled = canSave,
         isLoading = state.isLoading,
         feedbackText = state.loadError?.asString(),
+        trailingContent = {
+            if (noteId > 0L && canSave && !state.isLoading) {
+                RecordActionsMenu(
+                    name = state.title.ifBlank { stringResource(Res.string.edit_note) },
+                    onDelete = { showDeleteDialog = true }
+                )
+            }
+        },
         onPrimaryClick = { viewModel.onIntent(NoteEditIntent.OnSave) },
         onClose = requestClose,
         showHero = false,
@@ -269,6 +280,17 @@ fun NoteEditContent(
 
             Spacer(Modifier.height(16.dp))
         }
+    }
+
+    if (showDeleteDialog) {
+        DeleteBottomSheet(
+            itemName = state.title,
+            dismissClicked = { showDeleteDialog = false },
+            confirmClicked = {
+                showDeleteDialog = false
+                viewModel.onIntent(NoteEditIntent.OnDelete)
+            }
+        )
     }
 
     if (showDiscardDialog) {

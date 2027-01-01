@@ -52,6 +52,7 @@ sealed interface AddGoalIntent {
     
     // Management
     data class AddTemplate(val template: GoalTemplate) : AddGoalIntent
+    data class UpdateTemplate(val template: GoalTemplate) : AddGoalIntent
     data class DeleteTemplate(val id: Long) : AddGoalIntent
     data class AddBasket(val basket: GoalBasket) : AddGoalIntent
     data class DeleteBasket(val id: Long) : AddGoalIntent

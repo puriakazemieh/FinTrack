@@ -23,15 +23,13 @@ import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.util.DateUtils
 import com.kazemieh.common.withLRM
-import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.*
-import com.kazemieh.designsystem.component.surface.ActionMenuItem
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.FintrackScreen
-import com.kazemieh.designsystem.component.surface.HeaderActionMenu
+import com.kazemieh.designsystem.component.surface.RecordActionsMenu
 import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.money.Currency
 import com.kazemieh.money.MoneyFormatter
@@ -88,12 +86,7 @@ internal fun BudgetDetailScreen(
             title = title,
             onBack = onDismiss,
             trailingContent = {
-                HeaderActionMenu(stringResource(Res.string.entity_actions, title)) { dismiss ->
-                    ActionMenuItem(stringResource(Res.string.delete), DesignIcons.Trash2, destructive = true) {
-                        dismiss()
-                        onDelete()
-                    }
-                }
+                RecordActionsMenu(title, onEdit, onDelete)
             }
         ) {
             Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(bottom = 8.dp)) {

@@ -65,6 +65,9 @@ import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.ListAddButton
+import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
+import com.kazemieh.designsystem.component.surface.HeaderIcon
+import com.kazemieh.designsystem.component.surface.RecordActionsSheet
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordRow
 import com.kazemieh.designsystem.component.surface.SearchBar
@@ -77,6 +80,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.round
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CurrencyConverterScreen(
     initialMarketCode: String? = null,
@@ -100,6 +104,7 @@ fun CurrencyConverterScreen(
     var showMenu by rememberSaveable { mutableStateOf(false) }
     var picker by rememberSaveable { mutableStateOf<ConverterSide?>(null) }
     var favoriteOptions by rememberSaveable { mutableStateOf<String?>(null) }
+    var favoriteToDelete by rememberSaveable { mutableStateOf<String?>(null) }
     val from = state.fromRate
     val to = state.toRate
     val ready = from != null && to != null && from.price > 0 && to.price > 0 && state.availableRates.size > 1
@@ -235,17 +240,23 @@ fun CurrencyConverterScreen(
         )
     }
     state.favoritePairs.firstOrNull { it.key == favoriteOptions }?.let { pair ->
-        FavoritePairOptions(
-            pair,
-            onEdit = {
-                favoriteOptions = null
-                viewModel.onIntent(CurrencyConverterIntent.OpenFavoriteEditor(pair))
-            },
-            onRemove = {
-                favoriteOptions = null
+        RecordActionsSheet(
+            name = stringResource(Res.string.currency_converter_pair_names, pair.fromName, pair.toName),
+            onDismiss = { favoriteOptions = null },
+            onEdit = { viewModel.onIntent(CurrencyConverterIntent.OpenFavoriteEditor(pair)) },
+            onDelete = { favoriteToDelete = pair.key },
+            editLabel = stringResource(Res.string.converter_edit_favorite),
+            deleteLabel = stringResource(Res.string.pair_remove)
+        )
+    }
+    state.favoritePairs.firstOrNull { it.key == favoriteToDelete }?.let { pair ->
+        DeleteBottomSheet(
+            itemName = stringResource(Res.string.currency_converter_pair_names, pair.fromName, pair.toName),
+            dismissClicked = { favoriteToDelete = null },
+            confirmClicked = {
+                favoriteToDelete = null
                 viewModel.onIntent(CurrencyConverterIntent.RemoveFavorite(pair.key))
-            },
-            onDismiss = { favoriteOptions = null }
+            }
         )
     }
 }
@@ -255,7 +266,8 @@ private fun FavoritePairRow(pair: FavoritePair, first: Boolean, last: Boolean, o
     val colors = LocalFintrackColors.current
     val top = if (first) 22.dp else 0.dp
     val bottom = if (last) 22.dp else 0.dp
-    val options = stringResource(Res.string.converter_pair_action)
+    val name = stringResource(Res.string.currency_converter_pair_names, pair.fromName, pair.toName)
+    val options = stringResource(Res.string.entity_actions, name)
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(colors.cardSurface)
             .combinedClickable(onClick = onOpen, onLongClickLabel = options, onLongClick = onOptions)
@@ -269,13 +281,13 @@ private fun FavoritePairRow(pair: FavoritePair, first: Boolean, last: Boolean, o
             Icon(DesignIcons.Star, null, tint = colors.accent, modifier = Modifier.size(21.dp))
         }
         Column(Modifier.weight(1f)) {
-            FintrackBodyMediumText(stringResource(Res.string.currency_converter_pair_names, pair.fromName, pair.toName),
+            FintrackBodyMediumText(name,
                 fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             if (!pair.available) {
                 FintrackLabelSmallText(stringResource(Res.string.converter_pair_unavailable), color = colors.text2)
             }
         }
-        Icon(DesignIcons.ChevronRight, null, tint = colors.text2, modifier = Modifier.size(18.dp))
+        HeaderIcon(DesignIcons.Ellipsis, options, onOptions)
     }
 }
 
@@ -320,26 +332,6 @@ private fun FavoritePairEditor(
             feedback?.let { resource -> item {
                 FintrackBodyMediumText(stringResource(resource), color = MaterialTheme.colorScheme.error)
             } }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FavoritePairOptions(pair: FavoritePair, onEdit: () -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
-    SheetFrame(
-        title = stringResource(Res.string.currency_converter_pair_names, pair.fromName, pair.toName),
-        onDismiss = onDismiss,
-        modifier = Modifier.navigationBarsPadding(),
-        closeAtEnd = true
-    ) {
-        RecordGroup {
-            RecordRow(stringResource(Res.string.converter_edit_favorite), onClick = onEdit) {
-                Icon(DesignIcons.Pencil, null, tint = LocalFintrackColors.current.accent)
-            }
-            RecordRow(stringResource(Res.string.pair_remove), onClick = onRemove) {
-                Icon(DesignIcons.Trash2, null, tint = MaterialTheme.colorScheme.error)
-            }
         }
     }
 }

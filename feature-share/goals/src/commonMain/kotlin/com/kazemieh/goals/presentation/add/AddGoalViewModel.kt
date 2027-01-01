@@ -97,7 +97,13 @@ class AddGoalViewModel(
             is AddGoalIntent.UpdateBasketId -> _state.update { it.copy(basketId = intent.id) }
             
             is AddGoalIntent.AddTemplate -> viewModelScope.launch { goalUseCases.addGoalTemplate(intent.template) }
-            is AddGoalIntent.DeleteTemplate -> viewModelScope.launch { goalUseCases.deleteGoalTemplate(intent.id) }
+            is AddGoalIntent.UpdateTemplate -> viewModelScope.launch { goalUseCases.updateGoalTemplate(intent.template) }
+            is AddGoalIntent.DeleteTemplate -> viewModelScope.launch {
+                goalUseCases.deleteGoalTemplate(intent.id)
+                _state.update { state ->
+                    if (state.templateId == intent.id) state.copy(templateId = null) else state
+                }
+            }
             is AddGoalIntent.AddBasket -> viewModelScope.launch { goalUseCases.addGoalBasket(intent.basket) }
             is AddGoalIntent.DeleteBasket -> viewModelScope.launch { goalUseCases.deleteGoalBasket(intent.id) }
             

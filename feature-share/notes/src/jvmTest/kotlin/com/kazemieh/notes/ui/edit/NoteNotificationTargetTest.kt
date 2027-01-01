@@ -38,7 +38,8 @@ class NoteNotificationTargetTest {
         }
         vm = NoteEditViewModel(NoOpAnalyticsService(), GetNoteByIdUseCase(repository),
             AddNoteUseCase(repository), UpdateNoteUseCase(repository), ObserveTagsUseCase(transactions),
-            scheduler, ToggleNotePinUseCase(repository), ToggleNoteLockUseCase(repository))
+            scheduler, ToggleNotePinUseCase(repository), ToggleNoteLockUseCase(repository),
+            DeleteNoteUseCase(repository, scheduler))
     }
 
     @AfterTest fun tearDown() { vm.viewModelScope.cancel(); Dispatchers.resetMain() }

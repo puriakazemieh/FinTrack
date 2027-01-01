@@ -2,6 +2,17 @@
 
 [مقایسهٔ تعاملی با صفحهٔ مرجع](evidence/index.html) · [جدول بررسی رنگ زمینه](evidence/pairs.csv) · [فهرست فریم‌ها](screens.csv)
 
+## منوی مشترک ویرایش و حذف موارد ثبت‌شده
+
+- عملیات منبع، دسته، شخص، برچسب، بودجه، هزینهٔ ثابت، هدف، خرید، بدهی و طلب، چک، قسط، دارایی، یادداشت و تراکنش از الگوی مشترک `RecordActionsMenu` و `RecordActionsSheet` استفاده می‌کند. آیکن سه‌نقطه باتم‌شیت عملیات همان مورد را باز می‌کند و گزینهٔ حذف با رنگ خطا مشخص است.
+- در جزئیات هدف، حذف با تأیید اضافه شد. سبدها و نوع‌های سفارشی هدف هم منوی ویرایش و حذف دارند. منتخب‌های مبدل ارز و عمل حذف یادداشت در صفحهٔ ویرایش از همان الگو پیروی می‌کنند.
+- حذف بودجه دامنهٔ دوره یا سری را حفظ می‌کند. برای حذف منبع و دستهٔ پیش‌فرض ابتدا باید مورد دیگری پیش‌فرض شود. در حذف دارایی، «لغو» و بستن تأییدیه هیچ حذفی انجام نمی‌دهد. «خیر، فقط دارایی» دارایی را جداگانه حذف می‌کند.
+- ساخت `DirectDebug` و بستهٔ آزمون موفق بود. در شبیه‌ساز اندروید API 37 با زبان فارسی، آزمون‌های `entityDetailActions`، `entityReorderMenu`، `noteRecordActions`، `relatedTransactionReceipts` و `otherTransactionReceipts` در دو تم گذشتند. [منوی یادداشت روشن](evidence/qa/details-record-actions-note-light.png) · [منوی یادداشت تاریک](evidence/qa/details-record-actions-note-dark.png) · [منوی رسید روشن](evidence/qa/details-record-actions-transaction-light.png) · [منوی رسید تاریک](evidence/qa/details-record-actions-transaction-dark.png)
+- در هر دو تم، `toolRecordActions` عملیات و لغو حذف برای هزینهٔ ثابت، خرید، بدهی، چک و قسط را بررسی کرد. `assetRecordActions` ورود به ویرایش و ماندن رکورد پس از بستن مرحلهٔ دوم حذف را تأیید کرد. [هزینهٔ ثابت روشن](evidence/qa/details-record-actions-fixed-light.png) · [هزینهٔ ثابت تاریک](evidence/qa/details-record-actions-fixed-dark.png) · [دارایی روشن](evidence/qa/details-record-actions-asset-light.png) · [دارایی تاریک](evidence/qa/details-record-actions-asset-dark.png)
+- در هر دو تم، `budgetDetailDelete` و `budgetDetailDeleteSeries` ویرایش، لغو حذف، حذف دوره یا سری و حفظ شناسهٔ تراکنش‌ها را بررسی کردند. `goalRecordActions` و `converterRecordActions` ورود به ویرایش، لغو حذف و حذف تأییدشده را بررسی کردند. [منوی بودجه روشن](evidence/qa/details-record-actions-budget-light.png) · [منوی بودجه تاریک](evidence/qa/details-record-actions-budget-dark.png) · [منوی هدف روشن](evidence/qa/details-record-actions-goal-light.png) · [منوی هدف تاریک](evidence/qa/details-record-actions-goal-dark.png) · [منوی مبدل روشن](evidence/qa/details-record-actions-converter-light.png) · [منوی مبدل تاریک](evidence/qa/details-record-actions-converter-dark.png)
+- حذف یادداشت در نمای ۳۲۰dp با فونت ۱۲۵٪ در تم تاریک هم آزموده شد. [منوی یادداشت در نمای کوچک](evidence/qa/details-record-actions-note-compact-dark.png)
+- آزمون‌های قدیمی `goalDesign` و `converterDesign` در مرحله‌ای که دنبال فیلد متنی مبلغ می‌گردند متوقف شدند. آزمون‌های اختصاصی بالا مسیر عملیات رکورد را مستقیماً اجرا کردند. ویرایش سبد و نوع سفارشی هدف در این نوبت بازبینی کد شد.
+
 ## منوی مشترک فهرست ابزارها
 
 - منوی سه‌نقطه در خرید، هزینهٔ ثابت، بودجه، بدهی و طلب، چک، اقساط، دارایی، یادداشت و هدف با همان برگهٔ عملیات فهرست‌های مدیریت باز می‌شود. هر فهرست گزینه‌های مرتبط با خودش را دارد.

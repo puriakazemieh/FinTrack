@@ -1,6 +1,5 @@
 package com.kazemieh.designsystem.component.surface
 
-import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -73,18 +72,7 @@ fun RecordDetail(
         if (monthlyHistory) transactions.map(::month) else emptyList()
     }
     FintrackScreen(title = name, onBack = onBack, trailingContent = {
-        HeaderActionMenu(stringResource(Res.string.entity_actions, name)) { dismiss ->
-            ActionMenuItem(stringResource(Res.string.edit), DesignIcons.Pencil) {
-                dismiss()
-                onEdit()
-            }
-            if (onDelete != null) {
-                ActionMenuItem(stringResource(Res.string.delete), DesignIcons.Trash2, destructive = true) {
-                    dismiss()
-                    onDelete()
-                }
-            }
-        }
+        RecordActionsMenu(name, onEdit, onDelete)
     }) {
         Column(Modifier.fillMaxSize()) {
             summary()

@@ -191,20 +191,16 @@ fun PersonDetailScreen(
                         }
                     ) { item ->
                         DebtRecordCard(item, actions = {
-                            HeaderActionMenu(stringResource(Res.string.entity_actions, item.person.name)) { dismiss ->
+                            RecordActionsMenu(
+                                name = item.person.name,
+                                onEdit = { editDebt(item.debt.id) },
+                                onDelete = { debtToDelete = item.debt.id }
+                            ) { dismiss ->
                                 if (!item.debt.isSettled) {
                                     ActionMenuItem(stringResource(Res.string.settle_debt), DesignIcons.Check) {
                                         dismiss()
                                         pendingSettlement = item.debt.id
                                     }
-                                }
-                                ActionMenuItem(stringResource(Res.string.edit), DesignIcons.Pencil) {
-                                    dismiss()
-                                    editDebt(item.debt.id)
-                                }
-                                ActionMenuItem(stringResource(Res.string.delete), DesignIcons.Trash2, destructive = true) {
-                                    dismiss()
-                                    debtToDelete = item.debt.id
                                 }
                             }
                         }) { editDebt(item.debt.id) }

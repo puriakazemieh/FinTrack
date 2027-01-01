@@ -56,16 +56,7 @@ internal fun InstallmentScheduleScreen(
         title = stringResource(Res.string.schedule_overview),
         onBack = onDismiss,
         trailingContent = {
-            HeaderActionMenu(stringResource(Res.string.entity_actions, installment.title)) { dismiss ->
-                ActionMenuItem(stringResource(Res.string.edit), DesignIcons.Pencil) {
-                    dismiss()
-                    onEdit()
-                }
-                ActionMenuItem(stringResource(Res.string.delete), DesignIcons.Trash2, destructive = true) {
-                    dismiss()
-                    onDelete()
-                }
-            }
+            RecordActionsMenu(installment.title, onEdit, onDelete)
         }
     ) {
         Column(Modifier.fillMaxSize()) {

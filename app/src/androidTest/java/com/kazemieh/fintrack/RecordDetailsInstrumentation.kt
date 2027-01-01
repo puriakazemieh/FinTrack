@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -368,8 +368,12 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         await(receipt)
                         await(purchase)
                         await("ویرایش تراکنش")
-                        await("حذف تراکنش")
                         capture("transaction-receipt-$key")
+                        tap("عملیات $receipt")
+                        await("حذف تراکنش")
+                        if (key == "budget") capture("record-actions-transaction")
+                        back()
+                        await(receipt)
                     }
                     fun returnToList() {
                         back()
@@ -396,6 +400,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             openReceipt(key)
                             when (key) {
                                 "budget" -> {
+                                    tap("عملیات $receipt")
                                     tap("حذف تراکنش")
                                     await("حذف این تراکنش؟")
                                     tap("لغو")
@@ -2465,9 +2470,157 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     if (nodes().none { it.matches("پس‌انداز آموزشی") }) scroll()
                     tap("پس‌انداز آموزشی")
                     await("افزایش پس‌انداز")
+                    tap("عملیات پس‌انداز آموزشی")
+                    await("حذف")
+                    capture("record-actions-goal")
                     tap("ویرایش")
                     await("ذخیره هدف")
                     await("persisted target") { it.hasValue("25000000") }
+                    passed++
+                }
+                "goalRecordActions" -> {
+                    stage = section
+                    val title = "سفر"
+                    val repo = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.GoalRepository>()
+                    val id = kotlinx.coroutines.runBlocking { repo.observeGoals().first().single { it.name == title }.id }
+                    setField(await("tool search") { it.isEditable }, "هدف‌ها")
+                    tap("هدف‌ها")
+                    tap(title)
+                    tap("عملیات $title")
+                    capture("record-actions-goal")
+                    tap("ویرایش")
+                    await("ذخیره هدف")
+                    back()
+                    tap(title)
+                    tap("عملیات $title")
+                    tap("حذف")
+                    tap("لغو")
+                    await("افزایش پس‌انداز")
+                    kotlinx.coroutines.runBlocking { check(repo.getGoalById(id) != null) }
+                    tap("عملیات $title")
+                    tap("حذف")
+                    tap("تایید")
+                    kotlinx.coroutines.runBlocking {
+                        kotlinx.coroutines.withTimeout(5000) {
+                            repo.observeGoals().first { goals -> goals.none { it.id == id } }
+                        }
+                    }
+                    passed++
+                }
+                "converterRecordActions" -> {
+                    stage = section
+                    val pair = "یورو به تومان"
+                    setField(await("tool search") { it.isEditable }, "مبدل ارز")
+                    tap("مبدل ارز")
+                    await("از دلار آمریکا")
+                    if (nodes().none { it.matches("عملیات $pair") }) scroll()
+                    fun openActions() = tap("عملیات $pair")
+                    openActions()
+                    await("ویرایش جفت ارزی")
+                    capture("record-actions-converter")
+                    tap("ویرایش جفت ارزی")
+                    await("ارز مقصد")
+                    back()
+                    openActions()
+                    tap("حذف از منتخب‌ها")
+                    tap("لغو")
+                    await("عملیات $pair")
+                    openActions()
+                    tap("حذف از منتخب‌ها")
+                    tap("تایید")
+                    await("عملیات دلار آمریکا به تومان")
+                    check(nodes().none { it.matches("عملیات $pair") })
+                    passed++
+                }
+                "toolRecordActions" -> {
+                    fun verify(
+                        tool: String,
+                        listTitle: String,
+                        record: String,
+                        detail: String,
+                        key: String,
+                        open: () -> Unit = { tap(record) }
+                    ) {
+                        stage = "$section $tool"
+                        setField(await("tool search") { it.isEditable }, tool)
+                        tap(tool)
+                        open()
+                        await(detail)
+                        tap("عملیات $record")
+                        await("ویرایش")
+                        await("حذف")
+                        capture("record-actions-$key")
+                        tap("حذف")
+                        tap("لغو")
+                        await(detail)
+                        back()
+                        await("عملیات $listTitle")
+                        back()
+                        await("ابزارها")
+                        passed++
+                    }
+                    verify("هزینه ثابت", "هزینه‌های ثابت", "اجاره خانه", "افزودن به تراکنش‌ها", "fixed")
+                    verify("لیست خرید", "لیست خرید", "شیر", "علامت‌گذاری به‌عنوان خریداری‌شده", "shopping")
+                    verify("بدهی و طلب", "بدهی و طلب", "مریم احمدی", "مشاهده شخص", "debt")
+                    verify("چک‌ها", "چک‌ها", "مریم احمدی", "تغییر وضعیت", "check")
+                    verify("اقساط", "اقساط", "وام مسکن", "برنامه اقساط", "installment") {
+                        tap("عملیات اقساط")
+                        tap("فیلتر")
+                        tap("قراردادها")
+                        tap("وام مسکن")
+                    }
+                }
+                "assetRecordActions" -> {
+                    stage = section
+                    val title = "طلای ۱۸ عیار"
+                    val repo = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.AssetRepository>()
+                    val record = kotlinx.coroutines.runBlocking { repo.observeAssets().first().single { it.name == title } }
+                    setField(await("tool search") { it.isEditable }, "دارایی‌ها")
+                    tap("دارایی‌ها")
+                    tap(title)
+                    tap("عملیات $title")
+                    await("ویرایش")
+                    await("حذف")
+                    capture("record-actions-asset")
+                    tap("حذف")
+                    tap("تایید")
+                    await("پاک کردن تراکنش مرتبط")
+                    await("خیر، فقط دارایی")
+                    back()
+                    await("ویرایش دارایی")
+                    kotlinx.coroutines.runBlocking { check(repo.observeAssets().first().any { it.id == record.id }) }
+                    tap("عملیات $title")
+                    tap("ویرایش")
+                    await("مقدار / تعداد")
+                    passed++
+                }
+                "noteRecordActions" -> {
+                    stage = section
+                    val title = "یادداشت آزمایشی"
+                    val repo = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.NoteRepository>()
+                    val id = kotlinx.coroutines.runBlocking {
+                        repo.addNote(com.kazemieh.common.model.Note(title = title, content = "متن آزمایشی"))
+                    }
+                    setField(await("tool search") { it.isEditable }, "یادداشت‌ها")
+                    tap("یادداشت‌ها")
+                    tap("عملیات $title")
+                    await("حذف")
+                    capture("record-actions-note")
+                    tap("ویرایش")
+                    await("ویرایش یادداشت")
+                    tap("عملیات $title")
+                    tap("حذف")
+                    tap("لغو")
+                    await("ویرایش یادداشت")
+                    kotlinx.coroutines.runBlocking { check(repo.getNoteById(id) != null) }
+                    tap("عملیات $title")
+                    tap("حذف")
+                    tap("تایید")
+                    await("یادداشت جدید")
+                    kotlinx.coroutines.runBlocking { check(repo.getNoteById(id) == null) }
                     passed++
                 }
                 "commonListOptions" -> {
@@ -2689,6 +2842,12 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         await("همهٔ دوره‌های این بودجه")
                     }
                     tap(menu)
+                    tap("ویرایش")
+                    await("ذخیره تغییرات")
+                    back()
+                    tap("خوراک")
+                    await("خرید سوپرمارکت")
+                    tap(menu)
                     capture("budget-detail-delete-menu")
                     tap("حذف")
                     await("حذف بودجه")
@@ -2869,6 +3028,9 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("برنج")
                     await("علامت‌گذاری به‌عنوان خریداری‌شده")
                     capture("shop-detail")
+                    tap("عملیات برنج")
+                    await("حذف")
+                    capture("record-actions-shopping")
                     tap("ویرایش")
                     await("prefilled total") { it.hasValue("750000") }
                     await("prefilled unit price") { it.hasValue("300000") }
@@ -2981,6 +3143,9 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("هزینه‌های ثابت")
                     if (nodes().none { it.matches("اینترنت پشتیبان") }) scroll()
                     tap("اینترنت پشتیبان")
+                    tap("عملیات اینترنت پشتیبان")
+                    await("حذف")
+                    capture("record-actions-fixed")
                     tap("ویرایش")
                     await("saved amount") { it.hasValue("350000") }
                     kotlinx.coroutines.runBlocking {
@@ -3009,6 +3174,9 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("مریم احمدی")
                     await("مشاهده شخص")
                     capture("debt-detail")
+                    tap("عملیات مریم احمدی")
+                    await("حذف")
+                    capture("record-actions-debt")
                     tap("ویرایش")
                     await("prefilled amount") { it.hasValue("4000000") }
                     back()
@@ -3349,6 +3517,9 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         display.recycle()
                     }
                     capture("check-detail")
+                    tap("عملیات مریم احمدی")
+                    await("حذف")
+                    capture("record-actions-check")
                     tap("ویرایش")
                     await("prefilled check number") { it.hasValue("02451") }
                     back()

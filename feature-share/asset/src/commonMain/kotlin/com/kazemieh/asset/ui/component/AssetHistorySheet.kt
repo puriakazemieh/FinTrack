@@ -1,5 +1,6 @@
 package com.kazemieh.asset.ui.component
 
+import com.kazemieh.designsystem.component.surface.RecordActionsMenu
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -72,6 +72,7 @@ fun AssetHistorySheet(
     asset: Asset,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
+    onDelete: (Asset) -> Unit,
     lots: List<Asset>,
     onActions: (Asset) -> Unit,
     viewModel: AssetViewModel = koinViewModel()
@@ -107,9 +108,12 @@ fun AssetHistorySheet(
                     Icon(Icons.Default.ShowChart, stringResource(Res.string.a11y_asset_history_chart, asset.name))
                 }
             }
-            IconButton(onClick = { onActions(lots.firstOrNull { it.id == asset.id } ?: asset) }) {
-                Icon(Icons.Default.MoreVert, stringResource(Res.string.asset_actions))
-            }
+            val lot = lots.firstOrNull { it.id == asset.id } ?: asset
+            RecordActionsMenu(
+                name = lot.name.ifBlank { historyName },
+                onEdit = onEdit,
+                onDelete = if (lot.id != null) ({ onDelete(lot) }) else null
+            )
         }
     ) {
         LazyColumn(

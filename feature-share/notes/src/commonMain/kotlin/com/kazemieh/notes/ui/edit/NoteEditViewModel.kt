@@ -1,5 +1,7 @@
 package com.kazemieh.notes.ui.edit
 
+import fintrack.core.designsystem.generated.resources.entity_delete_failed
+import com.kazemieh.domain.usecase.DeleteNoteUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.model.Note
@@ -61,10 +63,12 @@ sealed interface NoteEditIntent {
     data object OnToggleLock : NoteEditIntent
     data object UnlockNote : NoteEditIntent
     data object OnSave : NoteEditIntent
+    data object OnDelete : NoteEditIntent
 }
 
 sealed interface NoteEditEffect {
     data object SaveSuccess : NoteEditEffect
+    data object DeleteSuccess : NoteEditEffect
     data class ShowError(val message: String) : NoteEditEffect
 }
 
@@ -76,7 +80,8 @@ class NoteEditViewModel(
     private val observeTags: ObserveTagsUseCase,
     private val notificationScheduler: NotificationScheduler,
     private val togglePinUseCase: ToggleNotePinUseCase,
-    private val toggleLockUseCase: ToggleNoteLockUseCase
+    private val toggleLockUseCase: ToggleNoteLockUseCase,
+    private val deleteNoteUseCase: DeleteNoteUseCase
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(NoteEditState())
@@ -137,6 +142,7 @@ class NoteEditViewModel(
             NoteEditIntent.OnToggleLock -> toggleLock()
             NoteEditIntent.UnlockNote -> unlockNote()
             NoteEditIntent.OnSave -> saveNote()
+            NoteEditIntent.OnDelete -> deleteNote()
         }
     }
 
@@ -254,6 +260,27 @@ class NoteEditViewModel(
             initialSnapshot = initialSnapshot.copy(isLocked = !current)
             viewModelScope.launch {
                 toggleLockUseCase(_state.value.id, !current)
+            }
+        }
+    }
+
+    private fun deleteNote() {
+        val id = _state.value.id.takeIf { it > 0L } ?: return
+        val generation = loadGeneration
+        _state.update { it.copy(isLoading = true, loadError = null) }
+        viewModelScope.launch {
+            try {
+                deleteNoteUseCase(id)
+                analytics.track(com.kazemieh.common.analytics.ProductEvent.NoteDeleted)
+                if (generation == loadGeneration) _effect.send(generation to NoteEditEffect.DeleteSuccess)
+            } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                if (generation == loadGeneration) {
+                    _state.update {
+                        it.copy(isLoading = false, loadError = UiText.StringResourceText(Res.string.entity_delete_failed))
+                    }
+                }
             }
         }
     }

@@ -29,7 +29,7 @@ fun AddNoteBottomSheet(
 
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
-            if (effect is NoteEditEffect.SaveSuccess) {
+            if (effect is NoteEditEffect.SaveSuccess || effect is NoteEditEffect.DeleteSuccess) {
                 onDismiss()
             }
         }

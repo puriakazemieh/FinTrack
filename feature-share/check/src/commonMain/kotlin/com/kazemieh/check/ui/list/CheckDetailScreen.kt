@@ -5,7 +5,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,10 +45,7 @@ internal fun CheckDetailSheet(
         primaryButtonText = stringResource(Res.string.label_check_change_status),
         onPrimaryClick = onStatus,
         trailingContent = {
-            IconButton(onClick = onEdit) { Icon(DesignIcons.Pencil, stringResource(Res.string.edit)) }
-            IconButton(onClick = onDelete) {
-                Icon(DesignIcons.Trash2, stringResource(Res.string.delete), tint = MaterialTheme.colorScheme.error)
-            }
+            RecordActionsMenu(checkTitle(check), onEdit, onDelete)
         }
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),

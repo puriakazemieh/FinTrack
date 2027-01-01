@@ -1,5 +1,6 @@
 package com.kazemieh.notes.ui
 
+import com.kazemieh.designsystem.component.surface.RecordActionsMenu
 import com.kazemieh.designsystem.component.surface.ListSortSheet
 import com.kazemieh.designsystem.component.surface.ListOptionsMenu
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -22,7 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -191,17 +191,12 @@ private fun NoteCard(
             .padding(16.dp)
     ) {
 
-        IconButton(
-            onClick = onLongClick, // Opens delete sheet
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .size(44.dp)
-        ) {
-            Icon(
-                imageVector = DesignIcons.Trash2,
-                contentDescription = stringResource(Res.string.delete),
-                tint = surfaceColors.text2,
-                modifier = Modifier.size(16.dp)
+        Box(Modifier.align(Alignment.TopStart)) {
+            RecordActionsMenu(
+                name = if (note.isLocked) stringResource(Res.string.calendar_locked)
+                    else note.title.ifBlank { note.content.take(20) },
+                onEdit = onClick,
+                onDelete = onLongClick
             )
         }
 
