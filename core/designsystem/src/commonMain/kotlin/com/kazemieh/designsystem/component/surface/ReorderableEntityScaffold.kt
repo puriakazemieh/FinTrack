@@ -5,9 +5,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.FintrackGreen
 import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.entity_actions
 import fintrack.core.designsystem.generated.resources.label_done
-import fintrack.core.designsystem.generated.resources.reorder_list
 import org.jetbrains.compose.resources.stringResource
 
 /** Shared actions and reorder mode for entity management lists. */
@@ -37,12 +35,7 @@ fun ReorderableEntityScaffold(
         },
         trailingContent = {
             if (!isReorderMode) {
-                HeaderActionMenu(stringResource(Res.string.entity_actions, title)) { dismiss ->
-                    ActionMenuItem(stringResource(Res.string.reorder_list), DesignIcons.GripVertical) {
-                        dismiss()
-                        onStartReorder()
-                    }
-                }
+                ListOptionsMenu(title, onReorder = onStartReorder)
             }
         }
     ) {

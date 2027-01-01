@@ -1,6 +1,14 @@
 package com.kazemieh.shopping.ui
 
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.BasicTextField
 import com.kazemieh.designsystem.component.withContentAlignment
+import com.kazemieh.designsystem.component.surface.ListFilterSheet
+import com.kazemieh.designsystem.component.surface.ListFilterSection
 import com.kazemieh.designsystem.component.surface.requiredFormFields
 import fintrack.core.designsystem.generated.resources.form_invalid_number
 
@@ -16,7 +24,6 @@ import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,22 +43,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TextButton
@@ -70,13 +68,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import com.kazemieh.designsystem.component.PersianNumberTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -105,11 +101,19 @@ import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.PlatformBackHandler
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
 import com.kazemieh.designsystem.component.surface.AddFrame
 import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.EntityItem
+import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.HeaderAction
+import com.kazemieh.designsystem.component.surface.ListOptionsMenu
+import com.kazemieh.designsystem.component.surface.ListSortSheet
+import com.kazemieh.designsystem.component.surface.ListFilterButton
+import com.kazemieh.designsystem.component.surface.ToolTone
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.ListAddButton
 import com.kazemieh.designsystem.component.surface.RecordGroup
@@ -117,7 +121,6 @@ import com.kazemieh.designsystem.component.surface.RecordInput
 import com.kazemieh.designsystem.component.surface.RecordRow
 import com.kazemieh.designsystem.component.surface.RecordChoice
 import com.kazemieh.designsystem.component.surface.SearchBar
-import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.surface.Tabs
 import com.kazemieh.designsystem.component.surface.recordDetailsHeader
 import com.kazemieh.designsystem.component.surface.rememberRecordDetails
@@ -127,23 +130,19 @@ import fintrack.core.designsystem.generated.resources.*
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.add_and_next
 import fintrack.core.designsystem.generated.resources.all
-import fintrack.core.designsystem.generated.resources.btn_clear_all
 import fintrack.core.designsystem.generated.resources.category
 import fintrack.core.designsystem.generated.resources.edit
 import fintrack.core.designsystem.generated.resources.filter
 import fintrack.core.designsystem.generated.resources.hint_optional_note
 import fintrack.core.designsystem.generated.resources.label_note
 import fintrack.core.designsystem.generated.resources.list_create_item
-import fintrack.core.designsystem.generated.resources.msg_filters_combined
 import fintrack.core.designsystem.generated.resources.priority_high
 import fintrack.core.designsystem.generated.resources.priority_normal
 import fintrack.core.designsystem.generated.resources.record_purchase_sum
 import fintrack.core.designsystem.generated.resources.reminder
-import fintrack.core.designsystem.generated.resources.report
 import fintrack.core.designsystem.generated.resources.save_
 import fintrack.core.designsystem.generated.resources.select_category
 import fintrack.core.designsystem.generated.resources.shopping_add_title
-import fintrack.core.designsystem.generated.resources.shopping_drag_handle
 import fintrack.core.designsystem.generated.resources.shopping_list
 import fintrack.core.designsystem.generated.resources.shopping_purchased
 import fintrack.core.designsystem.generated.resources.shopping_sort_date
@@ -159,8 +158,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -186,21 +183,71 @@ fun ShoppingListScreen(
     var selectedGroup by rememberSaveable { mutableStateOf(0) }
     var detailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showSort by rememberSaveable { mutableStateOf(false) }
+    var reorderIds by rememberSaveable { mutableStateOf<List<Long>?>(null) }
     val active = state.filteredItems.filter { selectedGroup != 2 && !it.isChecked }
     val purchased = state.filteredItems.filter { selectedGroup != 1 && it.isChecked }
     val totals = state.items.filter { !it.isChecked }.groupBy { it.currencyCode }
     val canReorder = state.sortOrder == ShoppingSortOrder.MANUAL && active.size > 1
     val shownItems = active + purchased
+    val filterCount = state.filterCategories.size + state.filterTags.size
+    val title = stringResource(Res.string.shopping_list)
+    val draft = reorderIds?.let { ids ->
+        val items = state.items.filterNot { it.isChecked }.associateBy { it.id }
+        ids.mapNotNull(items::get)
+    }
+    val cancelReorder = { reorderIds = null }
+    val openFilters = { viewModel.onIntent(ShoppingIntent.OnFilterClick) }
 
+    PlatformBackHandler(enabled = draft != null, onBack = cancelReorder)
     FintrackScreen(
-        title = stringResource(Res.string.shopping_list),
+        title = title,
+        onBack = if (draft == null) onBack else cancelReorder,
+        actions = if (draft == null) emptyList() else listOf(
+            HeaderAction(
+                icon = rememberVectorPainter(DesignIcons.Check),
+                label = stringResource(Res.string.label_done),
+                onClick = {
+                    viewModel.onIntent(ShoppingIntent.SaveDisplayOrder(draft.map { it.id }))
+                    cancelReorder()
+                },
+                color = FintrackGreen
+            )
+        ),
         trailingContent = {
-            IconButton(onClick = { showSort = !showSort }) {
-                Icon(DesignIcons.Ellipsis, stringResource(Res.string.shopping_order))
+            if (draft == null) {
+                ListOptionsMenu(
+                    title = title,
+                    onFilter = openFilters,
+                    onSort = { showSort = true },
+                    onReorder = {
+                        reorderIds = state.items.filterNot { it.isChecked }
+                            .sortedWith(compareBy({ it.position }, { it.id })).map { it.id }
+                    }
+                )
             }
-        },
-        onBack = onBack
+        }
     ) {
+        if (draft != null) {
+            if (draft.isEmpty()) EmptyList()
+            else EntityList(
+                title = title,
+                query = "",
+                onQueryChange = {},
+                onAddClick = {},
+                onEditClick = {},
+                onDeleteClick = {},
+                showActions = false,
+                showAddFab = false,
+                dockAddButton = true,
+                isReorderMode = true,
+                items = draft.map { EntityItem(id = it.id, name = it.name, symbol = DesignIcons.ShoppingCart, tone = ToolTone.Default) },
+                onMove = { from, to ->
+                    reorderIds = draft.map { it.id }.toMutableList().apply { add(to, removeAt(from)) }
+                }
+            )
+            return@FintrackScreen
+        }
+
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
@@ -214,20 +261,7 @@ fun ShoppingListScreen(
                     placeholder = stringResource(Res.string.shopping_search_item)
                 )
 
-                if (showSort || state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) IconButton(
-                    onClick = { viewModel.onIntent(ShoppingIntent.OnFilterClick) },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface)
-                        .border(1.dp, if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) FintrackGreen else surfaceColors.border, RoundedCornerShape(12.dp))
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.FilterList,
-                        contentDescription = stringResource(Res.string.filter),
-                        tint = if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty()) FintrackGreen else surfaceColors.text2
-                    )
-                }
+                if (filterCount > 0) ListFilterButton(filterCount, openFilters)
             }
 
             ShoppingSummary(
@@ -242,48 +276,7 @@ fun ShoppingListScreen(
                 onChange = { selectedGroup = it },
                 modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
             )
-            if (showSort) Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(
-                    ShoppingSortOrder.MANUAL to Res.string.shopping_sort_manual,
-                    ShoppingSortOrder.DATE to Res.string.shopping_sort_date,
-                    ShoppingSortOrder.NAME to Res.string.shopping_sort_name,
-                    ShoppingSortOrder.PRIORITY to Res.string.shopping_sort_priority,
-                    ShoppingSortOrder.PRICE to Res.string.shopping_sort_price
-                ).forEach { (order, labelRes) ->
-                    val selected = state.sortOrder == order
-                    Chip(
-                        active = selected,
-                        onClick = { viewModel.onIntent(ShoppingIntent.OnChangeSortOrder(order)) }
-                    ) {
-                        FintrackLabelSmallText(
-                            text = stringResource(labelRes),
-                            color = if (selected) Color.White else surfaceColors.text2,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        )
-                    }
-                }
-            }
-
-            val lazyListState = rememberLazyListState()
-            val reorderState = rememberReorderableLazyListState(lazyListState) { from, to ->
-                if (!canReorder) return@rememberReorderableLazyListState
-                val fromKey = from.key as? String ?: return@rememberReorderableLazyListState
-                val toKey = to.key as? String ?: return@rememberReorderableLazyListState
-                if (!fromKey.startsWith("a_") || !toKey.startsWith("a_")) return@rememberReorderableLazyListState
-                val fromId = fromKey.removePrefix("a_").toLongOrNull() ?: return@rememberReorderableLazyListState
-                val toId = toKey.removePrefix("a_").toLongOrNull() ?: return@rememberReorderableLazyListState
-                viewModel.onIntent(ShoppingIntent.OnMoveItemById(fromId, toId))
-            }
-            val dragHandleLabel = stringResource(Res.string.shopping_drag_handle)
-
             LazyColumn(
-                state = lazyListState,
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(horizontal = LocalSpacing.current.pageInset, vertical = 6.dp)
             ) {
@@ -296,16 +289,12 @@ fun ShoppingListScreen(
                         bottomStart = if (index == shownItems.lastIndex) 22.dp else 0.dp,
                         bottomEnd = if (index == shownItems.lastIndex) 22.dp else 0.dp
                     )
-                    ReorderableItem(reorderState, key = if (item.isChecked) "p_${item.id}" else "a_${item.id}") {
-                        ShoppingRow(
-                            item = item,
-                            shape = shape,
-                            dragHandle = if (canReorder && showSort && !item.isChecked) Modifier.draggableHandle() else null,
-                            dragHandleContentDescription = dragHandleLabel,
-                            onToggle = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) },
-                            onOpen = { detailId = item.id }
-                        )
-                    }
+                    ShoppingRow(
+                        item = item,
+                        shape = shape,
+                        onToggle = { viewModel.onIntent(ShoppingIntent.OnToggleItem(item)) },
+                        onOpen = { detailId = item.id }
+                    )
                 }
                 if (totals.isNotEmpty()) item {
                     Column(Modifier.fillMaxWidth().padding(top = 12.dp)
@@ -327,6 +316,21 @@ fun ShoppingListScreen(
                 onClick = { viewModel.onIntent(ShoppingIntent.OnAddClick) }
             )
         }
+    }
+
+    if (showSort) {
+        ListSortSheet(
+            options = listOf(
+                ShoppingSortOrder.MANUAL to stringResource(Res.string.shopping_sort_manual),
+                ShoppingSortOrder.DATE to stringResource(Res.string.shopping_sort_date),
+                ShoppingSortOrder.NAME to stringResource(Res.string.shopping_sort_name),
+                ShoppingSortOrder.PRIORITY to stringResource(Res.string.shopping_sort_priority),
+                ShoppingSortOrder.PRICE to stringResource(Res.string.shopping_sort_price)
+            ),
+            selected = state.sortOrder,
+            onSelected = { viewModel.onIntent(ShoppingIntent.OnChangeSortOrder(it)) },
+            onDismiss = { showSort = false }
+        )
     }
 
     val detail = state.items.firstOrNull { it.id == detailId }
@@ -433,8 +437,6 @@ private fun ShoppingSummary(checked: Int, count: Int) {
 private fun ShoppingRow(
     item: ShoppingItem,
     shape: RoundedCornerShape,
-    dragHandle: Modifier?,
-    dragHandleContentDescription: String,
     onToggle: () -> Unit,
     onOpen: () -> Unit
 ) {
@@ -465,11 +467,7 @@ private fun ShoppingRow(
                 FintrackLabelMediumText(shoppingMoney(item.estimatedPrice, item.currencyCode),
                     fontWeight = FontWeight.Bold)
             }
-            if (dragHandle != null) {
-                Box(dragHandle.size(40.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.DragHandle, dragHandleContentDescription, tint = colors.text2)
-                }
-            }
+
         }
     }
 }
@@ -828,80 +826,32 @@ private fun ShoppingFilterBottomSheet(
     onDismiss: () -> Unit,
     onUpdate: (Set<Category>, Set<Tag>) -> Unit
 ) {
-    SheetFrame(
-        title = stringResource(Res.string.report),
-        sub = stringResource(Res.string.msg_filters_combined),
+    var categories by remember { mutableStateOf(selectedCategories) }
+    var tags by remember { mutableStateOf(selectedTags) }
+    ListFilterSheet(
         onDismiss = onDismiss,
-        horizontalPadding = 20.dp,
-        trailingContent = {
-            TextButton(onClick = onReset) {
-                FintrackLabelMediumText(
-                    text = stringResource(Res.string.btn_clear_all),
-                    color = FintrackRed
-                )
-            }
-        }
+        onReset = {
+            categories = emptySet()
+            tags = emptySet()
+            onReset()
+        },
+        onApply = { onUpdate(categories, tags) }
     ) {
-        val scrollState = rememberScrollState()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(scrollState)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            FilterSection(title = stringResource(Res.string.category)) {
-                CategoryFilterSelectionContent(
-                    selectedCategories = selectedCategories,
-                    selectedTransactionType = TransactionType.EXPENSE,
-                    isAllSelected = selectedCategories.isEmpty(),
-                    onSelectionChanged = { cats, _ ->
-                        // The component uses emptySet() for isAllSelected=true.
-                        onUpdate(cats, selectedTags)
-                    }
-                )
-            }
-
-            FilterSection(title = stringResource(Res.string.tags)) {
-                TagFilterSelectionContent(
-                    selectedTags = selectedTags,
-                    isAllSelected = selectedTags.isEmpty(),
-                    onSelectionChanged = { tags, _ ->
-                        onUpdate(selectedCategories, tags)
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilterSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(FintrackGreen)
-            )
-            FintrackLabelMediumText(
-                text = title,
-                color = surfaceColors.text,
-                fontWeight = FontWeight.Bold
+        ListFilterSection(stringResource(Res.string.category)) {
+            CategoryFilterSelectionContent(
+                selectedCategories = categories,
+                selectedTransactionType = TransactionType.EXPENSE,
+                isAllSelected = categories.isEmpty(),
+                onSelectionChanged = { selected, _ -> categories = selected }
             )
         }
-        content()
+        ListFilterSection(stringResource(Res.string.tags)) {
+            TagFilterSelectionContent(
+                selectedTags = tags,
+                isAllSelected = tags.isEmpty(),
+                onSelectionChanged = { selected, _ -> tags = selected }
+            )
+        }
     }
 }
 

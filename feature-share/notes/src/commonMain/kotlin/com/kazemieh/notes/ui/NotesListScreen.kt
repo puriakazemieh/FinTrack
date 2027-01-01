@@ -1,5 +1,7 @@
 package com.kazemieh.notes.ui
 
+import com.kazemieh.designsystem.component.surface.ListSortSheet
+import com.kazemieh.designsystem.component.surface.ListOptionsMenu
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -42,7 +44,6 @@ import com.kazemieh.designsystem.component.EmptyList
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
-import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.ListAddButton
 import com.kazemieh.designsystem.component.surface.SearchBar
@@ -74,13 +75,23 @@ fun NotesListScreen(
     var showSort by rememberSaveable { mutableStateOf(false) }
     FintrackScreen(
         trailingContent = {
-            IconButton(onClick = { showSort = !showSort }) {
-                Icon(DesignIcons.Ellipsis, stringResource(Res.string.notes_order))
-            }
+            ListOptionsMenu(title = stringResource(Res.string.notes), onSort = { showSort = true })
         },
         title = stringResource(Res.string.notes),
         onBack = onBack
     ) {
+        if (showSort) {
+            ListSortSheet(
+                options = listOf(
+                    NoteSortOrder.PINNED_RECENT to stringResource(Res.string.note_sort_recent),
+                    NoteSortOrder.TITLE to stringResource(Res.string.note_sort_title),
+                    NoteSortOrder.COLOR to stringResource(Res.string.note_sort_color)
+                ),
+                selected = state.sortOrder,
+                onSelected = { viewModel.onIntent(NotesIntent.OnChangeSortOrder(it)) },
+                onDismiss = { showSort = false }
+            )
+        }
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 SearchBar(
@@ -89,32 +100,6 @@ fun NotesListScreen(
                     placeholder = stringResource(Res.string.hint_search_in, stringResource(Res.string.notes)),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 )
-
-                if (showSort) Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val surfaceColors = LocalFintrackColors.current
-                    listOf(
-                        NoteSortOrder.PINNED_RECENT to Res.string.note_sort_recent,
-                        NoteSortOrder.TITLE to Res.string.note_sort_title,
-                        NoteSortOrder.COLOR to Res.string.note_sort_color
-                    ).forEach { (order, labelRes) ->
-                        val selected = state.sortOrder == order
-                        Chip(
-                            active = selected,
-                            filledSelection = true,
-                            onClick = { viewModel.onIntent(NotesIntent.OnChangeSortOrder(order)) },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            FintrackLabelSmallText(
-                                text = stringResource(labelRes),
-                                color = if (selected) surfaceColors.onAction else surfaceColors.text2,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                            )
-                        }
-                    }
-                }
 
                 LazyColumn(
                     contentPadding = PaddingValues(bottom = 90.dp),

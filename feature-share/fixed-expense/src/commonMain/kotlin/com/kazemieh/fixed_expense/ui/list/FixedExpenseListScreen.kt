@@ -9,26 +9,16 @@ import com.kazemieh.designsystem.component.surface.Tabs
 import fintrack.core.designsystem.generated.resources.fixed_already_recorded
 import fintrack.core.designsystem.generated.resources.this_month
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,8 +28,6 @@ import com.kazemieh.common.Direction
 import com.kazemieh.common.model.*
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.common.util.DateUtils
-import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.LocalSpacing
@@ -119,9 +107,10 @@ fun FixedExpenseListScreen(
         title = stringResource(Res.string.title_fixed_expense_management),
         onBack = onBack,
         trailingContent = {
-            IconButton(onClick = { showPeriodOptions = !showPeriodOptions }) {
-                Icon(Icons.Default.Tune, stringResource(Res.string.filter))
-            }
+            ListOptionsMenu(
+                title = stringResource(Res.string.title_fixed_expense_management),
+                onFilter = { showPeriodOptions = !showPeriodOptions }
+            )
         }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -187,9 +176,11 @@ fun FixedExpenseListScreen(
                     modifier = Modifier.weight(1f)
                 )
                 if (showPeriodOptions || activeFilterCount > 0) {
-                    FixedExpenseFilterButton(activeFilterCount) {
-                        viewModel.onIntent(FixedExpenseListIntent.OnFilterClick)
-                    }
+                    ListFilterButton(
+                        count = activeFilterCount,
+                        label = stringResource(Res.string.fixed_advanced_filters),
+                        onClick = { viewModel.onIntent(FixedExpenseListIntent.OnFilterClick) }
+                    )
                 }
             }
 
@@ -313,41 +304,6 @@ fun FixedExpenseListScreen(
 }
 
 
-@Composable
-private fun FixedExpenseFilterButton(count: Int, onClick: () -> Unit) {
-    val colors = LocalFintrackColors.current
-    val active = count > 0
-    val localizedCount = localizedDigits(count.toString())
-    val selection = if (active) stringResource(Res.string.bulk_count, localizedCount) else null
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.size(48.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (active) colors.accentSoft else colors.cardSurface)
-            .semantics { if (selection != null) stateDescription = selection }
-    ) {
-        BadgedBox(
-            badge = {
-                if (active) {
-                    Badge(
-                        modifier = Modifier.clearAndSetSemantics {},
-                        containerColor = colors.action,
-                        contentColor = colors.onAction
-                    ) {
-                        Text(localizedCount)
-                    }
-                }
-            }
-        ) {
-            Icon(
-                Icons.Default.FilterList,
-                contentDescription = stringResource(Res.string.fixed_advanced_filters),
-                tint = if (active) colors.accent else colors.text
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FixedExpenseFilterBottomSheet(
@@ -364,111 +320,56 @@ fun FixedExpenseFilterBottomSheet(
     var tags by remember { mutableStateOf(selectedTags) }
     var pers by remember { mutableStateOf(selectedPersons) }
 
-    SheetFrame(
-        title = stringResource(Res.string.filter),
-        sub = stringResource(Res.string.msg_filters_combined),
+    ListFilterSheet(
         onDismiss = onDismiss,
-        modifier = Modifier.fillMaxHeight(0.90f),
-        isFullScreen = true,
-        horizontalPadding = 20.dp,
-        trailingContent = {
-            TextButton(onClick = {
-                cats = emptySet()
-                srcs = emptySet()
-                tags = emptySet()
-                pers = emptySet()
-                onReset()
-            }) {
-                FintrackLabelMediumText(
-                    text = stringResource(Res.string.btn_clear_all),
-                    color = FintrackRed
-                )
-            }
+        onReset = {
+            cats = emptySet()
+            srcs = emptySet()
+            tags = emptySet()
+            pers = emptySet()
+            onReset()
         },
-        primaryButtonText = stringResource(Res.string.save_),
-        onPrimaryClick = {
-            onUpdate(cats, srcs, tags, pers)
-            onDismiss()
-        }
+        onApply = { onUpdate(cats, srcs, tags, pers) }
     ) {
-        val scrollState = rememberScrollState()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(scrollState)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            FilterSection(title = stringResource(Res.string.category)) {
-                CategoryFilterSelectionContent(
-                    selectedCategories = cats,
-                    selectedTransactionType = TransactionType.EXPENSE,
-                    isAllSelected = cats.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        cats = selected
-                    }
-                )
-            }
-
-            FilterSection(title = stringResource(Res.string.source)) {
-                SourceFilterSelectionContent(
-                    selectedSources = srcs,
-                    isAllSelected = srcs.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        srcs = selected
-                    }
-                )
-            }
-
-            FilterSection(title = stringResource(Res.string.tags)) {
-                TagFilterSelectionContent(
-                    selectedTags = tags,
-                    isAllSelected = tags.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        tags = selected
-                    }
-                )
-            }
-
-            FilterSection(title = stringResource(Res.string.persons)) {
-                PersonFilterSelectionContent(
-                    selectedPersons = pers,
-                    isAllSelected = pers.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        pers = selected
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilterSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(FintrackGreen)
-            )
-            FintrackLabelMediumText(
-                text = title,
-                color = surfaceColors.text,
-                fontWeight = FontWeight.Bold
+        ListFilterSection(title = stringResource(Res.string.category)) {
+            CategoryFilterSelectionContent(
+                selectedCategories = cats,
+                selectedTransactionType = TransactionType.EXPENSE,
+                isAllSelected = cats.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    cats = selected
+                }
             )
         }
-        content()
+
+        ListFilterSection(title = stringResource(Res.string.source)) {
+            SourceFilterSelectionContent(
+                selectedSources = srcs,
+                isAllSelected = srcs.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    srcs = selected
+                }
+            )
+        }
+
+        ListFilterSection(title = stringResource(Res.string.tags)) {
+            TagFilterSelectionContent(
+                selectedTags = tags,
+                isAllSelected = tags.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    tags = selected
+                }
+            )
+        }
+
+        ListFilterSection(title = stringResource(Res.string.persons)) {
+            PersonFilterSelectionContent(
+                selectedPersons = pers,
+                isAllSelected = pers.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    pers = selected
+                }
+            )
+        }
     }
 }

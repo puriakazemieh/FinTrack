@@ -164,16 +164,11 @@ fun BudgetScreen(
         ),
         trailingContent = {
             if (reorderDraft == null) {
-                HeaderActionMenu(stringResource(Res.string.entity_actions, title)) { dismiss ->
-                    ActionMenuItem(stringResource(Res.string.filter), DesignIcons.SlidersHorizontal) {
-                        dismiss()
-                        showPeriodOptions = !showPeriodOptions
-                    }
-                    ActionMenuItem(stringResource(Res.string.reorder_list), DesignIcons.GripVertical) {
-                        dismiss()
-                        viewModel.onIntent(BudgetIntent.StartReorder)
-                    }
-                }
+                ListOptionsMenu(
+                    title = title,
+                    onFilter = { showPeriodOptions = !showPeriodOptions },
+                    onReorder = { viewModel.onIntent(BudgetIntent.StartReorder) }
+                )
             }
         }
     ) {

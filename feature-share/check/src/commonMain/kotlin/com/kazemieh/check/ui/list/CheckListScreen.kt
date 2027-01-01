@@ -1,5 +1,9 @@
 package com.kazemieh.check.ui.list
 
+import com.kazemieh.designsystem.component.surface.ListFilterSheet
+import com.kazemieh.designsystem.component.surface.ListFilterSection
+import com.kazemieh.designsystem.component.surface.ListOptionsMenu
+import com.kazemieh.designsystem.component.surface.ListFilterButton
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.widthIn
@@ -34,7 +38,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,7 +67,6 @@ import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
@@ -123,8 +125,6 @@ fun CheckListScreen(
             }
         }
     }
-    val filtersActive = state.filterCategories.isNotEmpty() || state.filterSources.isNotEmpty() ||
-        state.filterTags.isNotEmpty() || state.filterPersons.isNotEmpty()
 
     val tabs = listOf(
         stringResource(Res.string.label_check_status_ongoing),
@@ -156,10 +156,10 @@ fun CheckListScreen(
     FintrackScreen(
         title = stringResource(Res.string.notif_cheque_label),
         trailingContent = {
-            IconButton(onClick = { showOptions = !showOptions }) {
-                Icon(DesignIcons.SlidersHorizontal,
-                    stringResource(Res.string.filter))
-            }
+            ListOptionsMenu(
+                    title = stringResource(Res.string.notif_cheque_label),
+                    onFilter = { showOptions = !showOptions }
+                )
         },
         onBack = onBack
     ) {
@@ -193,25 +193,30 @@ fun CheckListScreen(
                 onChange = { if (byStatus) selectedTab = it else direction = it },
                 modifier = Modifier.padding(horizontal = inset, vertical = 8.dp)
             )
-            SearchBar(
-                query = state.searchQuery,
-                onQueryChange = { viewModel.onIntent(CheckListIntent.UpdateSearchQuery(it)) },
-                placeholder = stringResource(Res.string.check_find),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 4.dp)
-            )
-            if (showOptions || byStatus || filtersActive) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FilterChip(
-                        selected = byStatus,
-                        onClick = { byStatus = !byStatus },
-                        label = { Text(stringResource(Res.string.check_status_modes)) }
-                    )
-                    FilterChip(
-                        selected = filtersActive,
-                        onClick = { viewModel.onIntent(CheckListIntent.OpenFilters) },
-                        label = { Text(stringResource(Res.string.filter)) }
-                    )
+            val filterCount = state.filterCategories.size + state.filterTags.size +
+                state.filterSources.size + state.filterPersons.size
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SearchBar(
+                    query = state.searchQuery,
+                    onQueryChange = { viewModel.onIntent(CheckListIntent.UpdateSearchQuery(it)) },
+                    modifier = Modifier.weight(1f),
+                    placeholder = stringResource(Res.string.check_find)
+                )
+                if (showOptions || filterCount > 0) {
+                    ListFilterButton(filterCount, { viewModel.onIntent(CheckListIntent.OpenFilters) })
                 }
+            }
+            if (showOptions || byStatus) {
+                FilterChip(
+                    selected = byStatus,
+                    onClick = { byStatus = !byStatus },
+                    label = { Text(stringResource(Res.string.check_status_modes)) },
+                    modifier = Modifier.padding(horizontal = inset)
+                )
             }
             LazyColumn(
                 modifier = Modifier.weight(1f),
@@ -365,68 +370,45 @@ private fun CheckFilterBottomSheet(
     var selectedSources by remember(sources) { mutableStateOf(sources) }
     var selectedTags by remember(tags) { mutableStateOf(tags) }
     var selectedPersons by remember(persons) { mutableStateOf(persons) }
-    SheetFrame(
-        title = stringResource(Res.string.report),
-        sub = stringResource(Res.string.msg_filters_combined),
+    ListFilterSheet(
         onDismiss = onDismiss,
-        primaryButtonText = stringResource(Res.string.save_),
-        onPrimaryClick = {
-            onUpdate(selectedCategories, selectedSources, selectedTags, selectedPersons)
-            onDismiss()
+        onReset = {
+            selectedCategories = emptySet()
+            selectedSources = emptySet()
+            selectedTags = emptySet()
+            selectedPersons = emptySet()
+            onReset()
         },
-        trailingContent = {
-            TextButton(onClick = {
-                selectedCategories = emptySet()
-                selectedSources = emptySet()
-                selectedTags = emptySet()
-                selectedPersons = emptySet()
-                onReset()
-            }) {
-                FintrackLabelMediumText(stringResource(Res.string.btn_clear_all), color = FintrackRed)
-            }
-        }
+        onApply = { onUpdate(selectedCategories, selectedSources, selectedTags, selectedPersons) }
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            CheckFilterSection(stringResource(Res.string.category)) {
-                CategoryFilterSelectionContent(
-                    selectedCategories = selectedCategories,
-                    selectedTransactionType = TransactionType.ALL,
-                    isAllSelected = selectedCategories.isEmpty(),
-                    onSelectionChanged = { selected, _ -> selectedCategories = selected }
-                )
-            }
-            CheckFilterSection(stringResource(Res.string.source)) {
-                SourceFilterSelectionContent(
-                    selectedSources = selectedSources,
-                    isAllSelected = selectedSources.isEmpty(),
-                    onSelectionChanged = { selected, _ -> selectedSources = selected }
-                )
-            }
-            CheckFilterSection(stringResource(Res.string.tags)) {
-                TagFilterSelectionContent(
-                    selectedTags = selectedTags,
-                    isAllSelected = selectedTags.isEmpty(),
-                    onSelectionChanged = { selected, _ -> selectedTags = selected }
-                )
-            }
-            CheckFilterSection(stringResource(Res.string.persons)) {
-                PersonFilterSelectionContent(
-                    selectedPersons = selectedPersons,
-                    isAllSelected = selectedPersons.isEmpty(),
-                    onSelectionChanged = { selected, _ -> selectedPersons = selected }
-                )
-            }
+        ListFilterSection(stringResource(Res.string.category)) {
+            CategoryFilterSelectionContent(
+                selectedCategories = selectedCategories,
+                selectedTransactionType = TransactionType.ALL,
+                isAllSelected = selectedCategories.isEmpty(),
+                onSelectionChanged = { selected, _ -> selectedCategories = selected }
+            )
         }
-    }
-}
-
-@Composable
-private fun CheckFilterSection(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FintrackLabelMediumText(title, color = LocalFintrackColors.current.text)
-        content()
+        ListFilterSection(stringResource(Res.string.source)) {
+            SourceFilterSelectionContent(
+                selectedSources = selectedSources,
+                isAllSelected = selectedSources.isEmpty(),
+                onSelectionChanged = { selected, _ -> selectedSources = selected }
+            )
+        }
+        ListFilterSection(stringResource(Res.string.tags)) {
+            TagFilterSelectionContent(
+                selectedTags = selectedTags,
+                isAllSelected = selectedTags.isEmpty(),
+                onSelectionChanged = { selected, _ -> selectedTags = selected }
+            )
+        }
+        ListFilterSection(stringResource(Res.string.persons)) {
+            PersonFilterSelectionContent(
+                selectedPersons = selectedPersons,
+                isAllSelected = selectedPersons.isEmpty(),
+                onSelectionChanged = { selected, _ -> selectedPersons = selected }
+            )
+        }
     }
 }

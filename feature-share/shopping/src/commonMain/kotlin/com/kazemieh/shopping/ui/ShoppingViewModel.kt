@@ -19,6 +19,7 @@ import com.kazemieh.domain.notification.NotificationManager
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.shopping_list
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -72,8 +73,7 @@ sealed interface ShoppingIntent {
     data class OnDeleteItem(val id: Long) : ShoppingIntent
     data class OnDeleteClick(val id: Long) : ShoppingIntent
     data object OnDeleteCancel : ShoppingIntent
-    data class OnReorder(val from: Int, val to: Int) : ShoppingIntent
-    data class OnMoveItemById(val fromItemId: Long, val toItemId: Long) : ShoppingIntent
+    data class SaveDisplayOrder(val itemIds: List<Long>) : ShoppingIntent
     data class OnMoveItem(val itemId: Long, val moveUp: Boolean) : ShoppingIntent
     data class OnChangeSortOrder(val order: ShoppingSortOrder) : ShoppingIntent
     data class OnFilterUpdate(val categories: Set<Category>, val tags: Set<Tag>) : ShoppingIntent
@@ -183,8 +183,7 @@ class ShoppingViewModel(
             }
             is ShoppingIntent.OnDeleteClick -> _state.update { it.copy(itemToDelete = intent.id) }
             ShoppingIntent.OnDeleteCancel -> _state.update { it.copy(itemToDelete = null) }
-            is ShoppingIntent.OnReorder -> reorderItems(intent.from, intent.to)
-            is ShoppingIntent.OnMoveItemById -> moveItemById(intent.fromItemId, intent.toItemId)
+            is ShoppingIntent.SaveDisplayOrder -> saveDisplayOrder(intent.itemIds)
             is ShoppingIntent.OnMoveItem -> moveItem(intent.itemId, intent.moveUp)
             is ShoppingIntent.OnChangeSortOrder -> _sortOrder.value = intent.order
             is ShoppingIntent.OnFilterUpdate -> {
@@ -271,20 +270,19 @@ class ShoppingViewModel(
         }
     }
 
-    private fun reorderItems(from: Int, to: Int) {
-        val list = _state.value.items.toMutableList()
-        if (from !in list.indices || to !in list.indices || from == to) return
-        val item = list.removeAt(from)
-        list.add(to, item)
-
-        val updatedList = list.mapIndexed { index, shoppingItem ->
-            shoppingItem.copy(position = index)
-        }
-
-        _state.update { it.copy(items = updatedList) }
-
+    private fun saveDisplayOrder(itemIds: List<Long>) {
         viewModelScope.launch {
-            updatePositions(updatedList)
+            val current = observeShoppingItems().first().sortedWith(compareBy({ it.position }, { it.id }))
+            val byId = current.associateBy { it.id }
+            val reordered = itemIds.distinct().mapNotNull(byId::get).filterNot { it.isChecked }
+            val reorderedIds = reordered.mapTo(mutableSetOf()) { it.id }
+            val next = reordered.iterator()
+            val changed = current.mapIndexedNotNull { index, item ->
+                val ordered = if (item.id in reorderedIds) next.next() else item
+                ordered.copy(position = index).takeIf { ordered.position != index }
+            }
+            if (changed.isNotEmpty()) updatePositions(changed)
+            _sortOrder.value = ShoppingSortOrder.MANUAL
         }
     }
 

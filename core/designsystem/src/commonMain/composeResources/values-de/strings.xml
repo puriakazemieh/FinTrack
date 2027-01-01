@@ -1936,4 +1936,5 @@
     <string name="dashboard_daily_budget">%1$s pro Tag für %2$s</string>
     <string name="dashboard_budget_days_left">Im Budget %2$s sind noch %1$s für %3$s Tage verfügbar.</string>
     <string name="dashboard_budget_month_left">Verbleibendes Budget für %1$s</string>
+    <string name="list_sort">Sortieren</string>
 </resources>

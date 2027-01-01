@@ -1,5 +1,9 @@
 package com.kazemieh.asset.ui.list
 
+import com.kazemieh.designsystem.component.surface.ListFilterSheet
+import com.kazemieh.designsystem.component.surface.ListFilterSection
+import com.kazemieh.designsystem.component.surface.ListOptionsMenu
+import com.kazemieh.designsystem.component.surface.ActionMenuItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,14 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,7 +71,6 @@ import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.ListAddButton
 import com.kazemieh.designsystem.component.surface.SearchBar
-import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.surface.Tabs
 import com.kazemieh.designsystem.component.surface.ToolTone
 import com.kazemieh.designsystem.component.surface.iconColors
@@ -108,7 +107,6 @@ fun AssetsListScreen(
     var assetPendingDeletion by remember { mutableStateOf<Asset?>(null) }
     var transactionToDelete by remember { mutableStateOf<Asset?>(null) }
     var showAssetFilter by rememberSaveable { mutableStateOf(false) }
-    var showOptions by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.onIntent(AssetIntent.AssetListOpened)
@@ -117,8 +115,17 @@ fun AssetsListScreen(
     FintrackScreen(
         title = stringResource(Res.string.title_assets_management),
         trailingContent = {
-            IconButton(onClick = { showOptions = !showOptions }) {
-                Icon(DesignIcons.SlidersHorizontal, stringResource(Res.string.title_quick_filters))
+            ListOptionsMenu(
+                title = stringResource(Res.string.title_assets_management),
+                onFilter = {
+                    viewModel.onIntent(AssetIntent.FilterOpened)
+                    showAssetFilter = true
+                }
+            ) { dismiss ->
+                ActionMenuItem(stringResource(Res.string.label_retry), DesignIcons.RotateCcw) {
+                    dismiss()
+                    viewModel.onIntent(AssetIntent.SyncRates(RefreshTrigger.MANUAL))
+                }
             }
         },
         onBack = onBack
@@ -164,19 +171,6 @@ fun AssetsListScreen(
                         placeholder = stringResource(Res.string.asset_search),
                         modifier = Modifier.padding(bottom = 14.dp)
                     )
-                }
-                if (showOptions) {
-                    item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = {
-                                viewModel.onIntent(AssetIntent.FilterOpened)
-                                showAssetFilter = true
-                            }) { FintrackBodyMediumText(stringResource(Res.string.filter)) }
-                            TextButton(onClick = { viewModel.onIntent(AssetIntent.SyncRates(RefreshTrigger.MANUAL)) }) {
-                                FintrackBodyMediumText(stringResource(Res.string.label_retry))
-                            }
-                        }
-                    }
                 }
                 item {
                     Box(Modifier.padding(bottom = 12.dp)) {
@@ -300,97 +294,83 @@ private fun AssetFilterBottomSheet(
     onFilterChanged: (AssetFilter) -> Unit,
     onDismiss: () -> Unit
 ) {
-    SheetFrame(
-        title = stringResource(Res.string.title_quick_filters),
-        sub = stringResource(Res.string.title_assets_management),
+    var draft by remember { mutableStateOf(filter) }
+    fun updateDraft(value: AssetFilter) { draft = value }
+    ListFilterSheet(
         onDismiss = onDismiss,
-        horizontalPadding = 20.dp,
-        trailingContent = {
-            if (filter != AssetFilter()) {
-                TextButton(onClick = { onFilterChanged(AssetFilter()) }) {
-                    com.kazemieh.designsystem.component.FintrackLabelMediumText(
-                        text = stringResource(Res.string.btn_clear_all),
-                        color = FintrackRed
-                    )
+        onReset = {
+            draft = AssetFilter()
+            onFilterChanged(draft)
+        },
+        onApply = { onFilterChanged(draft) }
+    ) {
+        ListFilterSection(title = stringResource(Res.string.label_type)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AssetType.entries.forEach { type ->
+                    val active = draft.types.isEmpty() || type in draft.types
+                    Chip(
+                        active = active,
+                        color = FintrackGreen,
+                        onClick = {
+                            val current =
+                                if (draft.types.isEmpty()) AssetType.entries.toSet() else draft.types
+                            val updated =
+                                if (type in current) current - type else current + type
+                            updateDraft(draft.copy(types = if (updated.size == AssetType.entries.size) emptySet() else updated))
+                        }
+                    ) {
+                        com.kazemieh.designsystem.component.FintrackLabelMediumText(
+                            text = type.getLabel(),
+                            color = if (active) FintrackGreen else com.kazemieh.designsystem.LocalFintrackColors.current.text
+                        )
+                    }
                 }
             }
         }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            AssetFilterSection(title = stringResource(Res.string.label_type)) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    AssetType.entries.forEach { type ->
-                        val active = filter.types.isEmpty() || type in filter.types
-                        Chip(
-                            active = active,
-                            color = FintrackGreen,
-                            onClick = {
-                                val current =
-                                    if (filter.types.isEmpty()) AssetType.entries.toSet() else filter.types
-                                val updated =
-                                    if (type in current) current - type else current + type
-                                onFilterChanged(filter.copy(types = if (updated.size == AssetType.entries.size) emptySet() else updated))
-                            }
-                        ) {
-                            com.kazemieh.designsystem.component.FintrackLabelMediumText(
-                                text = type.getLabel(),
-                                color = if (active) FintrackGreen else com.kazemieh.designsystem.LocalFintrackColors.current.text
-                            )
-                        }
-                    }
+
+        ListFilterSection(title = stringResource(Res.string.financial_sources)) {
+            SourceFilterSelectionContent(
+                selectedSources = draft.sources,
+                isAllSelected = draft.sources.isEmpty(),
+                onSelectionChanged = { selected, isAll ->
+                    updateDraft(draft.copy(sources = if (isAll) emptySet() else selected))
                 }
-            }
+            )
+        }
 
-            AssetFilterSection(title = stringResource(Res.string.financial_sources)) {
-                SourceFilterSelectionContent(
-                    selectedSources = filter.sources,
-                    isAllSelected = filter.sources.isEmpty(),
-                    onSelectionChanged = { selected, isAll ->
-                        onFilterChanged(filter.copy(sources = if (isAll) emptySet() else selected))
-                    }
-                )
-            }
+        ListFilterSection(title = stringResource(Res.string.category)) {
+            CategoryFilterSelectionContent(
+                selectedCategories = draft.categories,
+                selectedTransactionType = TransactionType.ALL,
+                isAllSelected = draft.categories.isEmpty(),
+                onSelectionChanged = { selected, isAll ->
+                    updateDraft(draft.copy(categories = if (isAll) emptySet() else selected))
+                }
+            )
+        }
 
-            AssetFilterSection(title = stringResource(Res.string.category)) {
-                CategoryFilterSelectionContent(
-                    selectedCategories = filter.categories,
-                    selectedTransactionType = TransactionType.ALL,
-                    isAllSelected = filter.categories.isEmpty(),
-                    onSelectionChanged = { selected, isAll ->
-                        onFilterChanged(filter.copy(categories = if (isAll) emptySet() else selected))
-                    }
-                )
-            }
+        ListFilterSection(title = stringResource(Res.string.persons)) {
+            PersonFilterSelectionContent(
+                selectedPersons = draft.persons,
+                isAllSelected = draft.persons.isEmpty(),
+                onSelectionChanged = { selected, isAll ->
+                    updateDraft(draft.copy(persons = if (isAll) emptySet() else selected))
+                }
+            )
+        }
 
-            AssetFilterSection(title = stringResource(Res.string.persons)) {
-                PersonFilterSelectionContent(
-                    selectedPersons = filter.persons,
-                    isAllSelected = filter.persons.isEmpty(),
-                    onSelectionChanged = { selected, isAll ->
-                        onFilterChanged(filter.copy(persons = if (isAll) emptySet() else selected))
-                    }
-                )
-            }
-
-            AssetFilterSection(title = stringResource(Res.string.tags)) {
-                TagFilterSelectionContent(
-                    selectedTags = filter.tags,
-                    isAllSelected = filter.tags.isEmpty(),
-                    onSelectionChanged = { selected, isAll ->
-                        onFilterChanged(filter.copy(tags = if (isAll) emptySet() else selected))
-                    }
-                )
-            }
+        ListFilterSection(title = stringResource(Res.string.tags)) {
+            TagFilterSelectionContent(
+                selectedTags = draft.tags,
+                isAllSelected = draft.tags.isEmpty(),
+                onSelectionChanged = { selected, isAll ->
+                    updateDraft(draft.copy(tags = if (isAll) emptySet() else selected))
+                }
+            )
         }
     }
 }
@@ -408,20 +388,6 @@ internal fun Double.formatOneDecimal(): String {
     val whole = absScaled / 10L
     val frac = absScaled % 10L
     return "$sign$whole.$frac"
-}
-
-@Composable
-private fun AssetFilterSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        com.kazemieh.designsystem.component.FintrackLabelMediumText(title)
-        content()
-    }
 }
 
 private fun Asset.positionKey() = marketCode?.trim()?.lowercase()?.takeIf(String::isNotEmpty) ?: name.trim().lowercase()

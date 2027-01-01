@@ -5,15 +5,11 @@ import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.formatCalendarDate
 import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
@@ -22,7 +18,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -37,8 +32,6 @@ import com.kazemieh.common.model.*
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.debt.ui.add.AddDebtBottomSheet
 import com.kazemieh.designsystem.FintrackBlue
-import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
@@ -97,9 +90,10 @@ fun DebtsScreen(
         title = stringResource(Res.string.navigation_debts),
         onBack = onBack,
         trailingContent = {
-            IconButton(onClick = { showModes = !showModes }) {
-                Icon(com.kazemieh.designsystem.DesignIcons.SlidersHorizontal, stringResource(Res.string.filter))
-            }
+            ListOptionsMenu(
+                    title = stringResource(Res.string.navigation_debts),
+                    onFilter = { showModes = !showModes }
+                )
         }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -135,27 +129,31 @@ fun DebtsScreen(
                 onChange = { viewModel.onIntent(DebtIntent.SelectTab(tabs[it])) },
                 modifier = Modifier.padding(horizontal = inset, vertical = 8.dp)
             )
-            SearchBar(
-                query = state.searchQuery,
-                onQueryChange = { viewModel.onIntent(DebtIntent.UpdateSearchQuery(it)) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 4.dp)
-            )
-            if (showModes || state.tab == DebtTab.ALL) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FilterChip(
-                        selected = state.tab == DebtTab.ALL,
-                        onClick = { viewModel.onIntent(DebtIntent.SelectTab(
-                            if (state.tab == DebtTab.ALL) DebtTab.PAYABLE else DebtTab.ALL
-                        )) },
-                        label = { Text(stringResource(Res.string.all)) }
-                    )
-                    FilterChip(
-                        selected = state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() ||
-                            state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty(),
-                        onClick = { viewModel.onIntent(DebtIntent.OnFilterClick) },
-                        label = { Text(stringResource(Res.string.filter)) }
-                    )
+            val filterCount = state.filterCategories.size + state.filterTags.size +
+                state.filterSources.size + state.filterPersons.size
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SearchBar(
+                    query = state.searchQuery,
+                    onQueryChange = { viewModel.onIntent(DebtIntent.UpdateSearchQuery(it)) },
+                    modifier = Modifier.weight(1f)
+                )
+                if (showModes || filterCount > 0) {
+                    ListFilterButton(filterCount, { viewModel.onIntent(DebtIntent.OnFilterClick) })
                 }
+            }
+            if (showModes || state.tab == DebtTab.ALL) {
+                FilterChip(
+                    selected = state.tab == DebtTab.ALL,
+                    onClick = { viewModel.onIntent(DebtIntent.SelectTab(
+                        if (state.tab == DebtTab.ALL) DebtTab.PAYABLE else DebtTab.ALL
+                    )) },
+                    label = { Text(stringResource(Res.string.all)) },
+                    modifier = Modifier.padding(horizontal = inset)
+                )
             }
             LazyColumn(
                 modifier = Modifier.weight(1f),
@@ -272,103 +270,56 @@ fun DebtFilterBottomSheet(
     var tags by remember { mutableStateOf(selectedTags) }
     var pers by remember { mutableStateOf(selectedPersons) }
 
-    SheetFrame(
-        title = stringResource(Res.string.report),
-        sub = stringResource(Res.string.msg_filters_combined),
+    ListFilterSheet(
         onDismiss = onDismiss,
-        horizontalPadding = 20.dp,
-        trailingContent = {
-            TextButton(onClick = onReset) {
-                FintrackLabelMediumText(
-                    text = stringResource(Res.string.btn_clear_all),
-                    color = FintrackRed
-                )
-            }
+        onReset = {
+            cats = emptySet()
+            srcs = emptySet()
+            tags = emptySet()
+            pers = emptySet()
+            onReset()
         },
-        primaryButtonText = stringResource(Res.string.save_),
-        onPrimaryClick = {
-            onUpdate(cats, srcs, tags, pers)
-            onDismiss()
-        }
+        onApply = { onUpdate(cats, srcs, tags, pers) }
     ) {
-        val scrollState = rememberScrollState()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(scrollState)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            FilterSection(title = stringResource(Res.string.category)) {
-                CategoryFilterSelectionContent(
-                    selectedCategories = cats,
-                    selectedTransactionType = TransactionType.EXPENSE,
-                    isAllSelected = cats.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        cats = selected
-                    }
-                )
-            }
-
-            FilterSection(title = stringResource(Res.string.source)) {
-                SourceFilterSelectionContent(
-                    selectedSources = srcs,
-                    isAllSelected = srcs.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        srcs = selected
-                    }
-                )
-            }
-
-            FilterSection(title = stringResource(Res.string.tags)) {
-                TagFilterSelectionContent(
-                    selectedTags = tags,
-                    isAllSelected = tags.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        tags = selected
-                    }
-                )
-            }
-
-            FilterSection(title = stringResource(Res.string.persons)) {
-                PersonFilterSelectionContent(
-                    selectedPersons = pers,
-                    isAllSelected = pers.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        pers = selected
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilterSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(FintrackGreen)
-            )
-            FintrackLabelMediumText(
-                text = title,
-                color = surfaceColors.text,
-                fontWeight = FontWeight.Bold
+        ListFilterSection(title = stringResource(Res.string.category)) {
+            CategoryFilterSelectionContent(
+                selectedCategories = cats,
+                selectedTransactionType = TransactionType.EXPENSE,
+                isAllSelected = cats.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    cats = selected
+                }
             )
         }
-        content()
+
+        ListFilterSection(title = stringResource(Res.string.source)) {
+            SourceFilterSelectionContent(
+                selectedSources = srcs,
+                isAllSelected = srcs.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    srcs = selected
+                }
+            )
+        }
+
+        ListFilterSection(title = stringResource(Res.string.tags)) {
+            TagFilterSelectionContent(
+                selectedTags = tags,
+                isAllSelected = tags.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    tags = selected
+                }
+            )
+        }
+
+        ListFilterSection(title = stringResource(Res.string.persons)) {
+            PersonFilterSelectionContent(
+                selectedPersons = pers,
+                isAllSelected = pers.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    pers = selected
+                }
+            )
+        }
     }
 }

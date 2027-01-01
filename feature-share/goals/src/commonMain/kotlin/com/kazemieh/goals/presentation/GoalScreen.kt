@@ -1,5 +1,7 @@
 package com.kazemieh.goals.presentation
 
+import com.kazemieh.designsystem.component.surface.ActionMenuItem
+import com.kazemieh.designsystem.component.surface.ListOptionsMenu
 import com.kazemieh.designsystem.component.surface.RecordDescription
 import com.kazemieh.designsystem.component.surface.LargeAmountCard
 
@@ -81,25 +83,26 @@ fun GoalScreen(
     var createBasket by rememberSaveable { mutableStateOf(false) }
     val fund = state.goals.firstOrNull { it.type == GoalType.EMERGENCY_FUND }
 
+    val title = stringResource(when (state.currentTab) {
+        GoalTab.ROADMAP -> Res.string.freedom_title
+        GoalTab.BASKET -> Res.string.savings_baskets
+        GoalTab.GOALS -> Res.string.title_savings_goals
+    })
     FintrackScreen(
-        title = stringResource(when (state.currentTab) {
-            GoalTab.ROADMAP -> Res.string.freedom_title
-            GoalTab.BASKET -> Res.string.savings_baskets
-            GoalTab.GOALS -> Res.string.title_savings_goals
-        }),
+        title = title,
         trailingContent = {
-            if (state.currentTab == GoalTab.ROADMAP) {
-                IconButton(onClick = { showStages = true }) {
-                    Icon(DesignIcons.Ellipsis, stringResource(Res.string.label_roadmap))
+            when (state.currentTab) {
+                GoalTab.ROADMAP -> ListOptionsMenu(title = title) { dismiss ->
+                    ActionMenuItem(stringResource(Res.string.label_roadmap), DesignIcons.Calendar) {
+                        dismiss()
+                        showStages = true
+                    }
                 }
-            } else if (state.currentTab == GoalTab.GOALS) {
-                IconButton(onClick = {
+                GoalTab.GOALS -> ListOptionsMenu(title = title, onSearch = {
                     if (showSearch) viewModel.onIntent(GoalIntent.UpdateSearchQuery(""))
                     showSearch = !showSearch
-                }) {
-                    Icon(if (showSearch) DesignIcons.X else DesignIcons.Ellipsis,
-                        stringResource(if (showSearch) Res.string.a11y_close else Res.string.label_search))
-                }
+                })
+                GoalTab.BASKET -> Unit
             }
         },
         onBack = onBack

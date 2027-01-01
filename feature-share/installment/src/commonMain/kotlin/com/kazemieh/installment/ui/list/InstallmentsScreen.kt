@@ -7,14 +7,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,7 +60,6 @@ import com.kazemieh.money.Currency
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
 import com.kazemieh.tag.ui.list.TagFilterSelectionContent
 import fintrack.core.designsystem.generated.resources.*
-import fintrack.core.designsystem.generated.resources.installment_modes
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -131,10 +126,10 @@ fun InstallmentsScreen(
         } else FintrackScreen(
             title = stringResource(Res.string.navigation_installment),
             trailingContent = {
-                IconButton(onClick = { showModes = !showModes }) {
-                    Icon(com.kazemieh.designsystem.DesignIcons.SlidersHorizontal,
-                        stringResource(Res.string.installment_modes))
-                }
+                ListOptionsMenu(
+                    title = stringResource(Res.string.navigation_installment),
+                    onFilter = { showModes = !showModes }
+                )
             },
             onBack = onBack
         ) {
@@ -184,29 +179,10 @@ fun InstallmentsScreen(
                         modifier = Modifier.weight(1f)
                     )
 
-                    if (showModes || state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() ||
-                        state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty()) IconButton(
-                        onClick = { viewModel.onIntent(InstallmentIntent.OnFilterClick) },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                    MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface
-                            )
-                            .border(
-                                1.dp,
-                                if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                    FintrackGreen else surfaceColors.border,
-                                RoundedCornerShape(12.dp)
-                            )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.FilterList,
-                            contentDescription = stringResource(Res.string.filter),
-                            tint = if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                FintrackGreen else surfaceColors.text2
-                        )
+                    val filterCount = state.filterCategories.size + state.filterTags.size +
+                        state.filterSources.size + state.filterPersons.size
+                    if (showModes || filterCount > 0) {
+                        ListFilterButton(filterCount, { viewModel.onIntent(InstallmentIntent.OnFilterClick) })
                     }
                 }
 
@@ -615,103 +591,56 @@ fun InstallmentFilterBottomSheet(
     var tags by remember { mutableStateOf(selectedTags) }
     var pers by remember { mutableStateOf(selectedPersons) }
 
-    SheetFrame(
-        title = stringResource(Res.string.report),
-        sub = stringResource(Res.string.msg_filters_combined),
+    ListFilterSheet(
         onDismiss = onDismiss,
-        horizontalPadding = 20.dp,
-        trailingContent = {
-            TextButton(onClick = onReset) {
-                FintrackLabelMediumText(
-                    text = stringResource(Res.string.btn_clear_all),
-                    color = FintrackRed
-                )
-            }
+        onReset = {
+            cats = emptySet()
+            srcs = emptySet()
+            tags = emptySet()
+            pers = emptySet()
+            onReset()
         },
-        primaryButtonText = stringResource(Res.string.save_),
-        onPrimaryClick = {
-            onUpdate(cats, srcs, tags, pers)
-            onDismiss()
-        }
+        onApply = { onUpdate(cats, srcs, tags, pers) }
     ) {
-        val scrollState = rememberScrollState()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(scrollState)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            FilterSection(title = stringResource(Res.string.category)) {
-                CategoryFilterSelectionContent(
-                    selectedCategories = cats,
-                    selectedTransactionType = TransactionType.EXPENSE,
-                    isAllSelected = cats.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        cats = selected
-                    }
-                )
-            }
-
-            FilterSection(title = stringResource(Res.string.source)) {
-                SourceFilterSelectionContent(
-                    selectedSources = srcs,
-                    isAllSelected = srcs.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        srcs = selected
-                    }
-                )
-            }
-
-            FilterSection(title = stringResource(Res.string.tags)) {
-                TagFilterSelectionContent(
-                    selectedTags = tags,
-                    isAllSelected = tags.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        tags = selected
-                    }
-                )
-            }
-
-            FilterSection(title = stringResource(Res.string.persons)) {
-                PersonFilterSelectionContent(
-                    selectedPersons = pers,
-                    isAllSelected = pers.isEmpty(),
-                    onSelectionChanged = { selected, _ ->
-                        pers = selected
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilterSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(FintrackGreen)
-            )
-            FintrackLabelMediumText(
-                text = title,
-                color = surfaceColors.text,
-                fontWeight = FontWeight.Bold
+        ListFilterSection(title = stringResource(Res.string.category)) {
+            CategoryFilterSelectionContent(
+                selectedCategories = cats,
+                selectedTransactionType = TransactionType.EXPENSE,
+                isAllSelected = cats.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    cats = selected
+                }
             )
         }
-        content()
+
+        ListFilterSection(title = stringResource(Res.string.source)) {
+            SourceFilterSelectionContent(
+                selectedSources = srcs,
+                isAllSelected = srcs.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    srcs = selected
+                }
+            )
+        }
+
+        ListFilterSection(title = stringResource(Res.string.tags)) {
+            TagFilterSelectionContent(
+                selectedTags = tags,
+                isAllSelected = tags.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    tags = selected
+                }
+            )
+        }
+
+        ListFilterSection(title = stringResource(Res.string.persons)) {
+            PersonFilterSelectionContent(
+                selectedPersons = pers,
+                isAllSelected = pers.isEmpty(),
+                onSelectionChanged = { selected, _ ->
+                    pers = selected
+                }
+            )
+        }
     }
 }

@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -1605,6 +1605,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("هزینه ثابت جدید")
                     await(currentMonth)
                     check(nodes().none { it.matches("این ماه") })
+                    tap("عملیات هزینه‌های ثابت")
                     tap("فیلتر")
                     await("بازه قبلی")
                     tap("بازه قبلی")
@@ -2469,6 +2470,121 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("persisted target") { it.hasValue("25000000") }
                     passed++
                 }
+                "commonListOptions" -> {
+                    val koin = org.koin.java.KoinJavaComponent.getKoin()
+                    val shopping = koin.get<com.kazemieh.domain.repository.ShoppingRepository>()
+                    kotlinx.coroutines.runBlocking {
+                        shopping.addShoppingItem(com.kazemieh.common.model.ShoppingItem(name = "نان آزمایشی", position = 1))
+                    }
+                    fun openTool(name: String) {
+                        setField(await("tool search") { it.isEditable }, name)
+                        tap(name)
+                    }
+                    fun leave() {
+                        back()
+                        await("ابزارها")
+                    }
+                    fun options(title: String) {
+                        tap("عملیات $title")
+                        await("بستن")
+                    }
+                    stage = "$section shopping"
+                    openTool("لیست خرید")
+                    await("شیر")
+                    options("لیست خرید")
+                    await("فیلتر")
+                    await("مرتب‌سازی")
+                    await("جابه‌جایی")
+                    capture("common-menu-shopping")
+                    tap("مرتب‌سازی")
+                    await("اولویت")
+                    capture("common-menu-sort")
+                    tap("اولویت")
+                    await("عملیات لیست خرید")
+                    options("لیست خرید")
+                    tap("فیلتر")
+                    await("فیلترها ترکیبی اعمال می‌شوند")
+                    await("ذخیره")
+                    capture("common-menu-filter")
+                    back()
+                    options("لیست خرید")
+                    tap("جابه‌جایی")
+                    await("تمام")
+                    val initial = listOf("شیر", "نان آزمایشی").sortedBy { name ->
+                        Rect().also(await(name)::getBoundsInScreen).top
+                    }
+                    fun moveFirstDown() {
+                        val titleBounds = Rect().also(await(initial.first())::getBoundsInScreen)
+                        val arrow = nodes().filter { it.isClickable && it.isEnabled }.map { node ->
+                            Rect().also(node::getBoundsInScreen)
+                        }.filter {
+                            it.right <= titleBounds.left && it.top <= titleBounds.centerY() &&
+                                it.bottom >= titleBounds.centerY()
+                        }.minBy { it.left }
+                        tapAt(arrow.exactCenterX(), arrow.exactCenterY())
+                    }
+                    moveFirstDown()
+                    back()
+                    await("عملیات لیست خرید")
+                    kotlinx.coroutines.runBlocking {
+                        check(shopping.observeShoppingItems().first().sortedBy { it.position }.first().name == initial.first())
+                    }
+                    options("لیست خرید")
+                    tap("جابه‌جایی")
+                    moveFirstDown()
+                    capture("common-menu-reorder")
+                    tap("تمام")
+                    kotlinx.coroutines.runBlocking {
+                        check(shopping.observeShoppingItems().first().sortedBy { it.position }.first().name == initial.last())
+                    }
+                    leave()
+                    passed++
+
+                    for ((tool, title) in listOf(
+                        "هزینه ثابت" to "هزینه‌های ثابت",
+                        "بودجه‌ها" to "بودجه‌ها",
+                        "اقساط" to "اقساط",
+                        "چک‌ها" to "چک‌ها",
+                        "بدهی و طلب" to "بدهی و طلب",
+                        "دارایی‌ها" to "دارایی‌ها"
+                    )) {
+                        stage = "$section $title"
+                        openTool(tool)
+                        options(title)
+                        tap("فیلتر")
+                        when (title) {
+                            "هزینه‌های ثابت", "بودجه‌ها" -> await("بازه قبلی")
+                            "دارایی‌ها" -> {
+                                await("فیلترها ترکیبی اعمال می‌شوند")
+                                await("ذخیره")
+                                back()
+                            }
+                            else -> {
+                                tap("فیلتر")
+                                await("ذخیره")
+                                back()
+                            }
+                        }
+                        leave()
+                        passed++
+                    }
+                    stage = "$section notes"
+                    openTool("یادداشت‌ها")
+                    options("یادداشت‌ها")
+                    tap("مرتب‌سازی")
+                    await("عنوان")
+                    tap("عنوان")
+                    await("یادداشت قفل‌شده")
+                    leave()
+                    passed++
+                    stage = "$section goals"
+                    openTool("هدف‌ها")
+                    options("هدف‌های مالی")
+                    tap("جستجو")
+                    await("goal search") { it.isEditable }
+                    leave()
+                    passed++
+                }
                 "budgetListOrder" -> {
                     stage = section
                     val koin = org.koin.java.KoinJavaComponent.getKoin()
@@ -2783,6 +2899,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("هزینه ثابت")
                     await(expense)
                     check(nodes().none { it.matches(label) })
+                    tap("عملیات هزینه‌های ثابت")
                     tap("فیلتر")
                     await("بازه قبلی")
                     val button = await(label) { it.contentDescription?.toString() == label }
@@ -2805,6 +2922,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("expense hidden by source") { item ->
                         item.matches(label) && nodes().none { it.matches(expense) }
                     }
+                    tap("عملیات هزینه‌های ثابت")
                     tap("فیلتر")
                     await(label)
                     check(nodes().none { it.matches("بازه قبلی") })
@@ -3294,7 +3412,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     check(nodes().none { it.matches("شیر") })
                     tap("همه")
                     await("شیر")
-                    tap("مرتب‌سازی خریدها")
+                    tap("عملیات لیست خرید")
+                    tap("مرتب‌سازی")
                     tap("اولویت")
                     passed++
                     back()
@@ -3304,7 +3423,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("اقساط")
                     await("وام جدید")
                     capture(stage)
-                    tap("نمایش قراردادها و سررسیدها")
+                    tap("عملیات اقساط")
+                    tap("فیلتر")
                     tap("قراردادها")
                     await("وام مسکن")
                     passed++
@@ -3316,6 +3436,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     capture(stage)
                     tap("طلب‌ها")
                     await("مجموع مطالبات • تومان")
+                    tap("عملیات بدهی و طلب")
+                    tap("فیلتر")
                     tap("همه")
                     await("تسویه آزمایشی") { it.text?.toString()?.contains("تسویه آزمایشی") == true }
                     passed++
@@ -3327,6 +3449,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     capture(stage)
                     tap("دریافتی")
                     tap("وصول‌شده")
+                    tap("عملیات چک‌ها")
                     tap("فیلتر")
                     tap("نمایش بر اساس وضعیت")
                     await("ابطال شده")
@@ -3338,7 +3461,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("یادداشت قفل‌شده")
                     check(nodes().none { it.matches("PRIVATE_NOTE") || it.matches("PRIVATE_TEXT") })
                     capture(stage)
-                    tap("مرتب‌سازی یادداشت‌ها")
+                    tap("عملیات یادداشت‌ها")
+                    tap("مرتب‌سازی")
                     tap("عنوان")
                     await("یادداشت قفل‌شده")
                     passed++

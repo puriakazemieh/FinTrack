@@ -1982,4 +1982,5 @@
     <string name="dashboard_daily_budget">روزی %1$s برای %2$s</string>
     <string name="dashboard_budget_days_left">%1$s از بودجهٔ %2$s مانده و %3$s روز تا پایان دوره فرصت دارید.</string>
     <string name="dashboard_budget_month_left">ماندهٔ بودجهٔ %1$s</string>
+    <string name="list_sort">مرتب‌سازی</string>
 </resources>
