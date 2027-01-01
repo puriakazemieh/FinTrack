@@ -1,0 +1,11 @@
+<resources>
+    <string name="loan_first_payment">First installment</string>
+    <string name="loan_recurrence">Frequency</string>
+    <string name="loan_remaining">Remaining loan</string>
+    <string name="loan_paid_tab">Paid</string>
+    <string name="loan_last_payment">Last payment %1$s</string>
+    <string name="loan_installment_label">Installment %1$s</string>
+    <string name="loan_review_title">Pay installment %1$s</string>
+    <string name="loan_payment_account">Account</string>
+    <string name="loan_review_name">Loan</string>
+</resources>

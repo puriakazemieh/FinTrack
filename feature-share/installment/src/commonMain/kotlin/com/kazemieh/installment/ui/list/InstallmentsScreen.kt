@@ -57,6 +57,8 @@ import com.kazemieh.installment.ui.ScheduledInstallment
 import com.kazemieh.installment.ui.add.AddInstallmentBottomSheet
 import com.kazemieh.installment.ui.buildFullInstallmentSchedule
 import com.kazemieh.installment.ui.remainingLoanBalance
+import com.kazemieh.installment.ui.summarizeInstallmentTotalsByCurrency
+import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.installment.ui.toDisplayInfo
 import com.kazemieh.money.Currency
 import com.kazemieh.person.ui.list.PersonFilterSelectionContent
@@ -81,6 +83,7 @@ fun InstallmentsScreen(
     var selectedTabIndex by rememberSaveable { mutableStateOf(0) }
     var showModes by rememberSaveable { mutableStateOf(false) }
     var showContractsView by rememberSaveable { mutableStateOf(false) }
+    var includeFuture by rememberSaveable { mutableStateOf(false) }
     var scheduleInstallment by remember { mutableStateOf<Installment?>(null) }
     var showAddInstallment by rememberSaveable(initialInstallmentId) { mutableStateOf(false) }
     var selectedInstallmentId by rememberSaveable(initialInstallmentId) { mutableStateOf<Long?>(null) }
@@ -89,9 +92,8 @@ fun InstallmentsScreen(
 
     val tabs = listOf(
         stringResource(Res.string.installment_upcoming_month),
-        stringResource(Res.string.installment_upcoming),
         stringResource(Res.string.installment_overdue),
-        stringResource(Res.string.installment_paid)
+        stringResource(Res.string.loan_paid_tab)
     )
 
     LaunchedEffect(Unit) {
@@ -111,176 +113,197 @@ fun InstallmentsScreen(
         }
     }
 
-    FintrackScreen(
-        title = stringResource(Res.string.navigation_installment),
-        trailingContent = {
-            IconButton(onClick = { showModes = !showModes }) {
-                Icon(com.kazemieh.designsystem.DesignIcons.SlidersHorizontal,
-                    stringResource(Res.string.installment_modes))
-            }
-        },
-        onBack = onBack
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize()
+    val allScheduled = state.upcomingMonth + state.future + state.overdue + state.completed
+    val schedule = scheduleInstallment?.let { selection ->
+        allScheduled.firstOrNull { it.installmentWithRelations.installment.id == selection.id }
+            ?.installmentWithRelations?.installment ?: selection
+    }
+    Box(Modifier.fillMaxSize()) {
+        if (schedule != null) {
+            InstallmentScheduleScreen(
+                installment = schedule,
+                canPay = allScheduled.any { it.installmentWithRelations.installment.id == schedule.id && it.isPayable },
+                onRequestReview = { payment = it },
+                onEdit = { selectedInstallmentId = schedule.id; showAddInstallment = true },
+                onDelete = { installmentToDelete = schedule },
+                onDismiss = { scheduleInstallment = null }
+            )
+        } else FintrackScreen(
+            title = stringResource(Res.string.navigation_installment),
+            trailingContent = {
+                IconButton(onClick = { showModes = !showModes }) {
+                    Icon(com.kazemieh.designsystem.DesignIcons.SlidersHorizontal,
+                        stringResource(Res.string.installment_modes))
+                }
+            },
+            onBack = onBack
         ) {
-
-            val totals = state.totalsByCurrency
-            val hidden = LocalHideBalance.current
-            val fallback = com.kazemieh.designsystem.LocalCurrency.current.symbol
-            FinancialSummaryCard(
-                titleIcon = {
-                    androidx.compose.material3.Icon(com.kazemieh.designsystem.DesignIcons.Calendar, null,
-                        tint = com.kazemieh.designsystem.LocalFintrackColors.current.onBalance)
-                },
-                title = stringResource(Res.string.installments_total),
-                unit = totals.firstOrNull()?.currencySymbol ?: fallback,
-                value = if (hidden) "••••••" else totals.firstOrNull()?.formattedTotal() ?: 0L.toPersianPrice(),
-                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+            Column(
+                modifier = Modifier.fillMaxSize()
             ) {
-                totals.drop(1).forEach { entry ->
-                    val amount = if (hidden) "••••••" else entry.formattedTotal()
-                    FintrackLabelMediumText(
-                        text = "$amount ${entry.currencySymbol}",
-                        color = LocalFintrackColors.current.onBalance
-                    )
-                }
-            }
-            if (!showContractsView) {
-                Tabs(
-                    tabs = tabs,
-                    active = selectedTabIndex,
-                    onChange = { selectedTabIndex = it },
+
+                val totals = summarizeInstallmentTotalsByCurrency(allScheduled.map {
+                    it.installmentWithRelations.installment
+                }.filterNot { it.isCompleted }.map { it.copy(totalAmount = it.remainingLoanBalance) })
+                val hidden = LocalHideBalance.current
+                val fallback = com.kazemieh.designsystem.LocalCurrency.current.symbol
+                FinancialSummaryCard(
+                    titleIcon = {
+                        androidx.compose.material3.Icon(com.kazemieh.designsystem.DesignIcons.Calendar, null,
+                            tint = com.kazemieh.designsystem.LocalFintrackColors.current.onBalance)
+                    },
+                    title = stringResource(Res.string.loan_remaining),
+                    unit = totals.firstOrNull()?.currencySymbol ?: fallback,
+                    value = if (hidden) "••••••" else totals.firstOrNull()?.formattedTotal() ?: 0L.toPersianPrice(),
                     modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                SearchBar(
-                    query = state.searchQuery,
-                    onQueryChange = { viewModel.onIntent(InstallmentIntent.UpdateSearchQuery(it)) },
-                    modifier = Modifier.weight(1f)
-                )
-
-                IconButton(
-                    onClick = { viewModel.onIntent(InstallmentIntent.OnFilterClick) },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface
-                        )
-                        .border(
-                            1.dp,
-                            if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                                FintrackGreen else surfaceColors.border,
-                            RoundedCornerShape(12.dp)
-                        )
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.FilterList,
-                        contentDescription = null,
-                        tint = if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
-                            FintrackGreen else surfaceColors.text2
+                    totals.drop(1).forEach { entry ->
+                        val amount = if (hidden) "••••••" else entry.formattedTotal()
+                        FintrackLabelMediumText(
+                            text = "$amount ${entry.currencySymbol}",
+                            color = LocalFintrackColors.current.onBalance
+                        )
+                    }
+                }
+                if (!showContractsView) {
+                    Tabs(
+                        tabs = tabs,
+                        active = selectedTabIndex,
+                        onChange = { selectedTabIndex = it },
+                        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
                     )
                 }
-            }
-
-            if (showModes || showContractsView) Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ViewModePill(
-                    label = stringResource(Res.string.installment_view_by_due),
-                    selected = !showContractsView,
-                    onClick = { showContractsView = false },
-                    modifier = Modifier.weight(1f)
-                )
-                ViewModePill(
-                    label = stringResource(Res.string.installment_view_by_contract),
-                    selected = showContractsView,
-                    onClick = { showContractsView = true },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            if (showContractsView) {
-                val contracts = (state.filteredOverdue + state.filteredUpcomingMonth + state.filteredFuture + state.filteredCompleted)
-                    .distinctBy { it.installmentWithRelations.installment.id }
-                    .sortedBy { it.installmentWithRelations.installment.nextDueDate }
-
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 100.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    if (contracts.isEmpty()) item { EmptyList() }
-                    items(contracts.size) { index ->
-                        InstallmentContractCard(
-                            installment = contracts[index].installmentWithRelations.installment,
-                            onShowSchedule = { scheduleInstallment = it },
-                            onPay = { inst, paymentDesc, reminderTitle, reminderMsg ->
-                                payment = InstallmentIntent.MarkAsPaid(
-                                    installmentId = inst.id,
-                                    transactionDescription = paymentDesc,
-                                    reminderTitle = reminderTitle,
-                                    reminderMessage = reminderMsg
-                                )
-                            },
-                            onEdit = { selectedInstallmentId = it; showAddInstallment = true },
-                            onDelete = { installmentToDelete = it }
+                    SearchBar(
+                        query = state.searchQuery,
+                        onQueryChange = { viewModel.onIntent(InstallmentIntent.UpdateSearchQuery(it)) },
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    if (showModes || state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() ||
+                        state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty()) IconButton(
+                        onClick = { viewModel.onIntent(InstallmentIntent.OnFilterClick) },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
+                                    MaterialTheme.colorScheme.primaryContainer else surfaceColors.cardSurface
+                            )
+                            .border(
+                                1.dp,
+                                if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
+                                    FintrackGreen else surfaceColors.border,
+                                RoundedCornerShape(12.dp)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FilterList,
+                            contentDescription = stringResource(Res.string.filter),
+                            tint = if (state.filterCategories.isNotEmpty() || state.filterTags.isNotEmpty() || state.filterSources.isNotEmpty() || state.filterPersons.isNotEmpty())
+                                FintrackGreen else surfaceColors.text2
                         )
                     }
                 }
-            } else {
-                val items = when (selectedTabIndex) {
-                    0 -> state.filteredUpcomingMonth
-                    1 -> state.filteredFuture
-                    2 -> state.filteredOverdue
-                    else -> state.filteredCompleted
+
+                if (showModes || showContractsView) Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ViewModePill(
+                        label = stringResource(Res.string.installment_view_by_due),
+                        selected = !showContractsView,
+                        onClick = { showContractsView = false },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ViewModePill(
+                        label = stringResource(Res.string.installment_view_by_contract),
+                        selected = showContractsView,
+                        onClick = { showContractsView = true },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
-                val groupedItems = items
-                    .sortedBy { it.dueDate }
-                    .groupBy { item ->
-                        val pdt = PersianDateTime.parse(item.dueDate)
-                        val monthName = PersianMonth.values().getOrNull(pdt.month)?.displayName ?: ""
-                        "$monthName ${pdt.year}".toPersianDigits()
-                    }
+                if (showModes && !showContractsView && selectedTabIndex == 0) {
+                    FilterChip(
+                        selected = includeFuture,
+                        onClick = { includeFuture = !includeFuture },
+                        label = { Text(stringResource(Res.string.installment_upcoming)) },
+                        modifier = Modifier.padding(horizontal = space.pageInset)
+                    )
+                }
+                if (showContractsView) {
+                    val contracts = (state.filteredOverdue + state.filteredUpcomingMonth + state.filteredFuture + state.filteredCompleted)
+                        .distinctBy { it.installmentWithRelations.installment.id }
+                        .sortedBy { it.installmentWithRelations.installment.nextDueDate }
 
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 100.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (groupedItems.isEmpty()) item { EmptyList() }
-                    groupedItems.forEach { (monthYear, monthItems) ->
-                        stickyHeader { SectionHeader(title = monthYear) }
-                        items(monthItems.size) { index ->
-                            InstallmentItemRow(
-                                monthItems[index],
-                                onPay = { payment = it },
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (contracts.isEmpty()) item { EmptyList() }
+                        items(contracts.size) { index ->
+                            InstallmentContractCard(
+                                installment = contracts[index].installmentWithRelations.installment,
                                 onShowSchedule = { scheduleInstallment = it },
+                                onPay = { inst, paymentDesc, reminderTitle, reminderMsg ->
+                                    payment = InstallmentIntent.MarkAsPaid(
+                                        installmentId = inst.id,
+                                        transactionDescription = paymentDesc,
+                                        reminderTitle = reminderTitle,
+                                        reminderMessage = reminderMsg
+                                    )
+                                },
                                 onEdit = { selectedInstallmentId = it; showAddInstallment = true },
                                 onDelete = { installmentToDelete = it }
                             )
                         }
                     }
+                } else {
+                    val items = when (selectedTabIndex) {
+                        0 -> if (includeFuture) state.filteredUpcomingMonth + state.filteredFuture else state.filteredUpcomingMonth
+                        1 -> state.filteredOverdue
+                        else -> state.filteredCompleted
+                    }
+
+                    val calendar = LocalCalendarSystem.current
+                    val groupedItems = items.sortedBy { it.dueDate }.groupBy { item ->
+                        localizedDigits(formatCalendarDate(item.dueDate, calendar).substringAfter(" / ").replace(" / ", " "))
+                    }
+
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (groupedItems.isEmpty()) item { EmptyList() }
+                        groupedItems.forEach { (monthYear, monthItems) ->
+                            item(key = monthYear) {
+                                val currency = monthItems.map { it.installmentWithRelations.installment.currencyCode }.distinct().singleOrNull()
+                                SectionHeader(monthYear, currency?.let { localizedCurrencyUnit(Currency.valueOf(it)) })
+                            }
+                            items(monthItems.size, key = { index ->
+                                val record = monthItems[index]
+                                "${record.installmentWithRelations.installment.id}-${record.installmentNumber}"
+                            }) { index ->
+                                InstallmentItemRow(monthItems[index], onClick = { scheduleInstallment = it })
+                            }
+                        }
+                    }
                 }
+                ListAddButton(
+                    label = stringResource(Res.string.list_create_loan),
+                    onClick = { selectedInstallmentId = null; showAddInstallment = true }
+                )
             }
         }
-
-        ListAddButton(
-            label = stringResource(Res.string.list_create_loan),
-            onClick = { selectedInstallmentId = null; showAddInstallment = true },
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
 
         if (showAddInstallment) {
             AddInstallmentBottomSheet(
@@ -297,18 +320,8 @@ fun InstallmentsScreen(
                 confirmClicked = {
                     viewModel.onIntent(InstallmentIntent.Delete(installment.id))
                     installmentToDelete = null
+                    if (scheduleInstallment?.id == installment.id) scheduleInstallment = null
                 }
-            )
-        }
-
-        scheduleInstallment?.let { installment ->
-            InstallmentScheduleBottomSheet(
-                installment = installment,
-                canPay = (state.upcomingMonth + state.future + state.overdue).any {
-                    it.installmentWithRelations.installment.id == installment.id && it.isPayable
-                },
-                onRequestReview = { payment = it },
-                onDismiss = { scheduleInstallment = null }
             )
         }
 
@@ -317,14 +330,13 @@ fun InstallmentsScreen(
                 .firstOrNull { it.installmentWithRelations.installment.id == request.installmentId && it.isPayable }
             if (item != null) {
                 val loan = item.installmentWithRelations.installment
-                PaymentReviewSheet(
-                    title = stringResource(Res.string.payment_for, localizedDigits(item.installmentNumber.toString())),
+                InstallmentPaymentReview(
+                    title = stringResource(Res.string.loan_review_title, localizedDigits(item.installmentNumber.toString())),
                     name = loan.title,
                     amount = loan.installmentAmount,
                     currency = Currency.valueOf(loan.currencyCode),
                     dueDate = item.dueDate,
                     source = item.installmentWithRelations.source?.name,
-                    action = stringResource(Res.string.review_pay),
                     remaining = (loan.totalAmount - item.installmentNumber.toLong() * loan.installmentAmount)
                         .coerceAtLeast(0L),
                     onDismiss = { payment = null },
@@ -354,16 +366,12 @@ fun InstallmentsScreen(
 }
 
 @Composable
-private fun SectionHeader(title: String) {
-    val surfaceColors = LocalFintrackColors.current
-    FintrackLabelMediumText(
-        text = title,
-        color = surfaceColors.text,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier
-            .stickyHeaderSurface()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
-    )
+private fun SectionHeader(title: String, unit: String? = null) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically) {
+        FintrackBodyLargeText(title, fontWeight = FontWeight.Bold)
+        if (unit != null) FintrackLabelMediumText(unit, color = LocalFintrackColors.current.accent)
+    }
 }
 
 @Composable
@@ -397,100 +405,18 @@ private fun ViewModePill(
 }
 
 @Composable
-private fun InstallmentItemRow(
-    scheduledInstallment: ScheduledInstallment,
-    onPay: (InstallmentIntent.MarkAsPaid) -> Unit,
-    onShowSchedule: (Installment) -> Unit,
-    onEdit: (Long) -> Unit,
-    onDelete: (Installment) -> Unit
-) {
-    val surfaceColors = LocalFintrackColors.current
-    val item = scheduledInstallment.installmentWithRelations
-    val installment = item.installment
-    val displayInfo = installment.toDisplayInfo()
-    val percentage = displayInfo.percentage
-    val occurrenceLabel = stringResource(
-        Res.string.installment_number_of_total,
-        scheduledInstallment.installmentNumber.toString().toPersianDigits(),
-        installment.totalInstallments.toString().toPersianDigits()
-    )
-    
-    val paymentDesc = stringResource(Res.string.payment_for, installment.title)
-    val reminderTitle = stringResource(Res.string.notif_installment_title)
-    val reminderMsg = stringResource(Res.string.notif_installment_desc, installment.title)
-    val mainColor = if (installment.isCompleted) FintrackGreen else MaterialTheme.colorScheme.primary
-
-    EntityRow(
-        item = EntityItem(
-            tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
-            symbol = com.kazemieh.designsystem.DesignIcons.Calendar,
-            id = installment.id,
-            name = installment.title,
-            sub = "$occurrenceLabel  ·  " + stringResource(
-                Res.string.remaining_installments,
-                displayInfo.remainingCount
-            ),
-            badge = "$percentage%",
-            color = mainColor,
-            sub2 = DateUtils.formatDate(scheduledInstallment.dueDate) + "  |  " +
-                    (if (LocalHideBalance.current) "••••••" else displayInfo.formattedAmount()),
-            trailingContent = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = 32.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(surfaceColors.cardSurface)
-                            .border(1.dp, surfaceColors.border, RoundedCornerShape(9.dp))
-                            .clickable { onShowSchedule(installment) }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        FintrackLabelSmallText(
-                            text = stringResource(Res.string.installment_schedule_action),
-                            color = surfaceColors.text2,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1
-                        )
-                    }
-                    if (scheduledInstallment.isPayable && !installment.isCompleted) {
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 32.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                                .border(1.dp, FintrackGreen, RoundedCornerShape(9.dp))
-                                .clickable {
-                                    onPay(InstallmentIntent.MarkAsPaid(
-                                        installmentId = installment.id,
-                                        transactionDescription = paymentDesc,
-                                        reminderTitle = reminderTitle,
-                                        reminderMessage = reminderMsg
-                                    ))
-                                }
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            FintrackLabelSmallText(
-                                text = stringResource(Res.string.installment_action_pay),
-                                color = FintrackGreen,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-        ),
-        mainColor = mainColor,
-        showActions = true,
-        onEdit = { onEdit(installment.id) },
-        onDelete = { onDelete(installment) },
-        onClick = { onEdit(installment.id) }
-    )
+private fun InstallmentItemRow(scheduled: ScheduledInstallment, onClick: (Installment) -> Unit) {
+    val loan = scheduled.installmentWithRelations.installment
+    FintrackCard(Modifier.fillMaxWidth(), padding = 12.dp, onClick = { onClick(loan) }) {
+        WidgetRecord(
+            title = loan.title,
+            subtitle = stringResource(Res.string.installment_number_of_total,
+                localizedDigits(scheduled.installmentNumber.toString()), localizedDigits(loan.totalInstallments.toString())) +
+                " · " + installmentShortDate(scheduled.dueDate),
+            icon = DesignIcons.Calendar,
+            value = widgetAmount(loan.installmentAmount, loan.currencyCode)
+        )
+    }
 }
 
 @Composable
@@ -670,88 +596,6 @@ private fun FacilityInfoRow(
     ) {
         FintrackLabelSmallText(text = label, color = surfaceColors.text3)
         FintrackLabelSmallText(text = value, color = valueColor, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun InstallmentScheduleBottomSheet(
-    installment: Installment,
-    canPay: Boolean,
-    onRequestReview: (InstallmentIntent.MarkAsPaid) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val colors = LocalFintrackColors.current
-    val info = installment.toDisplayInfo()
-    val rows = remember(installment) {
-        // Keep the upcoming payments first and the complete paid history accessible below them.
-        val (paid, outstanding) = buildFullInstallmentSchedule(installment).partition {
-            it.status == ScheduleRowStatus.PAID
-        }
-        outstanding + paid
-    }
-    val hidden = LocalHideBalance.current
-    val paymentRequest = InstallmentIntent.MarkAsPaid(
-        installment.id,
-        stringResource(Res.string.payment_for, installment.title),
-        stringResource(Res.string.notif_installment_title),
-        stringResource(Res.string.notif_installment_desc, installment.title)
-    )
-    SheetFrame(
-        title = stringResource(Res.string.schedule_overview),
-        onDismiss = onDismiss,
-        isFullScreen = true,
-        primaryButtonText = if (canPay) stringResource(Res.string.schedule_pay_next) else null,
-        onPrimaryClick = { onRequestReview(paymentRequest) }
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                FinancialSummaryCard(
-                    title = installment.title,
-                    value = if (hidden) "••••••" else installment.remainingLoanBalance.toPersianPrice(),
-                    unit = localizedCurrencyUnit(Currency.valueOf(installment.currencyCode)),
-                    titleIcon = { Icon(DesignIcons.Calendar, null, tint = colors.onBalance) }
-                )
-            }
-            item {
-                FintrackCard(modifier = Modifier.fillMaxWidth(), padding = 16.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        WidgetSummary(
-                            stringResource(Res.string.schedule_progress, localizedDigits(info.paidCount.toString()),
-                                localizedDigits(installment.totalInstallments.toString())),
-                            localizedDigits("${info.percentage}%")
-                        )
-                        WidgetProgress(info.progress)
-                    }
-                }
-            }
-            items(rows.size, key = { rows[it].number }) { index ->
-                val row = rows[index]
-                if (row.status == ScheduleRowStatus.PAID && rows.getOrNull(index - 1)?.status != ScheduleRowStatus.PAID) {
-                    SectionHeader(stringResource(Res.string.paid_installments))
-                }
-                val status = when (row.status) {
-                    ScheduleRowStatus.PAID -> Res.string.installment_status_paid
-                    ScheduleRowStatus.PAYABLE -> Res.string.installment_status_due
-                    ScheduleRowStatus.UPCOMING -> Res.string.installment_status_pending
-                }
-                val date = formatCalendarDate(row.dueDate, LocalCalendarSystem.current)
-                FintrackCard(modifier = Modifier.fillMaxWidth(), padding = 12.dp) {
-                    WidgetRecord(
-                        title = stringResource(Res.string.installment_number_of_total,
-                            localizedDigits(row.number.toString()), localizedDigits(installment.totalInstallments.toString())),
-                        subtitle = localizedDigits(date) + " • " + stringResource(status),
-                        icon = if (row.status == ScheduleRowStatus.PAID) DesignIcons.Check else DesignIcons.Calendar,
-                        tone = if (row.status == ScheduleRowStatus.PAYABLE) ToolTone.Debt else ToolTone.Default,
-                        value = if (hidden) "••••••" else localizedDigits(row.amount.toPersianPrice())
-                    )
-                }
-            }
-        }
     }
 }
 

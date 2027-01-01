@@ -1,6 +1,8 @@
 package com.kazemieh.installment.ui.add
 
 import com.kazemieh.designsystem.LocalSpacing
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.formatCalendarDate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,6 +15,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -55,8 +59,13 @@ fun AddInstallmentBottomSheet(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val surfaceColors = LocalFintrackColors.current
     val coroutineScope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun preparePicker() {
+        focusManager.clearFocus(force = true)
+        keyboard?.hide()
+    }
 
     var submissionError by remember(installmentId) { mutableStateOf<String?>(null) }
     LaunchedEffect(state.title, state.installmentAmount, state.totalAmount, state.totalInstallments,
@@ -94,11 +103,10 @@ fun AddInstallmentBottomSheet(
         containerColor = MaterialTheme.colorScheme.background,
         dragHandle = null
     ) {
-        val colors = FinTrackPickerColors.rainbow()
         var showCategoryPicker by remember { mutableStateOf(false) }
         var showSourcePicker by remember { mutableStateOf(false) }
-        var showDatePicker by remember { mutableStateOf(false) }
-        var showTimePicker by remember { mutableStateOf(false) }
+        val showDatePicker = remember { mutableStateOf(false) }
+        val showTimePicker = remember { mutableStateOf(false) }
         var showTagPicker by remember { mutableStateOf(false) }
         var showPersonPicker by remember { mutableStateOf(false) }
         var showCalculator by remember { mutableStateOf(false) }
@@ -108,12 +116,13 @@ fun AddInstallmentBottomSheet(
         val details = rememberRecordDetails(record = state.installmentId)
         AddFrame(
             feedbackText = if (invalidPaid) stringResource(Res.string.invalid_paid_count) else submissionError,
-            title = if (state.installmentId == null) stringResource(Res.string.add_installment) else stringResource(Res.string.edit),
+            title = if (state.installmentId == null) stringResource(Res.string.list_create_loan) else stringResource(Res.string.edit),
             primaryLabel = stringResource(Res.string.save_),
+            primaryEnabled = !state.isLoading,
             onPrimaryClick = {
                 if (invalidPaid) {
                     details.reveal()
-                    coroutineScope.launch { details.list.animateScrollToItem(2) }
+                    coroutineScope.launch { details.list.animateScrollToItem(3) }
                     return@AddFrame
                 }
                 submissionError = null
@@ -128,82 +137,76 @@ fun AddInstallmentBottomSheet(
         ) {
             LazyColumn(
                 state = details.list,
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
             ) {
                 item {
                     LargeAmountCard(
                         amount = state.installmentAmount,
-                        onAmountChange = { viewModel.onIntent(AddInstallmentIntent.SetInstallmentAmount(it)) },
+                        onAmountChange = { input ->
+                            input.loanDigits(19)?.let { viewModel.onIntent(AddInstallmentIntent.SetInstallmentAmount(it)) }
+                        },
                         label = stringResource(Res.string.installment_amount),
                         autoFocus = false,
+                        verticalPadding = 0.dp,
+                        suffixLabel = state.currencyCode?.let { localizedCurrencyUnit(com.kazemieh.money.Currency.valueOf(it)) },
+                        required = false,
                         onCalcClick = { showCalculator = true }
                     )
                 }
 
                 item {
-                    RecordGroup(inset = false) {
-                        Box(Modifier.padding(horizontal = 16.dp)) {
-                            RecordInput(
-                                label = stringResource(Res.string.installment_title) + " " + stringResource(Res.string.required_star),
-                                value = state.title,
-                                onChange = { viewModel.onIntent(AddInstallmentIntent.SetTitle(it)) }
-                            )
+                    RecordGroup {
+                        RecordInput(
+                            label = stringResource(Res.string.installment_title),
+                            value = state.title,
+                            showKeyboardOnRowTap = true,
+                            onChange = { viewModel.onIntent(AddInstallmentIntent.SetTitle(it)) }
+                        )
+                        RecordInput(
+                            label = stringResource(Res.string.loan_amount),
+                            value = state.totalAmount,
+                            keyboard = KeyboardType.Number,
+                            transformation = NumberCommaTransformation(),
+                            placeholder = stringResource(Res.string.label_zero),
+                            showKeyboardOnRowTap = true
+                        ) { text ->
+                            text.loanDigits(19)?.let { viewModel.onIntent(AddInstallmentIntent.SetTotalAmount(it)) }
                         }
-                        Field(label = stringResource(Res.string.total_installment_amount)) {
-                            BasicTextField(
-                                value = state.totalAmount,
-                                onValueChange = { viewModel.onIntent(AddInstallmentIntent.SetTotalAmount(it.filter { c -> c.isDigit() })) },
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = surfaceColors.text, fontWeight = FontWeight.SemiBold),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                visualTransformation = NumberCommaTransformation(),
-                                modifier = Modifier.fillMaxWidth(),
-                                decorationBox = @Composable { innerTextField ->
-                                    Box {
-                                        if (state.totalAmount.isEmpty()) FintrackBodyMediumText(text = "۰".toPersianDigits(), color = surfaceColors.text3)
-                                        innerTextField()
-                                    }
-                                }
-                            )
+                        RecordInput(
+                            label = stringResource(Res.string.total_installments),
+                            value = state.totalInstallments,
+                            keyboard = KeyboardType.Number,
+                            transformation = PersianNumberTransformation(),
+                            placeholder = stringResource(Res.string.label_zero),
+                            showKeyboardOnRowTap = true
+                        ) { text ->
+                            text.loanDigits(9)?.let { viewModel.onIntent(AddInstallmentIntent.SetTotalInstallments(it)) }
                         }
-                        Field(label = stringResource(Res.string.total_installments), required = true) {
-                            Column {
-                                BasicTextField(
-                                    value = state.totalInstallments,
-                                    onValueChange = { viewModel.onIntent(AddInstallmentIntent.SetTotalInstallments(it.filter { c -> c.isDigit() })) },
-                                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = surfaceColors.text, fontWeight = FontWeight.SemiBold),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    visualTransformation = PersianNumberTransformation(),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    decorationBox = @Composable { innerTextField ->
-                                        Box {
-                                            if (state.totalInstallments.isEmpty()) FintrackBodyMediumText(text = "۰".toPersianDigits(), color = surfaceColors.text3)
-                                            innerTextField()
-                                        }
-                                    }
-                                )
-                                if (state.showMismatchWarning) {
-                                    FintrackLabelSmallText(
-                                        text = stringResource(Res.string.msg_installment_mismatch),
-                                        color = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.padding(top = 4.dp)
-                                    )
-                                }
-                            }
+                        if (state.showMismatchWarning) {
+                            FintrackLabelSmallText(stringResource(Res.string.msg_installment_mismatch),
+                                color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp))
                         }
-                        Field(label = stringResource(Res.string.date), required = true, onClick = { showDatePicker = true }) {
-                            val jalali = JalaliCalendar.fromTimestamp(state.startDate)
-                            val dateStr = "${jalali.day.toPersianDigits()} / ${jalali.monthString} / ${jalali.year.toPersianDigits()}"
-                            PickerValue(label = dateStr, color = surfaceColors.text, icon = Icons.Default.CalendarMonth)
+                        RecordRow(stringResource(Res.string.loan_first_payment), onClick = {
+                            preparePicker()
+                            showDatePicker.value = true
+                        }) {
+                            FintrackBodyMediumText(localizedDigits(formatCalendarDate(state.startDate,
+                                LocalCalendarSystem.current).replace(" / ", " ")))
                         }
-                        RecurrenceSelector(selected = state.frequency, onSelect = { viewModel.onIntent(AddInstallmentIntent.SetFrequency(it)) })
-                        Field(label = stringResource(Res.string.source), required = true, onClick = { showSourcePicker = true }) {
-                            PickerValue(label = state.source?.name ?: stringResource(Res.string.select_source), color = FintrackBlue, icon = FinTrackIcons.findIcon(state.source?.iconId).resource)
+                        RecurrenceSelector(state.frequency) { viewModel.onIntent(AddInstallmentIntent.SetFrequency(it)) }
+                        RecordRow(stringResource(Res.string.entry_source), onClick = {
+                            preparePicker()
+                            showSourcePicker = true
+                        }) {
+                            FintrackBodyMediumText(state.source?.name ?: stringResource(Res.string.select_source))
                         }
-                        Field(label = stringResource(Res.string.category), required = true, onClick = { showCategoryPicker = true }) {
-                            val color = colors.firstOrNull { it.id == state.category?.colorId }?.color ?: FintrackGreen
-                            PickerValue(label = state.category?.name ?: stringResource(Res.string.select_category), color = color, icon = FinTrackIcons.findIcon(state.category?.iconId).resource)
+                        RecordRow(stringResource(Res.string.review_expense_category), onClick = {
+                            preparePicker()
+                            showCategoryPicker = true
+                        }) {
+                            FintrackBodyMediumText(state.category?.name ?: stringResource(Res.string.select_category))
                         }
                         RecordSwitch(stringResource(Res.string.reminder), state.reminderEnabled) {
                             viewModel.onIntent(AddInstallmentIntent.SetReminderEnabled(it))
@@ -220,12 +223,32 @@ fun AddInstallmentBottomSheet(
                             label = stringResource(Res.string.paid_installments),
                             value = state.paidInstallments,
                             transformation = PersianNumberTransformation(),
-                            keyboard = KeyboardType.Number
+                            keyboard = KeyboardType.Number,
+                            showKeyboardOnRowTap = true
                         ) { text ->
-                            if (text.all { it.isDigit() }) viewModel.onIntent(AddInstallmentIntent.SetPaidInstallments(text))
+                            text.loanDigits(9)?.let { viewModel.onIntent(AddInstallmentIntent.SetPaidInstallments(it)) }
+                        }
+                        RecordRow(stringResource(Res.string.label_time), onClick = {
+                            preparePicker()
+                            showTimePicker.value = true
+                        }) {
+                            FintrackBodyMediumText(localizedDigits(DateUtils.formatTime(state.startDate)))
+                        }
+                        RecordSwitch(stringResource(Res.string.label_post_as_transaction), state.postAsTransaction) {
+                            viewModel.onIntent(AddInstallmentIntent.SetPostAsTransaction(it))
+                        }
+                        RecordInput(
+                            label = stringResource(Res.string.label_note),
+                            value = state.description,
+                            placeholder = stringResource(Res.string.hint_transaction_description),
+                            multiline = true,
+                            showKeyboardOnRowTap = true
+                        ) { text ->
+                            if (text.length <= 250) viewModel.onIntent(AddInstallmentIntent.SetDescription(text))
                         }
                     }
                 }
+
                 if (state.mostUsedSources.isNotEmpty()) item {
                     RecordGroup {
                         MostUsedSourceChips(items = state.mostUsedSources, onItemClick = { viewModel.onIntent(AddInstallmentIntent.SetSource(it)) })
@@ -241,87 +264,34 @@ fun AddInstallmentBottomSheet(
                 }
 
                 item {
-                    SectionContainer(
-                        title = stringResource(Res.string.tags),
-                        onAddClick = { showTagPicker = true },
-                        addLabel = stringResource(Res.string.btn_add_tag)
-                    ) {
-                        state.tags.forEach { tag ->
-                            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
-                            RemovableChip(
-                                label = stringResource(Res.string.label_tag_prefix, tag.name),
-                                color = color,
-                                onRemove = { viewModel.onIntent(AddInstallmentIntent.SetTags(state.tags - tag)) }
-                            )
+                    RecordGroup {
+                        RecordRow(stringResource(Res.string.tags), onClick = {
+                            preparePicker()
+                            showTagPicker = true
+                        }) {
+                            FintrackBodyMediumText(state.tags.joinToString { it.name }
+                                .ifBlank { stringResource(Res.string.btn_add_tag) })
                         }
-                    }
-                    MostUsedTagChips(items = state.mostUsedTags, selectedItems = state.tags, onItemClick = { tag ->
-                        val newSet = state.tags.toMutableSet()
-                        if (newSet.contains(tag)) newSet.remove(tag) else newSet.add(tag)
-                        viewModel.onIntent(AddInstallmentIntent.SetTags(newSet))
-                    })
-                }
-
-                item {
-                    SectionContainer(
-                        title = stringResource(Res.string.label_related_persons),
-                        onAddClick = { showPersonPicker = true },
-                        addLabel = stringResource(Res.string.btn_add_person)
-                    ) {
-                        state.persons.forEach { person ->
-                            RemovableChip(
-                                label = person.name,
-                                color = FintrackGreen,
-                                onRemove = { viewModel.onIntent(AddInstallmentIntent.SetPersons(state.persons - person)) }
-                            )
+                        MostUsedTagChips(state.mostUsedTags, state.tags) { tag ->
+                            viewModel.onIntent(AddInstallmentIntent.SetTags(
+                                if (tag in state.tags) state.tags - tag else state.tags + tag
+                            ))
                         }
-                    }
-                    MostUsedPersonChips(items = state.mostUsedPersons, selectedItems = state.persons, onItemClick = { person ->
-                        val newSet = state.persons.toMutableSet()
-                        if (newSet.contains(person)) newSet.remove(person) else newSet.add(person)
-                        viewModel.onIntent(AddInstallmentIntent.SetPersons(newSet))
-                    })
-                }
-
-                item {
-                    Field(label = stringResource(Res.string.label_time), onClick = { showTimePicker = true }) {
-                        PickerValue(label = DateUtils.formatTime(state.startDate).toPersianDigits(), color = surfaceColors.text, icon = Icons.Default.Schedule)
-                    }
-                }
-
-                item {
-                    FintrackCard(padding = 14.dp) {
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            FintrackBodyLargeText(text = stringResource(Res.string.label_post_as_transaction), fontWeight = FontWeight.SemiBold)
-                            Switch(on = state.postAsTransaction, onToggle = { viewModel.onIntent(AddInstallmentIntent.SetPostAsTransaction(it)) })
+                        RecordRow(stringResource(Res.string.label_related_persons), onClick = {
+                            preparePicker()
+                            showPersonPicker = true
+                        }) {
+                            FintrackBodyMediumText(state.persons.joinToString { it.name }
+                                .ifBlank { stringResource(Res.string.btn_add_person) })
+                        }
+                        MostUsedPersonChips(state.mostUsedPersons, state.persons) { person ->
+                            viewModel.onIntent(AddInstallmentIntent.SetPersons(
+                                if (person in state.persons) state.persons - person else state.persons + person
+                            ))
                         }
                     }
                 }
 
-                item {
-                    FintrackCard(padding = 14.dp) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                FintrackLabelSmallText(text = stringResource(Res.string.label_note))
-                                FintrackLabelSmallText(text = stringResource(Res.string.label_char_count_limit, state.description.length.toLong().toPersianDigits(), 250.toLong().toPersianDigits()))
-                            }
-                            BasicTextField(
-                                value = state.description,
-                                onValueChange = { if (it.length <= 250) viewModel.onIntent(AddInstallmentIntent.SetDescription(it)) },
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = surfaceColors.text),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                                cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
-                                modifier = Modifier.fillMaxWidth(),
-                                decorationBox = @Composable { innerTextField ->
-                                    Box {
-                                        if (state.description.isEmpty()) FintrackBodyMediumText(text = stringResource(Res.string.hint_transaction_description))
-                                        innerTextField()
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
             }
         }
 
@@ -356,24 +326,19 @@ fun AddInstallmentBottomSheet(
                 showEditButton = false
             )
         }
-        if (showDatePicker) {
-            val openSheet = remember { mutableStateOf(true) }
-            LaunchedEffect(openSheet.value) { if (!openSheet.value) showDatePicker = false }
-            JalaliDatePickerBottomSheet(openSheet = openSheet, initialDate = JalaliCalendar.fromTimestamp(state.startDate), onConfirm = { viewModel.onIntent(AddInstallmentIntent.SetStartDate(it.toTimestamp())); showDatePicker = false })
-        }
-        if (showTimePicker) {
-            val openSheet = remember { mutableStateOf(true) }
-            LaunchedEffect(openSheet.value) { if (!openSheet.value) showTimePicker = false }
-            FintrackTimePickerBottomSheet(
-                openSheet = openSheet,
-                initialTime = DateUtils.timeOfDay(state.startDate),
-                onConfirm = { time ->
-                    val parts = time.split(":")
-                    viewModel.onIntent(AddInstallmentIntent.SetReminderTime(parts[0].toInt(), parts[1].toInt()))
-                    showTimePicker = false
-                }
-            )
-        }
+        JalaliDatePickerBottomSheet(
+            openSheet = showDatePicker,
+            initialDate = JalaliCalendar.fromTimestamp(state.startDate),
+            onConfirm = { viewModel.onIntent(AddInstallmentIntent.SetStartDate(it.toTimestamp())) }
+        )
+        FintrackTimePickerBottomSheet(
+            openSheet = showTimePicker,
+            initialTime = DateUtils.timeOfDay(state.startDate),
+            onConfirm = { time ->
+                val parts = time.split(":")
+                viewModel.onIntent(AddInstallmentIntent.SetReminderTime(parts[0].toInt(), parts[1].toInt()))
+            }
+        )
         if (showCalculator) {
             CalculatorBottomSheet(
                 initialAmount = state.installmentAmount,
@@ -396,11 +361,10 @@ private fun RecurrenceSelector(selected: InstallmentFrequency, onSelect: (Instal
         InstallmentFrequency.YEARLY to Res.string.frequency_yearly
     )
     RecordChoice(
-        label = stringResource(Res.string.installment_frequency),
+        label = stringResource(Res.string.loan_recurrence),
         options = types.map { (value, label) -> value to stringResource(label) },
         selected = selected,
-        onSelect = onSelect,
-        modifier = Modifier.padding(horizontal = 16.dp)
+        onSelect = onSelect
     )
 }
 
@@ -473,3 +437,7 @@ private fun MostUsedPersonChips(items: List<com.kazemieh.common.model.Person>, s
         }
     }
 }
+
+
+private fun String.loanDigits(maxLength: Int): String? =
+    takeIf { length <= maxLength && all(Char::isDigit) }?.map { it.digitToInt().digitToChar() }?.joinToString("")

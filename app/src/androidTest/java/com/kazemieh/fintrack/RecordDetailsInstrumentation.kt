@@ -29,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -1127,18 +1127,93 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("افزودن به تراکنش‌ها")
                     passed++
                 }
+                "loanDesign" -> {
+                    stage = section
+                    setField(await("tool search") { it.isEditable }, "اقساط")
+                    tap("اقساط")
+                    await("وام خودرو")
+                    capture("017")
+                    tap("وام خودرو")
+                    await("برنامه اقساط")
+                    capture("039")
+                    tap("پرداخت قسط ۵")
+                    await("ثبت پرداخت")
+                    uiAutomation.waitForIdle(300, 5000)
+                    capture("102")
+                    back()
+                    await("برنامه اقساط")
+                    val repo = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.InstallmentRepository>()
+                    kotlinx.coroutines.runBlocking { check(repo.getInstallmentById(1L)?.paidInstallments == 4) }
+                    back()
+                    tap("وام جدید")
+                    await("تعداد کل اقساط")
+                    val countBounds = Rect()
+                    val countRow = Rect()
+                    await("تعداد کل اقساط").getBoundsInScreen(countRow)
+                    await("editable count") {
+                        it.getBoundsInScreen(countBounds)
+                        it.isEditable && countBounds.top <= countRow.centerY() && countBounds.bottom >= countRow.centerY()
+                    }.getBoundsInScreen(countBounds)
+                    tapAt(countBounds.exactCenterX(), countBounds.exactCenterY())
+                    val dump = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                        uiAutomation.executeShellCommand("dumpsys input_method")
+                    ).bufferedReader().use { it.readText() }
+                    check("mInputShown=true" in dump) { "The installment count keyboard did not open" }
+                    capture("loan-keyboard")
+                    sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_8)
+                    await("typed count") { it.hasValue("8") }
+                    back()
+                    tap("اولین قسط")
+                    await("انتخاب تاریخ")
+                    capture("loan-date")
+                    tap("۲۰")
+                    tap("تایید")
+                    await("اولین قسط")
+                    passed++
+                    enter("عنوان قسط", "وام نمونه")
+                    val amountNode = await("installment amount") { it.isEditable && !it.hasValue("وام نمونه") }
+                    setField(amountNode, "۳۰۰۰۰۰۰", "3000000")
+                    enter("تعداد کل اقساط", "8")
+                    if (nodes().none { it.matches("منبع مالی را انتخاب کنید") }) scroll()
+                    tap("منبع مالی را انتخاب کنید")
+                    tap("ملت")
+                    if (nodes().any { it.matches("تأیید انتخاب") }) tap("تأیید انتخاب")
+                    if (nodes().none { it.matches("دسته‌بندی را انتخاب کنید") }) scroll()
+                    tap("دسته‌بندی را انتخاب کنید")
+                    tap("اجاره / وام")
+                    if (nodes().any { it.matches("تأیید انتخاب") }) tap("تأیید انتخاب")
+                    capture("018")
+                    if (nodes().none { it.matches(more) }) scroll()
+                    tap(more)
+                    if (nodes().none { it.matches("اقساط پرداخت شده") }) scroll()
+                    enter("اقساط پرداخت شده", "2")
+                    capture("loan-more")
+                    tap("ذخیره")
+                    await("اقساط")
+                    val saved = kotlinx.coroutines.runBlocking {
+                        kotlinx.coroutines.withTimeout(7000) {
+                            repo.observeInstallments().first { records -> records.any { it.installment.title == "وام نمونه" } }
+                                .single { it.installment.title == "وام نمونه" }.installment
+                        }
+                    }
+                    check(saved.totalInstallments == 8 && saved.paidInstallments == 2 && saved.installmentAmount == 3000000L &&
+                        saved.totalAmount == 24000000L && saved.sourceId == 1L && saved.categoryId == 8L)
+                    check(com.kazemieh.common.persiandatetime.domain.PersianDateTime.parse(saved.startDate).day == 20)
+                    passed++
+                }
                 "schedule" -> {
                     stage = "039"
                     scroll()
                     tap("اقساط")
-                    tap("جدول")
-                    await("پرداخت قسط بعدی")
+                    tap("وام مسکن")
+                    val pay = "پرداخت قسط ۵"
+                    await(pay)
                     capture(stage)
-                    tap("پرداخت قسط بعدی")
+                    tap(pay)
                     await("ثبت پرداخت")
                     capture("039-review")
                     back()
-                    await("پرداخت قسط بعدی")
+                    await(pay)
                     back()
                     await("وام مسکن")
                     passed++

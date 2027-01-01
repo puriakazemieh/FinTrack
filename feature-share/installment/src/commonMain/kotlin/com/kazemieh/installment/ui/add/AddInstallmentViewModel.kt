@@ -10,6 +10,10 @@ import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.InstallmentFrequency
 import com.kazemieh.common.persiandatetime.extensions.toEpochMilliseconds
 import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import com.kazemieh.domain.usecase.InstallmentUseCaseGroup
 import com.kazemieh.domain.usecase.TransactionUseCaseGroup
 import kotlinx.coroutines.channels.Channel
@@ -73,6 +77,8 @@ data class AddInstallmentState(
     val frequency: InstallmentFrequency = InstallmentFrequency.MONTHLY,
     val description: String = "",
     val isLoading: Boolean = false,
+    val currencyCode: String? = null,
+    val calculateTotalFromCount: Boolean = true,
     val showMismatchWarning: Boolean = false,
 
     // Loan Calculator
@@ -197,7 +203,7 @@ class AddInstallmentViewModel(
             is AddInstallmentIntent.SetSource -> _state.update { it.copy(source = intent.source) }
             is AddInstallmentIntent.SetTags -> _state.update { it.copy(tags = intent.tags) }
             is AddInstallmentIntent.SetPersons -> _state.update { it.copy(persons = intent.persons) }
-            is AddInstallmentIntent.SetStartDate -> _state.update { it.copy(startDate = intent.timeStamp, nextDueDate = intent.timeStamp) }
+            is AddInstallmentIntent.SetStartDate -> setStartDate(intent.timeStamp)
             is AddInstallmentIntent.SetReminderEnabled -> _state.update { it.copy(reminderEnabled = intent.enabled) }
             is AddInstallmentIntent.SetPostAsTransaction -> _state.update { it.copy(postAsTransaction = intent.enabled) }
             is AddInstallmentIntent.SetReminderTime -> setReminderTime(intent.hour, intent.minute)
@@ -243,29 +249,36 @@ class AddInstallmentViewModel(
             it.copy(
                 totalAmount = amount,
                 totalInstallments = totalInstallments,
+                calculateTotalFromCount = amount.isBlank(),
                 showMismatchWarning = showWarning
             )
         }
     }
 
     private fun setInstallmentAmount(amount: String) {
+        val current = _state.value
         val installmentAmount = amount.toLongOrNull() ?: 0
-        val totalAmount = _state.value.totalAmount.toLongOrNull() ?: 0
-
-        var totalInstallments = _state.value.totalInstallments
-        var showWarning = false
-
-        if (installmentAmount > 0 && totalAmount > 0) {
-            totalInstallments = (totalAmount / installmentAmount).toString()
-            showWarning = totalAmount % installmentAmount != 0L
-        }
-
-        _state.update {
-            it.copy(
-                installmentAmount = amount,
-                totalInstallments = totalInstallments,
-                showMismatchWarning = showWarning
-            )
+        val count = current.totalInstallments.toLongOrNull() ?: 0
+        if (current.calculateTotalFromCount) {
+            val calculatedTotal = safeMultiply(installmentAmount, count)
+            _state.update {
+                it.copy(
+                    installmentAmount = amount,
+                    totalAmount = calculatedTotal?.toString().orEmpty(),
+                    showMismatchWarning = installmentAmount > 0 && count > 0 && calculatedTotal == null
+                )
+            }
+        } else {
+            val totalAmount = current.totalAmount.toLongOrNull() ?: 0
+            val updatedCount = if (installmentAmount > 0 && totalAmount > 0)
+                (totalAmount / installmentAmount).toString() else current.totalInstallments
+            _state.update {
+                it.copy(
+                    installmentAmount = amount,
+                    totalInstallments = updatedCount,
+                    showMismatchWarning = installmentAmount > 0 && totalAmount % installmentAmount != 0L
+                )
+            }
         }
     }
 
@@ -280,6 +293,7 @@ class AddInstallmentViewModel(
         _state.update {
             it.copy(
                 totalInstallments = total,
+                calculateTotalFromCount = true,
                 totalAmount = when {
                     totalAmount != null -> totalAmount.toString()
                     overflow -> ""
@@ -321,17 +335,31 @@ class AddInstallmentViewModel(
                 totalAmount = totalPayment.toString(),
                 installmentAmount = installmentAmount.toString(),
                 totalInstallments = count.toString(),
+                calculateTotalFromCount = true,
                 showMismatchWarning = false
             )
         }
     }
 
+    private fun setStartDate(selectedDate: Long) {
+        val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
+        _state.update { state ->
+            val previous = kotlinx.datetime.Instant.fromEpochMilliseconds(state.startDate)
+            val chosen = kotlinx.datetime.Instant.fromEpochMilliseconds(selectedDate)
+            val dayShift = previous.toLocalDateTime(zone).date.daysUntil(chosen.toLocalDateTime(zone).date)
+            if (dayShift == 0) state else state.copy(
+                startDate = previous.plus(dayShift, DateTimeUnit.DAY, zone).toEpochMilliseconds(),
+                nextDueDate = kotlinx.datetime.Instant.fromEpochMilliseconds(state.nextDueDate)
+                    .plus(dayShift, DateTimeUnit.DAY, zone).toEpochMilliseconds()
+            )
+        }
+    }
+
     private fun setReminderTime(hour: Int, minute: Int) {
-        val tz = kotlinx.datetime.TimeZone.currentSystemDefault()
-        val instant = kotlinx.datetime.Instant.fromEpochMilliseconds(_state.value.startDate)
-        val pdt = instant.toPersianDateTime(tz)
-        val newTs = pdt.copy(hour = hour, minute = minute, second = 0).toEpochMilliseconds(tz)
-        _state.update { it.copy(startDate = newTs, nextDueDate = newTs) }
+        val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
+        fun withTime(timestamp: Long): Long = kotlinx.datetime.Instant.fromEpochMilliseconds(timestamp)
+            .toPersianDateTime(zone).copy(hour = hour, minute = minute, second = 0).toEpochMilliseconds(zone)
+        _state.update { it.copy(startDate = withTime(it.startDate), nextDueDate = withTime(it.nextDueDate)) }
     }
 
     private fun reset() {
@@ -355,7 +383,10 @@ class AddInstallmentViewModel(
                     title = installment.title,
                     totalAmount = installment.totalAmount.toString(),
                     installmentAmount = installment.installmentAmount.toString(),
+                    currencyCode = installment.currencyCode,
                     totalInstallments = installment.totalInstallments.toString(),
+                    calculateTotalFromCount = installment.totalAmount ==
+                        safeMultiply(installment.installmentAmount, installment.totalInstallments.toLong()),
                     paidInstallments = installment.paidInstallments.toString(),
                     category = installmentWithRelations.category,
                     source = installmentWithRelations.source,
@@ -375,6 +406,7 @@ class AddInstallmentViewModel(
 
     private fun submit(intent: AddInstallmentIntent.Submit) {
         val s = _state.value
+        if (s.isLoading) return
         if (!isValidInstallmentSubmission(
                 title = s.title,
                 installmentAmountText = s.installmentAmount,
@@ -395,7 +427,9 @@ class AddInstallmentViewModel(
                 val installment = Installment(
                     id = s.installmentId ?: 0,
                     title = s.title,
-                    totalAmount = s.totalAmount.toLongOrNull() ?: 0,
+                    totalAmount = s.totalAmount.toLongOrNull()
+                        ?: requireNotNull(safeMultiply(s.installmentAmount.toLong(), s.totalInstallments.toLong())),
+                    currencyCode = s.currencyCode ?: "IRT",
                     installmentAmount = s.installmentAmount.toLongOrNull() ?: 0,
                     totalInstallments = s.totalInstallments.toIntOrNull() ?: 1,
                     paidInstallments = s.paidInstallments.toIntOrNull() ?: 0,

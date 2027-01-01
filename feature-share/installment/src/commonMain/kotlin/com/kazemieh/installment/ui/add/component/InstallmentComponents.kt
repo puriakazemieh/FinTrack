@@ -33,6 +33,8 @@ import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordInput
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -63,17 +65,15 @@ fun LoanCalculatorCard(
             }
         }
         if (standalone || expanded) {
-            FintrackCard(padding = 16.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    LoanField(state.loanAmount, stringResource(Res.string.loan_amount), currency) {
-                        onIntent(AddInstallmentIntent.SetLoanAmount(it))
-                    }
-                    LoanField(state.loanCount, stringResource(Res.string.total_installments), null) {
-                        onIntent(AddInstallmentIntent.SetLoanCount(it))
-                    }
-                    LoanField(state.loanInstallmentAmount, stringResource(Res.string.installment_amount), currency) {
-                        onIntent(AddInstallmentIntent.SetLoanInstallmentAmount(it))
-                    }
+            RecordGroup {
+                LoanField(state.loanAmount, stringResource(Res.string.loan_amount), currency) {
+                    onIntent(AddInstallmentIntent.SetLoanAmount(it))
+                }
+                LoanField(state.loanCount, stringResource(Res.string.total_installments), null) {
+                    onIntent(AddInstallmentIntent.SetLoanCount(it))
+                }
+                LoanField(state.loanInstallmentAmount, stringResource(Res.string.installment_amount), currency) {
+                    onIntent(AddInstallmentIntent.SetLoanInstallmentAmount(it))
                 }
             }
             FintrackCard(padding = 16.dp, tone = CardTone.Strong) {
@@ -118,32 +118,18 @@ private fun LoanMetric(title: String, amount: Long, currency: String) {
 
 @Composable
 private fun LoanField(value: String, label: String, currency: String?, change: (String) -> Unit) {
-    val colors = LocalFintrackColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        FintrackLabelMediumText(label, color = colors.text2)
-        BasicTextField(
-            value = value,
-            onValueChange = { input ->
-                val digits = input.filter(Char::isDigit).map { it.digitToInt() }.joinToString("")
-                if (digits.isEmpty() || (if (currency == null) digits.toIntOrNull() != null else digits.toLongOrNull() != null)) change(digits)
-            },
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.border, MaterialTheme.shapes.medium),
-            singleLine = true,
-            textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.text),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-            visualTransformation = if (currency == null) PersianNumberTransformation() else NumberCommaTransformation(),
-            decorationBox = { editor ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        if (value.isEmpty()) FintrackBodyMediumText(localizedDigits("0"), color = colors.text3)
-                        editor()
-                    }
-                    if (currency != null) FintrackLabelMediumText(currency, color = colors.text2)
-                }
-            }
-        )
+    RecordInput(
+        label = label,
+        value = value,
+        keyboard = KeyboardType.Number,
+        placeholder = stringResource(Res.string.label_zero),
+        transformation = if (currency == null) PersianNumberTransformation() else NumberCommaTransformation(),
+        showKeyboardOnRowTap = true
+    ) { input ->
+        val digits = input.filter(Char::isDigit).map { it.digitToInt() }.joinToString("")
+        if (digits.isEmpty() || (if (currency == null) digits.toIntOrNull() != null else digits.toLongOrNull() != null)) {
+            change(digits)
+        }
     }
 }
 

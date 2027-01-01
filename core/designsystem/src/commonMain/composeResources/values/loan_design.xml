@@ -1,0 +1,11 @@
+<resources>
+    <string name="loan_first_payment">اولین قسط</string>
+    <string name="loan_recurrence">دوره</string>
+    <string name="loan_remaining">مانده وام</string>
+    <string name="loan_paid_tab">پرداخت‌شده</string>
+    <string name="loan_last_payment">آخرین پرداخت %1$s</string>
+    <string name="loan_installment_label">قسط %1$s</string>
+    <string name="loan_review_title">پرداخت قسط %1$s</string>
+    <string name="loan_payment_account">حساب</string>
+    <string name="loan_review_name">وام</string>
+</resources>
