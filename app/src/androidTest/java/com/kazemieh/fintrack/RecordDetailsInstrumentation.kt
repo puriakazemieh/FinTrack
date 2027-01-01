@@ -30,7 +30,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -161,7 +161,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (section !in setOf("sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (section !in setOf("dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -531,6 +531,66 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         }
                         passed++
                     }
+                }
+                "dashboard", "dashboardIgnored" -> {
+                    stage = section
+                    val ignoredOnly = section == "dashboardIgnored"
+                    val banner = if (ignoredOnly) "پیامک‌های شناسایی شده" else "۱ پیامک بانکی جدید شناسایی شد"
+                    await(banner)
+                    await("تراکنش‌های اخیر")
+                    check(nodes().none { node ->
+                        val label = node.text?.toString().orEmpty()
+                        label in setOf("خرج", "درآمد", "انتقال", "جستجو", "چیدمان خانه") ||
+                            label.startsWith("نادیده‌گرفته‌شده‌ها")
+                    })
+                    if (!ignoredOnly) capture("dashboard-home")
+                    tap(banner)
+                    val ignored = "نادیده‌گرفته‌شده‌ها (۱)"
+                    await(ignored)
+                    if (ignoredOnly) await("پیامک منتظر ثبت وجود ندارد.")
+                    else await("نمایش متن پیامک")
+                    tap(ignored)
+                    await("نمایش متن پیامک")
+                    tap("نمایش متن پیامک")
+                    await("متن پیامک آزمایشی بایگانی")
+                    capture(if (ignoredOnly) "dashboard-sms-only-ignored" else "dashboard-sms-ignored")
+                    back()
+                    await(banner)
+                    if (!ignoredOnly) {
+                        stage = "dashboard sources"
+                        val add = "منبع جدید"
+                        check(nodes().none { it.matches(add) })
+                        val carousel = await("source carousel") { node ->
+                            val bounds = Rect()
+                            node.getBoundsInScreen(bounds)
+                            node.isScrollable && bounds.width() > bounds.height()
+                        }
+                        repeat(8) {
+                            if (nodes().none { it.matches(add) }) {
+                                check(carousel.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
+                                SystemClock.sleep(500)
+                            }
+                        }
+                        await(add)
+                        capture("dashboard-source-end")
+                        tap(add)
+                        await("نام")
+                        back()
+                        await(banner)
+                        stage = "dashboard footer"
+                        val dashboard = await("dashboard list") { node ->
+                            val bounds = Rect()
+                            node.getBoundsInScreen(bounds)
+                            node.isScrollable && bounds.height() > bounds.width()
+                        }
+                        repeat(12) {
+                            if (dashboard.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) SystemClock.sleep(450)
+                            check(nodes().none { it.text?.toString() == "چیدمان خانه" })
+                        }
+                        check(!dashboard.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
+                        capture("dashboard-footer")
+                    }
+                    passed++
                 }
                 "sourceHome" -> {
                     stage = section

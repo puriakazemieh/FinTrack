@@ -343,7 +343,7 @@ class DashboardViewModel(
 
             is DashboardIntent.SelectSmsList -> _state.update {
                 if (it.isSmsRegistering || it.isSmsDeleting) it else it.copy(
-                    showIgnoredSms = intent.ignored, showSmsDetection = intent.open || it.showSmsDetection,
+                    showIgnoredSms = intent.ignored,
                     smsBatchProgress = null, smsDeletedCount = null, smsGeneralError = null,
                     smsRegistrationErrors = emptyMap(), showDeleteAllSmsConfirmation = false,
                     smsDeleteIds = emptyList(), showDeleteSmsConfirmation = false, smsDraftToDelete = null)
@@ -610,7 +610,7 @@ sealed interface DashboardIntent {
     data object ToggleBalanceVisibility : DashboardIntent
     data object ResetTemporaryBalanceReveal : DashboardIntent
     data object ToggleSmsDetectionSheet : DashboardIntent
-    data class SelectSmsList(val ignored: Boolean, val open: Boolean = false) : DashboardIntent
+    data class SelectSmsList(val ignored: Boolean) : DashboardIntent
     data class OpenSmsDraftTransaction(val draftId: Long) : DashboardIntent
     data class IgnoreSmsDraft(val draft: SmsDraft) : DashboardIntent
     data object IgnoreAllSmsDrafts : DashboardIntent

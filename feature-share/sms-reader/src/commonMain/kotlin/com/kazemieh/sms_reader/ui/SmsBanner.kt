@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.sms_banner_text
+import fintrack.core.designsystem.generated.resources.sms_sheet_title
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -24,8 +25,6 @@ fun SmsBanner(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (count <= 0) return
-
     Row(
         modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.primaryContainer)
@@ -36,7 +35,8 @@ fun SmsBanner(
         val tint = MaterialTheme.colorScheme.onPrimaryContainer
         Icon(DesignIcons.MessageSquareText, null, tint = tint)
         FintrackLabelSmallText(
-            text = stringResource(Res.string.sms_banner_text, localizedInteger(count)),
+            text = if (count > 0) stringResource(Res.string.sms_banner_text, localizedInteger(count))
+                else stringResource(Res.string.sms_sheet_title),
             modifier = Modifier.weight(1f), color = tint, fontSize = 14.sp
         )
         Icon(DesignIcons.ArrowRight, null, tint = tint)

@@ -12,11 +12,13 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
@@ -64,22 +66,17 @@ fun SourceTiles(
     modifier: Modifier = Modifier
 ) {
     val space = LocalSpacing.current
-    Row(
-        modifier = modifier.padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(space.medium),
+    LazyRow(
+        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(space.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (sources.isNotEmpty()) {
-            LazyRow(
-                modifier = Modifier.weight(1f, fill = false),
-                horizontalArrangement = Arrangement.spacedBy(space.medium)
-            ) {
-                items(sources) { source ->
-                    SourceTile(source, onClick = { onSourceClick(source) })
-                }
-            }
+        items(sources) { source ->
+            SourceTile(source, onClick = { onSourceClick(source) })
         }
-        NewSourceTile(onClick = onAddSourceClick)
+        item {
+            NewSourceTile(onClick = onAddSourceClick)
+        }
     }
 }
 
@@ -133,7 +130,7 @@ private fun NewSourceTile(onClick: () -> Unit) {
 private fun Modifier.sourceBorder(onClick: () -> Unit): Modifier {
     val shape = MaterialTheme.shapes.medium
     return clip(shape)
-        .border(1.dp, LocalFintrackColors.current.onBalance, shape)
-        .clickable(onClick = onClick)
+        .border(1.dp, LocalFintrackColors.current.balanceTile, shape)
+        .clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = 10.dp, vertical = 8.dp)
 }

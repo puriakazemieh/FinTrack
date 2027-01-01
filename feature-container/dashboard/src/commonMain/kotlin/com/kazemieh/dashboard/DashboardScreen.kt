@@ -74,7 +74,6 @@ import com.kazemieh.budget.ui.component.BudgetWidget
 import com.kazemieh.check.ui.add.AddCheckBottomSheet
 import com.kazemieh.check.ui.widget.CheckWidget
 import com.kazemieh.common.MoneyPrivacy
-import com.kazemieh.dashboard.component.QuickActions
 import com.kazemieh.dashboard.component.RecentTransactionsWidget
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
@@ -105,7 +104,6 @@ import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.sms_delete_messages
 import fintrack.core.designsystem.generated.resources.sms_delete_question
 import fintrack.core.designsystem.generated.resources.sms_delete_note
-import fintrack.core.designsystem.generated.resources.sms_ignored_list
 import fintrack.core.designsystem.generated.resources.sms_cancel
 import com.kazemieh.designsystem.component.localizedInteger
 import com.kazemieh.designsystem.component.model.asString
@@ -129,7 +127,6 @@ fun DashboardScreen(
     viewModel: DashboardViewModel = koinViewModel(),
     onNavigateToTransactions: (Any?) -> Unit = {},
     onOpenSource: (Long) -> Unit,
-    onNavigateToSearch: () -> Unit = {},
     onNavigateToBudget: () -> Unit = {},
     onNavigateToGoal: () -> Unit = {},
     onNavigateToInstallment: () -> Unit = {},
@@ -211,7 +208,6 @@ fun DashboardScreen(
                         userName = state.userName,
                         userInitial = state.userInitial,
                         level = state.streak.level,
-                        onNavigateToSearch = onNavigateToSearch,
                         onNotificationsClick = onNavigateToNotifications,
                         onProfileClick = onNavigateToProfileEdit,
                         onCustomizeClick = { viewModel.onIntent(DashboardIntent.ToggleCustomizeSheet) },
@@ -240,42 +236,18 @@ fun DashboardScreen(
                     }
                 }
 
-                if (state.smsDrafts.isNotEmpty()) {
-
-                    item { Spacer(Modifier.height(space.mediumSmall)) }
+                if (state.smsDrafts.isNotEmpty() || state.ignoredSmsDrafts.isNotEmpty()) {
                     item {
                         SmsBanner(
                             count = state.smsDrafts.size,
                             onClick = { viewModel.onIntent(DashboardIntent.ToggleSmsDetectionSheet) },
-                            modifier = Modifier.padding(
-                                horizontal = space.pageInset,
-                                vertical = space.small
-                            )
+                            modifier = Modifier.padding(horizontal = space.pageInset)
+                                .padding(top = space.sectionGap)
                         )
                     }
                 }
 
-                if (state.ignoredSmsDrafts.isNotEmpty()) {
-                    item {
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { viewModel.onIntent(DashboardIntent.SelectSmsList(ignored = true, open = true)) },
-                            modifier = Modifier.padding(horizontal = space.pageInset).fillMaxWidth().heightIn(min = 48.dp)
-                        ) {
-                            com.kazemieh.designsystem.component.FintrackLabelMediumText(
-                                stringResource(Res.string.sms_ignored_list, localizedInteger(state.ignoredSmsDrafts.size)))
-                        }
-                    }
-                }
-
-                item(key = "quick-actions") {
-                    QuickActions(
-                        onActionClick = { type ->
-                            viewModel.onIntent(DashboardIntent.ShowTransactionBottomSheet(type = type))
-                        },
-                        onSearchClick = onNavigateToSearch,
-                        modifier = Modifier.padding(horizontal = space.pageInset, vertical = space.medium)
-                    )
-                }
+                item { Spacer(Modifier.height(space.medium)) }
 
                 state.dashboardWidgets.forEach { cfg ->
                     if (!cfg.visible) return@forEach
@@ -345,21 +317,6 @@ fun DashboardScreen(
                             onMenu = { viewModel.onIntent(DashboardIntent.ShowWidgetMenu(cfg.widget)) }
                         )
                         Spacer(Modifier.height(space.sectionGap))
-                    }
-                }
-                item(key = "customize-dashboard") {
-                    androidx.compose.material3.Button(
-                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-                        modifier = Modifier.padding(horizontal = space.pageInset)
-                            .fillMaxWidth().heightIn(min = 54.dp),
-                        onClick = { viewModel.onIntent(DashboardIntent.ToggleCustomizeSheet) }
-                    ) {
-                        Text(stringResource(Res.string.dashboard_customize_title),
-                            fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -881,7 +838,6 @@ private fun DashboardHeader(
     userName: String,
     userInitial: String,
     level: Int = 1,
-    onNavigateToSearch: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onCustomizeClick: () -> Unit = {}

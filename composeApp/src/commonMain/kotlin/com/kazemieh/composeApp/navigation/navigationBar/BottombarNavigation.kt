@@ -105,7 +105,6 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
                         navigateToTransactions(filter)
                     }
                 },
-                onNavigateToSearch = { navController.navigate(Screen.Search) },
                 onNavigateToBudget = { navController.navigate(Screen.Budget) },
                 onNavigateToGoal = { navController.navigate(Screen.Goal) },
                 onNavigateToCheck = { navController.navigate(Screen.Check) },
