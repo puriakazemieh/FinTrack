@@ -46,13 +46,10 @@ fun SourcesScreen(
         it.name.contains(state.searchQuery, ignoreCase = true) ||
             it.description?.contains(state.searchQuery, ignoreCase = true) == true
     }
-    var managing by remember { mutableStateOf(false) }
     ReorderableEntityScaffold(
         title = stringResource(Res.string.backup_stats_sources),
         onBack = onBack,
         isReorderMode = state.isReorderShow,
-        menuIcon = DesignIcons.Ellipsis,
-        onManage = { managing = true },
         onStartReorder = { viewModel.onIntent(SourceIntent.OnToggleReorder) },
         onConfirmReorder = {
             val positions = reorderedList.mapIndexed { index, source ->
@@ -123,11 +120,6 @@ fun SourcesScreen(
                 }
             )
         }
-
-        if (managing) SourceManageBottomSheet(
-            onDismiss = { managing = false },
-            onNavigateToTransactions = onNavigateToTransactions
-        )
 
         if (state.isAddShow) {
             AddSourceBottomSheet(

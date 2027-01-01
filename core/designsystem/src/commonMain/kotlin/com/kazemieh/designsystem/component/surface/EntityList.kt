@@ -437,7 +437,7 @@ fun EntityRow(
                         color = surfaceColors.text,
                         maxLines = 1
                     )
-                    if (item.isDefault && !compactActions) {
+                    if (item.isDefault) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
@@ -514,7 +514,7 @@ fun EntityRow(
                         color = surfaceColors.text2
                     )
                 }
-            } else if (showActions && !compactActions) {
+            } else if (showActions) {
                 Box {
                     IconButton(onClick = { actionsExpanded = true }) {
                         Icon(DesignIcons.EllipsisVertical,

@@ -273,26 +273,6 @@ fun PersonPickerSingleBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PersonManageBottomSheet(
-    keyViewmodel: String = "PersonManageBottomSheet",
-    viewModel: PersonViewModel = koinViewModel(key = keyViewmodel),
-    isDeleteShow: Boolean = true,
-    isEditShow: Boolean = true,
-    clickable: Boolean = false,
-    onPersonClick: (Person) -> Unit = {},
-    onDismiss: () -> Unit,
-    onNavigateToTransactions: ((Person) -> Unit)? = null
-) = PersonPickerSingleBottomSheet(
-    viewModel = viewModel,
-    onPersonClick = onPersonClick,
-    onDismiss = onDismiss,
-    onNavigateToTransactions = onNavigateToTransactions,
-    isEditShow = isEditShow,
-    showEditButton = false
-)
-
 @Composable
 fun PersonSelectionBottomSheet(
     viewModel: PersonViewModel = koinViewModel(key = "PersonSelectionBottomSheet"),

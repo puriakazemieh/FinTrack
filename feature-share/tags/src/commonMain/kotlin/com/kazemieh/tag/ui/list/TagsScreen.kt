@@ -43,7 +43,6 @@ fun TagsScreen(
     LaunchedEffect(viewModel, currency, window) {
         viewModel.onIntent(TagIntent.ObserveActivity(currency, window))
     }
-    var managing by remember { mutableStateOf(false) }
     val month = activityMonthLabel(window.first)
     val outgoing = stringResource(Res.string.expense_widget) + " " + month
 
@@ -51,8 +50,6 @@ fun TagsScreen(
         title = stringResource(Res.string.tags),
         onBack = onBack,
         isReorderMode = state.isReorderShow,
-        menuIcon = DesignIcons.Ellipsis,
-        onManage = { managing = true },
         onStartReorder = { viewModel.onIntent(TagIntent.OnToggleReorder) },
         onConfirmReorder = {
             val positions = reorderedList.mapIndexed { index, tag ->
@@ -119,11 +116,6 @@ fun TagsScreen(
                 }
             )
         }
-
-        if (managing) TagManageBottomSheet(
-            onDismiss = { managing = false },
-            onNavigateToTransactions = onNavigateToTransactions
-        )
 
         if (state.showAddTag) {
             AddTagBottomSheet(

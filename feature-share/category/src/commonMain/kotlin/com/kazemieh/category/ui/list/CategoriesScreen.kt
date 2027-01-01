@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.surface.ToolTone
 import com.kazemieh.designsystem.component.surface.activityMonthLabel
 import com.kazemieh.designsystem.component.localizedDigits
@@ -54,7 +53,6 @@ fun CategoriesScreen(
     LaunchedEffect(viewModel, currency, window) {
         viewModel.onIntent(CategoryIntent.ObserveActivity(currency, window))
     }
-    var managing by remember { mutableStateOf(false) }
     val month = activityMonthLabel(window.first)
     val incoming = stringResource(Res.string.label_income) + " " + month
     val outgoing = stringResource(Res.string.expense_widget) + " " + month
@@ -63,8 +61,6 @@ fun CategoriesScreen(
         title = stringResource(Res.string.entity_categories),
         onBack = onBack,
         isReorderMode = state.isReorderShow,
-        menuIcon = DesignIcons.Ellipsis,
-        onManage = { managing = true },
         onStartReorder = { viewModel.onIntent(CategoryIntent.OnToggleReorder) },
         onConfirmReorder = {
             val positions = reorderedList.mapIndexed { index, category ->
@@ -142,12 +138,6 @@ fun CategoriesScreen(
                 }
             )
         }
-
-        if (managing) CategoryManageBottomSheet(
-            initialType = state.type,
-            onDismiss = { managing = false },
-            onNavigateToTransactions = onNavigateToTransactions
-        )
 
         if (state.isAddShow) {
             AddCategoryBottomSheet(

@@ -16,7 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.kazemieh.common.model.Person
 import com.kazemieh.designsystem.component.bottomsheet.DeleteWithMoveBottomSheetContent
 import com.kazemieh.designsystem.component.model.resolveString
-import com.kazemieh.person.ui.list.PersonManageBottomSheet
 import com.kazemieh.person.ui.list.PersonPickerSingleBottomSheet
 import kotlinx.coroutines.launch
 import fintrack.core.designsystem.generated.resources.*

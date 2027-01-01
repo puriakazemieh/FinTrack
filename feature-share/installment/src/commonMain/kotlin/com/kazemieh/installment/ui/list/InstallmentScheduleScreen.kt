@@ -45,7 +45,6 @@ internal fun InstallmentScheduleScreen(
     }
     val lastPaid = rows.lastOrNull { it.status == ScheduleRowStatus.PAID }
     val firstOutstanding = rows.firstOrNull { it.status != ScheduleRowStatus.PAID }
-    var showActions by remember { mutableStateOf(false) }
     val payment = InstallmentIntent.MarkAsPaid(
         installment.id,
         stringResource(Res.string.payment_for, installment.title),
@@ -57,19 +56,14 @@ internal fun InstallmentScheduleScreen(
         title = stringResource(Res.string.schedule_overview),
         onBack = onDismiss,
         trailingContent = {
-            Box {
-                IconButton(onClick = { showActions = true }) {
-                    Icon(DesignIcons.Ellipsis, stringResource(Res.string.entity_actions, installment.title))
+            HeaderActionMenu(stringResource(Res.string.entity_actions, installment.title)) { dismiss ->
+                ActionMenuItem(stringResource(Res.string.edit), DesignIcons.Pencil) {
+                    dismiss()
+                    onEdit()
                 }
-                DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(Res.string.edit)) }, onClick = {
-                        showActions = false
-                        onEdit()
-                    })
-                    DropdownMenuItem(text = { Text(stringResource(Res.string.delete)) }, onClick = {
-                        showActions = false
-                        onDelete()
-                    })
+                ActionMenuItem(stringResource(Res.string.delete), DesignIcons.Trash2, destructive = true) {
+                    dismiss()
+                    onDelete()
                 }
             }
         }

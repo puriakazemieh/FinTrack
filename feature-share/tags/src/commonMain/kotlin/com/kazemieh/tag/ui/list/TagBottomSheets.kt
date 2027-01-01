@@ -255,26 +255,6 @@ fun TagPickerSingleBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TagManageBottomSheet(
-    keyViewmodel: String = "TagManageBottomSheet",
-    viewModel: TagViewModel = koinViewModel(key = keyViewmodel),
-    isDeleteShow: Boolean = true,
-    isEditShow: Boolean = true,
-    clickable: Boolean = false,
-    onTagClick: (Tag) -> Unit = {},
-    onDismiss: () -> Unit,
-    onNavigateToTransactions: ((Tag) -> Unit)? = null
-) = TagPickerSingleBottomSheet(
-    viewModel = viewModel,
-    onTagClick = onTagClick,
-    onDismiss = onDismiss,
-    onNavigateToTransactions = onNavigateToTransactions,
-    isEditShow = isEditShow,
-    showEditButton = false
-)
-
 @Composable
 fun TagSelectionBottomSheet(
     viewModel: TagViewModel = koinViewModel(key = "TagSelectionBottomSheet"),

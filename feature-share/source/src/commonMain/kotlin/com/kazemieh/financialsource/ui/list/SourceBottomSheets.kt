@@ -24,9 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,8 +44,10 @@ import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.LeadingIconStyle
 import com.kazemieh.designsystem.component.bottomsheet.SelectableListBottomSheet
+import com.kazemieh.designsystem.component.surface.ActionMenuItem
 import com.kazemieh.designsystem.component.surface.EntityItem
 import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.HeaderActionMenu
 import com.kazemieh.designsystem.component.surface.ScreenHeader
 import com.kazemieh.designsystem.component.model.toItemUi
 import com.kazemieh.designsystem.component.model.toSource
@@ -66,24 +65,20 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SourceBottomSheetCore(
-    keyViewmodel: String,
-    isDeleteShow: Boolean,
-    isEditShow: Boolean,
-    clickable: Boolean,
-    onSourceClick: (Source) -> Unit,
+fun SourcePickerBottomSheet(
     onDismiss: () -> Unit,
+    onSourceClick: (Source) -> Unit = {},
     onNavigateToTransactions: ((Source) -> Unit)? = null,
     showEditButton: Boolean = true,
     excludedSourceIds: Set<Long> = emptySet(),
     requiredCurrencyCode: String? = null,
     selectedId: Long? = null
 ) {
-    val viewModel: SourceViewModel = koinViewModel(key = keyViewmodel)
+    val viewModel: SourceViewModel = koinViewModel(key = "SourcePickerBottomSheet")
 
     LaunchedEffect(Unit) { viewModel.onIntent(SourceIntent.LoadAllSource) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var isEditMode by remember { mutableStateOf(isEditShow) }
+    var isEditMode by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
@@ -99,7 +94,7 @@ private fun SourceBottomSheetCore(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
     val pickerHeight = when {
-        !clickable || isEditMode || state.isReorderShow -> androidx.compose.ui.unit.Dp.Infinity
+        isEditMode || state.isReorderShow -> androidx.compose.ui.unit.Dp.Infinity
         largeText -> 528.dp
         state.sources.size > 2 -> 472.dp
         else -> 410.dp
@@ -127,28 +122,24 @@ private fun SourceBottomSheetCore(
                     .fillMaxSize()
             ) {
                 ScreenHeader(
-                    title = stringResource(if (clickable) Res.string.record_source else Res.string.source),
+                    title = stringResource(Res.string.record_source),
                     titleMaxLines = 2,
                     trailingContent = {
-                        if (state.isReorderShow || !clickable) {
+                        if (state.isReorderShow) {
                             IconButton(onClick = { viewModel.onIntent(SourceIntent.OnToggleReorder) }) {
-                                Icon(if (state.isReorderShow) DesignIcons.Check else DesignIcons.Settings2,
-                                    stringResource(if (state.isReorderShow) Res.string.label_done else Res.string.record_reorder),
+                                Icon(DesignIcons.Check,
+                                    stringResource(Res.string.label_done),
                                     tint = LocalFintrackColors.current.accent)
                             }
                         } else if (showEditButton) {
-                            var menu by remember { mutableStateOf(false) }
-                            Box {
-                                IconButton(onClick = { menu = true }) {
-                                    Icon(DesignIcons.Ellipsis, stringResource(Res.string.record_manage),
-                                        tint = LocalFintrackColors.current.text2)
+                            HeaderActionMenu(stringResource(Res.string.entity_actions, stringResource(Res.string.record_source))) { dismiss ->
+                                ActionMenuItem(stringResource(if (isEditMode) Res.string.cancell_ else Res.string.edit), DesignIcons.Pencil) {
+                                    dismiss()
+                                    isEditMode = !isEditMode
                                 }
-                                DropdownMenu(menu, { menu = false }) {
-                                    DropdownMenuItem(text = {
-                                        Text(stringResource(if (isEditMode) Res.string.cancell_ else Res.string.edit))
-                                    }, onClick = { menu = false; isEditMode = !isEditMode })
-                                    DropdownMenuItem(text = { Text(stringResource(Res.string.record_reorder)) },
-                                        onClick = { menu = false; viewModel.onIntent(SourceIntent.OnToggleReorder) })
+                                ActionMenuItem(stringResource(Res.string.reorder_list), DesignIcons.GripVertical) {
+                                    dismiss()
+                                    viewModel.onIntent(SourceIntent.OnToggleReorder)
                                 }
                             }
                         }
@@ -190,14 +181,13 @@ private fun SourceBottomSheetCore(
                                 name = source.name,
                                 sub = when {
                                     com.kazemieh.designsystem.LocalHideBalance.current -> null
-                                    clickable && !isEditMode -> stringResource(Res.string.label_balance)
+                                    !isEditMode -> stringResource(Res.string.label_balance)
                                     else -> source.formattedBalance + " " + sourceCurrency(source.currencyCode).symbol
                                 },
                                 symbol = source.walletSymbol(),
                                 tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
                                 iconId = source.iconId,
-                                colorId = source.colorId,
-                                isDefault = !clickable && source.isDefault
+                                colorId = source.colorId
                             )
                         },
                     onItemClick = { item ->
@@ -221,12 +211,7 @@ private fun SourceBottomSheetCore(
                         state.sources.find { it.id == item.id }?.let {
                             viewModel.onIntent(SourceIntent.OnDeleteClick(it))
                         }
-                    },
-                    onSetDefaultClick = if (!clickable) { item ->
-                        state.sources.find { it.id == item.id }?.let {
-                            viewModel.onIntent(SourceIntent.SetDefaultSource(it))
-                        }
-                    } else null
+                    }
                 )
             }
         }
@@ -243,7 +228,7 @@ private fun SourceBottomSheetCore(
                 }
             },
             setSource = {
-                viewModel.onIntent(if (clickable && !isEditMode) SourceIntent.SelectedSource(it) else SourceIntent.ResetFlags)
+                viewModel.onIntent(if (!isEditMode) SourceIntent.SelectedSource(it) else SourceIntent.ResetFlags)
             }
         )
     }
@@ -256,46 +241,6 @@ private fun SourceBottomSheetCore(
         )
     }
 }
-
-@Composable
-fun SourceManageBottomSheet(
-    onDismiss: () -> Unit,
-    onSourceClick: (Source) -> Unit = {},
-    onNavigateToTransactions: ((Source) -> Unit)? = null,
-) = SourceBottomSheetCore(
-    keyViewmodel = "SourceManageBottomSheet",
-    isDeleteShow = true,
-    isEditShow = true,
-    clickable = false,
-    onSourceClick = onSourceClick,
-    onDismiss = onDismiss,
-    onNavigateToTransactions = onNavigateToTransactions,
-    showEditButton = false
-)
-
-@Composable
-fun SourcePickerBottomSheet(
-    onDismiss: () -> Unit,
-    onSourceClick: (Source) -> Unit = {},
-    onNavigateToTransactions: ((Source) -> Unit)? = null,
-    showEditButton: Boolean = true,
-    excludedSourceIds: Set<Long> = emptySet(),
-    requiredCurrencyCode: String? = null,
-    selectedId: Long? = null
-) = SourceBottomSheetCore(
-    keyViewmodel = "SourcePickerBottomSheet",
-    isDeleteShow = false,
-    isEditShow = false,
-    clickable = true,
-    onSourceClick = onSourceClick,
-    onDismiss = onDismiss,
-    onNavigateToTransactions = onNavigateToTransactions,
-    showEditButton = showEditButton,
-    excludedSourceIds = excludedSourceIds,
-    requiredCurrencyCode = requiredCurrencyCode,
-    selectedId = selectedId
-)
-
 
 @Composable
 fun SourceSelectionBottomSheet(

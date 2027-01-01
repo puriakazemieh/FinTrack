@@ -283,6 +283,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         Triple("اشخاص", "اشخاص", "مریم احمدی"),
                         Triple("برچسب‌ها", "برچسب‌ها", "کار")
                     )
+                    val setDefault = "انتخاب به‌عنوان پیش‌فرض"
                     for ((tool, title, row) in lists) {
                         stage = "$section $title"
                         if (nodes().none { it.matches(tool) }) scroll()
@@ -293,8 +294,14 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         val actions = "عملیات $title"
                         if (title == "منابع") capture("entity-reorder-list")
                         tap(actions)
+                        await("بستن")
                         await("جابه‌جایی")
+                        check(nodes().none { it.matches("ویرایش و مرتب‌سازی") })
                         if (title == "منابع") capture("entity-reorder-menu")
+                        back()
+                        await(row)
+                        check(nodes().none { it.matches("جابه‌جایی") })
+                        tap(actions)
                         tap("جابه‌جایی")
                         await("تمام")
                         await(row)
@@ -303,7 +310,54 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         await(actions)
                         await(row)
                         check(nodes().none { it.matches("تغییر ترتیب") || it.matches("جابه‌جایی") })
+                        val actionRow = if (title == "دسته‌ها") "حمل‌ونقل" else row
+                        tap("عملیات $actionRow")
+                        await("بستن")
+                        await("ویرایش")
+                        if (title == "منابع" || title == "دسته‌ها") {
+                            await(setDefault)
+                            if (title == "منابع") capture("source-default-action")
+                            tap(setDefault)
+                            await("عملیات $actionRow")
+                            val repository = org.koin.java.KoinJavaComponent.getKoin()
+                                .get<com.kazemieh.domain.repository.TransactionRepository>()
+                            kotlinx.coroutines.runBlocking {
+                                if (title == "منابع") {
+                                    val sources = repository.observeSources().first()
+                                    check(sources.single { it.isDefault }.name == actionRow)
+                                } else {
+                                    check(repository.searchCategories(actionRow).first().single().isDefault)
+                                }
+                            }
+                            tap("عملیات $actionRow")
+                            await("ویرایش")
+                            check(nodes().none { it.matches(setDefault) })
+                        }
                         back()
+                        await(row)
+                        back()
+                        passed++
+                    }
+                }
+                "entityPickerMenus" -> {
+                    stage = section
+                    tap("منابع مالی")
+                    tap("ملت")
+                    tap("ثبت تراکنش")
+                    tap("تمام")
+                    for ((field, title) in listOf("منبع" to "انتخاب منبع", "دسته" to "انتخاب دسته")) {
+                        stage = "$section $title"
+                        tap(field)
+                        val actions = "عملیات $title"
+                        tap(actions)
+                        await("بستن")
+                        await("جابه‌جایی")
+                        await("ویرایش")
+                        back()
+                        await(actions)
+                        check(nodes().none { it.matches("جابه‌جایی") })
+                        back()
+                        await(field)
                         passed++
                     }
                 }
@@ -352,13 +406,9 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         } == true }
                         passed++
                     } else {
-                        if (nodes().none { it.matches("ویرایش و مرتب‌سازی") }) scroll()
-                        tap("ویرایش و مرتب‌سازی")
-                        await("عملیات مریم احمدی")
+                        tap("عملیات مریم احمدی")
+                        await("ویرایش")
                         capture("person-manage")
-                        back()
-                        tap("مریم احمدی")
-                        await("تعهدات")
                         tap("ویرایش")
                         await("ذخیره تغییرات")
                         enter("تلفن", "09120000000", "0912•••0000")
@@ -378,6 +428,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         chooseCell(0)
                         chooseCell(1)
                         tap("ذخیره تغییرات")
+                        await("عملیات مریم احمدی")
+                        tap("مریم احمدی")
                         await("تعهدات")
                         tap("اطلاعات")
                         await("همکار سابق")
@@ -453,13 +505,9 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         } == true }
                         passed++
                     } else {
-                        if (nodes().none { it.matches("ویرایش و مرتب‌سازی") }) scroll()
-                        tap("ویرایش و مرتب‌سازی")
-                        await("عملیات خانه")
+                        tap("عملیات خانه")
+                        await("ویرایش")
                         capture("tag-manage")
-                        back()
-                        tap("خانه")
-                        await("تعهدات")
                         tap("ویرایش")
                         await("ذخیره تغییرات")
                         await("سبز")
@@ -474,6 +522,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         tap(more)
                         enter("توضیحات", "QA-tag")
                         tap("ذخیره تغییرات")
+                        await("عملیات خانه")
+                        tap("خانه")
                         await("تعهدات")
                         tap("اطلاعات")
                         await("QA-tag")
@@ -541,13 +591,9 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         await("رفت‌وآمد")
                         passed++
                     } else {
-                        if (nodes().none { it.matches("ویرایش و مرتب‌سازی") }) scroll()
-                        tap("ویرایش و مرتب‌سازی")
-                        await("عملیات خوراک")
+                        tap("عملیات خوراک")
+                        await("ویرایش")
                         capture("category-manage")
-                        back()
-                        tap("خوراک")
-                        await("تعهدات")
                         tap("ویرایش")
                         await("ذخیره تغییرات")
                         capture("066")
@@ -555,6 +601,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         enter("توضیحات", "QA-category")
                         tap(more)
                         tap("ذخیره تغییرات")
+                        await("عملیات خوراک")
+                        tap("خوراک")
                         await("تعهدات")
                         tap("اطلاعات")
                         await("QA-category")
@@ -1505,15 +1553,16 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     stage = section
                     tap("منابع مالی")
                     await("بانک سامان")
-                    await("ویرایش و مرتب‌سازی")
+                    await("عملیات بانک سامان")
                     capture("025")
                     passed++
-                    tap("ویرایش و مرتب‌سازی")
-                    await("manager") { it.contentDescription?.contains("عملیات بانک سامان") == true }
+                    tap("عملیات بانک سامان")
+                    await("ویرایش")
                     capture("source-manage")
                     back()
                     tap("بانک سامان")
                     await("تعهدات")
+                    tap("عملیات بانک سامان")
                     tap("ویرایش")
                     await("ذخیره تغییرات")
                     capture("065")
@@ -2224,6 +2273,21 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("applied installment count") { it.hasValue("12") }
                     passed++
                 }
+                "loanListMenu" -> {
+                    stage = section
+                    setField(await("tool search") { it.isEditable }, "اقساط")
+                    tap("اقساط")
+                    tap("وام خودرو")
+                    await("برنامه اقساط")
+                    tap("عملیات وام خودرو")
+                    await("بستن")
+                    await("ویرایش")
+                    await("حذف")
+                    back()
+                    await("برنامه اقساط")
+                    check(nodes().none { it.matches("حذف") })
+                    passed++
+                }
                 "loanDesign" -> {
                     stage = section
                     setField(await("tool search") { it.isEditable }, "اقساط")
@@ -2628,8 +2692,9 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         await("ملت")
                         check(nodes().none { it.matches("ویرایش و مرتب‌سازی") })
                         tap("عملیات منابع")
-                        tap("ویرایش و مرتب‌سازی")
                         await("بستن")
+                        await("جابه‌جایی")
+                        check(nodes().none { it.matches("ویرایش و مرتب‌سازی") })
                         capture("forms-management")
                         passed++
                     } else {

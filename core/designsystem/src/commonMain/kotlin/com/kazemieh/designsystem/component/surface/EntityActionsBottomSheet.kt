@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,22 +41,42 @@ fun EntityActionsBottomSheet(
     onFilter: (() -> Unit)? = null
 ) {
     fun perform(action: () -> Unit) { onDismiss(); action() }
-    SheetFrame(title = name, onDismiss = onDismiss) {
+    ActionMenuSheet(title = name, onDismiss = onDismiss) {
+        if (!isDefault) onSetDefault?.let { action ->
+            ActionMenuItem(stringResource(Res.string.entity_set_default), DesignIcons.Star) { perform(action) }
+        }
+        onFilter?.let { action ->
+            ActionMenuItem(stringResource(Res.string.entity_view_transactions), DesignIcons.ListFilter) { perform(action) }
+        }
+        ActionMenuItem(stringResource(Res.string.edit), DesignIcons.Pencil) { perform(onEdit) }
+        if (!isDefault) ActionMenuItem(stringResource(Res.string.delete), DesignIcons.Trash2, destructive = true) { perform(onDelete) }
+    }
+}
+
+@Composable
+fun HeaderActionMenu(
+    label: String,
+    content: @Composable (dismiss: () -> Unit) -> Unit
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    HeaderIcon(DesignIcons.Ellipsis, label) { open = true }
+    if (open) {
+        val dismiss = { open = false }
+        ActionMenuSheet(title = label, onDismiss = dismiss) { content(dismiss) }
+    }
+}
+
+@Composable
+private fun ActionMenuSheet(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    SheetFrame(title = title, onDismiss = onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!isDefault) onSetDefault?.let { action ->
-                EntityAction(stringResource(Res.string.entity_set_default), DesignIcons.Star) { perform(action) }
-            }
-            onFilter?.let { action ->
-                EntityAction(stringResource(Res.string.entity_view_transactions), DesignIcons.ListFilter) { perform(action) }
-            }
-            EntityAction(stringResource(Res.string.edit), DesignIcons.Pencil) { perform(onEdit) }
-            if (!isDefault) EntityAction(stringResource(Res.string.delete), DesignIcons.Trash2, destructive = true) { perform(onDelete) }
+            content()
         }
     }
 }
 
 @Composable
-private fun EntityAction(label: String, icon: ImageVector, destructive: Boolean = false, onClick: () -> Unit) {
+fun ActionMenuItem(label: String, icon: ImageVector, destructive: Boolean = false, onClick: () -> Unit) {
     val color = if (destructive) MaterialTheme.colorScheme.error else LocalFintrackColors.current.text
     FintrackCard(padding = 0.dp, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp),

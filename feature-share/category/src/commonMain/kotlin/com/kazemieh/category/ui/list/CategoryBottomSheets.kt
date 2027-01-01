@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.surface.Tabs
 import com.kazemieh.designsystem.component.surface.activityMonthLabel
@@ -36,8 +33,10 @@ import com.kazemieh.common.model.TransactionType
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.bottomsheet.SelectableListBottomSheet
+import com.kazemieh.designsystem.component.surface.ActionMenuItem
 import com.kazemieh.designsystem.component.surface.EntityItem
 import com.kazemieh.designsystem.component.surface.EntityList
+import com.kazemieh.designsystem.component.surface.HeaderActionMenu
 import com.kazemieh.designsystem.component.surface.ScreenHeader
 import com.kazemieh.designsystem.component.model.toCategory
 import com.kazemieh.designsystem.component.model.toItemUi
@@ -130,17 +129,14 @@ fun CategoryPickerBottomSheet(
                                 Icon(DesignIcons.Check, stringResource(Res.string.label_done))
                             }
                         } else if (showEditButton) {
-                            var menu by remember { mutableStateOf(false) }
-                            Box {
-                                IconButton(onClick = { menu = true }) {
-                                    Icon(DesignIcons.Ellipsis, stringResource(Res.string.record_manage))
+                            HeaderActionMenu(stringResource(Res.string.entity_actions, stringResource(Res.string.record_category))) { dismiss ->
+                                ActionMenuItem(stringResource(if (isEditMode) Res.string.cancell_ else Res.string.edit), DesignIcons.Pencil) {
+                                    dismiss()
+                                    isEditMode = !isEditMode
                                 }
-                                DropdownMenu(menu, { menu = false }) {
-                                    DropdownMenuItem(text = {
-                                        Text(stringResource(if (isEditMode) Res.string.cancell_ else Res.string.edit))
-                                    }, onClick = { menu = false; isEditMode = !isEditMode })
-                                    DropdownMenuItem(text = { Text(stringResource(Res.string.record_reorder)) },
-                                        onClick = { menu = false; viewModel.onIntent(CategoryIntent.OnToggleReorder) })
+                                ActionMenuItem(stringResource(Res.string.reorder_list), DesignIcons.GripVertical) {
+                                    dismiss()
+                                    viewModel.onIntent(CategoryIntent.OnToggleReorder)
                                 }
                             }
                         }
@@ -240,174 +236,6 @@ fun CategoryPickerBottomSheet(
             category = state.selectedCategory!!,
             onDismiss = { viewModel.onIntent(CategoryIntent.ResetFlags) },
             deleted = { viewModel.onIntent(CategoryIntent.ResetFlags) },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CategoryManageBottomSheet(
-    viewModel: CategoryViewModel = koinViewModel(key = "CategoryManageBottomSheet"),
-    onDismiss: () -> Unit,
-    initialType: TransactionType = TransactionType.EXPENSE,
-    onNavigateToTransactions: ((Category) -> Unit)? = null
-) {
-    LaunchedEffect(Unit) {
-        viewModel.onIntent(
-            CategoryIntent.LoadCategoryByType(
-                initialType,
-                isHierarchical = true
-            )
-        )
-    }
-
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
-
-    LaunchedEffect(Unit) {
-        viewModel.effect.collect { effect ->
-            when (effect) {
-                CategoryEffect.OnDismiss -> onDismiss()
-                else -> {}
-            }
-        }
-    }
-
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val surfaceColors = LocalFintrackColors.current
-
-    ModalBottomSheet(
-        scrimColor = DesignEffects.sheetScrim,
-        shape = DesignEffects.sheetShape,
-        onDismissRequest = { viewModel.onIntent(CategoryIntent.OnDismiss) },
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.background,
-        dragHandle = { DesignEffects.SheetHandle() }
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-            ) {
-                ScreenHeader(
-                    title = stringResource(Res.string.entity_categories),
-                    onClose = { viewModel.onIntent(CategoryIntent.OnDismiss) },
-                    trailingContent = {
-                        IconButton(onClick = { viewModel.onIntent(CategoryIntent.OnToggleReorder) }) {
-                            Icon(
-                                imageVector = if (state.isReorderShow) DesignIcons.Check else DesignIcons.Settings2,
-                                contentDescription = stringResource(if (state.isReorderShow) Res.string.label_done else Res.string.record_reorder),
-                                tint = if (state.isReorderShow) FintrackGreen else LocalFintrackColors.current.text2
-                            )
-                        }
-                    }
-                )
-
-                TypeSwitcher(
-                    selectedType = state.type,
-                    onTypeSelected = {
-                        viewModel.onIntent(
-                            CategoryIntent.LoadCategoryByType(
-                                it,
-                                isHierarchical = true
-                            )
-                        )
-                    }
-                )
-
-                val entityItems =
-                    remember(state.categories, state.expandedCategoryIds, state.allCategories) {
-                        state.categories.map {
-                            val hasChildren =
-                                state.allCategories.any { child -> child.parentId == it.id }
-                            val isExpanded = state.expandedCategoryIds.contains(it.id)
-                            EntityItem(
-                                id = it.id ?: 0,
-                                name = it.name,
-                                iconId = it.iconId,
-                                colorId = it.colorId,
-                                parentId = it.parentId,
-                                tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
-                                isExpandable = hasChildren && it.parentId == null,
-                                isExpanded = isExpanded,
-                                isDefault = it.isDefault
-                            )
-                        }
-                    }
-
-                EntityList(
-                    dockAddButton = true,
-                    addLabel = stringResource(Res.string.entity_new_category),
-                    title = stringResource(Res.string.entity_categories),
-                    query = state.query,
-                    onQueryChange = { viewModel.onIntent(CategoryIntent.SetQuery(it)) },
-                    onAddClick = { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) },
-                    items = entityItems,
-                    showActions = !state.isReorderShow,
-                    isReorderMode = state.isReorderShow,
-                    indentSubCategories = true,
-                    onMove = { from, to ->
-                        val list = state.categories.toMutableList()
-                        list.add(to, list.removeAt(from))
-                        val positions = list.mapIndexed { index, category ->
-                            category.id!! to index
-                        }.toMap()
-                        viewModel.onIntent(CategoryIntent.UpdatePositions(positions))
-                    },
-                    onFilterClick = onNavigateToTransactions?.let { callback ->
-                        { item ->
-                            state.categories.find { it.id == item.id }?.let { callback(it) }
-                            onDismiss()
-                        }
-                    },
-                    onEditClick = { viewModel.onIntent(CategoryIntent.OnEditClick(state.categories.find { c -> c.id == it.id })) },
-                    onSetDefaultClick = { item ->
-                        state.categories.find { c -> c.id == item.id }?.let { category ->
-                            viewModel.onIntent(CategoryIntent.SetDefaultCategory(category))
-                        }
-                    },
-                    onDeleteClick = { viewModel.onIntent(CategoryIntent.OnDeleteClick(state.categories.find { c -> c.id == it.id })) },
-                    onExpandClick = { item ->
-                        viewModel.onIntent(CategoryIntent.ToggleExpand(item.id))
-                    },
-                    onItemClick = { item ->
-                        val category = state.categories.find { it.id == item.id }
-                        val hasChildren = state.allCategories.any { it.parentId == item.id }
-                        if (hasChildren && category?.parentId == null) {
-                            viewModel.onIntent(CategoryIntent.ToggleExpand(item.id))
-                        } else if (category != null) {
-                            viewModel.onIntent(CategoryIntent.OnEditClick(category))
-                        }
-                    }
-                )
-            }
-        }
-    }
-
-    if (state.isAddShow) {
-        AddCategoryBottomSheet(
-            transactionType = if (state.type == TransactionType.ALL) TransactionType.EXPENSE else state.type,
-            selectedCategory = state.selectedCategory,
-            onDismiss = { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) },
-            onNavigateToTransactions = onNavigateToTransactions?.let { navCallback ->
-                { category ->
-                    navCallback(category)
-                    onDismiss()
-                }
-            },
-            setCategory = { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) }
-        )
-    }
-
-    if (state.isDeleteShow && state.selectedCategory != null) {
-        DeleteCategoryBottomSheet(
-            category = state.selectedCategory!!,
-            onDismiss = { viewModel.onIntent(CategoryIntent.OnDeleteClick()) },
-            deleted = { viewModel.onIntent(CategoryIntent.OnDeleteClick()) },
         )
     }
 }

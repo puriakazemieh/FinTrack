@@ -43,7 +43,6 @@ fun PersonsScreen(
     LaunchedEffect(viewModel, currency) {
         viewModel.onIntent(PersonIntent.ObserveActivity(currency))
     }
-    var managing by remember { mutableStateOf(false) }
     val incoming = stringResource(Res.string.debt_tab_receivable)
     val outgoing = stringResource(Res.string.debt_tab_payable)
 
@@ -51,8 +50,6 @@ fun PersonsScreen(
         title = stringResource(Res.string.persons),
         onBack = onBack,
         isReorderMode = state.isReorderShow,
-        menuIcon = DesignIcons.Ellipsis,
-        onManage = { managing = true },
         onStartReorder = { viewModel.onIntent(PersonIntent.OnToggleReorder) },
         onConfirmReorder = {
             val positions = reorderedList.mapIndexed { index, person ->
@@ -119,11 +116,6 @@ fun PersonsScreen(
                 },
             )
         }
-
-        if (managing) PersonManageBottomSheet(
-            onDismiss = { managing = false },
-            onNavigateToTransactions = onNavigateToTransactions
-        )
 
         if (state.showAddPerson) {
             AddPersonBottomSheet(
