@@ -1,0 +1,23 @@
+<resources>
+    <string name="check_serial_number">Schecknummer</string>
+    <string name="check_issuer">Aussteller</string>
+    <string name="check_payee">Empfänger</string>
+    <string name="check_collection_date">Einlösedatum</string>
+    <string name="check_enable_reminder">Erinnerung aktivieren</string>
+    <string name="check_reminder_timing">Erinnerungszeitpunkt</string>
+    <string name="check_reminder_same_day">Am Fälligkeitstag</string>
+    <string name="check_reminder_one_day">Einen Tag vorher</string>
+    <string name="check_reminder_days">%1$s Tage vorher</string>
+    <string name="check_out_total">Ausgestellte Schecks gesamt</string>
+    <string name="check_in_total">Erhaltene Schecks gesamt</string>
+    <string name="check_cleared_total">Eingelöste Schecks gesamt</string>
+    <string name="check_status_modes">Nach Status anzeigen</string>
+    <string name="check_confirm_clear">Einlösung bestätigen</string>
+    <string name="check_open_status_short">Ausstehend</string>
+    <string name="check_clear_status_short">Eingelöst</string>
+    <string name="check_return_status_short">Zurückgegeben</string>
+    <string name="check_find">Suchen</string>
+    <string name="check_no_number">Ohne Nummer</string>
+    <string name="check_serial_short">Nr. %1$s</string>
+    <string name="check_record_payment">Zahlung als Transaktion erfassen</string>
+</resources>

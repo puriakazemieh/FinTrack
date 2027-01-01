@@ -1,0 +1,23 @@
+<resources>
+    <string name="check_serial_number">شماره چک</string>
+    <string name="check_issuer">صادرکننده</string>
+    <string name="check_payee">گیرنده</string>
+    <string name="check_collection_date">تاریخ وصول</string>
+    <string name="check_enable_reminder">فعال‌کردن یادآور</string>
+    <string name="check_reminder_timing">زمان یادآوری</string>
+    <string name="check_reminder_same_day">روز سررسید</string>
+    <string name="check_reminder_one_day">یک روز قبل</string>
+    <string name="check_reminder_days">%1$s روز قبل</string>
+    <string name="check_out_total">جمع چک‌های پرداختنی</string>
+    <string name="check_in_total">جمع چک‌های دریافتنی</string>
+    <string name="check_cleared_total">جمع چک‌های وصول‌شده</string>
+    <string name="check_status_modes">نمایش بر اساس وضعیت</string>
+    <string name="check_confirm_clear">تأیید وصول</string>
+    <string name="check_open_status_short">در انتظار</string>
+    <string name="check_clear_status_short">وصول</string>
+    <string name="check_return_status_short">برگشت</string>
+    <string name="check_find">جست‌وجو</string>
+    <string name="check_no_number">بدون شماره</string>
+    <string name="check_serial_short">شماره %1$s</string>
+    <string name="check_record_payment">ثبت پرداخت در تراکنش‌ها</string>
+</resources>

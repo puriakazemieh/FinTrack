@@ -49,7 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 fun LargeAmountCard(
     amount: String,
     onAmountChange: (String) -> Unit,
-    onCalcClick: () -> Unit,
+    onCalcClick: (() -> Unit)?,
     label: String? = null,
     suffixLabel: String? = null,
     required: Boolean = true,
@@ -90,8 +90,10 @@ fun LargeAmountCard(
             Text(title + if (required) stringResource(Res.string.label_required_marker) else "",
                 Modifier.padding(horizontal = 48.dp), color = if (isError) ink else surfaceColors.text2,
                 textAlign = TextAlign.Center, fontSize = 14.sp)
-            IconButton(onClick = onCalcClick, enabled = enabled, modifier = Modifier.align(Alignment.CenterEnd)) {
-                Icon(DesignIcons.Calculator, stringResource(Res.string.label_calculator), tint = surfaceColors.accent)
+            if (onCalcClick != null) {
+                IconButton(onClick = onCalcClick, enabled = enabled, modifier = Modifier.align(Alignment.CenterEnd)) {
+                    Icon(DesignIcons.Calculator, stringResource(Res.string.label_calculator), tint = surfaceColors.accent)
+                }
             }
         }
         BasicTextField(

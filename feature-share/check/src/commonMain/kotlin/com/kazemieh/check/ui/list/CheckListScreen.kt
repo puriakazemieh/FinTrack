@@ -9,6 +9,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.designsystem.component.surface.ListAddButton
+import com.kazemieh.designsystem.component.surface.SearchBar
+import com.kazemieh.money.Currency
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -83,6 +92,7 @@ import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CheckListScreen(
     onBack: () -> Unit,
@@ -93,6 +103,9 @@ fun CheckListScreen(
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     var byStatus by rememberSaveable { mutableStateOf(false) }
     var direction by rememberSaveable { mutableStateOf(0) }
+    var showOptions by rememberSaveable { mutableStateOf(false) }
+    var detailId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var deleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showAddCheck by rememberSaveable(initialCheckId) { mutableStateOf(false) }
     var selectedCheckId by rememberSaveable(initialCheckId) { mutableStateOf<Long?>(null) }
     var initialCheckOpened by rememberSaveable(initialCheckId) { mutableStateOf(false) }
@@ -128,92 +141,127 @@ fun CheckListScreen(
             else -> check.status == CheckStatus.PASSED
         }
     }
-    val totalAmount = filteredChecks.sumOf { it.amount }
-    val checkGroups = filteredChecks
-        .sortedByDescending { it.dueDate }
-        .groupBy { it.dueDate.monthHeader() }
-        .map { (month, checks) ->
-            EntityItemGroup(
-                title = month,
-                items = checks.map {
-                    EntityItem(
-                        tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
-                        symbol = com.kazemieh.designsystem.DesignIcons.Banknote,
-                        id = it.id,
-                        name = it.description?.takeIf(String::isNotBlank)
-                            ?: it.personName ?: stringResource(Res.string.label_unknown_person),
-                        sub = listOfNotNull(
-                            it.personName?.takeIf { _ -> !it.description.isNullOrBlank() },
-                            localizedDigits(formatCalendarDate(it.dueDate, LocalCalendarSystem.current))
-                        ).joinToString(" • "),
-                        trailingContent = {
-                            CheckStatusAction(it, onClick = { selectedCheckForStatus = it })
-                        }
-                    )
-                }
-            )
-        }
+    val calendar = LocalCalendarSystem.current
+    val totals = filteredChecks.groupBy { it.currencyCode }.entries.toList()
+    val checkGroups = filteredChecks.sortedByDescending { it.dueDate }.groupBy {
+        localizedDigits(formatCalendarDate(it.dueDate, calendar).substringAfter(" / ").replace(" / ", " "))
+    }
+    val detail = state.checks.firstOrNull { it.id == detailId }
+    val relatedCheck = selectedCheckForStatus ?: detail
+    LaunchedEffect(relatedCheck?.id, relatedCheck?.sourceId, relatedCheck?.categoryId, relatedCheck?.tagIds) {
+        viewModel.onIntent(CheckListIntent.LoadDetails(relatedCheck?.id))
+    }
 
     FintrackScreen(
         title = stringResource(Res.string.notif_cheque_label),
         trailingContent = {
-            IconButton(onClick = { byStatus = !byStatus }) {
-                Icon(com.kazemieh.designsystem.DesignIcons.SlidersHorizontal,
-                    stringResource(Res.string.label_check_status_title))
+            IconButton(onClick = { showOptions = !showOptions }) {
+                Icon(DesignIcons.SlidersHorizontal,
+                    stringResource(Res.string.filter))
             }
         },
         onBack = onBack
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            val inset = LocalSpacing.current.pageInset
+            val hidden = LocalHideBalance.current
+            val first = totals.firstOrNull()
             FinancialSummaryCard(
-                titleIcon = {
-                    androidx.compose.material3.Icon(com.kazemieh.designsystem.DesignIcons.Banknote, null,
-                        tint = com.kazemieh.designsystem.LocalFintrackColors.current.onBalance)
-                },
-                title = stringResource(Res.string.label_total_amount),
-                value = if (LocalHideBalance.current) "••••••" else totalAmount.toPersianPrice(),
-                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
-            )
+                titleIcon = { Icon(DesignIcons.Banknote, null, tint = LocalFintrackColors.current.onBalance) },
+                title = stringResource(when {
+                    byStatus -> Res.string.label_total_amount
+                    direction == 0 -> Res.string.check_out_total
+                    direction == 1 -> Res.string.check_in_total
+                    else -> Res.string.check_cleared_total
+                }),
+                unit = first?.key?.let { localizedCurrencyUnit(Currency.valueOf(it)) } ?: localizedCurrencyUnit(),
+                value = if (hidden) "••••••" else (first?.value?.sumOf { it.amount } ?: 0L).toPersianPrice(),
+                modifier = Modifier.padding(horizontal = inset, vertical = 6.dp)
+            ) {
+                if (!hidden) totals.drop(1).forEach { (code, checks) ->
+                    FintrackLabelMediumText(
+                        localizedDigits(checks.sumOf { it.amount }.toPersianPrice()) + " " + localizedCurrencyUnit(Currency.valueOf(code)),
+                        color = LocalFintrackColors.current.onBalance
+                    )
+                }
+            }
             Tabs(
                 tabs = if (byStatus) tabs else listOf(Res.string.check_out_tab,
                     Res.string.check_in_tab, Res.string.check_paid_tab).map { stringResource(it) },
                 active = if (byStatus) selectedTab else direction,
                 onChange = { if (byStatus) selectedTab = it else direction = it },
-                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = inset, vertical = 8.dp)
             )
-            EntityList(
-                title = stringResource(Res.string.notif_cheque_label),
+            SearchBar(
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(CheckListIntent.UpdateSearchQuery(it)) },
-                onAddClick = { selectedCheckId = null; showAddCheck = true },
-                items = checkGroups.flatMap { it.items },
-                onEditClick = { selectedCheckId = it.id; showAddCheck = true },
-                onDeleteClick = { viewModel.onIntent(CheckListIntent.DeleteCheck(it.id)) },
-                showActions = true,
-                itemGroups = checkGroups,
-                onItemClick = { item -> selectedCheckForStatus = filteredChecks.find { it.id == item.id } },
-                dockAddButton = true,
-                addLabel = stringResource(Res.string.list_create_check),
-                searchTrailing = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        IconButton(
-                            onClick = { viewModel.onIntent(CheckListIntent.OpenFilters) },
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (filtersActive) MaterialTheme.colorScheme.primaryContainer else LocalFintrackColors.current.cardSurface)
-                                .border(1.dp, if (filtersActive) FintrackGreen else LocalFintrackColors.current.border, RoundedCornerShape(12.dp))
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.FilterList,
-                                contentDescription = null,
-                                tint = if (filtersActive) FintrackGreen else LocalFintrackColors.current.text2
-                            )
+                placeholder = stringResource(Res.string.check_find),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 4.dp)
+            )
+            if (showOptions || byStatus || filtersActive) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FilterChip(
+                        selected = byStatus,
+                        onClick = { byStatus = !byStatus },
+                        label = { Text(stringResource(Res.string.check_status_modes)) }
+                    )
+                    FilterChip(
+                        selected = filtersActive,
+                        onClick = { viewModel.onIntent(CheckListIntent.OpenFilters) },
+                        label = { Text(stringResource(Res.string.filter)) }
+                    )
+                }
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = inset, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (filteredChecks.isEmpty() && !state.isLoading) item { com.kazemieh.designsystem.component.EmptyList() }
+                checkGroups.forEach { (month, checks) ->
+                    item(key = month) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            FintrackBodyLargeText(month, fontWeight = FontWeight.Bold)
+                            checks.map { it.currencyCode }.distinct().singleOrNull()?.let {
+                                FintrackLabelMediumText(localizedCurrencyUnit(Currency.valueOf(it)),
+                                    color = LocalFintrackColors.current.accent)
+                            }
                         }
                     }
+                    items(checks.size, key = { index -> checks[index].id }) { index ->
+                        val check = checks[index]
+                        CheckRecordCard(check) { detailId = check.id }
+                    }
+                }
+            }
+            ListAddButton(
+                label = stringResource(Res.string.list_create_check),
+                onClick = { selectedCheckId = null; showAddCheck = true }
+            )
+        }
+        if (detail != null && !showAddCheck && selectedCheckForStatus == null && deleteId == null) {
+            CheckDetailSheet(
+                check = detail,
+                source = state.detailSource?.takeIf { state.detailsForId == detail.id },
+                category = state.detailCategory?.takeIf { state.detailsForId == detail.id },
+                tags = state.detailTags.takeIf { state.detailsForId == detail.id }.orEmpty(),
+                onDismiss = { detailId = null },
+                onEdit = { selectedCheckId = detail.id; showAddCheck = true },
+                onDelete = { deleteId = detail.id },
+                onStatus = { selectedCheckForStatus = detail }
+            )
+        }
+        deleteId?.let { id ->
+            DeleteBottomSheet(
+                itemName = state.checks.firstOrNull { it.id == id }?.let {
+                    it.description?.takeIf(String::isNotBlank) ?: it.personName
+                },
+                dismissClicked = { deleteId = null },
+                confirmClicked = {
+                    viewModel.onIntent(CheckListIntent.DeleteCheck(id))
+                    deleteId = null
+                    detailId = null
                 }
             )
         }
@@ -239,6 +287,7 @@ fun CheckListScreen(
         selectedCheckForStatus?.let { check ->
             CheckStatusBottomSheet(
                 check = check,
+                source = state.detailSource?.takeIf { state.detailsForId == check.id },
                 onStatusSelected = { status, record ->
                     viewModel.onIntent(CheckListIntent.UpdateStatus(check.id, status, record))
                     selectedCheckForStatus = null
@@ -299,87 +348,6 @@ private fun CheckTransactionConfirmBottomSheet(
     }
 }
 
-
-@Composable
-private fun CheckStatusAction(check: Check, onClick: () -> Unit) {
-    val label = stringResource(Res.string.label_check_change_status)
-    Row(
-        Modifier.heightIn(min = 48.dp).clickable(onClick = onClick)
-            .semantics { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FintrackBodyMediumText(
-            text = widgetAmount(check.amount, check.currencyCode),
-            modifier = Modifier.widthIn(max = 112.dp),
-            fontWeight = FontWeight.SemiBold
-        )
-        Icon(DesignIcons.ChevronDown, null, Modifier.size(16.dp), tint = LocalFintrackColors.current.text2)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CheckStatusBottomSheet(
-    check: Check,
-    onStatusSelected: (CheckStatus, Boolean?) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var selected by rememberSaveable(check.id, check.status) { mutableStateOf(check.status) }
-    var record by rememberSaveable(check.id) { mutableStateOf(false) }
-    val canRecord = check.status == CheckStatus.PENDING && selected == CheckStatus.PASSED
-    val options = CheckStatus.entries
-    SheetFrame(
-        title = stringResource(Res.string.check_change_title),
-        onDismiss = onDismiss,
-        primaryButtonText = stringResource(Res.string.check_confirm),
-        primaryEnabled = selected != check.status,
-        onPrimaryClick = { onStatusSelected(selected, record.takeIf { canRecord }) }
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Tabs(
-                tabs = options.map { status ->
-                    stringResource(when (status) {
-                        CheckStatus.PENDING -> Res.string.label_check_status_ongoing
-                        CheckStatus.PASSED -> Res.string.check_paid_tab
-                        CheckStatus.REJECTED -> Res.string.label_check_status_returned
-                        CheckStatus.CANCELLED -> Res.string.label_check_status_cancelled
-                    })
-                },
-                active = options.indexOf(selected),
-                onChange = { selected = options[it] }
-            )
-            FintrackCard(Modifier.fillMaxWidth(), padding = 16.dp) {
-                Column {
-                    WidgetSummary(stringResource(Res.string.review_expense_person),
-                        check.personName ?: stringResource(Res.string.label_unknown_person))
-                    WidgetSummary(stringResource(Res.string.amount), widgetAmount(check.amount, check.currencyCode))
-                    WidgetSummary(stringResource(Res.string.label_due_date),
-                        localizedDigits(formatCalendarDate(check.dueDate, LocalCalendarSystem.current)))
-                }
-            }
-            if (canRecord) {
-                FintrackCard(Modifier.fillMaxWidth(), padding = 0.dp) {
-                    Row(Modifier.fillMaxWidth().toggleable(
-                        value = record, role = androidx.compose.ui.semantics.Role.Switch,
-                        onValueChange = { record = it }
-                    ).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FintrackBodyLargeText(stringResource(Res.string.label_register_as_transaction), Modifier.weight(1f))
-                        com.kazemieh.designsystem.component.surface.Switch(on = record, onToggle = {}, interactive = false)
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun Long.monthHeader(): String {
-    val date = Instant.fromEpochMilliseconds(this).toPersianDateTime(TimeZone.currentSystemDefault())
-    return "${date.persianMonth().displayName} ${date.year.toString().toPersianDigits()}"
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

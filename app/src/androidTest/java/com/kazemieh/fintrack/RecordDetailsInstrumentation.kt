@@ -29,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -1369,13 +1369,133 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("وام مسکن")
                     passed++
                 }
+                "checkDesign" -> {
+                    stage = "check list"
+                    fun reveal(label: String) {
+                        repeat(4) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+                    fun openChecks() {
+                        setField(await("tool search") { it.isEditable }, "چک")
+                        tap("چک‌ها")
+                    }
+
+                    openChecks()
+                    await("چک اجاره")
+                    capture("021")
+                    val repository = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.CheckRepository>()
+                    val legacy = kotlinx.coroutines.runBlocking { checkNotNull(repository.getCheckById(1)) }
+                    check(legacy.serialNumber == null && legacy.reminderDaysBefore == 0)
+                    android.database.sqlite.SQLiteDatabase.openDatabase(
+                        targetContext.getDatabasePath("fintrack.db").path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+                    ).use { database ->
+                        check(database.version >= 43)
+                        database.rawQuery("PRAGMA integrity_check", null).use {
+                            check(it.moveToFirst() && it.getString(0) == "ok")
+                        }
+                    }
+                    passed++
+
+                    stage = "check registration"
+                    tap("چک جدید")
+                    await("شماره چک")
+                    setField(await("amount") { it.isEditable }, "۶۰۰۰۰۰۰", "6000000")
+                    enter("شماره چک", "۰۲۴۵۱", "02451")
+                    tap("گیرنده")
+                    tap("مریم احمدی")
+                    if (nodes().any { it.matches("تأیید انتخاب") }) tap("تأیید انتخاب")
+                    tap("تاریخ وصول")
+                    await("انتخاب تاریخ")
+                    tap("۲۰")
+                    tap("تایید")
+                    reveal("منبع")
+                    tap("منبع")
+                    tap("ملت")
+                    if (nodes().any { it.matches("تأیید انتخاب") }) tap("تأیید انتخاب")
+                    reveal("یادآور")
+                    tap("یادآور")
+                    reveal("زمان یادآوری")
+                    tap("زمان یادآوری")
+                    reveal("یک روز قبل")
+                    tap("یک روز قبل")
+                    await("یک روز قبل")
+                    capture("check-reminder")
+                    repeat(3) {
+                        nodes().firstOrNull { it.isScrollable }
+                            ?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+                        SystemClock.sleep(550)
+                    }
+                    tap("یادآور")
+                    capture("022")
+                    tap("ذخیره")
+                    await("چک‌ها")
+                    val created = kotlinx.coroutines.runBlocking {
+                        repository.observeAllChecks().first().single { it.serialNumber == "02451" }
+                    }
+                    check(created.amount == 6000000L && created.sourceId == 1L && !created.isIncoming &&
+                        created.reminderEnabled && created.reminderDaysBefore == 1)
+                    val reminderAt = created.dueDate - 86_400_000L
+                    val notificationId = "check_${created.id}".hashCode()
+                    check(com.kazemieh.domain.notification.resolveCheckReminder(
+                        listOf(created), created.id, notificationId, reminderAt, reminderAt
+                    ) == created)
+                    check(com.kazemieh.domain.notification.resolveCheckReminder(
+                        listOf(created), created.id, notificationId, created.dueDate, created.dueDate
+                    ) == null)
+                    passed++
+
+                    stage = "check details and clearance"
+                    tap("مریم احمدی")
+                    val actionBounds = Rect()
+                    await("تغییر وضعیت").getBoundsInScreen(actionBounds)
+                    val display = checkNotNull(uiAutomation.takeScreenshot())
+                    try {
+                        check(actionBounds.bottom <= display.height - 48) {
+                            "Check details action overlaps the navigation bar: $actionBounds"
+                        }
+                    } finally {
+                        display.recycle()
+                    }
+                    capture("check-detail")
+                    tap("ویرایش")
+                    await("prefilled check number") { it.hasValue("02451") }
+                    back()
+                    tap("تغییر وضعیت")
+                    tap("وصول")
+                    reveal("ثبت پرداخت در تراکنش‌ها")
+                    tap("ثبت پرداخت در تراکنش‌ها")
+                    capture("078")
+                    back()
+                    await("تغییر وضعیت")
+                    kotlinx.coroutines.runBlocking { check(repository.getCheckById(created.id) == created.copy(personName = null)) }
+                    tap("تغییر وضعیت")
+                    tap("وصول")
+                    tap("تأیید وصول")
+                    await("تغییر وضعیت")
+                    kotlinx.coroutines.runBlocking {
+                        val cleared = checkNotNull(repository.getCheckById(created.id))
+                        check(cleared.status == com.kazemieh.common.model.CheckStatus.PASSED && cleared.serialNumber == "02451")
+                        check(com.kazemieh.domain.notification.resolveCheckReminder(
+                            listOf(cleared), cleared.id, notificationId, reminderAt, reminderAt
+                        ) == null)
+                    }
+                    back()
+                    tap("وصول‌شده")
+                    await("مریم احمدی")
+                    passed++
+                }
                 "status" -> {
                     stage = "078"
-                    scroll()
+                    setField(await("tool search") { it.isEditable }, "چک")
                     tap("چک‌ها")
+                    tap("مریم احمدی")
                     tap("تغییر وضعیت")
-                    tap("وصول‌شده")
-                    tap("ثبت به عنوان تراکنش")
+                    tap("وصول")
+                    tap("ثبت پرداخت در تراکنش‌ها")
                     capture(stage)
                     back()
                     await("تغییر وضعیت")
@@ -1437,7 +1557,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     capture(stage)
                     tap("دریافتی")
                     tap("وصول‌شده")
-                    tap("وضعیت چک")
+                    tap("فیلتر")
+                    tap("نمایش بر اساس وضعیت")
                     await("ابطال شده")
                     passed++
                 }

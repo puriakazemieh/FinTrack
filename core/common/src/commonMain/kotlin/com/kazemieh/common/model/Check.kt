@@ -20,7 +20,9 @@ data class Check(
     val isIncoming: Boolean = false, // True if received from others, False if issued by me
     val currencyCode: String = "IRT",
     override val updatedAt: Long = 0,
-    override val syncStatus: SyncStatus = SyncStatus.SYNCED
+    override val syncStatus: SyncStatus = SyncStatus.SYNCED,
+    val serialNumber: String? = null,
+    val reminderDaysBefore: Int = 0
 ) : SyncableEntity
 
 enum class CheckStatus {

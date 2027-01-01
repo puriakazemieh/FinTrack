@@ -1,6 +1,10 @@
 package com.kazemieh.check.ui.list
 
 import androidx.lifecycle.ViewModel
+import com.kazemieh.domain.usecase.GetSourceByIdUseCase
+import com.kazemieh.domain.usecase.GetCategoryUseCase
+import com.kazemieh.domain.usecase.GetTagByIdUseCase
+import kotlinx.coroutines.Job
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.Check
@@ -30,11 +34,15 @@ class CheckListViewModel(
     private val checkUseCases: CheckUseCaseGroup,
     private val addTransactionUseCase: AddTransactionUseCase,
     private val getDefaultCategoryUseCase: GetDefaultCategoryUseCase,
-    private val getDefaultFinancialSourceUseCase: GetDefaultFinancialSourceUseCase
+    private val getDefaultFinancialSourceUseCase: GetDefaultFinancialSourceUseCase,
+    private val getSourceByIdUseCase: GetSourceByIdUseCase,
+    private val getCategoryUseCase: GetCategoryUseCase,
+    private val getTagByIdUseCase: GetTagByIdUseCase
 ) : ViewModel() {
     private val _state = MutableStateFlow(CheckListState())
     val state: StateFlow<CheckListState> = _state.asStateFlow()
 
+    private var detailsJob: Job? = null
     private val searchQuery = MutableStateFlow("")
     private val filterCategories = MutableStateFlow<Set<Category>>(emptySet())
     private val filterSources = MutableStateFlow<Set<Source>>(emptySet())
@@ -50,6 +58,7 @@ class CheckListViewModel(
     fun onIntent(intent: CheckListIntent) {
         when (intent) {
             is CheckListIntent.UpdateSearchQuery -> searchQuery.value = intent.query
+            is CheckListIntent.LoadDetails -> loadDetails(intent.checkId)
             CheckListIntent.OpenFilters -> _state.update { it.copy(showFilterSheet = true) }
             CheckListIntent.DismissFilters -> _state.update { it.copy(showFilterSheet = false) }
             CheckListIntent.ResetFilters -> {
@@ -89,6 +98,18 @@ class CheckListViewModel(
         }
     }
 
+    private fun loadDetails(checkId: Long?) {
+        detailsJob?.cancel()
+        _state.update { it.copy(detailsForId = null, detailSource = null, detailCategory = null, detailTags = emptyList()) }
+        val check = _state.value.checks.firstOrNull { it.id == checkId } ?: return
+        detailsJob = viewModelScope.launch {
+            val source = check.sourceId?.let { getSourceByIdUseCase(it) }
+            val category = check.categoryId?.let { getCategoryUseCase(it) }
+            val tags = check.tagIds.orEmpty().mapNotNull { getTagByIdUseCase(it) }
+            _state.update { it.copy(detailsForId = check.id, detailSource = source, detailCategory = category, detailTags = tags) }
+        }
+    }
+
     private fun observeChecks() {
         viewModelScope.launch {
             combine(
@@ -108,7 +129,9 @@ class CheckListViewModel(
                 val filtered = checks.filter { check ->
                     val matchesSearch = query.isBlank() ||
                         check.personName?.contains(query, ignoreCase = true) == true ||
-                        check.description?.contains(query, ignoreCase = true) == true
+                        check.description?.contains(query, ignoreCase = true) == true ||
+                        check.serialNumber?.contains(query.map { digit -> digit.digitToIntOrNull()?.digitToChar() ?: digit }
+                            .joinToString(""), ignoreCase = true) == true
                     val matchesCategory = categories.isEmpty() || check.categoryId in categories.mapNotNull { it.id }.toSet()
                     val matchesSource = sources.isEmpty() || check.sourceId in sources.mapNotNull { it.id }.toSet()
                     val matchesTags = tags.isEmpty() || check.tagIds.orEmpty().any { it in tags.mapNotNull { tag -> tag.id }.toSet() }
@@ -185,6 +208,10 @@ data class CheckListState(
     val filteredChecks: List<Check> = emptyList(),
     val isLoading: Boolean = false,
     val searchQuery: String = "",
+    val detailsForId: Long? = null,
+    val detailSource: Source? = null,
+    val detailCategory: Category? = null,
+    val detailTags: List<Tag> = emptyList(),
     val showFilterSheet: Boolean = false,
     val filterCategories: Set<Category> = emptySet(),
     val filterSources: Set<Source> = emptySet(),
@@ -195,6 +222,7 @@ data class CheckListState(
 )
 
 sealed interface CheckListIntent {
+    data class LoadDetails(val checkId: Long?) : CheckListIntent
     data class UpdateSearchQuery(val query: String) : CheckListIntent
     data object OpenFilters : CheckListIntent
     data object DismissFilters : CheckListIntent

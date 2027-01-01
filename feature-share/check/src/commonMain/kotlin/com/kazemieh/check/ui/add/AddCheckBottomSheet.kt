@@ -17,6 +17,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.formatCalendarDate
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.designsystem.component.PersianNumberTransformation
+import com.kazemieh.designsystem.component.surface.RecordInput
+import com.kazemieh.designsystem.component.surface.RecordRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -88,7 +98,17 @@ fun AddCheckBottomSheet(
     viewModel: AddCheckViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val colors = FinTrackPickerColors.rainbow()
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun open(sheet: AddCheckSheet) {
+        focus.clearFocus(force = true)
+        keyboard?.hide()
+        viewModel.onIntent(AddCheckIntent.ToggleSheet(sheet))
+    }
+    var showReminderSettings by remember(checkId) { mutableStateOf(false) }
+    val calendar = LocalCalendarSystem.current
+    @Composable
+    fun dateString(timestamp: Long) = localizedDigits(formatCalendarDate(timestamp, calendar).replace(" / ", " "))
 
     LaunchedEffect(checkId) {
         if (checkId == null) viewModel.onIntent(AddCheckIntent.Reset)
@@ -100,14 +120,18 @@ fun AddCheckBottomSheet(
 
     ModalBottomSheet(
         scrimColor = androidx.compose.ui.graphics.Color.Transparent,
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!state.isSaving) onDismiss() },
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
         dragHandle = null
     ) {
         AddFrame(
-            title = if (state.checkId == null) stringResource(Res.string.title_add_check) else stringResource(Res.string.edit),
+            title = stringResource(if (checkId == null) Res.string.list_create_check else Res.string.edit),
             primaryLabel = stringResource(Res.string.save_),
+            primaryEnabled = !state.isSaving && state.checkId == checkId && state.person?.id != null &&
+                (state.amount.toLongOrNull() ?: 0L) > 0L,
+            isLoading = state.isSaving,
+            feedbackText = if (state.saveFailed) stringResource(Res.string.entity_save_failed) else null,
             onPrimaryClick = { viewModel.onIntent(AddCheckIntent.Submit) },
             onClose = onDismiss,
             backInsteadOfClose = true,
@@ -117,64 +141,95 @@ fun AddCheckBottomSheet(
             val details = rememberRecordDetails(record = state.checkId)
             LazyColumn(
                 state = details.list,
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(bottom = LocalSpacing.current.sectionGap)
             ) {
                 item {
                     LargeAmountCard(
                         amount = state.amount,
                         onAmountChange = { viewModel.onIntent(AddCheckIntent.SetAmount(it)) },
-                        onCalcClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.Calculator)) },
-                        autoFocus = false
+                        onCalcClick = null,
+                        autoFocus = false,
+                        required = false,
+                        verticalPadding = 10.dp,
+                        suffixLabel = if (checkId == null) null else localizedCurrencyUnit(com.kazemieh.money.Currency.valueOf(state.currencyCode))
                     )
                 }
                 item {
-                    RecordGroup(inset = false) {
-                        CheckTypeSelector(
-                            isIncoming = state.isIncoming,
-                            onIncomingChange = { viewModel.onIntent(AddCheckIntent.SetIsIncoming(it)) }
+                    RecordGroup {
+                        CheckTypeSelector(state.isIncoming) { viewModel.onIntent(AddCheckIntent.SetIsIncoming(it)) }
+                        RecordInput(
+                            label = stringResource(Res.string.check_serial_number),
+                            value = state.serialNumber,
+                            keyboard = KeyboardType.Number,
+                            transformation = PersianNumberTransformation(),
+                            placeholder = stringResource(Res.string.label_optional),
+                            showKeyboardOnRowTap = true,
+                            onChange = { viewModel.onIntent(AddCheckIntent.SetSerialNumber(it)) }
                         )
-                        Field(label = stringResource(Res.string.label_counterparty), required = true, onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.PersonPicker)) }) {
-                            CheckPickerValue(
-                                label = state.person?.name ?: stringResource(Res.string.person_choose),
-                                icon = Icons.Default.Person
+                        RecordRow(stringResource(if (state.isIncoming) Res.string.check_issuer else Res.string.check_payee),
+                            onClick = { open(AddCheckSheet.PersonPicker) }) {
+                            FintrackBodyMediumText(state.person?.name ?: stringResource(Res.string.person_choose))
+                        }
+                        RecordRow(stringResource(Res.string.check_collection_date), onClick = { open(AddCheckSheet.DueDatePicker) }) {
+                            FintrackBodyMediumText(dateString(state.dueDate))
+                        }
+                        RecordRow(stringResource(Res.string.entry_source), onClick = { open(AddCheckSheet.SourcePicker) }) {
+                            FintrackBodyMediumText(state.source?.name ?: stringResource(Res.string.select_source))
+                        }
+                        RecordRow(stringResource(Res.string.reminder),
+                            onClick = { showReminderSettings = !showReminderSettings }) {
+                            FintrackBodyMediumText(
+                                if (state.reminderEnabled) checkReminderLabel(state.reminderDaysBefore)
+                                else stringResource(Res.string.label_inactive)
                             )
                         }
-                        Field(label = stringResource(Res.string.label_issue_date), required = true, onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.IssueDatePicker)) }) {
-                            CheckPickerValue(
-                                label = state.date.toPersianDate(),
-                                icon = Icons.Default.CalendarMonth
-                            )
-                        }
-                        Field(label = stringResource(Res.string.label_due_date), required = true, onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.DueDatePicker)) }) {
-                            CheckPickerValue(
-                                label = state.dueDate.toPersianDate(),
-                                icon = Icons.Default.CalendarMonth
-                            )
-                        }
-                        Field(label = stringResource(Res.string.source), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.SourcePicker)) }) {
-                            CheckPickerValue(
-                                label = state.source?.name ?: stringResource(Res.string.select_source),
-                                drawable = FinTrackIcons.findIcon(state.source?.iconId).resource
-                            )
-                        }
-                        RecordSwitch(stringResource(Res.string.reminder), state.reminderEnabled) {
-                            viewModel.onIntent(AddCheckIntent.SetReminderEnabled(it))
+                        if (showReminderSettings) {
+                            RecordSwitch(stringResource(Res.string.check_enable_reminder), state.reminderEnabled) {
+                                viewModel.onIntent(AddCheckIntent.SetReminderEnabled(it))
+                            }
+                            if (state.reminderEnabled) {
+                                val days = (listOf(0, 1, 3, 7) + state.reminderDaysBefore).distinct()
+                                RecordChoice(
+                                    label = stringResource(Res.string.check_reminder_timing),
+                                    options = days.map { it to checkReminderLabel(it) },
+                                    selected = state.reminderDaysBefore,
+                                    onSelect = { viewModel.onIntent(AddCheckIntent.SetReminderDaysBefore(it)) }
+                                )
+                                RecordRow(stringResource(Res.string.label_time), onClick = { open(AddCheckSheet.ReminderTimePicker) }) {
+                                    FintrackBodyMediumText(localizedDigits(DateUtils.formatTime(state.dueDate)))
+                                }
+                            }
                         }
                     }
                 }
-                if (state.reminderEnabled) item {
-                    Field(label = stringResource(Res.string.label_time), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.ReminderTimePicker)) }) {
-                        CheckPickerValue(
-                            label = DateUtils.formatTime(state.dueDate).toPersianDigits(),
-                            icon = Icons.Default.Schedule
-                        )
-                    }
-                }
-
                 recordDetailsHeader(details)
                 if (!details.expanded) return@LazyColumn
+
+                item {
+                    RecordGroup {
+                        RecordRow(stringResource(Res.string.label_issue_date), onClick = { open(AddCheckSheet.IssueDatePicker) }) {
+                            FintrackBodyMediumText(dateString(state.date))
+                        }
+                        RecordRow(stringResource(Res.string.review_expense_category), onClick = { open(AddCheckSheet.CategoryPicker) }) {
+                            FintrackBodyMediumText(state.category?.name ?: stringResource(Res.string.select_category))
+                        }
+                        RecordRow(stringResource(Res.string.tags), onClick = { open(AddCheckSheet.TagPicker) }) {
+                            FintrackBodyMediumText(state.tags.joinToString { it.name }.ifBlank { stringResource(Res.string.btn_add_tag) })
+                        }
+                        RecordRow(stringResource(Res.string.label_calculator), onClick = { open(AddCheckSheet.Calculator) }) {}
+                        CheckStatusSelector(state.status) { viewModel.onIntent(AddCheckIntent.SetStatus(it)) }
+                        RecordInput(
+                            label = stringResource(Res.string.label_note),
+                            value = state.description,
+                            placeholder = stringResource(Res.string.hint_transaction_description),
+                            multiline = true,
+                            showKeyboardOnRowTap = true,
+                            onChange = { if (it.length <= 250) viewModel.onIntent(AddCheckIntent.SetDescription(it)) }
+                        )
+                    }
+                }
 
                 if (state.mostUsedPersons.isNotEmpty()) item {
                     RecordGroup {
@@ -190,87 +245,20 @@ fun AddCheckBottomSheet(
                         }
                     }
                 }
-                item {
-                    RecordGroup(inset = false) {
-                        Field(label = stringResource(Res.string.category), onClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.CategoryPicker)) }) {
-                            CheckPickerValue(
-                                label = state.category?.name ?: stringResource(Res.string.select_category),
-                                drawable = FinTrackIcons.findIcon(state.category?.iconId).resource
-                            )
-                        }
+                if (state.mostUsedCategories.isNotEmpty() || state.mostUsedTags.isNotEmpty()) item {
+                    RecordGroup {
                         MostUsedRow(state.mostUsedCategories.map { it.name }) { index ->
                             state.mostUsedCategories.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetCategory(it)) }
                         }
-                    }
-                }
-                item {
-                    SectionContainer(
-                        title = stringResource(Res.string.tags),
-                        sub = stringResource(Res.string.title_tag_management),
-                        onAddClick = { viewModel.onIntent(AddCheckIntent.ToggleSheet(AddCheckSheet.TagPicker)) },
-                        addLabel = stringResource(Res.string.btn_add_tag)
-                    ) {
-                        state.tags.forEach { tag ->
-                            val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
-                            RemovableChip(
-                                label = stringResource(Res.string.label_tag_prefix, tag.name),
-                                color = color,
-                                onRemove = { viewModel.onIntent(AddCheckIntent.SetTags(state.tags - tag)) }
-                            )
-                        }
-                    }
-                    MostUsedRow(state.mostUsedTags.map { "#${it.name}" }, color = FintrackBlue) { index ->
-                        state.mostUsedTags.getOrNull(index)?.let { tag ->
-                            val tags = state.tags.toMutableSet()
-                            if (!tags.add(tag)) tags.remove(tag)
-                            viewModel.onIntent(AddCheckIntent.SetTags(tags))
-                        }
-                    }
-                }
-                item {
-                    CheckStatusSelector(state.status) { viewModel.onIntent(AddCheckIntent.SetStatus(it)) }
-                }
-                item {
-                    FintrackCard(padding = 14.dp) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                FintrackLabelSmallText(
-                                    text = stringResource(Res.string.label_note)
-                                )
-                                FintrackLabelSmallText(
-                                    text = stringResource(
-                                        Res.string.label_char_count_limit,
-                                        state.description.length.toLong().toPersianDigits(),
-                                        250.toLong().toPersianDigits()
-                                    )
-                                )
+                        MostUsedRow(state.mostUsedTags.map { "#${it.name}" }, color = FintrackBlue) { index ->
+                            state.mostUsedTags.getOrNull(index)?.let { tag ->
+                                val next = if (tag in state.tags) state.tags - tag else state.tags + tag
+                                viewModel.onIntent(AddCheckIntent.SetTags(next))
                             }
-                            BasicTextField(
-                                value = state.description,
-                                onValueChange = { desc ->
-                                    if (desc.length <= 250) viewModel.onIntent(AddCheckIntent.SetDescription(desc))
-                                },
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalFintrackColors.current.text),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                                cursorBrush = androidx.compose.ui.graphics.SolidColor(FintrackGreen),
-                                modifier = Modifier.fillMaxWidth(),
-                                decorationBox = @Composable { innerTextField ->
-                                    Box {
-                                        if (state.description.isEmpty()) {
-                                            FintrackBodyMediumText(
-                                                text = stringResource(Res.string.hint_transaction_description)
-                                            )
-                                        }
-                                        innerTextField()
-                                    }
-                                }
-                            )
                         }
                     }
                 }
+
             }
         }
     }
@@ -299,11 +287,11 @@ fun AddCheckBottomSheet(
             onSubmitClick = { viewModel.onIntent(AddCheckIntent.SetTags(it ?: emptySet())); viewModel.onIntent(AddCheckIntent.ToggleSheet(null)) },
             onDismiss = { viewModel.onIntent(AddCheckIntent.ToggleSheet(null)) }
         )
-        AddCheckSheet.IssueDatePicker -> CheckDatePicker(state.date) {
+        AddCheckSheet.IssueDatePicker -> CheckDatePicker(state.date, onDismiss = { viewModel.onIntent(AddCheckIntent.ToggleSheet(null)) }) {
             viewModel.onIntent(AddCheckIntent.SetDate(it))
             viewModel.onIntent(AddCheckIntent.ToggleSheet(null))
         }
-        AddCheckSheet.DueDatePicker -> CheckDatePicker(state.dueDate) {
+        AddCheckSheet.DueDatePicker -> CheckDatePicker(state.dueDate, onDismiss = { viewModel.onIntent(AddCheckIntent.ToggleSheet(null)) }) {
             viewModel.onIntent(AddCheckIntent.SetDueDate(it))
             viewModel.onIntent(AddCheckIntent.ToggleSheet(null))
         }
@@ -324,8 +312,9 @@ fun AddCheckBottomSheet(
 }
 
 @Composable
-private fun CheckDatePicker(initialDate: Long, onConfirm: (Long) -> Unit) {
+private fun CheckDatePicker(initialDate: Long, onDismiss: () -> Unit, onConfirm: (Long) -> Unit) {
     val open = remember { mutableStateOf(true) }
+    LaunchedEffect(open.value) { if (!open.value) onDismiss() }
     JalaliDatePickerBottomSheet(
         openSheet = open,
         initialDate = JalaliCalendar.fromTimestamp(initialDate),
@@ -338,24 +327,12 @@ private fun CheckTypeSelector(isIncoming: Boolean, onIncomingChange: (Boolean) -
     RecordChoice(
         label = stringResource(Res.string.label_type),
         options = listOf(
-            false to stringResource(Res.string.label_outgoing_check),
-            true to stringResource(Res.string.label_incoming_check)
+            false to stringResource(Res.string.check_out_tab),
+            true to stringResource(Res.string.check_in_tab)
         ),
         selected = isIncoming,
-        onSelect = onIncomingChange,
-        modifier = Modifier.padding(horizontal = 16.dp)
+        onSelect = onIncomingChange
     )
-}
-
-@Composable
-private fun CheckPickerValue(label: String, drawable: DrawableResource? = null, icon: ImageVector? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        when {
-            drawable != null -> Icon(painterResource(drawable), null, modifier = Modifier.size(17.dp), tint = FintrackGreen)
-            icon != null -> Icon(icon, null, modifier = Modifier.size(17.dp), tint = FintrackGreen)
-        }
-        FintrackBodyMediumText(label, fontWeight = FontWeight.SemiBold)
-    }
 }
 
 @Composable
@@ -407,6 +384,9 @@ private fun CheckStatusSelector(selected: CheckStatus, onSelect: (CheckStatus) -
     }
 }
 
-private fun Long.toPersianDate(): String = Instant.fromEpochMilliseconds(this)
-    .toPersianDateTime(TimeZone.currentSystemDefault())
-    .toDateString()
+@Composable
+internal fun checkReminderLabel(days: Int): String = when (days) {
+    0 -> stringResource(Res.string.check_reminder_same_day)
+    1 -> stringResource(Res.string.check_reminder_one_day)
+    else -> stringResource(Res.string.check_reminder_days, localizedDigits(days.toString()))
+}

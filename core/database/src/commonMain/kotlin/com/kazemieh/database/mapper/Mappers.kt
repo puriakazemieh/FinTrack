@@ -617,6 +617,8 @@ fun CheckDb.toCheck() = Check(
     description = description,
     isIncoming = isIncoming == 1L,
     currencyCode = currencyCode,
+    serialNumber = serialNumber,
+    reminderDaysBefore = reminderDaysBefore.toInt(),
     updatedAt = updatedAt,
     syncStatus = SyncStatus.fromInt(syncStatus.toInt())
 )
@@ -637,6 +639,8 @@ fun ObserveAllChecks.toCheck() = Check(
     description = description,
     isIncoming = isIncoming == 1L,
     currencyCode = currencyCode,
+    serialNumber = serialNumber,
+    reminderDaysBefore = reminderDaysBefore.toInt(),
     updatedAt = updatedAt,
     syncStatus = SyncStatus.fromInt(syncStatus.toInt())
 )
@@ -657,6 +661,8 @@ fun ObserveChecksByStatus.toCheck() = Check(
     description = description,
     isIncoming = isIncoming == 1L,
     currencyCode = currencyCode,
+    serialNumber = serialNumber,
+    reminderDaysBefore = reminderDaysBefore.toInt(),
     updatedAt = updatedAt,
     syncStatus = SyncStatus.fromInt(syncStatus.toInt())
 )

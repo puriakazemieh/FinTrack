@@ -4,6 +4,7 @@ import com.kazemieh.common.model.Check
 import com.kazemieh.common.model.CheckStatus
 import com.kazemieh.domain.notification.NotificationManager
 import com.kazemieh.domain.notification.NotificationScheduler
+import com.kazemieh.domain.notification.reminderTimestampMillis
 import com.kazemieh.domain.repository.CheckRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.Instant
@@ -22,7 +23,7 @@ class AddCheckUseCase(
     }
 
     private fun scheduleReminder(check: Check, title: String, message: String) {
-        val dueInstant = Instant.fromEpochMilliseconds(check.dueDate)
+        val dueInstant = Instant.fromEpochMilliseconds(check.reminderTimestampMillis())
         notificationScheduler.scheduleReminder(
             id = "check_${check.id}",
             title = title,
@@ -45,7 +46,7 @@ class UpdateCheckUseCase(
     ) {
         repository.updateCheck(check)
         if (check.reminderEnabled && check.status == CheckStatus.PENDING && reminderTitle != null && reminderMessage != null) {
-            val dueInstant = Instant.fromEpochMilliseconds(check.dueDate)
+            val dueInstant = Instant.fromEpochMilliseconds(check.reminderTimestampMillis())
             notificationScheduler.scheduleReminder(
                 id = "check_${check.id}",
                 title = reminderTitle,

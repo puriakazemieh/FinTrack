@@ -15,18 +15,20 @@ CREATE TABLE IF NOT EXISTS check_table (
     updatedAt INTEGER NOT NULL DEFAULT 0,
     syncStatus INTEGER NOT NULL DEFAULT 0,
     currencyCode TEXT NOT NULL DEFAULT 'IRT',
+    serialNumber TEXT,
+    reminderDaysBefore INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (personId) REFERENCES person(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_check_person ON check_table(personId);
 
 insertCheck:
-INSERT INTO check_table(amount, date, dueDate, status, personId, categoryId, sourceId, tagIds, reminderEnabled, photoPath, description, isIncoming, updatedAt, syncStatus, currencyCode)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO check_table(amount, date, dueDate, status, personId, categoryId, sourceId, tagIds, reminderEnabled, photoPath, description, isIncoming, updatedAt, syncStatus, currencyCode, serialNumber, reminderDaysBefore)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateCheck:
 UPDATE check_table
-SET amount = ?, date = ?, dueDate = ?, status = ?, personId = ?, categoryId = ?, sourceId = ?, tagIds = ?, reminderEnabled = ?, photoPath = ?, description = ?, isIncoming = ?, updatedAt = ?, syncStatus = ?, currencyCode = ?
+SET amount = ?, date = ?, dueDate = ?, status = ?, personId = ?, categoryId = ?, sourceId = ?, tagIds = ?, reminderEnabled = ?, photoPath = ?, description = ?, isIncoming = ?, updatedAt = ?, syncStatus = ?, currencyCode = ?, serialNumber = ?, reminderDaysBefore = ?
 WHERE id = ?;
 
 observeAllChecks:
@@ -60,8 +62,8 @@ lastInsertRowId:
 SELECT last_insert_rowid();
 
 insertFullCheck:
-INSERT OR REPLACE INTO check_table(id, amount, date, dueDate, status, personId, categoryId, sourceId, tagIds, reminderEnabled, photoPath, description, isIncoming, updatedAt, syncStatus, currencyCode)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO check_table(id, amount, date, dueDate, status, personId, categoryId, sourceId, tagIds, reminderEnabled, photoPath, description, isIncoming, updatedAt, syncStatus, currencyCode, serialNumber, reminderDaysBefore)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 getModifiedChecks:
 SELECT * FROM check_table WHERE syncStatus = 1;

@@ -36,6 +36,8 @@ class CheckLocalDataSourceImpl(
                 description = check.description,
                 isIncoming = if (check.isIncoming) 1L else 0L,
                 updatedAt = now,
+                serialNumber = check.serialNumber,
+                reminderDaysBefore = check.reminderDaysBefore.toLong(),
                 currencyCode = check.currencyCode,
                 syncStatus = 1
             )
@@ -60,7 +62,9 @@ class CheckLocalDataSourceImpl(
                 description = check.description,
                 isIncoming = if (check.isIncoming) 1L else 0L,
                 updatedAt = now,
-            currencyCode = check.currencyCode,
+                serialNumber = check.serialNumber,
+                reminderDaysBefore = check.reminderDaysBefore.toLong(),
+                currencyCode = check.currencyCode,
                 syncStatus = 1,
                 id = check.id
             )
@@ -112,6 +116,8 @@ class CheckLocalDataSourceImpl(
                 isIncoming = if (check.isIncoming) 1L else 0L,
                 updatedAt = check.updatedAt,
                 syncStatus = check.syncStatus.value.toLong(),
+                serialNumber = check.serialNumber,
+                reminderDaysBefore = check.reminderDaysBefore.toLong(),
                 currencyCode = check.currencyCode
             )
         }

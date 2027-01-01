@@ -1,0 +1,2 @@
+ALTER TABLE check_table ADD COLUMN serialNumber TEXT;
+ALTER TABLE check_table ADD COLUMN reminderDaysBefore INTEGER NOT NULL DEFAULT 0;

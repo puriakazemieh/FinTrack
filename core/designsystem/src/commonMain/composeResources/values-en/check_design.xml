@@ -1,0 +1,23 @@
+<resources>
+    <string name="check_serial_number">Check number</string>
+    <string name="check_issuer">Issuer</string>
+    <string name="check_payee">Payee</string>
+    <string name="check_collection_date">Collection date</string>
+    <string name="check_enable_reminder">Enable reminder</string>
+    <string name="check_reminder_timing">Reminder timing</string>
+    <string name="check_reminder_same_day">On due date</string>
+    <string name="check_reminder_one_day">One day before</string>
+    <string name="check_reminder_days">%1$s days before</string>
+    <string name="check_out_total">Total outgoing checks</string>
+    <string name="check_in_total">Total incoming checks</string>
+    <string name="check_cleared_total">Total cleared checks</string>
+    <string name="check_status_modes">View by status</string>
+    <string name="check_confirm_clear">Confirm collection</string>
+    <string name="check_open_status_short">Pending</string>
+    <string name="check_clear_status_short">Cleared</string>
+    <string name="check_return_status_short">Returned</string>
+    <string name="check_find">Search</string>
+    <string name="check_no_number">No number</string>
+    <string name="check_serial_short">No. %1$s</string>
+    <string name="check_record_payment">Record payment in transactions</string>
+</resources>

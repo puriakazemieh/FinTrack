@@ -54,7 +54,7 @@ class AddCheckViewModel(
     private val _state = MutableStateFlow(AddCheckState())
     val state: StateFlow<AddCheckState> = _state.asStateFlow()
 
-    private val _effect = Channel<AddCheckEffect>()
+    private val _effect = Channel<AddCheckEffect>(Channel.BUFFERED)
     val effect: Flow<AddCheckEffect> = _effect.receiveAsFlow()
 
     private var mostUsedCategoriesJob: Job? = null
@@ -86,9 +86,15 @@ class AddCheckViewModel(
 
     fun onIntent(intent: AddCheckIntent) {
         when (intent) {
-            is AddCheckIntent.SetAmount -> _state.update { it.copy(amount = intent.amount) }
+            is AddCheckIntent.SetAmount -> {
+                normalizedDigits(intent.amount, 19)?.let { value -> _state.update { it.copy(amount = value) } }
+            }
+            is AddCheckIntent.SetSerialNumber -> {
+                normalizedDigits(intent.value, 32)?.let { value -> _state.update { it.copy(serialNumber = value) } }
+            }
+            is AddCheckIntent.SetReminderDaysBefore -> _state.update { it.copy(reminderDaysBefore = intent.days) }
             is AddCheckIntent.SetDate -> _state.update { it.copy(date = intent.date) }
-            is AddCheckIntent.SetDueDate -> _state.update { it.copy(dueDate = intent.dueDate) }
+            is AddCheckIntent.SetDueDate -> setDueDate(intent.dueDate)
             is AddCheckIntent.SetReminderTime -> setReminderTime(intent.hour, intent.minute)
             is AddCheckIntent.SetReminderEnabled -> _state.update { it.copy(reminderEnabled = intent.enabled) }
             is AddCheckIntent.SetPerson -> _state.update { it.copy(person = intent.person) }
@@ -98,18 +104,37 @@ class AddCheckViewModel(
             is AddCheckIntent.SetStatus -> _state.update { it.copy(status = intent.status) }
             is AddCheckIntent.SetDescription -> _state.update { it.copy(description = intent.description) }
             is AddCheckIntent.SetIsIncoming -> {
-                _state.update { it.copy(isIncoming = intent.isIncoming) }
-                updateMostUsedCategories(intent.isIncoming)
+                if (_state.value.isIncoming != intent.isIncoming) {
+                    _state.update { it.copy(isIncoming = intent.isIncoming, category = null, mostUsedCategories = emptyList()) }
+                    updateMostUsedCategories(intent.isIncoming)
+                }
             }
             is AddCheckIntent.ToggleSheet -> _state.update { it.copy(topSheet = intent.sheet) }
             is AddCheckIntent.LoadCheck -> loadCheck(intent.checkId)
-            AddCheckIntent.Reset -> _state.value = AddCheckState(
-                mostUsedCategories = _state.value.mostUsedCategories,
-                mostUsedSources = _state.value.mostUsedSources,
-                mostUsedTags = _state.value.mostUsedTags,
-                mostUsedPersons = _state.value.mostUsedPersons
-            )
+            AddCheckIntent.Reset -> {
+                val old = _state.value
+                _state.value = AddCheckState(
+                    mostUsedSources = old.mostUsedSources,
+                    mostUsedTags = old.mostUsedTags,
+                    mostUsedPersons = old.mostUsedPersons
+                )
+                updateMostUsedCategories(false)
+            }
             AddCheckIntent.Submit -> submit()
+        }
+    }
+
+    private fun normalizedDigits(input: String, maxLength: Int): String? =
+        input.takeIf { it.length <= maxLength && it.all(Char::isDigit) }
+            ?.map { it.digitToInt().digitToChar() }?.joinToString("")
+
+    private fun setDueDate(timestamp: Long) {
+        val zone = TimeZone.currentSystemDefault()
+        _state.update { current ->
+            val time = kotlinx.datetime.Instant.fromEpochMilliseconds(current.dueDate).toPersianDateTime(zone)
+            val date = kotlinx.datetime.Instant.fromEpochMilliseconds(timestamp).toPersianDateTime(zone)
+            current.copy(dueDate = date.copy(hour = time.hour, minute = time.minute, second = time.second)
+                .toEpochMilliseconds(zone))
         }
     }
 
@@ -132,6 +157,10 @@ class AddCheckViewModel(
             _state.update {
                 it.copy(
                     checkId = check.id,
+                    serialNumber = check.serialNumber.orEmpty(),
+                    reminderDaysBefore = check.reminderDaysBefore,
+                    currencyCode = check.currencyCode,
+                    topSheet = null,
                     amount = check.amount.toString(),
                     date = check.date,
                     dueDate = check.dueDate,
@@ -152,46 +181,68 @@ class AddCheckViewModel(
 
     private fun submit() {
         val current = _state.value
-        val amount = current.amount.toLongOrNull() ?: return
+        val amount = current.amount.toLongOrNull()?.takeIf { it > 0L } ?: return
         val person = current.person ?: return
+        val personId = person.id ?: return
+        if (current.isSaving) return
 
+        _state.update { it.copy(isSaving = true, saveFailed = false) }
         viewModelScope.launch {
-            val check = Check(
-                id = current.checkId ?: 0L,
-                amount = amount,
-                date = current.date,
-                dueDate = current.dueDate,
-                status = current.status,
-                personId = person.id ?: return@launch,
-                categoryId = current.category?.id,
-                sourceId = current.source?.id,
-                tagIds = current.tags.mapNotNull { it.id },
-                reminderEnabled = current.reminderEnabled,
-                photoPath = current.legacyPhotoPath,
-                description = current.description,
-                isIncoming = current.isIncoming
-            )
-            val reminderTitle = getString(Res.string.notif_cheque_label)
-            val reminderMessage = if (current.isIncoming) {
-                getString(Res.string.msg_notif_check_received, person.name)
-            } else {
-                getString(Res.string.msg_notif_check_paid, person.name)
+            val effect = try {
+                val check = Check(
+                    id = current.checkId ?: 0L,
+                    amount = amount,
+                    date = current.date,
+                    dueDate = current.dueDate,
+                    status = current.status,
+                    personId = personId,
+                    categoryId = current.category?.id,
+                    sourceId = current.source?.id,
+                    tagIds = current.tags.mapNotNull { it.id },
+                    reminderEnabled = current.reminderEnabled,
+                    reminderDaysBefore = current.reminderDaysBefore,
+                    serialNumber = current.serialNumber.ifBlank { null },
+                    photoPath = current.legacyPhotoPath,
+                    description = current.description,
+                    isIncoming = current.isIncoming,
+                    currencyCode = current.currencyCode
+                )
+                val reminderTitle = getString(Res.string.notif_cheque_label)
+                val reminderMessage = if (current.isIncoming) {
+                    getString(Res.string.msg_notif_check_received, person.name)
+                } else {
+                    getString(Res.string.msg_notif_check_paid, person.name)
+                }
+                if (current.checkId == null) {
+                    checkUseCases.addCheckUseCase(check, reminderTitle, reminderMessage)
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.CheckCreated)
+                } else {
+                    checkUseCases.updateCheckUseCase(check, reminderTitle, reminderMessage)
+                    analytics.track(com.kazemieh.common.analytics.ProductEvent.CheckUpdated)
+                }
+                AddCheckEffect.Saved
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update { it.copy(saveFailed = true) }
+                null
+            } finally {
+                _state.update { it.copy(isSaving = false) }
             }
-            if (current.checkId == null) {
-                checkUseCases.addCheckUseCase(check, reminderTitle, reminderMessage)
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.CheckCreated)
-            } else {
-                checkUseCases.updateCheckUseCase(check, reminderTitle, reminderMessage)
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.CheckUpdated)
-            }
-            _effect.send(AddCheckEffect.Saved)
+            if (effect != null) _effect.send(effect)
         }
     }
+
 }
 
 data class AddCheckState(
     val checkId: Long? = null,
     val amount: String = "",
+    val serialNumber: String = "",
+    val reminderDaysBefore: Int = 0,
+    val currencyCode: String = "IRT",
+    val isSaving: Boolean = false,
+    val saveFailed: Boolean = false,
     val date: Long = Clock.System.now().toEpochMilliseconds(),
     val dueDate: Long = Clock.System.now().toEpochMilliseconds(),
     val reminderEnabled: Boolean = true,
@@ -223,6 +274,8 @@ sealed interface AddCheckSheet {
 
 sealed interface AddCheckIntent {
     data class SetAmount(val amount: String) : AddCheckIntent
+    data class SetSerialNumber(val value: String) : AddCheckIntent
+    data class SetReminderDaysBefore(val days: Int) : AddCheckIntent
     data class SetDate(val date: Long) : AddCheckIntent
     data class SetDueDate(val dueDate: Long) : AddCheckIntent
     data class SetReminderTime(val hour: Int, val minute: Int) : AddCheckIntent
