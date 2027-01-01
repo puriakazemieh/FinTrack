@@ -1,5 +1,6 @@
 package com.kazemieh.domain.repository
 
+import com.kazemieh.common.model.GroupBill
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.DebtSettlementResult
 import com.kazemieh.common.model.FixedExpensePostingRequest
@@ -17,6 +18,10 @@ import com.kazemieh.common.model.TransactionWithRelations
 import kotlinx.coroutines.flow.Flow
 
 interface TransactionRepository {
+
+    fun observeGroupBills(): Flow<List<GroupBill>>
+    suspend fun saveGroupBill(bill: GroupBill): GroupBill
+    suspend fun settleGroupShare(id: Long, member: Int): GroupBill
 
     /** Atomically pays the selected installment version, optionally posting its financial transaction.
      * False means stale/invalid: no balance, transaction or installment state was changed. */

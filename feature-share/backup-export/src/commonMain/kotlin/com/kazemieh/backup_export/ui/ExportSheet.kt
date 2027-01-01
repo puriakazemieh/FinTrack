@@ -2,6 +2,7 @@ package com.kazemieh.backup_export.ui
 
 import com.kazemieh.designsystem.component.FintrackButton
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.kazemieh.designsystem.component.localizedDigits
 import org.jetbrains.compose.resources.StringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.*
@@ -23,10 +24,13 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ExportSheet(
     viewModel: BackupExportViewModel = koinViewModel(),
+    filter: com.kazemieh.common.model.TransactionFilterParams? = null,
     onClose: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val spacing = LocalSpacing.current
+    val calendar = LocalCalendarSystem.current
+    LaunchedEffect(calendar, filter) { viewModel.onIntent(BackupExportIntent.Configure(calendar, filter)) }
 
     LaunchedEffect(Unit) {
         viewModel.effect.collectLatest { effect ->
@@ -40,19 +44,17 @@ fun ExportSheet(
 
     SheetFrame(
         onDismiss = onClose,
-        title = stringResource(Res.string.export_title),
-        sub = stringResource(Res.string.export_total_count, state.transactionCount)
+        title = stringResource(Res.string.plan_export)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = spacing.medium)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {
             Spacer(modifier = Modifier.height(spacing.small))
 
-            ExportOptions(state, viewModel::onIntent)
+            if (state.filter == filter) ExportOptions(state, viewModel::onIntent)
             Spacer(modifier = Modifier.height(spacing.large))
         }
     }
@@ -71,48 +73,58 @@ fun ExportOptions(state: BackupExportState, onIntent: (BackupExportIntent) -> Un
     val selected = ExportFormat.valueOf(format)
     val colors = LocalFintrackColors.current
     Column(verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.large)) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ExportFormat.entries.forEach { option ->
-                Chip(
-                    active = option == selected,
-                    filledSelection = true,
-                    enabled = !state.isLoading,
-                    onClick = { format = option.name }
-                ) {
+        val primary = listOf(ExportFormat.CSV, ExportFormat.PDF)
+        var advanced by rememberSaveable { mutableStateOf(false) }
+        Tabs(primary.map { stringResource(it.title) }, primary.indexOf(selected), {
+            if (!state.isLoading) format = primary[it].name
+        })
+        if (selected != ExportFormat.JSON) {
+            FintrackCard(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    var open by remember { mutableStateOf(false) }
+                    val filter = state.filter
+                    if (filter != null) {
+                        val dates = listOfNotNull(filter.fromTimestamp, filter.toTimestamp?.minus(1))
+                            .map { localizedDigits(formatCalendarDate(it, state.calendar)) }.distinct()
+                        Text(stringResource(Res.string.label_range) + " • " +
+                            dates.joinToString(" – ").ifEmpty { stringResource(Res.string.range_all) })
+                    } else Box {
+                        TextButton(onClick = { open = true }, enabled = !state.isLoading) {
+                            Text(stringResource(Res.string.export_range_label) + " • " + stringResource(state.selectedRange.labelRes))
+                        }
+                        DropdownMenu(open, { open = false }) {
+                            DateRange.entries.forEach { range ->
+                                DropdownMenuItem({ Text(stringResource(range.labelRes)) }, {
+                                    open = false
+                                    onIntent(BackupExportIntent.ChangeRange(range))
+                                })
+                            }
+                        }
+                    }
+                    Text(localizedDigits(stringResource(Res.string.export_total_count, state.transactionCount)))
+                    val units = state.currencies.map {
+                        com.kazemieh.designsystem.component.localizedCurrencyUnit(com.kazemieh.money.Currency.valueOf(it))
+                    }
+                    if (units.isNotEmpty()) Text(stringResource(Res.string.label_currency) + " • " + units.joinToString())
+                }
+            }
+            FintrackCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.plan_names), Modifier.weight(1f))
+                    Switch(state.includePeople, { onIntent(BackupExportIntent.ShowPeople(it)) }, enabled = !state.isLoading)
+                }
+            }
+        }
+        TextButton(onClick = { advanced = !advanced }) { Text(stringResource(Res.string.settings_more)) }
+        if (advanced) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOfNotNull(ExportFormat.EXCEL, ExportFormat.JSON.takeIf { state.filter == null }).forEach { option ->
+                Chip(active = option == selected, filledSelection = true, enabled = !state.isLoading,
+                    onClick = { format = option.name }) {
                     Text(stringResource(option.title), color = if (option == selected) colors.onAction else colors.text)
                 }
             }
         }
-        FintrackCard(padding = 16.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(selected.description), color = colors.text)
-                Text(stringResource(Res.string.export_range_label), color = colors.text, style = MaterialTheme.typography.titleSmall)
-                // CSV and JSON always use the complete export in BackupManager.
-                if (selected == ExportFormat.EXCEL || selected == ExportFormat.PDF) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        DateRange.entries.forEach { range ->
-                            val active = state.selectedRange == range
-                            Chip(
-                                active = active,
-                                filledSelection = true,
-                                enabled = !state.isLoading,
-                                onClick = { onIntent(BackupExportIntent.ChangeRange(range)) }
-                            ) {
-                                Text(stringResource(range.labelRes), color = if (active) colors.onAction else colors.text)
-                            }
-                        }
-                    }
-                } else {
-                    Text(stringResource(DateRange.ALL.labelRes), color = colors.text2)
-                }
-            }
-        }
+        if (selected !in primary) Text(stringResource(selected.description))
         FintrackButton(
             text = stringResource(Res.string.export_create_file),
             modifier = Modifier.fillMaxWidth(),

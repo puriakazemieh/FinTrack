@@ -24,7 +24,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.surface.Tabs
+import fintrack.core.designsystem.generated.resources.plan_apply
+import fintrack.core.designsystem.generated.resources.plan_digits
+import fintrack.core.designsystem.generated.resources.plan_standard
+import fintrack.core.designsystem.generated.resources.settings_more
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -50,14 +56,16 @@ import org.jetbrains.compose.resources.stringResource
 fun TextSettingsBottomSheet(
     currentScale: TextScale,
     currentFont: TextFont,
+    onDigitsChanged: (Boolean) -> Unit,
     onScaleChanged: (TextScale) -> Unit,
     onFontChanged: (TextFont) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var advanced by remember { mutableStateOf(false) }
     SheetFrame(
         title = stringResource(Res.string.title_text_settings),
         onDismiss = onDismiss,
-        primaryButtonText = stringResource(Res.string.confirm),
+        primaryButtonText = stringResource(Res.string.plan_apply),
         onPrimaryClick = onDismiss,
         isFullScreen = false
     ) {
@@ -72,10 +80,21 @@ fun TextSettingsBottomSheet(
             FintrackCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     FintrackBodyMediumText(stringResource(Res.string.label_preview), modifier = Modifier.weight(1f))
-                    FintrackBodyMediumText(stringResource(Res.string.number_digits))
+                    FintrackBodyMediumText(localizedDigits(stringResource(Res.string.number_digits)))
                 }
             }
-            FintrackBodyMediumText(text = stringResource(Res.string.label_text_size))
+            val scales = listOf(TextScale.SMALL, TextScale.MEDIUM, TextScale.LARGE)
+            Tabs(listOf(stringResource(Res.string.label_small), stringResource(Res.string.plan_standard),
+                stringResource(Res.string.label_large)), scales.indexOf(currentScale),
+                { onScaleChanged(scales[it]) })
+            FintrackCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    FintrackBodyMediumText(stringResource(Res.string.plan_digits), Modifier.weight(1f))
+                    Switch(localizedDigits("1") == "۱", onDigitsChanged)
+                }
+            }
+            TextButton(onClick = { advanced = !advanced }) { Text(stringResource(Res.string.settings_more)) }
+            if (advanced) {
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -83,7 +102,7 @@ fun TextSettingsBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TextScale.entries.forEach { scale ->
+                listOf(TextScale.EXTRA_SMALL, TextScale.EXTRA_LARGE).forEach { scale ->
                     val isSelected = scale == currentScale
                     val label = scale.settingsLabel()
                     FilterChip(
@@ -132,6 +151,7 @@ fun TextSettingsBottomSheet(
                         FintrackBodyMediumText(text = label)
                     }
                 }
+            }
             }
         }
     }

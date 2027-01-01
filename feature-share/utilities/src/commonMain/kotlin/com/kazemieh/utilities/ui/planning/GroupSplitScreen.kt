@@ -2,6 +2,10 @@ package com.kazemieh.utilities.ui.planning
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import com.kazemieh.domain.usecase.BillShare
+import com.kazemieh.common.model.GroupBill
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,6 +28,10 @@ fun GroupSplitScreen(vm: GroupSplitViewModel = koinViewModel(), onBack: () -> Un
     val draft = state.draft
     val title = stringResource(Res.string.plan_groups)
     val send = vm::onIntent
+    val snackbar = remember { SnackbarHostState() }
+    val failed = stringResource(Res.string.plan_failed)
+    LaunchedEffect(vm) { vm.effect.collect { snackbar.showSnackbar(failed) } }
+    Box(Modifier.fillMaxSize()) {
     key(state.detail, draft != null) {
         when {
             state.failed -> PlanPage(title, onBack) { PlanHint(stringResource(Res.string.plan_error)) }
@@ -93,6 +101,23 @@ fun GroupSplitScreen(vm: GroupSplitViewModel = koinViewModel(), onBack: () -> Un
             }
         }
     }
+    if (state.saving) CircularProgressIndicator(Modifier.align(Alignment.Center))
+    SnackbarHost(snackbar, Modifier.align(Alignment.Center))
+    }
+}
+
+@Composable
+private fun exactShare(part: BillShare): String {
+    if (LocalHideBalance.current || part.numerator == 0L) return amountText(part.whole)
+    var a = part.numerator
+    var b = part.denominator
+    while (b != 0L) {
+        val remainder = a % b
+        a = b
+        b = remainder
+    }
+    val fraction = localizedDigits("${part.numerator / a}/${part.denominator / a}")
+    return if (part.whole == 0L) fraction else "\u2066" + amountText(part.whole) + " + " + fraction + "\u2069"
 }
 
 @Composable
@@ -103,6 +128,7 @@ private fun SplitForm(s: GroupState, draft: SplitDraft, send: (SplitIntent) -> U
     val unit = localizedCurrencyUnit(Currency.valueOf(account?.currencyCode.orEmpty()))
     val names = draft.members.map { it.ifBlank { me } }
     val shares = draft.shares
+    val preview = draft.preview
     PlanPage(stringResource(Res.string.plan_share), { send(SplitIntent.Show(null)) },
         stringResource(Res.string.plan_save_shares), { send(SplitIntent.Save) }) {
         if (s.invalid) PlanHint(stringResource(Res.string.plan_invalid))
@@ -163,9 +189,23 @@ private fun SplitForm(s: GroupState, draft: SplitDraft, send: (SplitIntent) -> U
             TextButton(onClick = { add(draft.member) }, enabled = draft.member.isNotBlank() && draft.member.trim() !in names) {
                 Text(stringResource(Res.string.plan_add))
             }
+            if (draft.mode != ShareMode.AMOUNT && names.size > 1) {
+                Row(Modifier.fillMaxWidth().toggleable(draft.round, role = Role.Checkbox,
+                    onValueChange = { edit(draft.copy(round = it)) }), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = draft.round, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+                    FintrackTitleMediumText(stringResource(Res.string.plan_round))
+                }
+            }
             names.forEachIndexed { index, name ->
                 PlanRow(name, shares?.get(index)?.let { amountText(it) }.orEmpty(),
                     stringResource(if (index == draft.payer) Res.string.plan_payer else Res.string.plan_share))
+                if (draft.mode != ShareMode.AMOUNT) preview?.get(index)?.let { part ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FintrackBodyMediumText(stringResource(Res.string.plan_actual) + "\n" + exactShare(part), Modifier.weight(1f))
+                        FintrackBodyMediumText(stringResource(Res.string.plan_rounded) + "\n" + amountText(part.rounded),
+                            Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
+                    }
+                }
                 if (draft.mode != ShareMode.EQUAL) PlanField(name + " • " +
                     if (draft.mode == ShareMode.PERCENT) "%" else unit, draft.entries[index], true) { input ->
                     edit(draft.copy(entries = draft.entries.mapIndexed { i, v -> if (i == index) input else v }))
@@ -178,7 +218,13 @@ private fun SplitForm(s: GroupState, draft: SplitDraft, send: (SplitIntent) -> U
             }
         }
         if (shares != null) PlanHint(stringResource(Res.string.plan_mine) + " • " + amountText(shares.first()) + " " + unit)
-        else if (names.size > 1) PlanHint(stringResource(Res.string.plan_exact))
+        else if (preview != null) {
+            PlanHint(stringResource(Res.string.plan_exact))
+            TextButton(onClick = { edit(draft.copy(mode = ShareMode.AMOUNT,
+                entries = preview.map { it.whole.toString() }, round = false)) }) {
+                Text(stringResource(Res.string.plan_manual))
+            }
+        }
         if (s.invalid) PlanHint(stringResource(Res.string.plan_invalid))
     }
 }
@@ -235,13 +281,13 @@ private fun BillDetail(bill: GroupBill, send: (SplitIntent) -> Unit) {
                     if (i in bill.outstanding) ({ confirm = i }) else null)
             }
         }
-        PlanHint(stringResource(Res.string.plan_tracking))
+        PlanHint(stringResource(if (bill.sourceId == null) Res.string.plan_legacy else Res.string.plan_tracking))
     }
     confirm?.let { i ->
         AlertDialog(onDismissRequest = { confirm = null },
             title = { Text(stringResource(Res.string.plan_confirm)) },
             text = { Text(name(i) + " → " + name(bill.payer) + "\n" + amountText(bill.shares[i]) + " " + unit +
-                "\n" + stringResource(Res.string.plan_tracking)) },
+                "\n" + stringResource(if (bill.sourceId == null) Res.string.plan_legacy else Res.string.plan_tracking)) },
             confirmButton = { TextButton(onClick = {
                 confirm = null
                 send(SplitIntent.Record(bill.id, i))

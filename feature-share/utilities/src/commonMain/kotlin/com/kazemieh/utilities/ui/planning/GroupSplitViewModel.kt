@@ -8,29 +8,18 @@ import com.kazemieh.domain.usecase.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
-
-@Serializable
-data class GroupBill(
-    val id: Long, val name: String, val title: String, val currency: String,
-    val account: String, val transactionId: Long?, val timestamp: Long,
-    val payer: Int, val members: List<String>, val shares: List<Long>,
-    val received: Map<Int, Long> = emptyMap()
-) {
-    val total get() = shares.sum()
-    val outstanding get() = members.indices.filter { it != payer && shares[it] > 0 && it !in received }
-    val remaining get() = outstanding.sumOf { shares[it] }
-    val personalBalance get() = if (payer == 0) remaining else if (0 in outstanding) -shares[0] else 0
-}
 
 data class SplitDraft(
     val name: String = "", val title: String = "", val amount: String = "", val account: Long? = null,
     val transaction: Long? = null, val payer: Int = 0, val members: List<String> = listOf(""),
-    val entries: List<String> = listOf(""), val mode: ShareMode = ShareMode.EQUAL, val member: String = ""
+    val entries: List<String> = listOf(""), val mode: ShareMode = ShareMode.EQUAL, val member: String = "", val round: Boolean = false
 ) {
-    val shares get() = billShares(amount.toLongOrNull() ?: 0, mode, entries)
+    val preview get() = previewBillShares(amount.toLongOrNull() ?: 0, mode, entries)
+    val shares get() = billShares(amount.toLongOrNull() ?: 0, mode, entries, round)
 }
 
 data class GroupState(
@@ -38,8 +27,10 @@ data class GroupState(
     val people: List<String> = emptyList(), val expenses: List<TransactionWithRelations> = emptyList(),
     val draft: SplitDraft? = null, val detail: Long? = null, val history: Boolean = false,
     val invalid: Boolean = false, val failed: Boolean = false, val currency: String? = null,
-    val pageSize: Int = 50, val ready: Boolean = false
+    val pageSize: Int = 50, val ready: Boolean = false, val saving: Boolean = false
 )
+
+sealed interface SplitEffect { data object SaveFailed : SplitEffect }
 
 sealed interface SplitIntent {
     data class Start(val pickExpense: Boolean) : SplitIntent
@@ -58,6 +49,8 @@ class GroupSplitViewModel(
     private val key = "group_bills_v1"
     private val _state = MutableStateFlow(GroupState())
     val state = _state.asStateFlow()
+    private val _effect = Channel<SplitEffect>(Channel.BUFFERED)
+    val effect = _effect.receiveAsFlow()
     private var job: Job? = null
 
     init { observe(50) }
@@ -67,12 +60,13 @@ class GroupSplitViewModel(
         job = viewModelScope.launch {
             combine(ledger.observeSources(), ledger.observePersons(), ledger.observeTransactions(
                 TransactionFilterParams(type = TransactionType.EXPENSE.count), PageRequest(count, 0)
-            )) { accounts, people, page -> Triple(accounts, people, page.items) }
-                .onEach { (accounts, people, items) ->
-                    val saved = Json.decodeFromString<List<GroupBill>>(preferences.getStringPreference(key, "[]"))
+            ), ledger.observeGroupBills()) { accounts, people, page, groups ->
+                    val items = page.items
+                    val legacy = Json.decodeFromString<List<GroupBill>>(preferences.getStringPreference(key, "[]"))
+                    val saved = groups + legacy.map { it.copy(id = -it.id) }
                     _state.update { s -> s.copy(groups = saved, accounts = accounts,
                         people = people.map { it.name }, pageSize = count, ready = true,
-                        expenses = items.filter { item -> item.transaction.type == TransactionType.EXPENSE &&
+                        expenses = items.filter { item -> item.transaction.type == TransactionType.EXPENSE && item.transaction.relatedDebtId == null &&
                             saved.none { it.transactionId == item.transaction.id } }) }
                 }.catch { _state.update { it.copy(failed = true) } }.collect()
         }
@@ -80,6 +74,7 @@ class GroupSplitViewModel(
 
     fun onIntent(intent: SplitIntent) {
         val s = state.value
+        if (s.saving) return
         when (intent) {
             is SplitIntent.Tab -> _state.value = s.copy(history = intent.history)
             is SplitIntent.Currency -> _state.value = s.copy(currency = intent.code)
@@ -107,33 +102,48 @@ class GroupSplitViewModel(
                     _state.value = s.copy(invalid = true)
                     return
                 }
-                val group = GroupBill((s.groups.maxOfOrNull { it.id } ?: 0) + 1, draft.name.trim(), draft.title.trim(),
+                val group = GroupBill(Clock.System.now().toEpochMilliseconds() * 1000 + kotlin.random.Random.nextLong(1000), draft.name.trim(), draft.title.trim(),
                     account.currencyCode, account.name, draft.transaction,
-                    tx?.timeStamp ?: Clock.System.now().toEpochMilliseconds(), draft.payer, names, shares)
-                persist(s, listOf(group) + s.groups, group)
+                    tx?.timeStamp ?: Clock.System.now().toEpochMilliseconds(), draft.payer, names, shares, sourceId = account.id)
+                persist { ledger.saveGroupBill(group) }
             }
             is SplitIntent.Record -> {
                 val group = s.groups.firstOrNull { it.id == intent.bill && s.detail == it.id } ?: return
                 if (intent.index !in group.outstanding) return
-                val next = group.copy(received = group.received + (intent.index to Clock.System.now().toEpochMilliseconds()))
-                persist(s, s.groups.map { if (it.id == next.id) next else it }, next)
+                persist {
+                    if (group.sourceId != null) ledger.settleGroupShare(group.id, intent.index)
+                    else {
+                        // Pre-migration bills never posted money. Preserve their original ledger semantics.
+                        val updated = group.copy(received = group.received +
+                            (intent.index to Clock.System.now().toEpochMilliseconds()))
+                        val legacy = s.groups.filter { it.sourceId == null }.map {
+                            (if (it.id == group.id) updated else it).copy(id = -it.id)
+                        }
+                        preferences.setStringPreference(key, Json.encodeToString(legacy))
+                        updated
+                    }
+                }
             }
         }
     }
 
-    private fun persist(old: GroupState, groups: List<GroupBill>, selected: GroupBill) {
-        try {
-            val stored = Json.decodeFromString<List<GroupBill>>(preferences.getStringPreference(key, "[]"))
-            if (stored != old.groups) {
-                observe(old.pageSize)
-                return
+    private fun persist(save: suspend () -> GroupBill) {
+        _state.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            try {
+                val selected = save()
+                _state.update { old ->
+                    old.copy(groups = listOf(selected) + old.groups.filterNot { it.id == selected.id },
+                        detail = selected.id, draft = null, currency = selected.currency, history = false,
+                        saving = false, invalid = false,
+                        expenses = old.expenses.filterNot { it.transaction.id == selected.transactionId })
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                _state.update { it.copy(saving = false) }
+                _effect.send(SplitEffect.SaveFailed)
             }
-            preferences.setStringPreference(key, Json.encodeToString(groups))
-            _state.value = old.copy(groups = groups, detail = selected.id, draft = null,
-                currency = selected.currency, history = false, invalid = false,
-                expenses = old.expenses.filterNot { it.transaction.id == selected.transactionId })
-        } catch (_: Exception) {
-            _state.value = old.copy(failed = true)
         }
     }
 }

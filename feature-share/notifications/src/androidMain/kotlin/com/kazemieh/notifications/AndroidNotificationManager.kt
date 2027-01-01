@@ -17,6 +17,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.plan_alert
 import fintrack.core.designsystem.generated.resources.notif_action_ignore
 import fintrack.core.designsystem.generated.resources.notif_action_manage
 import fintrack.core.designsystem.generated.resources.notif_action_register
@@ -129,7 +130,7 @@ class AndroidNotificationManager(
     override fun redactActiveNotifications() {
         if (!isHideLockscreenPrefEnabled()) return
         val manager = context.getSystemService(AndroidNotificationManagerSystem::class.java)
-        val ownedChannels = setOf(NotificationManager.CHANNEL_BUDGET, NotificationManager.CHANNEL_INSTALLMENT,
+        val ownedChannels = setOf(NotificationManager.CHANNEL_FORECAST, NotificationManager.CHANNEL_BUDGET, NotificationManager.CHANNEL_INSTALLMENT,
             NotificationManager.CHANNEL_CHEQUE, NotificationManager.CHANNEL_DEBT, NotificationManager.CHANNEL_SMS,
             NotificationManager.CHANNEL_SHOPPING, NotificationManager.CHANNEL_NOTE,
             NotificationManager.CHANNEL_FIXED_EXPENSE, NotificationManager.CHANNEL_QUICK_ADD)
@@ -174,7 +175,7 @@ class AndroidNotificationManager(
         return isWithinQuietHours(true, quietStart, quietEnd, minuteOfDayProvider())
     }
 
-    private fun isChannelAllowed(channelId: String): Boolean = try {
+    internal fun isChannelAllowed(channelId: String): Boolean = try {
         if (isQuietHoursActive()) return false
         val disabledTools = ToolFeature.parseDisabled(
             preferenceUseCases.getStringPreference(FinTrackPreferences.PREF_DISABLED_TOOLS, "")
@@ -183,6 +184,7 @@ class AndroidNotificationManager(
         fun notifEnabled(key: String) = preferenceUseCases.getBooleanPreference(key, true)
 
         when (channelId) {
+            NotificationManager.CHANNEL_FORECAST -> toolEnabled(ToolFeature.BALANCE_FORECAST)
             NotificationManager.CHANNEL_BUDGET ->
                 toolEnabled(ToolFeature.BUDGETS) && notifEnabled(FinTrackPreferences.PREF_NOTIF_BUDGET_ENABLED)
             NotificationManager.CHANNEL_INSTALLMENT ->
@@ -211,6 +213,8 @@ class AndroidNotificationManager(
 
     override fun createChannels() {
         runBlocking {
+            createChannel(NotificationManager.CHANNEL_FORECAST, getString(Res.string.plan_alert),
+                importance = AndroidNotificationManagerSystem.IMPORTANCE_HIGH)
             createChannel(
                 NotificationManager.CHANNEL_BUDGET,
                 getString(Res.string.notif_channel_budget),
@@ -369,6 +373,7 @@ class AndroidNotificationManager(
         val recordId = extraId.takeIf { it > 0 }
         val tag = notificationTag(channelId, id, recordId)
         val defaultUri = when (channelId) {
+            NotificationManager.CHANNEL_FORECAST -> "fintrack://forecast"
             NotificationManager.CHANNEL_INSTALLMENT -> "fintrack://installment"
             NotificationManager.CHANNEL_FIXED_EXPENSE -> recordId?.let { "fintrack://fixed-expense/detail?expenseId=$it" }
                 ?: "fintrack://fixed-expense"
@@ -388,6 +393,7 @@ class AndroidNotificationManager(
             runBlocking {
                 when (channelId) {
                     NotificationManager.CHANNEL_NOTE -> getString(Res.string.notif_note_private)
+                    NotificationManager.CHANNEL_FORECAST,
                     NotificationManager.CHANNEL_CHEQUE,
                     NotificationManager.CHANNEL_DEBT,
                     NotificationManager.CHANNEL_FIXED_EXPENSE,

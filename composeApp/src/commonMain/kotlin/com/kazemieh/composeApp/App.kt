@@ -154,6 +154,10 @@ fun App(versionName: String? = null) {
     }
     val textScaleName by textScaleFlow.collectAsState(TextScale.MEDIUM.name)
 
+    val digitPreference by remember(preferenceUseCases) {
+        preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_PERSIAN_DIGITS, "")
+    }.collectAsState("")
+
     val textFontFlow = remember(preferenceUseCases) {
         preferenceUseCases.getStringFlow(FinTrackPreferences.PREF_TEXT_FONT, TextFont.VAZIRMATN.name)
     }
@@ -251,6 +255,7 @@ fun App(versionName: String? = null) {
         com.kazemieh.settings.LocalAppVersion provides versionName,
         LocalCurrency provides Currency.valueOf(currentCurrency.ifEmpty { "IRT" }),
         LocalHideBalance provides hideBalance.toBoolean(),
+        com.kazemieh.designsystem.component.LocalPersianDigits provides digitPreference.toBooleanStrictOrNull(),
         LocalTextFont provides TextFont.fromName(textFontName),
         LocalLayoutDirection provides if (AppLanguage.fromLanguageTag(languageTag) == AppLanguage.PERSIAN)
             LayoutDirection.Rtl else LayoutDirection.Ltr,

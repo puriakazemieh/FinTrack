@@ -43,6 +43,9 @@ import kotlinx.coroutines.flow.flowOf
 
 
 open class FakeTransactionRepository : TransactionRepository {
+    override fun observeGroupBills() = kotlinx.coroutines.flow.flowOf(emptyList<com.kazemieh.common.model.GroupBill>())
+    override suspend fun saveGroupBill(bill: com.kazemieh.common.model.GroupBill) = error("Unexpected bill")
+    override suspend fun settleGroupShare(id: Long, member: Int) = error("Unexpected settlement")
 
     var installmentPayment: (suspend (InstallmentPaymentRequest, Transaction?) -> Boolean)? = null
 

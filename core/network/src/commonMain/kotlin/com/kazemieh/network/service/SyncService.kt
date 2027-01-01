@@ -10,6 +10,20 @@ import io.ktor.http.contentType
 
 class SyncService(private val client: HttpClient) {
 
+    /** Authenticate a read-only, empty delta request without touching the saved configuration. */
+    suspend fun testConnection(url: String, token: String): Boolean {
+        val base = url.trim().trimEnd('/')
+        if (!base.startsWith("https://", ignoreCase = true) || token.isBlank()) return false
+        val response = client.get("$base/download") {
+            parameter("userId", SyncConfig.userId)
+            parameter("since", Long.MAX_VALUE)
+            header("X-API-Key", token.trim())
+        }
+        if (response.status.value !in 200..299) return false
+        response.body<BackupData>()
+        return true
+    }
+
     suspend fun uploadBackup(userId: String, data: BackupData) {
         client.post("${SyncConfig.baseUrl}/upload") {
             parameter("userId", userId)

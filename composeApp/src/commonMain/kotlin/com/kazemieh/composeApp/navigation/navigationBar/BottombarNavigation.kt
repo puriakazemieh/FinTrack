@@ -49,6 +49,7 @@ import com.kazemieh.shopping.ui.ShoppingListScreen
 import com.kazemieh.tag.ui.list.TagsScreen
 import com.kazemieh.tools.ToolsScreen
 import com.kazemieh.transactions.TransactionsScreen
+import com.kazemieh.domain.usecase.DueKind
 import com.kazemieh.utilities.ui.planning.GroupSplitScreen
 import com.kazemieh.utilities.ui.planning.BalanceForecastScreen
 import com.kazemieh.utilities.ui.converter.CurrencyConverterScreen
@@ -122,6 +123,9 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
         composable<Screen.Transactions> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.Transactions>()
             TransactionsScreen(
+                exportSheet = { filter, dismiss ->
+                    com.kazemieh.backup_export.ui.ExportSheet(filter = filter, onClose = dismiss)
+                },
                 resetFilters = args.resetFilters,
                 query = args.query,
                 onBackFromHistory = if (args.history) ({ navController.popBackStack() }) else null,
@@ -187,8 +191,17 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
             GroupSplitScreen { navController.popBackStack() }
         }
 
-        composable<Screen.BalanceForecast> {
-            BalanceForecastScreen { navController.popBackStack() }
+        composable<Screen.BalanceForecast>(deepLinks = listOf(navDeepLink { uriPattern = "fintrack://forecast" })) {
+            BalanceForecastScreen(onDue = { event ->
+                when (event.kind) {
+                    DueKind.CHECK -> navController.navigate(Screen.CheckEdit(event.recordId))
+                    DueKind.DEBT -> navController.navigate(Screen.DebtEdit(event.recordId))
+                    DueKind.FIXED -> navController.navigate(Screen.FixedExpenseEdit(event.recordId))
+                    DueKind.INSTALLMENT -> navController.navigate(Screen.InstallmentEdit(event.recordId))
+                }
+            }, permissionLauncher = { trigger, result ->
+                com.kazemieh.notifications.ui.NotificationPermissionLauncher(trigger, result)
+            }) { navController.popBackStack() }
         }
 
         composable<Screen.News> {

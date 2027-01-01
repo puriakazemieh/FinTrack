@@ -1,5 +1,13 @@
 package com.kazemieh.ai_insights.ui
 
+import com.kazemieh.designsystem.component.surface.SheetFrame
+import fintrack.core.designsystem.generated.resources.plan_advisor
+import fintrack.core.designsystem.generated.resources.plan_device
+import fintrack.core.designsystem.generated.resources.plan_cloud
+import fintrack.core.designsystem.generated.resources.settings_more
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.kazemieh.designsystem.component.surface.DesignEffects
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.designsystem.LocalSpacing
@@ -173,7 +181,7 @@ fun AIAdvisorScreen(
                             value = (state.monthIncome - state.monthExpense).toPersianPrice()
                         )
                     }
-                    item { AnalysisCard(state) }
+                    if (state.aiConfig.localEnabled) item { AnalysisCard(state) }
 
                     if (state.monthIncome > 0 || state.monthExpense > 0) {
                         item {
@@ -202,7 +210,7 @@ fun AIAdvisorScreen(
                         }
                     }
 
-                    item {
+                    if (state.aiConfig.localEnabled) item {
                         Text(
                             text = stringResource(Res.string.ai_active_suggestions_label) + " · " + state.suggestions.size.toPersianDigits(),
                             style = MaterialTheme.typography.labelMedium,
@@ -258,86 +266,47 @@ private fun AiSettingsSheet(
     var apiKey by remember { mutableStateOf(config.apiKey) }
     var model by remember { mutableStateOf(config.model) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = surfaceColors.bg0,
-        scrimColor = DesignEffects.sheetScrim,
-        shape = DesignEffects.sheetShape,
-        dragHandle = { DesignEffects.SheetHandle() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                text = stringResource(Res.string.ai_settings_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = surfaceColors.text
-            )
-            Text(
-                text = stringResource(Res.string.ai_settings_hint),
-                style = MaterialTheme.typography.labelSmall,
-                color = surfaceColors.text2
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(Res.string.ai_settings_enable),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = surfaceColors.text
-                )
-                Switch(checked = enabled, onCheckedChange = { enabled = it })
+    var local by remember { mutableStateOf(config.localEnabled) }
+    var expanded by remember { mutableStateOf(false) }
+    SheetFrame(
+        title = stringResource(Res.string.plan_advisor), onDismiss = onDismiss,
+        trailingContent = {
+            androidx.compose.material3.IconButton(onClick = { expanded = !expanded }) {
+                androidx.compose.material3.Icon(com.kazemieh.designsystem.DesignIcons.SlidersHorizontal,
+                    contentDescription = stringResource(Res.string.settings_more))
             }
-
-            OutlinedTextField(
-                value = baseUrl,
-                onValueChange = { baseUrl = it },
-                label = { Text(stringResource(Res.string.ai_settings_base_url)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = apiKey,
-                onValueChange = { apiKey = it },
-                label = { Text(stringResource(Res.string.ai_settings_api_key)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = model,
-                onValueChange = { model = it },
-                label = { Text(stringResource(Res.string.ai_settings_model)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Button(
-                onClick = {
-                    onSave(
-                        com.kazemieh.domain.repository.AiConfig(
-                            enabled = enabled,
-                            baseUrl = baseUrl,
-                            apiKey = apiKey,
-                            model = model
-                        )
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = Color.White
-                ),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(stringResource(Res.string.action_save))
+        },
+        primaryButtonText = stringResource(Res.string.action_save),
+        primaryEnabled = !enabled || (baseUrl.isNotBlank() && apiKey.isNotBlank()),
+        onPrimaryClick = { onSave(config.copy(enabled = enabled, baseUrl = baseUrl,
+            apiKey = apiKey, model = model, localEnabled = local)) }
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FintrackCard(Modifier.fillMaxWidth()) {
+                Column {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(Res.string.plan_device), Modifier.weight(1f))
+                        Switch(checked = local, onCheckedChange = { local = it })
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(Res.string.plan_cloud), Modifier.weight(1f))
+                        Switch(checked = enabled, onCheckedChange = { enabled = it; expanded = it })
+                    }
+                }
+            }
+            FintrackCard(Modifier.fillMaxWidth(), tone = CardTone.Strong) {
+                Text(stringResource(Res.string.ai_settings_hint),
+                    style = MaterialTheme.typography.bodyMedium, color = surfaceColors.text)
+            }
+            if (expanded) {
+                OutlinedTextField(baseUrl, { baseUrl = it }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(Res.string.ai_settings_base_url)) }, singleLine = true)
+                OutlinedTextField(apiKey, { apiKey = it }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(Res.string.ai_settings_api_key)) },
+                    visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(Res.string.ai_settings_model)) }, singleLine = true)
             }
         }
     }

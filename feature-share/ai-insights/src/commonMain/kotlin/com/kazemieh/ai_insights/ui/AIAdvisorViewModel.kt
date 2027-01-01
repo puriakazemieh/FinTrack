@@ -99,7 +99,7 @@ class AIAdvisorViewModel(
                 return@launch
             }
 
-            val subscriptions = detectSubscriptionsUseCase()
+            val subscriptions = if (_state.value.aiConfig.localEnabled) detectSubscriptionsUseCase() else emptyList()
 
             observeSpendingPatternUseCase()
                 .take(1)
@@ -115,7 +115,7 @@ class AIAdvisorViewModel(
                             monthExpense = pattern.totalExpense,
                             topExpenseCategoryName = pattern.topExpenseCategoryName,
                             topExpenseAmount = pattern.topExpenseAmount,
-                            suggestions = generateDynamicSuggestions(pattern),
+                            suggestions = if (it.aiConfig.localEnabled) generateDynamicSuggestions(pattern) else emptyList(),
                             subscriptions = subscriptions,
                             cloudEnabled = generateAiInsightUseCase.isEnabled()
                         )

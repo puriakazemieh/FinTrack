@@ -6,6 +6,7 @@ import com.kazemieh.domain.repository.BackupStats
 import com.kazemieh.data_contract.datasource.*
 import com.kazemieh.common.model.*
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.first
 
 class BackupRepositoryImpl(
     private val transactionLocalDataSource: TransactionLocalDataSource,
@@ -33,6 +34,9 @@ class BackupRepositoryImpl(
 
         return BackupData(
             transactions = filteredTransactions,
+            groupBills = transactionLocalDataSource.observeGroupBills().first().filter { bill ->
+                fromTimestamp == null || toTimestamp == null || bill.timestamp in fromTimestamp..toTimestamp
+            },
             categories = transactionLocalDataSource.getAllCategories(),
             sources = transactionLocalDataSource.getAllSources(),
             tags = transactionLocalDataSource.getAllTags(),
@@ -54,6 +58,7 @@ class BackupRepositoryImpl(
         val fixedExpenses = fixedExpenseLocalDataSource.getAllFixedExpenses()
         val expenseIds = fixedExpenses.map { it.id }.toSet()
         return BackupData(
+            groupBills = transactionLocalDataSource.observeGroupBills().first().filter { it.updatedAt > sinceTimestamp },
             transactions = transactionLocalDataSource.getAllTransactions().filter { it.updatedAt > sinceTimestamp },
             categories = transactionLocalDataSource.getAllCategories().filter { it.updatedAt > sinceTimestamp },
             sources = transactionLocalDataSource.getAllSources().filter { it.updatedAt > sinceTimestamp },
@@ -89,6 +94,7 @@ class BackupRepositoryImpl(
         data.checks.filter { it.syncStatus != SyncStatus.DELETED }.forEach { checkLocalDataSource.insertFullCheck(it) }
         data.debts.filter { it.syncStatus != SyncStatus.DELETED }.forEach { debtLocalDataSource.insertFullDebt(it) }
         data.fixedExpenses.filter { it.syncStatus != SyncStatus.DELETED }.forEach { fixedExpenseLocalDataSource.insertFullFixedExpense(it) }
+        data.groupBills.forEach { transactionLocalDataSource.restoreGroupBill(it) }
         data.fixedExpensePostings.forEach { fixedExpenseLocalDataSource.insertFullFixedExpensePosting(it) }
         data.installments.filter { it.syncStatus != SyncStatus.DELETED }.forEach { installmentLocalDataSource.insertFullInstallment(it) }
         data.notes.filter { it.syncStatus != SyncStatus.DELETED }.forEach { noteLocalDataSource.insertFullNote(it) }

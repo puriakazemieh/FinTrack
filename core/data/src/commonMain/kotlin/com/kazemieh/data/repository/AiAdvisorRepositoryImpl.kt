@@ -19,6 +19,7 @@ class AiAdvisorRepositoryImpl(
     }
 
     override fun getConfig(): AiConfig = AiConfig(
+        localEnabled = preferenceRepository.getBoolean("pref_advisor_device", true),
         enabled = preferenceRepository.getBoolean(FinTrackPreferences.PREF_AI_CLOUD_ENABLED, false),
         baseUrl = preferenceRepository.getString(FinTrackPreferences.PREF_AI_BASE_URL, DEFAULT_BASE_URL),
         apiKey = preferenceRepository.getString(FinTrackPreferences.PREF_AI_API_KEY, API_KEY),
@@ -26,6 +27,7 @@ class AiAdvisorRepositoryImpl(
     )
 
     override fun saveConfig(config: AiConfig) {
+        preferenceRepository.putBoolean("pref_advisor_device", config.localEnabled)
         preferenceRepository.putBoolean(FinTrackPreferences.PREF_AI_CLOUD_ENABLED, config.enabled)
         preferenceRepository.putString(FinTrackPreferences.PREF_AI_BASE_URL, config.baseUrl.trim())
         preferenceRepository.putString(FinTrackPreferences.PREF_AI_API_KEY, config.apiKey.trim())

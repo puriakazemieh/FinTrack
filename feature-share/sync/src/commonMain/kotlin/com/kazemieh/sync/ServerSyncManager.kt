@@ -12,6 +12,8 @@ class ServerSyncManager(
 ) {
     private val userId: String get() = SyncConfig.userId
 
+    suspend fun testConnection(url: String, token: String) = syncService.testConnection(url, token)
+
     suspend fun syncWithServer(lastSyncTimestamp: Long): Pair<Int, Int> {
         // 1. Send local changes (Delta) to server
         val localChanges = backupRepository.getDeltaBackupData(lastSyncTimestamp)

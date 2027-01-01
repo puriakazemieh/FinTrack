@@ -13,6 +13,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.io.File
+import kotlinx.coroutines.flow.first
 import com.kazemieh.common.model.Source
 import com.kazemieh.domain.usecase.*
 
@@ -28,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section == "persist" || section == "fixture") allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -88,7 +89,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
     private fun capture(key: String) {
         val image = checkNotNull(uiAutomation.takeScreenshot())
         try {
-            check(image.width == 780 && image.height == 1688)
+            check((image.width == 780 && image.height == 1688) || (image.width == 640 && image.height == 1500))
             File(targetContext.cacheDir, "details-$key.png").outputStream().use {
                 check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
@@ -153,17 +154,165 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (section !in setOf("transaction", "notifications")) {
+            if (section !in setOf("transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
             when (section) {
+                "digits", "rial", "server", "export" -> {
+                    stage = section
+                    if (section != "export") {
+                        tap("تنظیمات")
+                        await("واحد پول")
+                    }
+                    when (section) {
+                        "digits" -> {
+                            tap("تنظیمات بیشتر")
+                            tap("تنظیمات متن")
+                            await("نمایش ارقام فارسی")
+                            capture("095")
+                            val toggle = await("digit toggle") { it.isCheckable }
+                            check(toggle.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            await("latin digits") { it.text?.toString() == "0123456789" }
+                            tap("تنظیمات بیشتر")
+                            await("فونت برنامه")
+                            tap("اعمال")
+                            passed++
+                        }
+                        "export" -> {
+                            val koin = org.koin.java.KoinJavaComponent.getKoin()
+                            val ledger = koin.get<com.kazemieh.domain.repository.TransactionRepository>()
+                            val backup = koin.get<com.kazemieh.backup_export.BackupManager>()
+                            val platform = koin.get<com.kazemieh.backup_export.PlatformExporter>()
+                            kotlinx.coroutines.runBlocking {
+                                val item = ledger.observeTransactions(com.kazemieh.common.model.TransactionFilterParams(),
+                                    com.kazemieh.common.model.PageRequest(1, 0)).first().items.single()
+                                val sample = listOf(item.copy(persons = listOf(com.kazemieh.common.model.Person(name = "=A1"))))
+                                check("=A1" !in backup.exportToCsv(sample, false))
+                                val csv = backup.exportToCsv(sample, true)
+                                check("'=A1" in csv)
+                                val file = java.io.File(checkNotNull(platform.exportToCsv(csv)))
+                                try {
+                                    check(file.extension == "csv" && file.readText() == csv)
+                                } finally {
+                                    file.delete()
+                                }
+                            }
+                            passed++
+                            tap(if (nodes().any { it.matches("تراکنش‌ها") }) "تراکنش‌ها" else "تراکنش")
+                            await("خروجی تراکنش‌ها")
+                            capture("002-view")
+                            tap("خروجی تراکنش‌ها")
+                            await("نمایش نام اشخاص")
+                            val range = com.kazemieh.common.DateFilterHelper.getRange(com.kazemieh.common.DateFilterType.THIS_MONTH)!!
+                            val end = com.kazemieh.designsystem.formatCalendarDate(range.end, com.kazemieh.designsystem.CalendarSystem.JALALI)
+                            await("month end") { it.text?.contains(end) == true }
+                            capture("080")
+                            val toggle = await("names") { it.isCheckable }
+                            val previous = toggle.isChecked
+                            check(toggle.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            await("names changed") { it.isCheckable && it.isChecked != previous }
+                            back()
+                            passed++
+                        }
+                        "rial" -> {
+                            tap("واحد پول")
+                            check(await("search") { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "IRR")
+                            }))
+                            SystemClock.sleep(600)
+                            tap("IRR")
+                            await("هر تومان")
+                            capture("099")
+                            back()
+                            passed++
+                        }
+                        else -> {
+                            tap("پشتیبان‌گیری و بازیابی")
+                            await("سرور مدیریت مالی")
+                            val area = Rect()
+                            await("سرور مدیریت مالی").getBoundsInScreen(area)
+                            val toggle = nodes().filter { it.isCheckable }.minBy {
+                                val bounds = Rect()
+                                it.getBoundsInScreen(bounds)
+                                kotlin.math.abs(area.centerY() - bounds.centerY())
+                            }
+                            check(toggle.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            await("آزمایش اتصال")
+                            capture("098")
+                            back()
+                            passed++
+                        }
+                    }
+                }
+                "advisor" -> {
+                    stage = section
+                    check(await("search") { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                        putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "مشاور")
+                    }))
+                    SystemClock.sleep(600)
+                    tap("مشاور مالی")
+                    tap("تنظیمات تحلیل هوشمند")
+                    await("تحلیل روی دستگاه")
+                    capture("097")
+                    tap("تنظیمات بیشتر")
+                    await("آدرس سرویس (Base URL)")
+                    back()
+                    passed++
+                }
+                "groupLedger" -> kotlinx.coroutines.runBlocking {
+                    val koin = org.koin.java.KoinJavaComponent.getKoin()
+                    val repository = koin.get<com.kazemieh.domain.repository.TransactionRepository>()
+                    val backup = koin.get<com.kazemieh.domain.repository.BackupRepository>()
+                    suspend fun balance() = repository.getSourceById(1)!!.balance
+                    val start = balance()
+                    val count = repository.getAllTransactions().size
+                    val sample = com.kazemieh.common.model.GroupBill(
+                        id = 3117L, name = "QA", title = "QA bill", currency = "IRT", account = "QA",
+                        transactionId = null, timestamp = System.currentTimeMillis(), payer = 0,
+                        members = listOf("", "A", "B"), shares = listOf(400000L, 400000L, 400000L), sourceId = 1)
+                    val group = repository.saveGroupBill(sample)
+                    check(balance() == start - 1200000)
+                    check(repository.getAllTransactions().single { it.id == group.transactionId }.amount == 400000L)
+                    check(runCatching { repository.saveGroupBill(sample) }.isFailure)
+                    check(balance() == start - 1200000)
+                    passed++
+                    repository.settleGroupShare(group.id, 1)
+                    repository.settleGroupShare(group.id, 1)
+                    check(balance() == start - 800000)
+                    check(repository.getAllTransactions().size == count + 1)
+                    val data = backup.getBackupData()
+                    check(data.groupBills.single().remaining == 400000L)
+                    check(backup.getDeltaBackupData(0).groupBills == data.groupBills)
+                    repository.deleteTransactionsWithBalance(setOf(requireNotNull(group.transactionId)))
+                    check(balance() == start && repository.observeGroupBills().first().isEmpty())
+                    passed++
+                    backup.restoreBackupData(data)
+                    check(balance() == start - 800000 && repository.observeGroupBills().first().single().remaining == 400000L)
+                    repository.settleGroupShare(group.id, 2)
+                    check(balance() == start - 400000)
+                    passed++
+                    val other = repository.saveGroupBill(sample.copy(id = 3118L, payer = 1))
+                    repository.settleGroupShare(other.id, 2)
+                    check(balance() == start - 400000)
+                    repository.settleGroupShare(other.id, 0)
+                    repository.settleGroupShare(other.id, 0)
+                    check(balance() == start - 800000)
+                    passed++
+                }
                 "planningMath" -> {
                     check(billShares(1_200_000, ShareMode.EQUAL, List(3) { "" }) == List(3) { 400_000L })
                     check(billShares(1000, ShareMode.PERCENT, listOf("25", "75")) == listOf(250L, 750L))
                     check(billShares(1000, ShareMode.PERCENT, listOf("80", "30")) == null)
                     check(billShares(1000, ShareMode.AMOUNT, listOf("1", "999")) == listOf(1L, 999L))
                     check(billShares(Long.MAX_VALUE, ShareMode.AMOUNT, listOf(Long.MAX_VALUE.toString(), "1")) == null)
+                    passed++
+                    val three = List(3) { "" }
+                    check(billShares(100000, ShareMode.EQUAL, three) == null)
+                    check(billShares(100000, ShareMode.EQUAL, three, true) == listOf(33334L, 33333L, 33333L))
+                    check(billShares(101, ShareMode.PERCENT, listOf("25", "75"), true) == listOf(25L, 76L))
+                    check(billShares(Long.MAX_VALUE, ShareMode.PERCENT, listOf("1", "99"), true)?.sum() == Long.MAX_VALUE)
+                    check(previewBillShares(100000, ShareMode.EQUAL, three)?.first() == BillShare(33333, 1, 3, 33334))
                     passed++
                     val base = Source(1, "QA", 42_850_000, colorId = 0, iconId = 0)
                     val schedule = BalanceSchedule(listOf(base, base.copy(id = 2, currencyCode = "USD")),
@@ -179,7 +328,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     check(base.balance == 42_850_000L)
                     passed++
                 }
-                "split", "forecast", "splitRestore", "forecastRestore" -> {
+                "split", "splitManual", "forecast", "splitRestore", "forecastRestore" -> {
                     stage = section
                     val label = if (section.startsWith("split")) "تقسیم هزینه" else "پیش‌بینی مانده"
                     check(await("search") { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
@@ -198,7 +347,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         tap("کاهش مانده")
                         await("دیدن سررسیدها")
                         passed++
-                    } else if (section == "split") {
+                    } else if (section == "split" || section == "splitManual") {
                         await("گروه جدید")
                         tap("تقسیم یک تراکنش")
                         await("ثبت سهم‌ها")
@@ -210,10 +359,42 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         enter("نام عضو", "علی")
                         if (nodes().none { it.matches("افزودن عضو") }) scroll()
                         tap("افزودن عضو")
+                        if (nodes().none { it.matches("علی") }) scroll()
                         await("علی")
-                        capture("P2")
+                        await("گرد کردن سهم‌ها")
+                        val ledger = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.TransactionRepository>()
+                        val original = kotlinx.coroutines.runBlocking { ledger.getAllTransactions().single { it.id == 1L }.amount }
+                        if (original % 2 != 0L) {
+                            await("half unit") { it.text?.toString()?.contains("۱/۲") == true }
+                            capture("P2-exact")
+                        }
+                        val manual = section == "splitManual"
+                        val mine = if (manual) original / 2 - 1 else original - original / 2
+                        if (manual) {
+                            check(original % 2 != 0L)
+                            if (nodes().none { it.matches("ورود مبلغ دقیق") }) scroll()
+                            tap("ورود مبلغ دقیق")
+                            fun editAmount(index: Int, amount: Long) {
+                                val fields = nodes().filter { it.hasValue((original / 2).toString()) }
+                                check(fields[index].performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, amount.toString())
+                                }))
+                                await("manual share") { it.hasValue(amount.toString()) }
+                            }
+                            editAmount(1, original - mine)
+                            editAmount(0, mine)
+                            capture("P2-manual")
+                        } else {
+                            tap("گرد کردن سهم‌ها")
+                            await("rounded preview") { it.text?.contains("گرد شده") == true }
+                            capture("P2")
+                        }
                         tap("ثبت سهم‌ها")
                         await("ثبت دریافت از علی")
+                        fun account() = kotlinx.coroutines.runBlocking { ledger.getSourceById(1)!!.balance }
+                        val before = account()
+                        val txs = kotlinx.coroutines.runBlocking { ledger.getAllTransactions() }
+                        check(txs.single { it.id == 1L }.amount == mine)
                         capture("P3")
                         passed++
                         tap("ثبت دریافت از علی")
@@ -226,6 +407,13 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         button.getBoundsInScreen(bounds)
                         tapAt(bounds.exactCenterX(), bounds.exactCenterY())
                         await("همه سهم‌ها پرداخت شد")
+                        check(account() == before + (original - mine))
+                        val bill = kotlinx.coroutines.runBlocking { ledger.observeGroupBills().first().single() }
+                        kotlinx.coroutines.runBlocking {
+                            ledger.settleGroupShare(bill.id, 1)
+                            check(ledger.getAllTransactions().size == txs.size)
+                        }
+                        check(account() == before + (original - mine))
                         capture("P4")
                         tap("بازگشت به گروه‌ها")
                         await("شام همکاران")
@@ -250,6 +438,12 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         capture("P7")
                         tap("ذخیره هشدار")
                         await("کسری نسبت به حد امن") { it.text?.startsWith("کسری نسبت به حد امن") == true }
+                        val manager = targetContext.getSystemService(android.app.NotificationManager::class.java)
+                        val deadline = SystemClock.elapsedRealtime() + 15000
+                        while (manager.activeNotifications.none { it.id == 615008 } && SystemClock.elapsedRealtime() < deadline) {
+                            SystemClock.sleep(250)
+                        }
+                        check(manager.activeNotifications.any { it.id == 615008 }) { "Balance alert was not delivered" }
                         capture("P8")
                         tap("دیدن سررسیدها")
                         await("بررسی تأخیر چک")

@@ -41,6 +41,8 @@ data class SyncState(
     val serverUrl: String = "",
     val serverToken: String = "",
     val showServerSettings: Boolean = false,
+    val testing: Boolean = false,
+    val connectionOk: Boolean? = null,
     val isLoading: Boolean = false
 )
 
@@ -53,6 +55,7 @@ sealed interface SyncIntent {
     data class ToggleGoogleDrive(val enabled: Boolean) : SyncIntent
     data class RestoreBackup(val timestamp: Long) : SyncIntent
     data object ToggleServerSettings : SyncIntent
+    data class TestConnection(val url: String, val token: String) : SyncIntent
     data class SaveServerConfig(val url: String, val token: String, val enabled: Boolean) : SyncIntent
 }
 
@@ -121,7 +124,16 @@ class SyncViewModel(
                 }
             }
             is SyncIntent.RestoreBackup -> restoreBackup(intent.timestamp)
-            SyncIntent.ToggleServerSettings -> _state.update { it.copy(showServerSettings = !it.showServerSettings) }
+            SyncIntent.ToggleServerSettings -> _state.update { it.copy(showServerSettings = !it.showServerSettings, connectionOk = null) }
+            is SyncIntent.TestConnection -> if (!_state.value.testing) viewModelScope.launch {
+                _state.update { it.copy(testing = true, connectionOk = null) }
+                val success = try {
+                    serverSyncManager.testConnection(intent.url, intent.token)
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
+                } catch (_: Exception) { false }
+                _state.update { it.copy(testing = false, connectionOk = success) }
+            }
             is SyncIntent.SaveServerConfig -> saveServerConfig(intent.url, intent.token, intent.enabled)
         }
     }

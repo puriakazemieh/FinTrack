@@ -28,6 +28,7 @@ interface NotificationManager {
     fun cancelNotification(id: Int, channelId: String, recordId: Long? = null) = cancelNotification(id)
 
     companion object {
+        const val CHANNEL_FORECAST = "forecast_alerts"
         const val CHANNEL_BUDGET = "budget_reminders"
         const val CHANNEL_INSTALLMENT = "installment_reminders_v4"
         const val CHANNEL_CHEQUE = "cheque_reminders"

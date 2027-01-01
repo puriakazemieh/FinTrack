@@ -4,23 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.designsystem.CalendarSystem
 import com.kazemieh.domain.usecase.*
-import com.kazemieh.jalali.JalaliCalendar
+import com.kazemieh.common.model.FORECAST_KEY
+import com.kazemieh.common.model.ForecastOptions
+import com.kazemieh.designsystem.forecastEnd
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.datetime.*
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 
 enum class ForecastPage { OVERVIEW, DELAY, SETTINGS, DETAIL }
-
-@Serializable
-data class ForecastOptions(
-    val currency: String, val account: Long? = null, val days: Int = 0,
-    val receipts: Boolean = false, val limit: String = "", val enabled: Boolean = false,
-    val leadDays: Int = 2
-)
 
 data class ForecastState(
     val options: ForecastOptions? = null, val schedule: BalanceSchedule? = null,
@@ -45,7 +39,7 @@ class BalanceForecastViewModel(
     private var job: Job? = null
     private var calendar = CalendarSystem.JALALI
     private var previous: ForecastState? = null
-    private val key = "balance_forecast_v1"
+    private val key = FORECAST_KEY
 
     fun onIntent(intent: ForecastIntent) {
         val current = state.value
@@ -95,13 +89,7 @@ class BalanceForecastViewModel(
         job?.cancel()
         val zone = TimeZone.currentSystemDefault()
         val today = Clock.System.todayIn(zone)
-        val end = if (options.days > 0) today.plus(options.days, DateTimeUnit.DAY)
-        else if (calendar == CalendarSystem.GREGORIAN) LocalDate(today.year, today.month, 1).plus(1, DateTimeUnit.MONTH)
-        else {
-            fun monthStart(d: LocalDate) = d.minus(
-                JalaliCalendar.fromGregorian(d.year, d.monthNumber, d.dayOfMonth).day - 1, DateTimeUnit.DAY)
-            monthStart(monthStart(today).plus(32, DateTimeUnit.DAY))
-        }
+        val end = calendar.forecastEnd(today, options.days)
         _state.update { it.copy(options = options, schedule = null, failed = false) }
         job = viewModelScope.launch {
             observe(today.atStartOfDayIn(zone).toEpochMilliseconds(), end.atStartOfDayIn(zone).toEpochMilliseconds())

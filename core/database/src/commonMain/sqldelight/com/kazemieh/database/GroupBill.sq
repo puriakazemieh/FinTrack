@@ -1,0 +1,37 @@
+CREATE TABLE IF NOT EXISTS group_bill (
+    id INTEGER NOT NULL PRIMARY KEY,
+    transactionId INTEGER UNIQUE,
+    sourceId INTEGER NOT NULL,
+    payload TEXT NOT NULL,
+    updatedAt INTEGER NOT NULL
+);
+
+allBills:
+SELECT payload FROM group_bill ORDER BY id DESC;
+
+billById:
+SELECT payload FROM group_bill WHERE id = ?;
+
+linkedBill:
+SELECT payload FROM group_bill WHERE transactionId = ?;
+
+insertBill:
+INSERT INTO group_bill(id, transactionId, sourceId, payload, updatedAt) VALUES (?, ?, ?, ?, ?);
+
+updateBill:
+UPDATE group_bill SET payload = ?, updatedAt = ?, transactionId = ? WHERE id = ?;
+
+removeBill:
+DELETE FROM group_bill WHERE transactionId = ?;
+
+applyPersonalShare:
+UPDATE transactions SET amount = ?, updatedAt = ?, syncStatus = 1 WHERE id = ?;
+
+billsForSource:
+SELECT payload FROM group_bill WHERE sourceId = ?;
+
+moveBill:
+UPDATE group_bill SET sourceId = ?, payload = ?, updatedAt = ? WHERE id = ?;
+
+removeSourceBills:
+DELETE FROM group_bill WHERE sourceId = ?;

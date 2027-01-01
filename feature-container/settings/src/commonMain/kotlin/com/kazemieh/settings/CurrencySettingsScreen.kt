@@ -3,6 +3,9 @@
 package com.kazemieh.settings
 
 import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.money.MoneyFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -105,19 +108,40 @@ fun CurrencySettingsScreen(
     ) {
         // BottomSheet 1: Confirm currency change
         if (state.showConfirmSheet) {
+            val rial = state.selectedCurrency.code == "IRT" && state.pendingCurrency?.code == "IRR"
             SheetFrame(
-                title = stringResource(Res.string.currency_change_confirm_title),
-                sub = stringResource(Res.string.currency_new_unit, state.pendingCurrency?.code ?: ""),
+                title = stringResource(if (rial) Res.string.plan_rial_title else Res.string.currency_change_confirm_title),
+                sub = if (rial) null else stringResource(Res.string.currency_new_unit, state.pendingCurrency?.code ?: ""),
                 onDismiss = { viewModel.onIntent(CurrencySettingsIntent.DismissDialogs) },
                 isFullScreen = false,
-                sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = false),
+                primaryEnabled = !rial || state.tomanBalance != null,
                 primaryButtonText = stringResource(Res.string.currency_convert_previous),
                 onPrimaryClick = { viewModel.onIntent(CurrencySettingsIntent.SubmitConfirmDialog(true)) },
                 secondaryButtonText = stringResource(Res.string.currency_change_default_only),
                 onSecondaryClick = { viewModel.onIntent(CurrencySettingsIntent.SubmitConfirmDialog(false)) }
             ) {
-                Spacer(modifier = Modifier.height(8.dp))
-                FintrackBodyMediumText(
+                if (rial) {
+                    state.tomanBalance?.let { total ->
+                        FintrackCard(Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                                listOf(Res.string.plan_rial_factor to 10L,
+                                    Res.string.currency_toman_full to total,
+                                    Res.string.currency_rial_full to total * 10L).forEachIndexed { index, (label, value) ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        val unit = stringResource(label)
+                                        FintrackBodyMediumText(if (index == 0) unit else stringResource(Res.string.label_balance) + " • " + unit)
+                                        FintrackBodyMediumText(if (index > 0 && LocalHideBalance.current) "••••••"
+                                            else localizedDigits(MoneyFormatter.format(value, includeSymbol = false)) +
+                                                if (index == 0) " " + stringResource(Res.string.currency_rial_full) else "")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    FintrackCard(Modifier.fillMaxWidth().padding(top = 12.dp), tone = CardTone.Strong) {
+                        FintrackBodyMediumText(stringResource(Res.string.plan_rial_hint))
+                    }
+                } else FintrackBodyMediumText(
                     text = stringResource(Res.string.currency_change_confirm_message),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

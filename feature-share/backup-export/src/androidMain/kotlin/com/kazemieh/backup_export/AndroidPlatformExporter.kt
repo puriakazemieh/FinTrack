@@ -50,6 +50,12 @@ class AndroidPlatformExporter(
         startShareIntent(intent, "Share Export")
     }
 
+    override suspend fun exportToCsv(content: String): String = withContext(Dispatchers.IO) {
+        val file = File.createTempFile("darabin_", ".csv", context.cacheDir)
+        file.writeText(content, Charsets.UTF_8)
+        file.absolutePath
+    }
+
     override fun shareText(content: String, title: String) {
         // For larger data, it's better to save to a file first.
         val file = File(context.cacheDir, "fintrack_data.json")

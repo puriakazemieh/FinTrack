@@ -1,5 +1,11 @@
 package com.kazemieh.transaction.ui.report
 
+import kotlin.time.Instant
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.first
 import com.kazemieh.common.persiandatetime.domain.PersianDateTime
@@ -59,29 +65,31 @@ class TransactionReportViewModel(
 
     private val refreshTrigger = MutableSharedFlow<Unit>(replay = 1)
 
+    // A report end date includes the whole day. Repository bounds are exclusive.
+    private fun queryFor(state: TransactionReportState): TransactionFilterParams {
+        val filter = state.filterParams
+        return TransactionFilterParams(
+            query = filter.query, categories = filter.categories,
+            sources = filter.sources, isAllSources = filter.isAllSources,
+            tags = filter.tags, isAllTags = filter.isAllTags,
+            persons = filter.persons, isAllPersons = filter.isAllPersons,
+            fromTimestamp = filter.fromTimestamp,
+            minAmount = filter.minAmount, maxAmount = filter.maxAmount,
+            type = filter.type?.takeUnless { it == 0 },
+            isAllCategories = filter.isAllCategories || filter.type == TransactionType.TRANSFER.count,
+            toTimestamp = filter.toTimestamp?.let {
+                // Presets supply the last millisecond, custom dates can supply midnight.
+                val zone = TimeZone.currentSystemDefault()
+                Instant.fromEpochMilliseconds(it).toLocalDateTime(zone).date
+                    .plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone).toEpochMilliseconds()
+            }
+        )
+    }
+
+    fun currentQuery(): TransactionFilterParams = queryFor(state.value)
+
     private val filterParamsFlow: Flow<TransactionFilterParams> = state
-        .map { s ->
-            val type = if (s.filterParams.type == 0) null else s.filterParams.type
-            TransactionFilterParams(
-                type = type,
-                query = s.filterParams.query,
-                categories = s.filterParams.categories,
-                // If type is TRANSFER, we ignore category filtering because transfers don't have user categories
-                isAllCategories = s.filterParams.isAllCategories || type == TransactionType.TRANSFER.count,
-                sources = s.filterParams.sources,
-                isAllSources = s.filterParams.isAllSources,
-                tags = s.filterParams.tags,
-                isAllTags = s.filterParams.isAllTags,
-                persons = s.filterParams.persons,
-                isAllPersons = s.filterParams.isAllPersons,
-                fromTimestamp = s.filterParams.fromTimestamp,
-                toTimestamp = s.filterParams.toTimestamp?.let { 
-                    it + 24 * 60 * 60 * 1000L
-                },
-                minAmount = s.filterParams.minAmount,
-                maxAmount = s.filterParams.maxAmount
-            )
-        }
+        .map(::queryFor)
         .distinctUntilChanged()
         .shareIn(
             scope = viewModelScope,

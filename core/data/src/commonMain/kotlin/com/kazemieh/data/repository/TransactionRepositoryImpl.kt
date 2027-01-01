@@ -1,5 +1,6 @@
 package com.kazemieh.data.repository
 
+import com.kazemieh.common.model.GroupBill
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.DebtSettlementResult
 import com.kazemieh.common.model.FixedExpensePostingRequest
@@ -72,6 +73,10 @@ class TransactionRepositoryImpl(
         request: FixedExpensePostingRequest,
         transaction: Transaction
     ): Long = localDataSource.addFixedExpenseTransactionWithBalance(request, transaction)
+
+    override fun observeGroupBills() = localDataSource.observeGroupBills()
+    override suspend fun saveGroupBill(bill: GroupBill) = localDataSource.saveGroupBill(bill)
+    override suspend fun settleGroupShare(id: Long, member: Int) = localDataSource.settleGroupShare(id, member)
 
     override suspend fun completeInstallmentPayment(
         request: InstallmentPaymentRequest, transaction: Transaction?

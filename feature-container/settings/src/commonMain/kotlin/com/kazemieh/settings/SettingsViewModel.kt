@@ -377,6 +377,9 @@ class SettingsViewModel(
                 )
                 _state.update { it.copy(textScale = intent.scale) }
             }
+            is SettingsIntent.SetDigits -> {
+                preferenceUseCases.setStringPreference(FinTrackPreferences.PREF_PERSIAN_DIGITS, intent.persian.toString())
+            }
             is SettingsIntent.SetTextFont -> {
                 preferenceUseCases.setStringPreference(
                     FinTrackPreferences.PREF_TEXT_FONT,
@@ -477,6 +480,7 @@ sealed interface SettingsIntent {
     data object ShowTextSettingsSheet : SettingsIntent
     data object HideTextSettingsSheet : SettingsIntent
     data class SetTextScale(val scale: TextScale) : SettingsIntent
+    data class SetDigits(val persian: Boolean) : SettingsIntent
     data class SetTextFont(val font: TextFont) : SettingsIntent
     data object ShowLanguageSettingsSheet : SettingsIntent
     data object HideLanguageSettingsSheet : SettingsIntent

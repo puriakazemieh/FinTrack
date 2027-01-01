@@ -1,5 +1,11 @@
 package com.kazemieh.sync.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.rotate
 import com.kazemieh.designsystem.component.surface.DesignEffects
 import com.kazemieh.designsystem.component.surface.SheetFrame
 import com.kazemieh.designsystem.component.localizedInteger
@@ -151,7 +157,7 @@ fun BackupRestoreScreen(
                     horizontalArrangement = Arrangement.spacedBy(spacing.small)
                 ) {
                     ManualActionButton(
-                        text = stringResource(Res.string.backup_export_json),
+                        text = stringResource(Res.string.plan_export),
                         icon = Icons.Default.Backup,
                         modifier = Modifier.weight(1f),
                         onClick = { showExport = true }
@@ -225,6 +231,8 @@ fun BackupRestoreScreen(
         ServerConfigSheet(
             initialUrl = state.serverUrl,
             initialToken = state.serverToken,
+            testing = state.testing, connectionOk = state.connectionOk,
+            onTest = { url, token -> viewModel.onIntent(SyncIntent.TestConnection(url, token)) },
             initialEnabled = state.isServerSyncEnabled,
             onSave = { url, token, enabled ->
                 viewModel.onIntent(SyncIntent.SaveServerConfig(url, token, enabled))
@@ -239,6 +247,7 @@ fun BackupRestoreScreen(
 private fun ServerConfigSheet(
     initialUrl: String,
     initialToken: String,
+    testing: Boolean, connectionOk: Boolean?, onTest: (String, String) -> Unit,
     initialEnabled: Boolean,
     onSave: (String, String, Boolean) -> Unit,
     onDismiss: () -> Unit
@@ -248,68 +257,72 @@ private fun ServerConfigSheet(
     var token by remember { mutableStateOf(initialToken) }
     var enabled by remember { mutableStateOf(initialEnabled) }
 
-    ModalBottomSheet(
-        scrimColor = DesignEffects.sheetScrim,
-        shape = DesignEffects.sheetShape,
-        onDismissRequest = onDismiss,
-        containerColor = colors.bg0,
-        dragHandle = { DesignEffects.SheetHandle() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                text = stringResource(Res.string.backup_server_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = colors.text
-            )
-            Text(
-                text = stringResource(Res.string.sync_server_hint),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.text2
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(Res.string.sync_server_enable),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.text
-                )
-                Switch(checked = enabled, onCheckedChange = { enabled = it })
-            }
-
-            OutlinedTextField(
-                value = url,
-                onValueChange = { url = it },
-                label = { Text(stringResource(Res.string.sync_server_url)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = token,
-                onValueChange = { token = it },
-                label = { Text(stringResource(Res.string.sync_server_token)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Button(
-                onClick = { onSave(url, token, enabled) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
-            ) {
+    var tested by remember { mutableStateOf(false) }
+    val valid = url.trim().startsWith("https://", ignoreCase = true) && token.isNotBlank()
+    SheetFrame(title = stringResource(Res.string.plan_server), onDismiss = onDismiss,
+        trailingContent = {
+            TextButton(onClick = { onSave(url.trim(), token.trim(), enabled) },
+                enabled = !testing && (!enabled || (url.isNotBlank() && token.isNotBlank()))) {
                 Text(stringResource(Res.string.action_save))
             }
+        },
+        primaryButtonText = stringResource(Res.string.plan_test),
+        primaryEnabled = valid && !testing,
+        onPrimaryClick = { tested = true; onTest(url, token) }) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FintrackCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+                Column {
+                    ServerField(stringResource(Res.string.sync_server_url), url, !testing) {
+                        url = it
+                        tested = false
+                    }
+                    ServerField(stringResource(Res.string.sync_server_token), token, !testing, secret = true) {
+                        token = it
+                        tested = false
+                    }
+                }
+            }
+            FintrackCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.sync_server_enable), Modifier.weight(1f), color = colors.text)
+                    Switch(checked = enabled, onCheckedChange = { enabled = it })
+                }
+            }
+            if (testing) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (tested && connectionOk != null) Text(stringResource(
+                if (connectionOk) Res.string.plan_connected else Res.string.plan_unavailable))
+            if (!valid && (url.isNotBlank() || token.isNotBlank())) Text(stringResource(Res.string.sync_server_hint), style = MaterialTheme.typography.bodySmall, color = colors.text2)
         }
+    }
+}
+
+@Composable
+private fun ServerField(label: String, value: String, editable: Boolean, secret: Boolean = false,
+    onEdit: (String) -> Unit) {
+    val colors = LocalFintrackColors.current
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.text2)
+        androidx.compose.foundation.text.BasicTextField(
+            value = value, onValueChange = onEdit, enabled = editable, singleLine = true,
+            modifier = Modifier.weight(1f).semantics { contentDescription = label },
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.text,
+                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.text),
+            visualTransformation = if (secret) PasswordVisualTransformation()
+                else androidx.compose.ui.text.input.VisualTransformation.None,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = if (secret) androidx.compose.ui.text.input.KeyboardType.Password
+                    else androidx.compose.ui.text.input.KeyboardType.Uri),
+            decorationBox = { field ->
+                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) Icon(DesignIcons.ChevronRight, contentDescription = null,
+                        modifier = Modifier.rotate(180f), tint = colors.text2)
+                    field()
+                }
+            }
+        )
     }
 }
 

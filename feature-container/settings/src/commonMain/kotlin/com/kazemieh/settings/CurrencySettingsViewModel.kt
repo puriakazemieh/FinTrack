@@ -28,6 +28,7 @@ class CurrencySettingsViewModel(
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
     private val preferenceUseCases: PreferenceUseCases,
     private val currencyRepository: com.kazemieh.domain.repository.CurrencyRepository,
+    private val ledger: com.kazemieh.domain.repository.TransactionRepository,
     private val assetRepository: AssetRepository
 ) : ViewModel() {
 
@@ -39,6 +40,18 @@ class CurrencySettingsViewModel(
 
     init {
         loadSettings()
+        viewModelScope.launch {
+            ledger.observeSources().collect { sources ->
+                val balances = sources.filter { it.currencyCode == Currency.TOMAN.code }.map { it.balance }
+                val converted = runCatching { balances.fold(0L) { sum, amount ->
+                    val next = sum + amount
+                    require((sum xor next) and (amount xor next) >= 0)
+                    require(amount in Long.MIN_VALUE / 10..Long.MAX_VALUE / 10)
+                    next
+                }.takeIf { it in Long.MIN_VALUE / 10..Long.MAX_VALUE / 10 } }.getOrNull()
+                _state.update { it.copy(tomanBalance = converted) }
+            }
+        }
         loadCustomCurrencies()
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             filterCurrencies("")
@@ -75,8 +88,14 @@ class CurrencySettingsViewModel(
     fun onIntent(intent: CurrencySettingsIntent) {
         when (intent) {
             is CurrencySettingsIntent.SelectCurrency -> {
-                _state.update { it.copy(pendingCurrency = intent.currency) }
-                _state.update { it.copy(pendingCurrency = intent.currency, showConfirmSheet = true) }
+                _state.update { state ->
+                    val rate = when (state.selectedCurrency.code to intent.currency.code) {
+                        "IRT" to "IRR" -> "10"
+                        "IRR" to "IRT" -> "0.1"
+                        else -> "1.0"
+                    }
+                    state.copy(pendingCurrency = intent.currency, showConfirmSheet = true, conversionRate = rate)
+                }
             }
             is CurrencySettingsIntent.UpdateSearchQuery -> {
                 _state.update { it.copy(searchQuery = intent.query) }
@@ -162,15 +181,16 @@ class CurrencySettingsViewModel(
         }
     }
 
-    private fun findPriceInToman(currencyCode: String, rates: List<com.kazemieh.common.model.AssetRate>): Long? {
+    private fun findPriceInToman(currencyCode: String, rates: List<com.kazemieh.common.model.AssetRate>): Double? {
         val code = currencyCode.lowercase()
-        if (code == "irt" || code == "irr") return 1L
-        return rates.find { it.code.lowercase() == code }?.price
+        if (code == "irt") return 1.0
+        if (code == "irr") return 0.1
+        return rates.find { it.code.lowercase() == code }?.price?.toDouble()
     }
 
     private fun confirmAndConvert() {
         val rate = _state.value.conversionRate.toDoubleOrNull()
-        if (rate == null || rate <= 0) {
+        if (rate == null || !rate.isFinite() || rate <= 0) {
             _state.update {
                 it.copy(rateError = UiText.StringResourceText(Res.string.currency_error_invalid_rate))
             }
@@ -230,6 +250,7 @@ class CurrencySettingsViewModel(
 
 data class CurrencySettingsState(
     val selectedCurrency: Currency = Currency.TOMAN,
+    val tomanBalance: Long? = null,
     val pendingCurrency: Currency? = null,
     val showConfirmSheet: Boolean = false,
     val showRateSheet: Boolean = false,

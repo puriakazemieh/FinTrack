@@ -19,7 +19,8 @@ data class BackupData(
     val notes: List<Note>,
     val shoppingItems: List<ShoppingItem>,
     val backupTimestamp: Long,
-    val fixedExpensePostings: List<FixedExpensePosting> = emptyList()
+    val fixedExpensePostings: List<FixedExpensePosting> = emptyList(),
+    val groupBills: List<GroupBill> = emptyList()
 ) {
     fun hasAnyData(): Boolean =
         transactions.isNotEmpty() ||
@@ -32,7 +33,7 @@ data class BackupData(
             checks.isNotEmpty() ||
             debts.isNotEmpty() ||
             fixedExpenses.isNotEmpty() ||
-            fixedExpensePostings.isNotEmpty() ||
+            groupBills.isNotEmpty() || fixedExpensePostings.isNotEmpty() ||
             installments.isNotEmpty() ||
             notes.isNotEmpty() ||
             shoppingItems.isNotEmpty()

@@ -43,6 +43,7 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(project(":core:common"))
+                implementation(project(":core:money"))
                 implementation(project(":core:domain"))
                 implementation(project(":core:designsystem"))
                 

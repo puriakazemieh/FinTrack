@@ -98,10 +98,7 @@ fun SummaryCard(
 
             val filterType = state.filterParams.type
             if (filterType == null || filterType == TransactionType.ALL.count) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
+                val chart: @Composable () -> Unit = {
                     Box(contentAlignment = Alignment.Center) {
                         MiniDonut(
                             income = state.totalIncome,
@@ -116,9 +113,10 @@ fun SummaryCard(
                             }
                         }
                     }
-
+                }
+                val summary: @Composable (Modifier) -> Unit = { modifier ->
                     Column(
-                        modifier = Modifier.weight(1f),
+                        modifier = modifier,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         SummaryRow(
@@ -146,6 +144,22 @@ fun SummaryCard(
                             color = if (state.isPositiveBalance) surfaceColors.accent else MaterialTheme.colorScheme.error,
                             isBold = true
                         )
+                    }
+                }
+                val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth < 122.dp + 173.dp * fontScale) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            chart()
+                            summary(Modifier.fillMaxWidth())
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            chart()
+                            summary(Modifier.weight(1f))
+                        }
                     }
                 }
             } else {

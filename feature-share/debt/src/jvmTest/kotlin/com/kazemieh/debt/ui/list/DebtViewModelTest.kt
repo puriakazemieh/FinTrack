@@ -260,6 +260,9 @@ class DebtViewModelTest {
     private class RecordingTransactionRepository(
         private val debtRepo: InMemoryDebtRepository
     ) : TransactionRepository {
+        override fun observeGroupBills() = kotlinx.coroutines.flow.flowOf(emptyList<com.kazemieh.common.model.GroupBill>())
+        override suspend fun saveGroupBill(bill: com.kazemieh.common.model.GroupBill) = error("Unexpected bill")
+        override suspend fun settleGroupShare(id: Long, member: Int) = error("Unexpected settlement")
         val calls = mutableListOf<RecordedCall>()
         var gate: CompletableDeferred<Unit>? = null
 

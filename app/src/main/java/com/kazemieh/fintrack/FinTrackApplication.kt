@@ -45,6 +45,7 @@ class FinTrackApplication : Application() {
         crashReporter.log("application_initialized")
 
         notificationManager.createChannels()
+        com.kazemieh.notifications.BalanceAlertWorker.bind(this, preferenceUseCases)
         SyncWorker.enqueuePeriodicWork(this)
         FixedExpenseWorker.enqueuePeriodicWork(this)
         com.kazemieh.sms_reader.IgnoredSmsCleanupWorker.enqueuePeriodicWork(this)

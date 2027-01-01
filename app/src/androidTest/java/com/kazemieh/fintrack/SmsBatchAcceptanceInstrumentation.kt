@@ -32,7 +32,7 @@ class SmsBatchAcceptanceInstrumentation : Instrumentation() {
         var tests = 0
         var database: SQLiteDatabase? = null
         try {
-            check(snapshotOwned && Build.VERSION.SDK_INT == 31 && Build.HARDWARE in setOf("ranchu", "goldfish"))
+            check(snapshotOwned && Build.VERSION.SDK_INT in setOf(31, 37) && Build.HARDWARE in setOf("ranchu", "goldfish"))
             repeat(100) {
                 if (runCatching { getKoin().get<SmsDraftRepository>() }.isFailure) Thread.sleep(100)
             }

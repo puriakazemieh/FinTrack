@@ -19,6 +19,7 @@ import com.kazemieh.designsystem.*
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.domain.usecase.*
+import com.kazemieh.common.model.ForecastOptions
 import com.kazemieh.money.Currency
 import fintrack.core.designsystem.generated.resources.*
 import kotlinx.datetime.TimeZone
@@ -31,7 +32,19 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun BalanceForecastScreen(vm: BalanceForecastViewModel = koinViewModel(), onBack: () -> Unit) {
+fun BalanceForecastScreen(
+    vm: BalanceForecastViewModel = koinViewModel(),
+    onDue: (ScheduledAmount) -> Unit,
+    permissionLauncher: @Composable (Boolean, (Boolean) -> Unit) -> Unit,
+    onBack: () -> Unit
+) {
+    var requesting by remember { mutableStateOf(false) }
+    var denied by remember { mutableStateOf(false) }
+    permissionLauncher(requesting) { granted ->
+        requesting = false
+        denied = !granted
+        vm.onIntent(ForecastIntent.Save)
+    }
     val state by vm.state.collectAsStateWithLifecycle()
     val start = ForecastIntent.Start(LocalCurrency.current.code, LocalCalendarSystem.current)
     LaunchedEffect(start) { vm.onIntent(start) }
@@ -66,7 +79,7 @@ fun BalanceForecastScreen(vm: BalanceForecastViewModel = koinViewModel(), onBack
     val projection = remember(schedule, options, state.delayed, page) {
         runCatching {
             schedule.project(options.currency, options.account, options.receipts || page == ForecastPage.DELAY,
-                if (page == ForecastPage.DELAY) state.delayed else emptySet()).also { it.shortfall(limit) }
+                state.delayed).also { it.shortfall(limit) }
         }.getOrNull()
     }
     val checks = schedule.entries.filter { it.incomingCheckId != null && it.currency == options.currency &&
@@ -82,7 +95,10 @@ fun BalanceForecastScreen(vm: BalanceForecastViewModel = koinViewModel(), onBack
         PlanPage(title, ::back, button, submit = {
             when {
                 page == ForecastPage.DETAIL -> open(ForecastPage.OVERVIEW)
-                page == ForecastPage.SETTINGS -> if (projection != null) vm.onIntent(ForecastIntent.Save)
+                page == ForecastPage.SETTINGS -> if (projection != null) {
+                    if (options.enabled && options.limit.toLongOrNull() != null) requesting = true
+                    else vm.onIntent(ForecastIntent.Save)
+                }
                 canDelay -> {
                     open(ForecastPage.DELAY)
                     vm.onIntent(ForecastIntent.Toggle(requireNotNull(checks.first().incomingCheckId)))
@@ -94,6 +110,7 @@ fun BalanceForecastScreen(vm: BalanceForecastViewModel = koinViewModel(), onBack
                 Icon(Icons.Default.Notifications, stringResource(Res.string.plan_alert))
             }
         }) {
+            if (denied && options.enabled) PlanHint(stringResource(Res.string.plan_permission))
             if (page == ForecastPage.SETTINGS) {
                 PlanField(stringResource(Res.string.plan_limit) + " • " + unit, options.limit, true) {
                     edit(options.copy(limit = it))
@@ -146,12 +163,12 @@ fun BalanceForecastScreen(vm: BalanceForecastViewModel = koinViewModel(), onBack
                         FintrackTitleMediumText(stringResource(Res.string.plan_first))
                         PlanCard {
                             if (projection.opening < limit) PlanRow(today, amountText(projection.opening))
-                            else first?.let { PlanRow(it.event.title, amountText(it.event.change), date) }
+                            else first?.let { PlanRow(it.event.title, amountText(it.event.change), date) { onDue(it.event) } }
                         }
                         PlanCard {
                             PlanRow(stringResource(Res.string.plan_limit), amountText(limit))
                             projection.steps.filter { it.balance < limit && it.event.change != 0L }.forEach {
-                                PlanRow(stringResource(Res.string.plan_after, it.event.title), amountText(it.balance), planDate(it.event.timestamp))
+                                PlanRow(stringResource(Res.string.plan_after, it.event.title), amountText(it.balance), planDate(it.event.timestamp)) { onDue(it.event) }
                             }
                         }
                         PlanHint(stringResource(Res.string.plan_action, date, amountText(gap) + " " + unit))
@@ -193,7 +210,7 @@ fun BalanceForecastScreen(vm: BalanceForecastViewModel = koinViewModel(), onBack
                     PlanCard {
                         val active = projection.steps.filter { it.event.change != 0L }
                         if (active.isEmpty()) FintrackBodyMediumText(stringResource(Res.string.plan_empty))
-                        active.forEach { PlanRow(it.event.title, amountText(it.event.change), planDate(it.event.timestamp)) }
+                        active.forEach { PlanRow(it.event.title, amountText(it.event.change), planDate(it.event.timestamp)) { onDue(it.event) } }
                     }
                     PlanHint(stringResource(Res.string.plan_due_hint))
                 }

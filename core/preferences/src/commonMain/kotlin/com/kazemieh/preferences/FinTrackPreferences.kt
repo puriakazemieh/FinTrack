@@ -51,6 +51,7 @@ class FinTrackPreferences(private val settings: Settings) {
         const val PREF_DISABLED_TOOLS = "pref_disabled_tools"
         const val PREF_SMS_READING_ENABLED = "pref_sms_reading_enabled"
         const val PREF_TEXT_SCALE = "pref_text_scale"
+        const val PREF_PERSIAN_DIGITS = "pref_persian_digits"
         const val PREF_TEXT_FONT = "pref_text_font"
         const val PREF_LANGUAGE = "pref_language"
         const val PREF_CALENDAR_SYSTEM = "pref_calendar_system"

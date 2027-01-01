@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.backup_export.BackupManager
 import com.kazemieh.backup_export.PlatformExporter
-import com.kazemieh.domain.repository.BackupRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,12 +13,25 @@ import kotlinx.coroutines.launch
 import com.kazemieh.designsystem.component.model.UiText
 import fintrack.core.designsystem.generated.resources.*
 import kotlin.time.Clock
+import com.kazemieh.common.model.PageRequest
+import com.kazemieh.common.model.TransactionFilterParams
+import com.kazemieh.common.model.TransactionWithRelations
+import com.kazemieh.domain.repository.TransactionRepository
+import com.kazemieh.designsystem.CalendarSystem
+import com.kazemieh.common.DateFilterHelper
+import com.kazemieh.common.DateFilterType
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
+import kotlinx.datetime.*
 
 data class BackupExportState(
+    val includePeople: Boolean = false,
+    val calendar: CalendarSystem = CalendarSystem.JALALI,
+    val currencies: List<String> = emptyList(),
+    val filter: TransactionFilterParams? = null,
     val selectedRange: DateRange = DateRange.ALL,
     val isLoading: Boolean = false,
-    val transactionCount: Int = 0,
-    val dateRange: Pair<String, String> = "" to ""
+    val transactionCount: Int = 0
 )
 
 sealed interface BackupExportEffect {
@@ -27,6 +39,8 @@ sealed interface BackupExportEffect {
 }
 
 sealed interface BackupExportIntent {
+    data class ShowPeople(val enabled: Boolean) : BackupExportIntent
+    data class Configure(val system: CalendarSystem, val filter: TransactionFilterParams?) : BackupExportIntent
     data class ChangeRange(val range: DateRange) : BackupExportIntent
     data object ExportJson : BackupExportIntent
     data object ExportCsv : BackupExportIntent
@@ -38,7 +52,7 @@ sealed interface BackupExportIntent {
 class BackupExportViewModel(
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
     private val backupManager: BackupManager,
-    private val backupRepository: BackupRepository,
+    private val ledger: TransactionRepository,
     private val platformExporter: PlatformExporter
 ) : ViewModel() {
 
@@ -48,23 +62,49 @@ class BackupExportViewModel(
     private val _effect = Channel<BackupExportEffect>()
     val effect = _effect.receiveAsFlow()
 
-    init {
-        loadStats()
+    private var loadingStats: Job? = null
+
+    private suspend fun rows(): List<TransactionWithRelations> {
+        val (start, end) = getTimestampsFromRange(state.value.selectedRange)
+        return ledger.observeTransactions(state.value.filter ?: TransactionFilterParams(fromTimestamp = start, toTimestamp = end),
+            PageRequest(Int.MAX_VALUE, 0)).first().items
     }
 
     private fun loadStats() {
-        viewModelScope.launch {
-            val stats = backupRepository.getBackupStats()
-            _state.update { it.copy(transactionCount = stats.transactionCount) }
+        loadingStats?.cancel()
+        loadingStats = viewModelScope.launch {
+            val records = try {
+                rows()
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                _effect.send(BackupExportEffect.ShowMessage(UiText.StringResourceText(Res.string.backup_export_failed,
+                    listOf("CSV"))))
+                return@launch
+            }
+            _state.update { it.copy(transactionCount = records.size,
+                currencies = records.map { row -> row.transaction.currencyCode }.distinct()) }
         }
+    }
+
+    private suspend fun documentRows() = rows().map { row ->
+        if (!state.value.includePeople || row.persons.isEmpty()) row.transaction
+        else row.transaction.copy(description = listOfNotNull(row.transaction.description,
+            row.persons.joinToString { it.name }).joinToString(" • "))
     }
 
     fun onIntent(intent: BackupExportIntent) {
         when (intent) {
+            is BackupExportIntent.ShowPeople -> _state.update { it.copy(includePeople = intent.enabled) }
+            is BackupExportIntent.Configure -> {
+                _state.update { it.copy(calendar = intent.system, filter = intent.filter, includePeople = false, transactionCount = 0, currencies = emptyList()) }
+                loadStats()
+            }
             is BackupExportIntent.ChangeRange -> {
                 _state.update { it.copy(selectedRange = intent.range) }
+                loadStats()
             }
-            BackupExportIntent.ExportJson -> exportJson()
+            BackupExportIntent.ExportJson -> if (state.value.filter == null) exportJson()
             BackupExportIntent.ExportCsv -> exportCsv()
             BackupExportIntent.ExportExcel -> exportExcel()
             BackupExportIntent.ExportPdf -> exportPdf()
@@ -114,8 +154,10 @@ class BackupExportViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             try {
-                val csv = backupManager.exportToCsv()
-                platformExporter.shareText(csv, "FinTrack Export CSV")
+                val csv = backupManager.exportToCsv(rows(), state.value.includePeople)
+                val path = platformExporter.exportToCsv(csv)
+                if (path != null) platformExporter.shareFile(path)
+                else platformExporter.shareText(csv, "Darabin.csv")
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.BackupExportedLocal)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -132,8 +174,7 @@ class BackupExportViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             try {
-                val timestamps = getTimestampsFromRange(_state.value.selectedRange)
-                val transactions = backupRepository.getBackupData(timestamps.first, timestamps.second).transactions
+                val transactions = documentRows()
                 val path = platformExporter.exportToExcel(transactions)
                 if (path != null) {
                     platformExporter.shareFile(path)
@@ -156,8 +197,7 @@ class BackupExportViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             try {
-                val timestamps = getTimestampsFromRange(_state.value.selectedRange)
-                val transactions = backupRepository.getBackupData(timestamps.first, timestamps.second).transactions
+                val transactions = documentRows()
                 val path = platformExporter.exportToPdf(transactions)
                 if (path != null) {
                     platformExporter.shareFile(path)
@@ -176,14 +216,20 @@ class BackupExportViewModel(
     }
 
     private fun getTimestampsFromRange(range: DateRange): Pair<Long?, Long?> {
-        val now = Clock.System.now().toEpochMilliseconds()
-        val oneDay = 24 * 60 * 60 * 1000L
-        return when (range) {
-            DateRange.THIS_MONTH -> (now - 30 * oneDay) to now
-            DateRange.THREE_MONTHS -> (now - 90 * oneDay) to now
-            DateRange.SIX_MONTHS -> (now - 180 * oneDay) to now
-            DateRange.THIS_YEAR -> (now - 365 * oneDay) to now
-            DateRange.ALL -> null to null
+        if (range == DateRange.ALL) return null to null
+        val zone = TimeZone.currentSystemDefault()
+        val today = Clock.System.todayIn(zone)
+        val end = today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone).toEpochMilliseconds()
+        val start = when (range) {
+            DateRange.THIS_MONTH, DateRange.THIS_YEAR -> {
+                val month = range == DateRange.THIS_MONTH
+                if (state.value.calendar == CalendarSystem.JALALI)
+                    DateFilterHelper.getRange(if (month) DateFilterType.THIS_MONTH else DateFilterType.THIS_YEAR)?.start
+                else LocalDate(today.year, if (month) today.monthNumber else 1, 1).atStartOfDayIn(zone).toEpochMilliseconds()
+            }
+            else -> today.minus(if (range == DateRange.THREE_MONTHS) 3 else 6,
+                DateTimeUnit.MONTH).atStartOfDayIn(zone).toEpochMilliseconds()
         }
+        return start to end
     }
 }

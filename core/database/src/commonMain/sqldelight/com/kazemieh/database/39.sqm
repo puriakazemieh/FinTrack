@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS group_bill (
+    id INTEGER NOT NULL PRIMARY KEY,
+    transactionId INTEGER UNIQUE,
+    sourceId INTEGER NOT NULL,
+    payload TEXT NOT NULL,
+    updatedAt INTEGER NOT NULL
+);

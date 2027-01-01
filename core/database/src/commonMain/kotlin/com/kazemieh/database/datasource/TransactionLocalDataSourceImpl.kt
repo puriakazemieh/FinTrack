@@ -6,6 +6,8 @@ import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
+import com.kazemieh.common.model.GroupBill
+import kotlinx.serialization.json.Json
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.DebtSettlementResult
 import com.kazemieh.common.model.DebtType
@@ -54,6 +56,117 @@ class TransactionLocalDataSourceImpl(
     private val transactionTagQueries = db.transactionTagQueries
     private val transactionPersonQueries = db.transactionPersonQueries
 
+
+    private val bills = db.groupBillQueries
+
+    override fun observeGroupBills(): Flow<List<GroupBill>> =
+        bills.allBills().asFlow().mapToList(Dispatchers.Default).map { rows ->
+            rows.map { Json.decodeFromString<GroupBill>(it) }
+        }
+
+    private suspend fun currentBill(id: Long): GroupBill? =
+        bills.billById(id).awaitAsOneOrNull()?.let { Json.decodeFromString<GroupBill>(it) }
+
+    private suspend fun linkedBill(id: Long): GroupBill? =
+        bills.linkedBill(id).awaitAsOneOrNull()?.let { Json.decodeFromString<GroupBill>(it) }
+
+    private fun validateBill(bill: GroupBill) {
+        require(bill.id > 0 && bill.members.size >= 2 && bill.members.size == bill.shares.size)
+        require(bill.payer in bill.members.indices && bill.received.keys.all { it in bill.members.indices && it != bill.payer })
+        var remaining = Long.MAX_VALUE
+        for (amount in bill.shares) {
+            require(amount in 0..remaining)
+            remaining -= amount
+        }
+        require(remaining < Long.MAX_VALUE)
+    }
+
+    // Backup balances already include payments. Restoring a bill must never replay them.
+    override suspend fun restoreGroupBill(bill: GroupBill) {
+        validateBill(bill)
+        val sourceId = requireNotNull(bill.sourceId)
+        val current = currentBill(bill.id)
+        if (current == null) {
+            bills.insertBill(bill.id, bill.transactionId, sourceId, Json.encodeToString(bill), bill.updatedAt)
+        } else if (current.updatedAt < bill.updatedAt) {
+            require(current.members == bill.members && current.payer == bill.payer)
+            // A newer backup can include a source merge or currency conversion.
+            if (current.sourceId != sourceId) {
+                bills.moveBill(sourceId, Json.encodeToString(bill), bill.updatedAt, bill.id)
+            }
+            bills.updateBill(Json.encodeToString(bill), bill.updatedAt, bill.transactionId, bill.id)
+        }
+    }
+
+    private suspend fun adjustGroupAccount(bill: GroupBill, delta: Long, now: Long) {
+        val id = requireNotNull(bill.sourceId)
+        val source = requireNotNull(sourceQueries.getSourceById(id).awaitAsOneOrNull())
+        require(source.syncStatus != 2L && source.currencyCode == bill.currency)
+        require(if (delta >= 0) source.balance <= Long.MAX_VALUE - delta else source.balance >= Long.MIN_VALUE - delta)
+        if (delta != 0L) sourceQueries.adjustBalance(delta, now, 1, id)
+    }
+
+    private suspend fun postOwnShare(bill: GroupBill, now: Long): Long {
+        val category = requireNotNull(categoryQueries.getFirstByType(2L).awaitAsOneOrNull())
+        val row = Transaction(id = 0, amount = bill.shares.first(), categoryId = category.id,
+            sourceId = requireNotNull(bill.sourceId), description = bill.title, currencyCode = bill.currency,
+            timeStamp = now, type = TransactionType.EXPENSE)
+        return insertTransactionWithBalance(row, emptyList(), emptyList(), emptyMap())
+    }
+
+    override suspend fun saveGroupBill(bill: GroupBill): GroupBill = withContext(Dispatchers.Default) {
+        db.transactionWithResult {
+            validateBill(bill)
+            require(bill.received.isEmpty() && currentBill(bill.id) == null)
+            val now = Clock.System.now().toEpochMilliseconds()
+            val sourceId = requireNotNull(bill.sourceId)
+            val existing = bill.transactionId
+            adjustGroupAccount(bill, if (existing == null && bill.payer == 0) -bill.total else 0L, now)
+            val linked = when {
+                existing != null -> {
+                    val tx = requireNotNull(transactionQueries.getTransactionById(existing).awaitAsOneOrNull())
+                    require(bill.payer == 0 && tx.type == 2L && tx.syncStatus != 2L && tx.relatedDebtId == null)
+                    require(tx.sourceId == sourceId && tx.currencyCode == bill.currency && tx.amount == bill.total)
+                    require(tx.timeStamp == bill.timestamp && linkedBill(existing) == null)
+                    // The full cash payment was already applied at transaction creation.
+                    bills.applyPersonalShare(bill.shares.first(), now, existing)
+                    existing
+                }
+                bill.payer == 0 -> postOwnShare(bill, now)
+                else -> null
+            }
+            val saved = bill.copy(transactionId = linked, updatedAt = now)
+            bills.insertBill(saved.id, linked, sourceId, Json.encodeToString(saved), now)
+            saved
+        }
+    }
+
+    override suspend fun settleGroupShare(id: Long, member: Int): GroupBill = withContext(Dispatchers.Default) {
+        db.transactionWithResult {
+            val bill = requireNotNull(currentBill(id))
+            if (member in bill.received) return@transactionWithResult bill
+            require(member in bill.outstanding)
+            val now = maxOf(Clock.System.now().toEpochMilliseconds(), bill.updatedAt + 1)
+            val amount = bill.shares[member]
+            // A reimbursement is a balance adjustment, never income.
+            val linked = when {
+                bill.payer == 0 -> {
+                    val tx = requireNotNull(transactionQueries.getTransactionById(requireNotNull(bill.transactionId)).awaitAsOneOrNull())
+                    require(tx.syncStatus != 2L && tx.amount == bill.shares.first() && tx.sourceId == bill.sourceId)
+                    adjustGroupAccount(bill, amount, now)
+                    bill.transactionId
+                }
+                member == 0 -> {
+                    adjustGroupAccount(bill, -amount, now)
+                    postOwnShare(bill, now)
+                }
+                else -> bill.transactionId
+            }
+            val saved = bill.copy(transactionId = linked, updatedAt = now, received = bill.received + (member to now))
+            bills.updateBill(Json.encodeToString(saved), now, linked, id)
+            saved
+        }
+    }
 
     override fun observeTransactions(
         transactionFilterParams: TransactionFilterParams,
@@ -314,6 +427,10 @@ class TransactionLocalDataSourceImpl(
                         .awaitAsList()
                     val deltas = mutableMapOf<Long, Long>()
                     affectedTransactions.forEach { row ->
+                        linkedBill(row.id)?.let { bill ->
+                            if (bill.payer == 0) adjustGroupAccount(bill, bill.remaining, now)
+                            bills.removeBill(row.id)
+                        }
                         transactionQueries.deleteTransaction(now, row.id)
                         row.toTransaction().balanceImpact().forEach { (sid, delta) ->
                             deltas[sid] = (deltas[sid] ?: 0L) - delta
@@ -391,6 +508,11 @@ class TransactionLocalDataSourceImpl(
                         "Cannot move transactions across different currencies"
                     }
 
+                    bills.billsForSource(fromId).awaitAsList().forEach { payload ->
+                        val updated = Json.decodeFromString<GroupBill>(payload).copy(
+                            sourceId = toId, account = toRow.name, updatedAt = now)
+                        bills.moveBill(toId, Json.encodeToString(updated), now, updated.id)
+                    }
                     transactionQueries.moveTransactionsSource(
                         sourceId = toId,
                         updatedAt = now,
@@ -433,6 +555,7 @@ class TransactionLocalDataSourceImpl(
                             sourceQueries.adjustBalance(delta, now, 1, sid)
                         }
                     }
+                    bills.removeSourceBills(fromId)
                     transactionQueries.nullifySourceEnd(now, 1, fromId)
                     db.fixedExpenseQueries.nullifyFixedExpensesSource(now, fromId)
                     db.debtQueries.nullifyDebtsSource(now, fromId)
@@ -1184,6 +1307,10 @@ class TransactionLocalDataSourceImpl(
             if (existing == null || existing.syncStatus == 2L) {
                 throw IllegalStateException("Transaction update failed: record not found")
             }
+            linkedBill(transaction.id)?.let {
+                require(transaction.amount == it.shares.first() && transaction.sourceId == it.sourceId &&
+                    transaction.currencyCode == it.currency && transaction.type == TransactionType.EXPENSE)
+            }
             val oldImpact = existing.toTransaction().balanceImpact()
             val newImpact = transaction.balanceImpact()
             val authoritativeDeltas = (oldImpact.keys + newImpact.keys).associateWith {
@@ -1240,6 +1367,10 @@ class TransactionLocalDataSourceImpl(
             for (id in ids) {
                 val existing = transactionQueries.getTransactionById(id).awaitAsOneOrNull() ?: continue
                 if (existing.syncStatus == 2L) continue
+                linkedBill(id)?.let { bill ->
+                    if (bill.payer == 0) adjustGroupAccount(bill, bill.remaining, now)
+                    bills.removeBill(id)
+                }
                 transactionQueries.deleteTransaction(now, id)
                 existing.toTransaction().balanceImpact().forEach { (sourceId, delta) ->
                     sourceQueries.adjustBalance(-delta, now, 1, sourceId)
@@ -1289,6 +1420,7 @@ class TransactionLocalDataSourceImpl(
     }
 
     override suspend fun physicallyDeleteTransaction(id: Long) {
+        bills.removeBill(id)
         transactionQueries.physicallyDeleteTransaction(id)
     }
 
@@ -1297,6 +1429,7 @@ class TransactionLocalDataSourceImpl(
     }
 
     override suspend fun physicallyDeleteSource(id: Long) {
+        bills.removeSourceBills(id)
         sourceQueries.physicallyDeleteSource(id)
     }
 

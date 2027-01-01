@@ -50,6 +50,8 @@ import com.kazemieh.tag.ui.list.TagSelectionBottomSheet
 import com.kazemieh.transaction.ui.add.AddTransactionBottomSheet
 import com.kazemieh.transaction.ui.delete.DeleteTransactionBottomSheet
 import com.kazemieh.transaction.ui.report.TransactionListByFilterScreen
+import com.kazemieh.transaction.ui.report.TransactionReportViewModel
+import com.kazemieh.common.model.TransactionFilterParams
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.income
 import fintrack.core.designsystem.generated.resources.label_to
@@ -71,7 +73,9 @@ fun TransactionsScreen(
     transactionType: TransactionType? = null,
     query: String? = null,
     onNavigateToSearch: () -> Unit = {},
-    viewModel: TransactionsViewModel = koinViewModel()
+    viewModel: TransactionsViewModel = koinViewModel(),
+    report: TransactionReportViewModel = koinViewModel(),
+    exportSheet: (@Composable (TransactionFilterParams, () -> Unit) -> Unit)? = null
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -206,6 +210,8 @@ fun TransactionsScreen(
         }
     }
 
+    var exportQuery by remember { mutableStateOf<TransactionFilterParams?>(null) }
+    exportQuery?.let { filter -> exportSheet?.invoke(filter) { exportQuery = null } }
     var showPeriodOptions by rememberSaveable { mutableStateOf(false) }
     val history = onBackFromHistory != null
     val number = if (history) state.searchQuery.trim().toEnglishDigits()
@@ -237,6 +243,7 @@ fun TransactionsScreen(
                 )
             } else {
                 TxHeader(
+                    onExport = if (exportSheet != null) ({ exportQuery = report.currentQuery() }) else null,
                     isSearchActive = state.isSearchActive,
                     isFilterActive = activeFilters.isNotEmpty(),
                     onSearchClick = onNavigateToSearch,
@@ -354,6 +361,7 @@ fun TransactionsScreen(
             )
 
             TransactionListByFilterScreen(
+                viewModel = report,
                 dateFilterType = state.dateFilterType,
                 selectedSources = state.selectedSources,
                 isAllSources = state.isAllSourceSelected,

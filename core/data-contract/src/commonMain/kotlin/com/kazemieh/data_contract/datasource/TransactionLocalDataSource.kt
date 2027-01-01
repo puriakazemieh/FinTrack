@@ -1,5 +1,6 @@
 package com.kazemieh.data_contract.datasource
 
+import com.kazemieh.common.model.GroupBill
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.DebtSettlementResult
 import com.kazemieh.common.model.FixedExpensePostingRequest
@@ -17,6 +18,12 @@ import com.kazemieh.common.model.TransactionWithRelations
 import kotlinx.coroutines.flow.Flow
 
 interface TransactionLocalDataSource {
+
+    fun observeGroupBills(): Flow<List<GroupBill>>
+    suspend fun saveGroupBill(bill: GroupBill): GroupBill
+    suspend fun settleGroupShare(id: Long, member: Int): GroupBill
+
+    suspend fun restoreGroupBill(bill: GroupBill)
 
     suspend fun completeInstallmentPayment(request: InstallmentPaymentRequest, transaction: Transaction?): Boolean
 

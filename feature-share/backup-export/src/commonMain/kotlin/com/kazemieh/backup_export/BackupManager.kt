@@ -31,14 +31,19 @@ class BackupManager(
         backupRepository.restoreBackupData(data)
     }
 
-    suspend fun exportToCsv(): String {
-        val data = backupRepository.getBackupData()
-        val sb = StringBuilder()
-        // Simple CSV implementation for Transactions
-        sb.append("ID,Amount,Description,Date,Type\n")
-        data.transactions.forEach {
-            sb.append("${it.id},${it.amount},${it.description ?: ""},${it.timeStamp},${it.type}\n")
+    fun exportToCsv(rows: List<TransactionWithRelations>, includePeople: Boolean): String = buildString {
+        fun cell(raw: String): String {
+            val safe = if (raw.trimStart().firstOrNull() in listOf('=', '+', '-', '@')) "'$raw" else raw
+            return "\"" + safe.replace("\"", "\"\"") + "\""
         }
-        return sb.toString()
+        append("ID,Amount,Description,Date,Type,Currency")
+        if (includePeople) append(",People")
+        appendLine()
+        for (row in rows) {
+            val tx = row.transaction
+            append("${tx.id},${tx.amount},${cell(tx.description.orEmpty())},${tx.timeStamp},${tx.type},${cell(tx.currencyCode)}")
+            if (includePeople) append(",${cell(row.persons.joinToString { it.name })}")
+            appendLine()
+        }
     }
 }

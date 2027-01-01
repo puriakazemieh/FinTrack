@@ -4,6 +4,7 @@ import com.kazemieh.designsystem.DesignIcons
 import fintrack.core.designsystem.generated.resources.filter_date_order_error
 import fintrack.core.designsystem.generated.resources.label_search
 import fintrack.core.designsystem.generated.resources.filter
+import fintrack.core.designsystem.generated.resources.plan_export
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun TxHeader(
+    onExport: (() -> Unit)? = null,
     isSearchActive: Boolean,
     isFilterActive: Boolean,
     onSearchClick: () -> Unit,
@@ -84,6 +86,12 @@ fun TxHeader(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onExport != null) HeaderButton(
+                icon = DesignIcons.FileText,
+                label = stringResource(Res.string.plan_export),
+                onClick = onExport,
+                isActive = false
+            )
             HeaderButton(
                 icon = DesignIcons.Search,
                 label = stringResource(Res.string.label_search),

@@ -243,6 +243,7 @@ fun SettingsScreen(
         TextSettingsBottomSheet(
             currentScale = state.textScale,
             currentFont = state.textFont,
+            onDigitsChanged = { viewModel.onIntent(SettingsIntent.SetDigits(it)) },
             onScaleChanged = { viewModel.onIntent(SettingsIntent.SetTextScale(it)) },
             onFontChanged = { viewModel.onIntent(SettingsIntent.SetTextFont(it)) },
             onDismiss = { viewModel.onIntent(SettingsIntent.HideTextSettingsSheet) }
