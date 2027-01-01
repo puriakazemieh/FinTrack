@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -25,6 +26,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,6 +75,8 @@ fun FixedExpenseListScreen(
     var showPeriodOptions by rememberSaveable { mutableStateOf(false) }
     val surfaceColors = LocalFintrackColors.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val activeFilterCount = state.filterCategories.size + state.filterSources.size +
+        state.filterTags.size + state.filterPersons.size
 
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
@@ -169,20 +175,23 @@ fun FixedExpenseListScreen(
                 },
                 modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
             )
-            if (showPeriodOptions) {
-                TextButton(
-                    onClick = { viewModel.onIntent(FixedExpenseListIntent.OnFilterClick) },
-                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset)
-                ) {
-                    Text(stringResource(Res.string.fixed_advanced_filters))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SearchBar(
+                    query = state.searchQuery,
+                    onQueryChange = { viewModel.onIntent(FixedExpenseListIntent.UpdateSearchQuery(it)) },
+                    placeholder = stringResource(Res.string.label_search),
+                    modifier = Modifier.weight(1f)
+                )
+                if (showPeriodOptions || activeFilterCount > 0) {
+                    FixedExpenseFilterButton(activeFilterCount) {
+                        viewModel.onIntent(FixedExpenseListIntent.OnFilterClick)
+                    }
                 }
             }
-            SearchBar(
-                query = state.searchQuery,
-                onQueryChange = { viewModel.onIntent(FixedExpenseListIntent.UpdateSearchQuery(it)) },
-                placeholder = stringResource(Res.string.label_search),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp)
-            )
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
@@ -304,6 +313,41 @@ fun FixedExpenseListScreen(
 }
 
 
+@Composable
+private fun FixedExpenseFilterButton(count: Int, onClick: () -> Unit) {
+    val colors = LocalFintrackColors.current
+    val active = count > 0
+    val localizedCount = localizedDigits(count.toString())
+    val selection = if (active) stringResource(Res.string.bulk_count, localizedCount) else null
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(48.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (active) colors.accentSoft else colors.cardSurface)
+            .semantics { if (selection != null) stateDescription = selection }
+    ) {
+        BadgedBox(
+            badge = {
+                if (active) {
+                    Badge(
+                        modifier = Modifier.clearAndSetSemantics {},
+                        containerColor = colors.action,
+                        contentColor = colors.onAction
+                    ) {
+                        Text(localizedCount)
+                    }
+                }
+            }
+        ) {
+            Icon(
+                Icons.Default.FilterList,
+                contentDescription = stringResource(Res.string.fixed_advanced_filters),
+                tint = if (active) colors.accent else colors.text
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FixedExpenseFilterBottomSheet(
@@ -321,12 +365,20 @@ fun FixedExpenseFilterBottomSheet(
     var pers by remember { mutableStateOf(selectedPersons) }
 
     SheetFrame(
-        title = stringResource(Res.string.report),
+        title = stringResource(Res.string.filter),
         sub = stringResource(Res.string.msg_filters_combined),
         onDismiss = onDismiss,
+        modifier = Modifier.fillMaxHeight(0.90f),
+        isFullScreen = true,
         horizontalPadding = 20.dp,
         trailingContent = {
-            TextButton(onClick = onReset) {
+            TextButton(onClick = {
+                cats = emptySet()
+                srcs = emptySet()
+                tags = emptySet()
+                pers = emptySet()
+                onReset()
+            }) {
                 FintrackLabelMediumText(
                     text = stringResource(Res.string.btn_clear_all),
                     color = FintrackRed

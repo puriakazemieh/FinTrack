@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -2774,6 +2774,48 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         database.rawQuery("PRAGMA user_version", null).use { check(it.moveToFirst() && it.getInt(0) >= 42) }
                         database.rawQuery("PRAGMA integrity_check", null).use { check(it.moveToFirst() && it.getString(0) == "ok") }
                     }
+                    passed++
+                }
+                "fixedExpenseFilterIcon" -> {
+                    stage = section
+                    val label = "فیلتر دسته، منبع، شخص و برچسب"
+                    val expense = "اینترنت خانه"
+                    tap("هزینه ثابت")
+                    await(expense)
+                    check(nodes().none { it.matches(label) })
+                    tap("فیلتر")
+                    await("بازه قبلی")
+                    val button = await(label) { it.contentDescription?.toString() == label }
+                    check(button.text.isNullOrBlank())
+                    capture("fixed-expense-filter-icon")
+                    tap(label)
+                    await("فیلترها ترکیبی اعمال می‌شوند")
+                    capture("fixed-expense-filter-icon-sheet")
+                    repeat(4) {
+                        if (nodes().any { it.matches("ملت") }) return@repeat
+                        scroll()
+                    }
+                    tap("ملت")
+                    tap("ذخیره")
+                    await("active filter") { node ->
+                        node.matches(label) && generateSequence(node) { it.parent }.any {
+                            it.stateDescription?.toString() == "۱ انتخاب شده"
+                        }
+                    }
+                    await("expense hidden by source") { item ->
+                        item.matches(label) && nodes().none { it.matches(expense) }
+                    }
+                    tap("فیلتر")
+                    await(label)
+                    check(nodes().none { it.matches("بازه قبلی") })
+                    capture("fixed-expense-filter-icon-active")
+                    passed++
+
+                    tap(label)
+                    tap("پاک کردن همه")
+                    tap("ذخیره")
+                    await(expense)
+                    check(nodes().none { it.matches(label) })
                     passed++
                 }
                 "fixedDesign" -> {
