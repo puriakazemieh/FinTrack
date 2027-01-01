@@ -1154,6 +1154,14 @@
     <string name="notif_channel_debt">Reminder of debt and demand</string>
     <string name="notif_channel_desc">Fintrak program announcements</string>
     <string name="notif_action_register">Quick record</string>
+    <string name="sms_review_title">Bank messages</string>
+    <string name="sms_withdrawal_draft">Withdrawal draft • %1$s</string>
+    <string name="sms_deposit_draft">Deposit draft • %1$s</string>
+    <string name="sms_review_time">Message time</string>
+    <string name="sms_review_not_posted">Your balance has not been debited. Check the amount and account first.</string>
+    <string name="sms_review_deposit_not_posted">Your balance has not been credited. Check the amount and account first.</string>
+    <string name="sms_confirm_expense">Confirm and record expense</string>
+    <string name="sms_confirm_income">Confirm and record income</string>
     <string name="sms_restore_pending">Return to pending</string>
     <string name="sms_restore_failed">Could not return this message to pending. Try again.</string>
     <string name="notif_action_ignore">Ignoring</string>

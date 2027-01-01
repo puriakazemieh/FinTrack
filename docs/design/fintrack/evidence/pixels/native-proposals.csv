@@ -1,0 +1,17 @@
+key,theme,id,reference_height,actual_width,actual_height,projected_height,compared_pixels,changed_pixels,unmatched_area,changed_percent,effects,direct_pixels,direct_changed,direct_unmatched,capture_source,status
+P1,light,hsgPI,819,390,844,844,319410,91589,9750,28.674,,319410,91589,9750,android:P1-light.png,different-size
+P1,dark,T9PrgH,819,390,844,844,319410,92069,9750,28.825,,319410,92069,9750,android:P1-dark.png,different-size
+P2,light,RHvVv,853,390,844,844,329160,130303,3510,39.587,,329160,130303,3510,android:P2-light.png,different-size
+P2,dark,fM5dU,853,390,844,844,329160,130451,3510,39.631,,329160,130451,3510,android:P2-dark.png,different-size
+P3,light,aoeDP,806,390,844,844,314340,112859,14820,35.903,,314340,112859,14820,android:P3-light.png,different-size
+P3,dark,xUD8S,806,390,844,844,314340,112933,14820,35.927,,314340,112933,14820,android:P3-dark.png,different-size
+P4,light,KHDGj,749,390,844,844,292110,81868,37050,28.026,,292110,81868,37050,android:P4-light.png,different-size
+P4,dark,S0Syha,749,390,844,844,292110,81962,37050,28.059,,292110,81962,37050,android:P4-dark.png,different-size
+P5,light,JxTxq,1151,390,844,844,329160,140152,119730,42.579,,329160,140152,119730,android:P5-light.png,different-size
+P5,dark,Z5uGy,1151,390,844,844,329160,140921,119730,42.812,,329160,140921,119730,android:P5-dark.png,different-size
+P6,light,LkyDK,1151,390,844,844,329160,114356,119730,34.742,,329160,114356,119730,android:P6-light.png,different-size
+P6,dark,Ad4Sm,1151,390,844,844,329160,114682,119730,34.841,,329160,114682,119730,android:P6-dark.png,different-size
+P7,light,pnxq9,854,390,844,844,329160,150686,3900,45.779,,329160,150686,3900,android:P7-light.png,different-size
+P7,dark,L0gtfD,854,390,844,844,329160,151097,3900,45.904,,329160,151097,3900,android:P7-dark.png,different-size
+P8,light,r3GzFI,695,390,844,844,271050,91132,58110,33.622,,271050,91132,58110,android:P8-light.png,different-size
+P8,dark,jxSdJ,695,390,844,844,271050,91459,58110,33.742,,271050,91459,58110,android:P8-dark.png,different-size

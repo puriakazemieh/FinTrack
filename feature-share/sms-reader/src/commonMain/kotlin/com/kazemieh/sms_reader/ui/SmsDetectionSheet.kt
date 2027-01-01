@@ -32,12 +32,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
 import com.kazemieh.common.model.Category
 import com.kazemieh.common.model.SmsDraft
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.model.TransactionType
+import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.formatCalendarDayAndMonth
+import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.sms_reader.smsBank
 import com.kazemieh.sms_reader.smsDisplayCurrency
 import com.kazemieh.sms_reader.smsFormattedAmount
@@ -49,6 +55,7 @@ import com.kazemieh.designsystem.component.FintrackHeadlineSmallText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.CardTone
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import com.kazemieh.designsystem.component.surface.RecordRow
@@ -103,6 +110,7 @@ fun SmsDetectionSheet(
     onDismissSummary: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val singlePending = if (showingIgnored) null else drafts.singleOrNull()
 
     var pickingDraft by remember { mutableStateOf<SmsDraft?>(null) }
     var pickingType by remember { mutableStateOf<PickerType?>(null) }
@@ -126,7 +134,7 @@ fun SmsDetectionSheet(
         shape = DesignEffects.sheetShape,
         onDismissRequest = { if (!isBusy) onDismiss() },
         sheetState = sheetState,
-        dragHandle = { DesignEffects.SheetHandle() },
+        dragHandle = if (singlePending == null) ({ DesignEffects.SheetHandle() }) else null,
         containerColor = MaterialTheme.colorScheme.background
     ) {
         Box(
@@ -137,92 +145,106 @@ fun SmsDetectionSheet(
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val scrollHeading = maxWidth / LocalDensity.current.fontScale < 360.dp
                 Column(Modifier.fillMaxSize()) {
-                SmsSheetHeader(
-                    titleInToolbar = !scrollHeading,
-                    canDelete = drafts.isNotEmpty() && !isBusy,
-                    canDismiss = !isBusy,
-                    onDeleteAll = onDeleteAll,
-                    onDismiss = onDismiss
-                )
+                    SmsSheetHeader(
+                        titleInToolbar = !scrollHeading,
+                        singleReview = singlePending != null,
+                        canDelete = drafts.isNotEmpty() && !isBusy,
+                        canDismiss = !isBusy,
+                        onDeleteAll = onDeleteAll,
+                        onDismiss = onDismiss
+                    )
 
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(horizontal = LocalSpacing.current.pageInset, vertical = 12.dp)
-                ) {
-                    if (scrollHeading) item(key = "sms_heading") {
-                        SmsSheetHeading(Modifier.fillMaxWidth())
-                    }
-                    item(key = "sms_actions") {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Tabs(
-                                tabs = listOf(
-                                    stringResource(Res.string.sms_pending_list, localizedInteger(pendingCount)),
-                                    stringResource(Res.string.sms_ignored_list, localizedInteger(ignoredCount))
-                                ),
-                                active = if (showingIgnored) 1 else 0,
-                                enabled = !isBusy,
-                                onChange = { index ->
-                                    val ignored = index == 1
-                                    if (ignored != showingIgnored) onSelectList(ignored)
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(horizontal = LocalSpacing.current.pageInset, vertical = 12.dp)
+                    ) {
+                        if (scrollHeading) item(key = "sms_heading") {
+                            SmsSheetHeading(Modifier.fillMaxWidth(), singleReview = singlePending != null)
+                        }
+                        item(key = "sms_actions") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Tabs(
+                                    tabs = listOf(
+                                        stringResource(Res.string.sms_pending_list, localizedInteger(pendingCount)),
+                                        stringResource(Res.string.sms_ignored_list, localizedInteger(ignoredCount))
+                                    ),
+                                    active = if (showingIgnored) 1 else 0,
+                                    enabled = !isBusy,
+                                    onChange = { index ->
+                                        val ignored = index == 1
+                                        if (ignored != showingIgnored) onSelectList(ignored)
+                                    }
+                                )
+                                if (showingIgnored) FintrackBodyMediumText(stringResource(Res.string.sms_ignored_retention))
+                                if (drafts.size > 1) {
+                                    FintrackBodyMediumText(stringResource(Res.string.sms_ready_count,
+                                        localizedInteger(drafts.size), localizedInteger(readyIds.size)))
+                                    FintrackButton(text = stringResource(Res.string.sms_register_all, localizedInteger(readyIds.size)),
+                                        enabled = readyIds.isNotEmpty() && !isBusy,
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = onRegisterAll)
+                                }
+                                if (isRegistering) {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                    progress?.let { FintrackBodyMediumText(stringResource(Res.string.sms_registration_progress,
+                                        localizedInteger(it.processed), localizedInteger(it.total))) }
+                                } else if (progress != null) {
+                                    FintrackInlineFeedback(stringResource(Res.string.sms_registration_summary,
+                                        localizedInteger(progress.posted), localizedInteger(progress.incomplete),
+                                        localizedInteger(progress.failed), localizedInteger(progress.unavailable)),
+                                        isError = progress.failed > 0)
+                                }
+                                deletedCount?.let { FintrackInlineFeedback(stringResource(Res.string.sms_delete_complete, localizedInteger(it))) }
+                                generalError?.let { FintrackInlineFeedback(it.asString(), isError = true) }
+                                if (!isBusy && (progress != null || deletedCount != null || generalError != null)) {
+                                    TextButton(onClick = onDismissSummary) {
+                                        FintrackLabelMediumText(stringResource(Res.string.sms_dismiss_summary), color = LocalContentColor.current)
+                                    }
+                                }
+                                if (drafts.isEmpty()) FintrackBodyMediumText(stringResource(if (showingIgnored) Res.string.sms_no_ignored else Res.string.sms_no_pending))
+                            }
+                        }
+                        items(drafts, key = { it.id }) { draft ->
+                            val bank = banksByName[draft.bankName] ?: smsBank(draft.bankName)
+                            SmsDraftItem(
+                                draft = draft,
+                                bankPainter = bankPainters[bank],
+                                bankTitle = bankTitles[bank] ?: stringResource(bank.title),
+                                categoriesById = categoriesById,
+                                sourcesById = sourcesById,
+                                mostUsedCategories = mostUsedCategoriesByType[draft.type].orEmpty(),
+                                mostUsedSources = mostUsedSources,
+                                displayCurrency = displayCurrency,
+                                unitLabel = unitLabel,
+                                singleReview = draft.id == singlePending?.id,
+                                isReady = draft.id in readyIds, enabled = !isBusy, error = errors[draft.id],
+                                onQuickRegister = { onQuickRegister(draft) },
+                                onEdit = { onEdit(draft) },
+                                showingIgnored = showingIgnored,
+                                onChangeIgnored = { if (showingIgnored) onRestore(draft) else onIgnore(draft) },
+                                onDelete = { onDelete(draft) },
+                                onUpdate = onUpdateDraft,
+                                onPick = { type ->
+                                    pickingDraft = draft
+                                    pickingType = type
                                 }
                             )
-                            if (showingIgnored) FintrackBodyMediumText(stringResource(Res.string.sms_ignored_retention))
-                            if (drafts.size > 1) {
-                                FintrackBodyMediumText(stringResource(Res.string.sms_ready_count,
-                                    localizedInteger(drafts.size), localizedInteger(readyIds.size)))
-                                FintrackButton(text = stringResource(Res.string.sms_register_all, localizedInteger(readyIds.size)),
-                                    enabled = readyIds.isNotEmpty() && !isBusy,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = onRegisterAll)
-                            }
-                            if (isRegistering) {
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                                progress?.let { FintrackBodyMediumText(stringResource(Res.string.sms_registration_progress,
-                                    localizedInteger(it.processed), localizedInteger(it.total))) }
-                            } else if (progress != null) {
-                                FintrackInlineFeedback(stringResource(Res.string.sms_registration_summary,
-                                    localizedInteger(progress.posted), localizedInteger(progress.incomplete),
-                                    localizedInteger(progress.failed), localizedInteger(progress.unavailable)),
-                                    isError = progress.failed > 0)
-                            }
-                            deletedCount?.let { FintrackInlineFeedback(stringResource(Res.string.sms_delete_complete, localizedInteger(it))) }
-                            generalError?.let { FintrackInlineFeedback(it.asString(), isError = true) }
-                            if (!isBusy && (progress != null || deletedCount != null || generalError != null)) {
-                                TextButton(onClick = onDismissSummary) {
-                                    FintrackLabelMediumText(stringResource(Res.string.sms_dismiss_summary), color = LocalContentColor.current)
-                                }
-                            }
-                            if (drafts.isEmpty()) FintrackBodyMediumText(stringResource(if (showingIgnored) Res.string.sms_no_ignored else Res.string.sms_no_pending))
                         }
+
+                        if (singlePending == null) item { Spacer(Modifier.height(32.dp)) }
                     }
-                    items(drafts, key = { it.id }) { draft ->
-                        val bank = banksByName[draft.bankName] ?: smsBank(draft.bankName)
-                        SmsDraftItem(
-                            draft = draft,
-                            bankPainter = bankPainters[bank],
-                            bankTitle = bankTitles[bank] ?: stringResource(bank.title),
-                            categoriesById = categoriesById,
-                            sourcesById = sourcesById,
-                            mostUsedCategories = mostUsedCategoriesByType[draft.type].orEmpty(),
-                            mostUsedSources = mostUsedSources,
-                            displayCurrency = displayCurrency,
-                            unitLabel = unitLabel,
-                            isReady = draft.id in readyIds, enabled = !isBusy, error = errors[draft.id],
-                            onQuickRegister = { onQuickRegister(draft) },
-                            onEdit = { onEdit(draft) },
-                            showingIgnored = showingIgnored,
-                            onChangeIgnored = { if (showingIgnored) onRestore(draft) else onIgnore(draft) },
-                            onDelete = { onDelete(draft) },
-                            onUpdate = onUpdateDraft,
-                            onPick = { type ->
-                                pickingDraft = draft
-                                pickingType = type
-                            }
+                    if (singlePending != null) {
+                        SmsDraftPrimaryAction(
+                            draft = singlePending,
+                            ready = singlePending.id in readyIds,
+                            enabled = !isBusy,
+                            failed = errors[singlePending.id] != null,
+                            docked = true,
+                            onClick = { onQuickRegister(singlePending) },
+                            modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset)
+                                .padding(top = 8.dp, bottom = 12.dp)
                         )
                     }
-
-                    item { Spacer(Modifier.height(32.dp)) }
-                }
                 }
             }
         }
@@ -269,6 +291,7 @@ private fun SmsDraftItem(
     mostUsedSources: List<Source>,
     displayCurrency: com.kazemieh.money.Currency,
     unitLabel: String,
+    singleReview: Boolean,
     onQuickRegister: () -> Unit,
     onEdit: () -> Unit,
     showingIgnored: Boolean,
@@ -287,149 +310,227 @@ private fun SmsDraftItem(
     val formattedAmount = remember(draft.amount, displayCurrency, unitLabel) {
         smsFormattedAmount(draft.amount, displayCurrency, unitLabel)
     }
-    var textExpanded by rememberSaveable(draft.id) { mutableStateOf(false) }
-
-    FintrackCard(
-        modifier = Modifier.fillMaxWidth(),
-        padding = 16.dp
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .background(surfaceColors.balanceSurface, RoundedCornerShape(18.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Image(
-                    painter = bankPainter ?: painterResource(bank.logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(36.dp)
-                        .background(surfaceColors.cardSurface, RoundedCornerShape(10.dp))
-                        .padding(4.dp)
+    var messageExpanded by rememberSaveable(draft.id) { mutableStateOf(false) }
+    val bodyModifier = if (singleReview) Modifier else Modifier
+        .background(surfaceColors.cardSurface, RoundedCornerShape(22.dp))
+        .padding(16.dp)
+    Column(Modifier.fillMaxWidth().then(bodyModifier), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .background(surfaceColors.balanceSurface, RoundedCornerShape(if (singleReview) 22.dp else 18.dp))
+                .heightIn(min = if (singleReview) 116.dp else 0.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Image(
+                painter = bankPainter ?: painterResource(bank.logo),
+                contentDescription = null,
+                modifier = Modifier.size(36.dp)
+                    .background(surfaceColors.cardSurface, RoundedCornerShape(10.dp))
+                    .padding(4.dp)
+            )
+            Column(Modifier.weight(1f)) {
+                FintrackLabelMediumText(
+                    text = if (singleReview) stringResource(
+                        if (draft.type == TransactionType.INCOME) Res.string.sms_deposit_draft else Res.string.sms_withdrawal_draft,
+                        unitLabel
+                    ) else bankTitle ?: stringResource(bank.title),
+                    fontWeight = FontWeight.Bold,
+                    color = surfaceColors.onBalance
                 )
-                Column(Modifier.weight(1f)) {
-                    FintrackLabelMediumText(
-                        text = bankTitle ?: stringResource(bank.title),
-                        fontWeight = FontWeight.Bold,
-                        color = surfaceColors.onBalance
-                    )
-                    FintrackHeadlineSmallText(
-                        text = if (hideBalance) "••••••" else formattedAmount,
-                        color = surfaceColors.onBalance,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-                IconButton(onClick = onDelete, enabled = enabled) {
+                FintrackHeadlineSmallText(
+                    text = if (hideBalance) "••••••" else if (singleReview) {
+                        localizedDigits(smsFormattedAmount(draft.amount, displayCurrency, "").trim())
+                    } else formattedAmount,
+                    fontSize = if (singleReview) 32.sp else TextUnit.Unspecified,
+                    color = surfaceColors.onBalance,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+            if (singleReview && !hideBalance) {
+                IconButton(onClick = { messageExpanded = !messageExpanded }) {
                     Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(Res.string.delete),
-                        tint = surfaceColors.onBalance,
-                        modifier = Modifier.size(20.dp)
+                        DesignIcons.MessageSquareText,
+                        stringResource(if (messageExpanded) Res.string.sms_hide_text else Res.string.sms_show_text),
+                        tint = surfaceColors.onBalance
                     )
                 }
             }
-
-            if (!hideBalance) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val preview = listOfNotNull(
-                        draft.sourceIdentifier?.let { stringResource(Res.string.card_suffix_label, it) },
-                        draft.body.take(60)
-                    ).joinToString(" ")
-                    FintrackLabelSmallText(preview, modifier = Modifier.weight(1f),
-                        maxLines = 1, color = surfaceColors.text2)
-                    FintrackLabelSmallText(
-                        text = stringResource(Res.string.sms_confidence, localizedInteger(draft.confidence)),
-                        color = if (draft.confidence >= 90) surfaceColors.accent else surfaceColors.text2,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            IconButton(onClick = onDelete, enabled = enabled) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = stringResource(Res.string.delete),
+                    tint = surfaceColors.onBalance,
+                    modifier = Modifier.size(20.dp)
+                )
             }
+        }
 
-            if (!hideBalance) {
-                TextButton(onClick = { textExpanded = !textExpanded }) {
-                    FintrackLabelMediumText(stringResource(if (textExpanded) Res.string.sms_hide_text else Res.string.sms_show_text),
-                        color = LocalContentColor.current)
-                }
-                if (textExpanded) SelectionContainer {
+        if (singleReview && !hideBalance && messageExpanded) {
+            FintrackCard(Modifier.fillMaxWidth(), padding = 14.dp) {
+                SelectionContainer {
                     FintrackBodyMediumText(draft.body, modifier = Modifier.fillMaxWidth())
                 }
             }
-            error?.let { FintrackInlineFeedback(it.asString(), isError = true, announce = false) }
-            if (amountReview != null) {
-                FintrackLabelSmallText(text = stringResource(Res.string.sms_review_amount), color = FintrackRed)
-            }
-            RecordGroup(inset = false) {
-                SmsDraftChoice(
-                    label = stringResource(Res.string.category),
-                    value = categoriesById[draft.categoryId]?.name ?: stringResource(Res.string.select_category),
-                    onClick = if (enabled) ({ onPick(PickerType.Category) }) else null
-                )
-                RecordQuickChoices(
-                    items = mostUsedCategories,
-                    name = { it.name },
-                    selected = { it.id == draft.categoryId },
-                    enabled = enabled
-                ) { category -> onUpdate(draft.copy(categoryId = category.id)) }
+        }
 
-                SmsDraftChoice(
-                    label = stringResource(Res.string.source),
-                    value = sourcesById[draft.sourceId]?.name ?: stringResource(Res.string.select_source),
-                    onClick = if (enabled) ({ onPick(PickerType.Source) }) else null
-                )
-                RecordQuickChoices(
-                    items = mostUsedSources,
-                    name = { it.name },
-                    selected = { it.id == draft.sourceId },
-                    enabled = enabled
-                ) { source -> onUpdate(draft.copy(sourceId = source.id)) }
-            }
-
+        if (!hideBalance && !singleReview) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                FilledTonalButton(
-                    onClick = onEdit,
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                ) {
-                    FintrackLabelMediumText(stringResource(Res.string.edit), color = LocalContentColor.current)
-                }
-                FilledTonalButton(
-                    onClick = onChangeIgnored,
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = surfaceColors.divider,
-                        contentColor = surfaceColors.text
-                    )
-                ) {
-                    FintrackLabelMediumText(
-                        text = stringResource(
-                            if (showingIgnored) Res.string.sms_restore_pending else Res.string.notif_action_ignore
-                        ),
-                        color = LocalContentColor.current
-                    )
-                }
+                val preview = listOfNotNull(
+                    draft.sourceIdentifier?.let { stringResource(Res.string.card_suffix_label, it) },
+                    draft.body.take(60)
+                ).joinToString(" ")
+                FintrackLabelSmallText(preview, modifier = Modifier.weight(1f),
+                    maxLines = 1, color = surfaceColors.text2)
+                FintrackLabelSmallText(
+                    text = stringResource(Res.string.sms_confidence, localizedInteger(draft.confidence)),
+                    color = if (draft.confidence >= 90) surfaceColors.accent else surfaceColors.text2,
+                    fontWeight = FontWeight.Bold
+                )
             }
-            FintrackButton(
-                text = stringResource(when {
-                    isReady && error != null -> Res.string.sms_retry
-                    isReady -> Res.string.notif_action_register
-                    amountReview != null -> Res.string.sms_review_amount
-                    else -> Res.string.sms_complete_details
-                }),
-                onClick = onQuickRegister,
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        }
+
+        if (!hideBalance && !singleReview) SmsDraftMessage(draft)
+        error?.let { FintrackInlineFeedback(it.asString(), isError = true, announce = false) }
+        if (amountReview != null) {
+            FintrackLabelSmallText(text = stringResource(Res.string.sms_review_amount), color = FintrackRed)
+        }
+        val selectedSource = sourcesById[draft.sourceId]
+        val sourceChoice: @Composable () -> Unit = {
+            val sourceName = selectedSource?.name ?: stringResource(Res.string.select_source)
+            val matchedSuffix = draft.sourceIdentifier?.takeIf {
+                singleReview && !hideBalance && selectedSource?.cardNumber?.endsWith(it) == true
+            }
+            SmsDraftChoice(
+                label = stringResource(Res.string.source),
+                value = matchedSuffix?.let { "$sourceName • ${localizedDigits(it)}" } ?: sourceName,
+                onClick = if (enabled) ({ onPick(PickerType.Source) }) else null
             )
+            RecordQuickChoices(
+                items = mostUsedSources,
+                name = { it.name },
+                selected = { it.id == draft.sourceId },
+                enabled = enabled
+            ) { source -> onUpdate(draft.copy(sourceId = source.id)) }
+        }
+        RecordGroup(inset = singleReview) {
+            if (singleReview) {
+                sourceChoice()
+                HorizontalDivider(color = surfaceColors.divider)
+                val date = localizedDigits(formatCalendarDayAndMonth(draft.timeStamp, LocalCalendarSystem.current))
+                val time = localizedDigits(DateUtils.timeOfDay(draft.timeStamp))
+                RecordRow(stringResource(Res.string.sms_review_time)) {
+                    FintrackLabelMediumText("$date • $time", fontWeight = FontWeight.SemiBold)
+                }
+                HorizontalDivider(color = surfaceColors.divider)
+            }
+            SmsDraftChoice(
+                label = stringResource(Res.string.category),
+                value = categoriesById[draft.categoryId]?.name ?: stringResource(Res.string.select_category),
+                onClick = if (enabled) ({ onPick(PickerType.Category) }) else null
+            )
+            RecordQuickChoices(
+                items = mostUsedCategories,
+                name = { it.name },
+                selected = { it.id == draft.categoryId },
+                enabled = enabled
+            ) { category -> onUpdate(draft.copy(categoryId = category.id)) }
+
+            if (!singleReview) sourceChoice()
+        }
+
+        if (singleReview) {
+            FintrackCard(
+                Modifier.fillMaxWidth(),
+                tone = CardTone.Strong,
+                padding = 14.dp
+            ) {
+                FintrackBodyMediumText(
+                    stringResource(
+                        if (draft.type == TransactionType.INCOME) Res.string.sms_review_deposit_not_posted
+                        else Res.string.sms_review_not_posted
+                    ),
+                    color = surfaceColors.accent
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FilledTonalButton(
+                onClick = onEdit,
+                enabled = enabled,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+            ) {
+                FintrackLabelMediumText(stringResource(Res.string.edit), color = LocalContentColor.current)
+            }
+            FilledTonalButton(
+                onClick = onChangeIgnored,
+                enabled = enabled,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = surfaceColors.divider,
+                    contentColor = surfaceColors.text
+                )
+            ) {
+                FintrackLabelMediumText(
+                    text = stringResource(
+                        if (showingIgnored) Res.string.sms_restore_pending else Res.string.notif_action_ignore
+                    ),
+                    color = LocalContentColor.current
+                )
+            }
+        }
+        if (!singleReview) {
+            SmsDraftPrimaryAction(draft, isReady, enabled, error != null, docked = false, onClick = onQuickRegister)
         }
     }
+}
+
+@Composable
+private fun SmsDraftMessage(draft: SmsDraft) {
+    var expanded by rememberSaveable(draft.id) { mutableStateOf(false) }
+    TextButton(onClick = { expanded = !expanded }) {
+        FintrackLabelMediumText(
+            stringResource(if (expanded) Res.string.sms_hide_text else Res.string.sms_show_text),
+            color = LocalContentColor.current
+        )
+    }
+    if (expanded) SelectionContainer {
+        FintrackBodyMediumText(draft.body, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun SmsDraftPrimaryAction(
+    draft: SmsDraft,
+    ready: Boolean,
+    enabled: Boolean,
+    failed: Boolean,
+    docked: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val label = when {
+        ready && failed -> Res.string.sms_retry
+        ready && docked && draft.type == TransactionType.EXPENSE -> Res.string.sms_confirm_expense
+        ready && docked && draft.type == TransactionType.INCOME -> Res.string.sms_confirm_income
+        ready -> Res.string.notif_action_register
+        reviewSmsAmount(draft) != null -> Res.string.sms_review_amount
+        else -> Res.string.sms_complete_details
+    }
+    FintrackButton(
+        text = stringResource(label),
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().heightIn(min = 54.dp)
+    )
 }
 
 @Composable
@@ -451,6 +552,7 @@ private fun SmsDraftChoice(label: String, value: String, onClick: (() -> Unit)?)
 @Composable
 private fun SmsSheetHeader(
     titleInToolbar: Boolean,
+    singleReview: Boolean,
     canDelete: Boolean,
     canDismiss: Boolean,
     onDeleteAll: () -> Unit,
@@ -467,7 +569,7 @@ private fun SmsSheetHeader(
                     FintrackLabelMediumText(stringResource(Res.string.action_delete_all),
                         color = LocalContentColor.current)
                 }
-                if (titleInToolbar) SmsSheetHeading(Modifier.weight(1f).padding(horizontal = 8.dp))
+                if (titleInToolbar) SmsSheetHeading(Modifier.weight(1f).padding(horizontal = 8.dp), singleReview)
                 else Spacer(Modifier.weight(1f))
             }
             IconButton(onClick = onDismiss, enabled = canDismiss) {
@@ -478,12 +580,12 @@ private fun SmsSheetHeader(
 }
 
 @Composable
-private fun SmsSheetHeading(modifier: Modifier = Modifier) {
+private fun SmsSheetHeading(modifier: Modifier = Modifier, singleReview: Boolean = false) {
     Column(modifier, horizontalAlignment = Alignment.Start) {
-        FintrackHeadlineSmallText(stringResource(Res.string.sms_sheet_title),
+        FintrackHeadlineSmallText(stringResource(if (singleReview) Res.string.sms_review_title else Res.string.sms_sheet_title),
             fontSize = 18.sp, fontWeight = FontWeight.W700,
             color = MaterialTheme.colorScheme.onBackground)
-        FintrackLabelSmallText(stringResource(Res.string.sms_sheet_sub),
+        if (!singleReview) FintrackLabelSmallText(stringResource(Res.string.sms_sheet_sub),
             fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

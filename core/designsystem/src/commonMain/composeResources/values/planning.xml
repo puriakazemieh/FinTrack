@@ -99,7 +99,7 @@
     <string name="plan_standard">معمولی</string>
     <string name="plan_rial_title">تغییر واحد به ریال</string>
     <string name="plan_rial_factor">هر تومان</string>
-    <string name="plan_rial_hint">مبلغ قبلی به ریال تبدیل می‌شود. ارزش دارایی تغییر نمی‌کند.</string>
+    <string name="plan_rial_hint">مبالغ قبلی هم به ریال تبدیل می‌شوند.</string>
     <string name="plan_advisor">تنظیمات مشاور</string>
     <string name="plan_device">تحلیل روی دستگاه</string>
     <string name="plan_cloud">تحلیل ابری</string>

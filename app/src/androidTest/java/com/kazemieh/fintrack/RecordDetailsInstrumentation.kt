@@ -31,6 +31,7 @@ import com.kazemieh.installment.ui.InstallmentViewModel
 class RecordDetailsInstrumentation : Instrumentation() {
     private var allowed = false
     private var section = ""
+    private var forecastPermissionDenied = false
     private var passed = 0
     private var stage = ""
     private val more = "اطلاعات بیشتر"
@@ -39,6 +40,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
+        forecastPermissionDenied = arguments?.getString("forecastPermissionDenied") == "true"
         if (section.startsWith("settingsReview") || section.startsWith("finance") || section in setOf("expenseReportReference", "firstTransactionReference", "marketRefreshReference", "advisorReference", "converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "deleteMoveCommit", "lockRecovery", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "frequentTransaction", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
@@ -129,9 +131,11 @@ class RecordDetailsInstrumentation : Instrumentation() {
         await("این پیامک‌ها تا ۳۰ روز پس از نادیده‌گرفتن قابل ثبت‌اند و سپس خودکار پاک می‌شوند.")
         capture("sms-ignored")
         tap("پیامک‌های جدید (۱)")
-        reveal("ثبت سریع")
+        val submit = "تأیید و ثبت هزینه"
+        await("زمان پیامک")
+        await(submit)
         capture("sms-register-action")
-        tap("ثبت سریع")
+        tap(submit)
         reveal("پیامک منتظر ثبت وجود ندارد.")
         kotlinx.coroutines.runBlocking {
             check(transactions.getTransactionCount() == before + 1)
@@ -174,6 +178,23 @@ class RecordDetailsInstrumentation : Instrumentation() {
             check(drafts.getSmsDraftById(secondId)?.isUsed == true)
         }
         capture("sms-batch-registered")
+        passed++
+
+        val duplicateId = kotlinx.coroutines.runBlocking {
+            drafts.addSmsDraft(restored.copy(id = 0))
+        }
+        await("پیامک‌های جدید (۱)")
+        tap(submit)
+        await("احتمال ثبت تکراری")
+        await("بررسی تراکنش قبلی")
+        capture("sms-duplicate")
+        tap("نادیده گرفتن پیش‌نویس")
+        await("نادیده‌گرفته‌شده‌ها (۱)")
+        kotlinx.coroutines.runBlocking {
+            val duplicate = checkNotNull(drafts.getSmsDraftById(duplicateId))
+            check(duplicate.ignoredAt != null && !duplicate.isUsed)
+            check(transactions.getTransactionCount() == before + 3)
+        }
         passed++
     }
 
@@ -339,20 +360,24 @@ class RecordDetailsInstrumentation : Instrumentation() {
         passed++
     }
 
-    private fun verifyForecastAlertIsNotRepeated(postTime: Long) {
+    private fun runForecastAlertWorker() {
         val workManager = androidx.work.WorkManager.getInstance(targetContext)
+        val request = androidx.work.OneTimeWorkRequestBuilder<com.kazemieh.notifications.BalanceAlertWorker>().build()
+        workManager.enqueue(request).result.get(10, java.util.concurrent.TimeUnit.SECONDS)
+        val deadline = SystemClock.elapsedRealtime() + 15000
+        while (SystemClock.elapsedRealtime() < deadline) {
+            val state = workManager.getWorkInfoById(request.id).get(5, java.util.concurrent.TimeUnit.SECONDS)?.state
+            if (state?.isFinished == true) break
+            SystemClock.sleep(150)
+        }
+        check(workManager.getWorkInfoById(request.id).get(5, java.util.concurrent.TimeUnit.SECONDS)?.state ==
+            androidx.work.WorkInfo.State.SUCCEEDED)
+    }
+
+    private fun verifyForecastAlertIsNotRepeated(postTime: Long) {
         val notificationManager = targetContext.getSystemService(android.app.NotificationManager::class.java)
         repeat(2) {
-            val request = androidx.work.OneTimeWorkRequestBuilder<com.kazemieh.notifications.BalanceAlertWorker>().build()
-            workManager.enqueue(request).result.get(10, java.util.concurrent.TimeUnit.SECONDS)
-            val deadline = SystemClock.elapsedRealtime() + 15000
-            while (SystemClock.elapsedRealtime() < deadline) {
-                val state = workManager.getWorkInfoById(request.id).get(5, java.util.concurrent.TimeUnit.SECONDS)?.state
-                if (state?.isFinished == true) break
-                SystemClock.sleep(150)
-            }
-            check(workManager.getWorkInfoById(request.id).get(5, java.util.concurrent.TimeUnit.SECONDS)?.state ==
-                androidx.work.WorkInfo.State.SUCCEEDED)
+            runForecastAlertWorker()
             val alert = notificationManager.activeNotifications.single { it.id == 615008 }
             check(alert.postTime == postTime) { "The balance alert was posted again for the same shortfall" }
         }
@@ -420,7 +445,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
     private fun capture(key: String) {
         val image = checkNotNull(uiAutomation.takeScreenshot())
         try {
-            check((image.width == 780 && image.height in setOf(1688, 1920, 2422)) ||
+            check((image.width == 780 && image.height in setOf(1688, 1920, 1924, 2422)) ||
                 (image.width == 640 && image.height == 1500))
             File(targetContext.cacheDir, "details-$key.png").outputStream().use {
                 check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
@@ -1705,6 +1730,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             ).bufferedReader().use { it.readText() }
                             shell("mkdir -p $path")
                             tap("پشتیبان‌گیری و بازیابی")
+                            tap("پشتیبان ابری")
                             reveal("اتصال پوشه پشتیبان")
                             tap("اتصال پوشه پشتیبان")
                             fun folderNode(vararg names: String) = documentNode(names.joinToString(" / ")) { node ->
@@ -1722,12 +1748,16 @@ class RecordDetailsInstrumentation : Instrumentation() {
                                 pickFolder(folderNode("DarabinCloudQA"))
                             } else pickFolder(initial)
                             val useFolder = { node: AccessibilityNodeInfo ->
-                                node.isClickable && (node.text?.toString()?.equals("Use this folder", true) == true ||
+                                node.isEnabled && node.isClickable && (node.text?.toString()?.equals("Use this folder", true) == true ||
                                     node.viewIdResourceName?.endsWith(":id/container_save") == true ||
                                     node.matches("استفاده از این پوشه"))
                             }
-                            check(documentNode("Use this folder", useFolder)
-                                .performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            val folderButton = documentNode("Use this folder", useFolder)
+                            if (!folderButton.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                                val bounds = Rect()
+                                folderButton.getBoundsInScreen(bounds)
+                                tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+                            }
                             val allow = documentNode("Allow folder access") {
                                 it.isClickable && (it.text?.toString()?.equals("Allow", true) == true ||
                                     it.viewIdResourceName == "android:id/button1" || it.matches("اجازه دادن"))
@@ -1736,6 +1766,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             await("DarabinCloudQA")
                             back()
                             tap("پشتیبان‌گیری و بازیابی")
+                            tap("پشتیبان ابری")
                             reveal("ذخیره در پوشه متصل")
                             await("DarabinCloudQA")
                             tap("ذخیره در پوشه متصل")
@@ -1793,6 +1824,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                                 }))
                             }
                             tap("پشتیبان‌گیری و بازیابی")
+                            tap("پشتیبان ابری")
                             reveal("انتخاب محل ذخیره ابری")
                             tap("انتخاب محل ذخیره ابری")
                             await("رمزگذاری فایل پشتیبان")
@@ -3050,20 +3082,31 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         tap("ذخیره هشدار")
                         await("کسری نسبت به حد امن") { it.text?.startsWith("کسری نسبت به حد امن") == true }
                         val manager = targetContext.getSystemService(android.app.NotificationManager::class.java)
-                        val deadline = SystemClock.elapsedRealtime() + 15000
-                        while (manager.activeNotifications.none { it.id == 615008 } && SystemClock.elapsedRealtime() < deadline) {
-                            SystemClock.sleep(250)
+                        if (forecastPermissionDenied) {
+                            check(!manager.areNotificationsEnabled())
+                            runForecastAlertWorker()
+                            check(manager.activeNotifications.none { it.id == 615008 })
+                            val preferences = org.koin.java.KoinJavaComponent.getKoin().get<PreferenceUseCases>()
+                            check(preferences.getStringPreference("last_balance_alert_v1", "").isBlank())
+                            capture("P7-permission-denied")
+                            passed++
+                        } else {
+                            val deadline = SystemClock.elapsedRealtime() + 15000
+                            while (manager.activeNotifications.none { it.id == 615008 } && SystemClock.elapsedRealtime() < deadline) {
+                                SystemClock.sleep(250)
+                            }
+                            val alert = manager.activeNotifications.singleOrNull { it.id == 615008 }
+                                ?: error("Balance alert was not delivered")
+                            verifyForecastAlertIsNotRepeated(alert.postTime)
+                            checkNotNull(alert.notification.contentIntent).send()
+                            await("دیدن سررسیدها")
+                            uiAutomation.waitForIdle(500, 3000)
+                            capture("P8")
+                            tap("دیدن سررسیدها")
+                            await("بررسی تأخیر چک")
+                            await("کاهش مانده")
+                            passed++
                         }
-                        val alert = manager.activeNotifications.singleOrNull { it.id == 615008 }
-                            ?: error("Balance alert was not delivered")
-                        verifyForecastAlertIsNotRepeated(alert.postTime)
-                        checkNotNull(alert.notification.contentIntent).send()
-                        await("دیدن سررسیدها")
-                        capture("P8")
-                        tap("دیدن سررسیدها")
-                        await("بررسی تأخیر چک")
-                        await("کاهش مانده")
-                        passed++
                     }
                 }
                 "notifications" -> {

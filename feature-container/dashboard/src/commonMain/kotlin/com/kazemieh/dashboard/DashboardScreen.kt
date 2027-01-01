@@ -400,13 +400,14 @@ fun DashboardScreen(
                 SheetFrame(
                     title = stringResource(Res.string.sms_duplicate_title),
                     onDismiss = dismiss,
-                    primaryButtonText = stringResource(Res.string.sms_duplicate_review),
-                    onPrimaryClick = review,
-                    secondaryButtonText = stringResource(Res.string.sms_duplicate_ignore),
-                    onSecondaryClick = {
+                    closeAtEnd = true,
+                    primaryButtonText = stringResource(Res.string.sms_duplicate_ignore),
+                    onPrimaryClick = {
                         dismiss()
                         viewModel.onIntent(DashboardIntent.IgnoreSmsDraft(match.draft))
-                    }
+                    },
+                    secondaryButtonText = stringResource(Res.string.sms_duplicate_review),
+                    onSecondaryClick = review
                 ) {
                     FintrackCard(tone = CardTone.Error, padding = 14.dp) {
                         FintrackBodyMediumText(
@@ -414,7 +415,9 @@ fun DashboardScreen(
                             color = MaterialTheme.colorScheme.error
                         )
                     }
-                    TxRowMinimal(item = match.previous, onClick = review)
+                    FintrackCard(Modifier.fillMaxWidth().padding(top = 12.dp), padding = 0.dp) {
+                        TxRowMinimal(item = match.previous, onClick = review)
+                    }
                 }
             }
 

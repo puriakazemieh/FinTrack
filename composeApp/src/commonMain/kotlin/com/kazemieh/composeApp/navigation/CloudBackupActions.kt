@@ -13,14 +13,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackInlineFeedback
-import com.kazemieh.designsystem.component.FintrackTitleSmallText
-import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordRow
 import com.kazemieh.designsystem.component.surface.SheetFrame
 import fintrack.core.designsystem.generated.resources.*
@@ -33,11 +32,20 @@ internal fun CloudBackupActions(
     onSave: (CloudBackupTarget) -> Unit
 ) {
     val enabled = !busy && !cloud.busy
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        FintrackTitleSmallText(stringResource(Res.string.cloud_backup_title))
-        FintrackBodyMediumText(stringResource(Res.string.cloud_backup_providers),
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        RecordGroup(inset = false) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column {
+        RecordRow(
+            stringResource(Res.string.cloud_backup_title),
+            onClick = if (enabled) ({ expanded = !expanded }) else null
+        ) {
+            cloud.folderName?.let { FintrackBodyMediumText(it, maxLines = 1) }
+        }
+        if (expanded) {
+            FintrackBodyMediumText(
+                stringResource(Res.string.cloud_backup_providers),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             RecordRow(stringResource(Res.string.cloud_backup_connect), onClick = cloud.connect.takeIf { enabled }) {
                 cloud.folderName?.let { FintrackBodyMediumText(it, maxLines = 1) }
             }

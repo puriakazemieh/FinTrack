@@ -31,17 +31,18 @@ fun BalanceTrend(changes: List<Long>) {
         Res.string.recent_balance_trend,
         MoneyFormatter.format(changes.last(), currency = LocalCurrency.current, showPositiveSign = true).withLRM()
     )
-    Canvas(Modifier.fillMaxWidth().height(80.dp).padding(vertical = 6.dp)
+    Canvas(Modifier.fillMaxWidth().height(80.dp).padding(top = 1.dp, bottom = 6.dp)
         .semantics { contentDescription = summary }) {
         val min = changes.min().toDouble()
         val range = changes.max().toDouble() - min
         val line = Path()
         val radius = 4.dp.toPx()
         val width = size.width - 2 * radius
+        val plotHeight = (size.height - 12.dp.toPx()).coerceAtLeast(0f)
         var end = Offset.Zero
         changes.forEachIndexed { index, value ->
             val x = radius + width * index / changes.lastIndex
-            val y = if (range == 0.0) size.height / 2 else size.height * (1 - ((value - min) / range).toFloat())
+            val y = if (range == 0.0) plotHeight / 2 else plotHeight * (1 - ((value - min) / range).toFloat())
             if (index == 0) line.moveTo(x, y) else line.lineTo(x, y)
             end = Offset(x, y)
         }

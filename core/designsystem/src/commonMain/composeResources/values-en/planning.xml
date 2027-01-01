@@ -99,7 +99,7 @@
     <string name="plan_standard">Standard</string>
     <string name="plan_rial_title">Switch to rial</string>
     <string name="plan_rial_factor">One toman</string>
-    <string name="plan_rial_hint">Amounts are converted to rial without changing their value.</string>
+    <string name="plan_rial_hint">Existing amounts are converted to rial too.</string>
     <string name="plan_advisor">Advisor settings</string>
     <string name="plan_device">On-device analysis</string>
     <string name="plan_cloud">Cloud analysis</string>

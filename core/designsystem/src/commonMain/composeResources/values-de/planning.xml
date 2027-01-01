@@ -99,7 +99,7 @@
     <string name="plan_standard">Standard</string>
     <string name="plan_rial_title">Auf Rial umstellen</string>
     <string name="plan_rial_factor">Ein Toman</string>
-    <string name="plan_rial_hint">Beträge werden wertgleich in Rial umgerechnet.</string>
+    <string name="plan_rial_hint">Auch bisherige Beträge werden in Rial umgerechnet.</string>
     <string name="plan_advisor">Beratereinstellungen</string>
     <string name="plan_device">Lokale Analyse</string>
     <string name="plan_cloud">Cloud-Analyse</string>

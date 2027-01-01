@@ -1152,6 +1152,14 @@
     <string name="notif_channel_debt">Mahnung von Schulden und Forderungen</string>
     <string name="notif_channel_desc">Ankündigungen des Fintrak-Programms</string>
     <string name="notif_action_register">Schnelle Aufzeichnung</string>
+    <string name="sms_review_title">Bank-SMS</string>
+    <string name="sms_withdrawal_draft">Entwurf für Abbuchung • %1$s</string>
+    <string name="sms_deposit_draft">Entwurf für Einzahlung • %1$s</string>
+    <string name="sms_review_time">SMS-Zeit</string>
+    <string name="sms_review_not_posted">Der Betrag wurde noch nicht abgebucht. Prüfe zuerst Betrag und Konto.</string>
+    <string name="sms_review_deposit_not_posted">Der Betrag wurde noch nicht gutgeschrieben. Prüfe zuerst Betrag und Konto.</string>
+    <string name="sms_confirm_expense">Ausgabe bestätigen und erfassen</string>
+    <string name="sms_confirm_income">Einnahme bestätigen und erfassen</string>
     <string name="sms_restore_pending">Zurück zu offenen SMS</string>
     <string name="sms_restore_failed">Die SMS konnte nicht wiederhergestellt werden. Versuche es erneut.</string>
     <string name="notif_action_ignore">Nichtbeachtung</string>

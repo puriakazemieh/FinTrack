@@ -31,7 +31,6 @@ import com.kazemieh.category.ui.list.CategoryFilterSelectionContent
 import com.kazemieh.common.DateFilterType
 import com.kazemieh.common.model.ToolFeature
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.designsystem.LocalAppTheme
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
@@ -77,7 +76,7 @@ fun TransactionFilterBottomSheet(
         sub = stringResource(Res.string.msg_filters_combined),
         onDismiss = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        scrimColor = if (LocalAppTheme.current.isDark) DesignEffects.darkFilterScrim else DesignEffects.filterScrim,
+        scrimColor = DesignEffects.filterScrim,
         gesturesEnabled = false,
         showScrimInStatusBar = true,
         isFullScreen = true,

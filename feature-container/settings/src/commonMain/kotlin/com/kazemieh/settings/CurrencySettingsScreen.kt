@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -164,6 +165,7 @@ fun CurrencySettingsScreen(
                             listOf(Res.string.plan_rial_factor to 10L,
                                 Res.string.currency_toman_full to total,
                                 Res.string.currency_rial_full to total * 10L).forEachIndexed { index, (label, value) ->
+                                if (index > 0) HorizontalDivider()
                                 val unit = stringResource(label)
                                 RecordRow(if (index == 0) unit else stringResource(Res.string.label_balance) + " • " + unit) {
                                     FintrackBodyMediumText(if (index > 0 && LocalHideBalance.current) "••••••"

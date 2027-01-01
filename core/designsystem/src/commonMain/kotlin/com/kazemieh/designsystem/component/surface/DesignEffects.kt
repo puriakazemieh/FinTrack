@@ -28,9 +28,7 @@ object DesignEffects {
 
     val sheetScrim = Color(0x8009201F)
     val filterScrim = Color(0x77001A17)
-    // Match the Pen composite on the dark status inset, where Compose rounds differently.
-    val darkFilterScrim = Color(0x80001817)
-    val trendFill = Brush.verticalGradient(listOf(Color(0x00C4FA82), Color(0x55C4FA82)))
+    val trendFill = Brush.verticalGradient(listOf(Color(0x55C4FA82), Color(0x00C4FA82)))
 }
 
 /** Close a copy so the stroke never includes the bottom and side edges. */

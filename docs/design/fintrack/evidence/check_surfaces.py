@@ -61,10 +61,10 @@ with (design / "screens.csv").open(encoding="utf-8-sig") as source:
 tokens = project / "core/designsystem/src/commonMain/kotlin/com/kazemieh/designsystem/component/surface/DesignEffects.kt"
 if set(scrims) != {"filterScrim", "sheetScrim"} or any(len(s) != 1 for s in scrims.values()) or len(fills) != 1:
     raise SystemExit("Review new design effects before accepting UI tokens")
-start, end = next(iter(fills))
+bottom, top = next(iter(fills))
 allowed = [f"val {name} = Color({next(iter(values))})" for name, values in scrims.items()]
-allowed.append("val darkFilterScrim = Color(0x80001817)")  # Match the rendered Pen composite on Android.
-allowed.append(f"val trendFill = Brush.verticalGradient(listOf(Color({start}), Color({end})))")
+# The exported Pen frame draws these stops from bottom to top.
+allowed.append(f"val trendFill = Brush.verticalGradient(listOf(Color({top}), Color({bottom})))")
 scanned = set()
 for module in ("app", "composeApp", "core", "feature-container", "feature-share"):
     for file in (project / module).rglob("*"):

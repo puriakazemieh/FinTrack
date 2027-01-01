@@ -125,9 +125,9 @@ fun BackupRestoreScreen(
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
                 item { BackupStatus(state, lastLocalBackup) }
-                item { cloudBackup() }
                 item {
-                    RecordGroup(inset = false) {
+                    RecordGroup {
+                        cloudBackup()
                         RecordSwitch(stringResource(Res.string.sync_server_enable), state.isServerSyncEnabled) { openServer() }
                     }
                 }
