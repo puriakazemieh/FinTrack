@@ -1,5 +1,7 @@
 package com.kazemieh.transaction.ui.add
 
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
+
 import com.kazemieh.designsystem.component.surface.recordDetailsHeader
 import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import com.kazemieh.designsystem.DesignIcons
@@ -62,10 +64,7 @@ import com.kazemieh.common.model.SmsDraft
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.FintrackBlue
-import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
-import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
@@ -75,8 +74,6 @@ import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.component.surface.AddFrame
 import com.kazemieh.designsystem.component.surface.DesignEffects
 import com.kazemieh.designsystem.component.surface.FintrackCard
-import com.kazemieh.designsystem.component.surface.FrequentChipItem
-import com.kazemieh.designsystem.component.surface.FrequentChipsRow
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordInput
 import com.kazemieh.designsystem.component.surface.RecordRow
@@ -107,10 +104,8 @@ import fintrack.core.designsystem.generated.resources.hint_transaction_descripti
 import fintrack.core.designsystem.generated.resources.label_calculator
 import fintrack.core.designsystem.generated.resources.label_char_count_limit
 import fintrack.core.designsystem.generated.resources.label_done
-import fintrack.core.designsystem.generated.resources.label_most_used
 import fintrack.core.designsystem.generated.resources.label_note
 import fintrack.core.designsystem.generated.resources.label_related_persons
-import fintrack.core.designsystem.generated.resources.label_tag_prefix
 import fintrack.core.designsystem.generated.resources.label_to
 import fintrack.core.designsystem.generated.resources.review_expense_category
 import fintrack.core.designsystem.generated.resources.review_expense_time
@@ -552,18 +547,27 @@ private fun ColumnScope.AddTransactionContent(
                         value = state.category?.name ?: stringResource(Res.string.select_category),
                         error = state.isCategoryError
                     ) { pick(AddTransactionSheet.CategoryPicker) }
+                    if (!showKeypad) RecordQuickChoices(state.mostUsedCategories, { it.name }, { it.id == state.category?.id }) {
+                        dispatch(AddTransactionIntent.SetCategory(it))
+                    }
                 }
                 EntryChoice(
                     label = stringResource(if (transfer) Res.string.entry_from else Res.string.entry_source),
                     value = state.source?.name ?: stringResource(Res.string.select_source),
                     error = state.isSourceError
                 ) { pick(AddTransactionSheet.SourcePicker) }
+                if (!showKeypad) RecordQuickChoices(state.mostUsedSources, { it.name }, { it.id == state.source?.id }) {
+                    dispatch(AddTransactionIntent.SetSource(it))
+                }
                 if (transfer) {
                     EntryChoice(
                         label = stringResource(Res.string.label_to),
                         value = state.sourceEnd?.name ?: stringResource(Res.string.select_source),
                         error = state.isSourceEndError
                     ) { pick(AddTransactionSheet.SourceEndPicker) }
+                    if (!showKeypad) RecordQuickChoices(state.mostUsedSources, { it.name }, { it.id == state.sourceEnd?.id }) {
+                        dispatch(AddTransactionIntent.SetSourceEnd(it))
+                    }
                     TransferFeeField(state, onIntent)
                 }
                 EntryChoice(
@@ -578,46 +582,6 @@ private fun ColumnScope.AddTransactionContent(
 
         if (state.relatedSmsDrafts.isNotEmpty()) item { RelatedDrafts(state, onIntent) }
 
-        if (!transfer && state.mostUsedCategories.isNotEmpty()) item {
-            FrequentChipsRow(
-                items = state.mostUsedCategories.take(3).map { category ->
-                    FrequentChipItem(
-                        category, category.name,
-                        colors.firstOrNull { it.id == category.colorId }?.color ?: FintrackGreen,
-                        category.id == state.category?.id
-                    )
-                },
-                onItemClick = { dispatch(AddTransactionIntent.SetCategory(it)) }
-            )
-        }
-        if (state.mostUsedSources.isNotEmpty()) {
-            val destinations = if (transfer) listOf(false, true) else listOf(false)
-            destinations.forEach { destination ->
-                item(key = if (destination) "toShortcuts" else "fromShortcuts") {
-                    val selected = if (destination) state.sourceEnd else state.source
-                    FrequentChipsRow(
-                        label = stringResource(when {
-                            destination -> Res.string.label_to
-                            transfer -> Res.string.entry_from
-                            else -> Res.string.label_most_used
-                        }),
-                        items = state.mostUsedSources.take(3).map { source ->
-                            FrequentChipItem(
-                                source, source.name,
-                                colors.firstOrNull { it.id == source.colorId }?.color ?: FintrackBlue,
-                                source.id == selected?.id
-                            )
-                        },
-                        onItemClick = { source ->
-                            dispatch(
-                                if (destination) AddTransactionIntent.SetSourceEnd(source)
-                                else AddTransactionIntent.SetSource(source)
-                            )
-                        }
-                    )
-                }
-            }
-        }
         if (state.oldTransaction == null) {
             item(key = "balanceNote") { TransactionBalanceNote(state) }
         }
@@ -636,11 +600,21 @@ private fun ColumnScope.AddTransactionContent(
                     value = state.persons.orEmpty().joinToString(" · ") { it.name }
                         .ifEmpty { stringResource(Res.string.btn_add_person) }
                 ) { pick(AddTransactionSheet.PersonPicker) }
+                RecordQuickChoices(state.mostUsedPersons, { it.name }, { p -> state.persons.orEmpty().any { it.id == p.id } }) { person ->
+                    val current = state.persons.orEmpty()
+                    val saved = current.firstOrNull { it.id == person.id }
+                    dispatch(AddTransactionIntent.SetPerson(if (saved == null) current + person else current - saved))
+                }
                 EntryChoice(
                     label = stringResource(Res.string.tags),
                     value = state.tags.orEmpty().joinToString(" · ") { it.name }
                         .ifEmpty { stringResource(Res.string.btn_add_tag) }
                 ) { pick(AddTransactionSheet.TagPicker) }
+                RecordQuickChoices(state.mostUsedTags, { it.name }, { t -> state.tags.orEmpty().any { it.id == t.id } }) { tag ->
+                    val current = state.tags.orEmpty()
+                    val saved = current.firstOrNull { it.id == tag.id }
+                    dispatch(AddTransactionIntent.SetTags(if (saved == null) current + tag else current - saved))
+                }
                 RecordInput(
                     label = stringResource(Res.string.label_note),
                     value = state.description,
@@ -661,34 +635,8 @@ private fun ColumnScope.AddTransactionContent(
                 }
             }
         }
-        if (state.mostUsedPersons.isNotEmpty()) item {
-            FrequentChipsRow(
-                items = state.mostUsedPersons.take(3).map { person ->
-                    FrequentChipItem(person, person.name, FintrackGreen, state.persons.orEmpty().any { it.id == person.id })
-                },
-                onItemClick = { person ->
-                    val current = state.persons.orEmpty()
-                    val existing = current.find { it.id == person.id }
-                    dispatch(AddTransactionIntent.SetPerson(if (existing == null) current + person else current - existing))
-                }
-            )
-        }
-        if (state.mostUsedTags.isNotEmpty()) item {
-            FrequentChipsRow(
-                items = state.mostUsedTags.take(3).map { tag ->
-                    FrequentChipItem(
-                        tag, stringResource(Res.string.label_tag_prefix, tag.name),
-                        colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue,
-                        state.tags.orEmpty().any { it.id == tag.id }
-                    )
-                },
-                onItemClick = { tag ->
-                    val current = state.tags.orEmpty()
-                    val existing = current.find { it.id == tag.id }
-                    dispatch(AddTransactionIntent.SetTags(if (existing == null) current + tag else current - existing))
-                }
-            )
-        }
+
+
         item(key = "attachments") {
             RecordGroup {
                 TransactionAttachment(state.photoBytes) { onIntent(AddTransactionIntent.SetPhoto(it)) }

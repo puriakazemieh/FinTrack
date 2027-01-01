@@ -1,0 +1,7 @@
+<resources>
+    <string name="number_clear">Leeren</string>
+    <string name="number_toggle_sign">Vorzeichen ändern</string>
+    <string name="form_required_fields">Fülle diese Felder aus: %1$s</string>
+    <string name="form_invalid_number">Gib einen gültigen Wert für %1$s ein.</string>
+    <string name="number_digit_key">Ziffer %1$s</string>
+</resources>

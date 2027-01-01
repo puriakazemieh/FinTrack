@@ -1,41 +1,30 @@
 package com.kazemieh.debt.ui.add
 
+import com.kazemieh.designsystem.component.surface.requiredFormFields
+
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
 import com.kazemieh.common.model.DebtType
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.persiandatetime.extensions.toEpochMilliseconds
-import com.kazemieh.common.persiandatetime.extensions.toDateString
 import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
-import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.FintrackBlue
-import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.*
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.surface.*
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
-import com.kazemieh.designsystem.picker.FinTrackIcons
-import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.jalali.JalaliCalendar
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.person.ui.list.PersonPickerSingleBottomSheet
@@ -46,7 +35,6 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import androidx.compose.foundation.layout.Row
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -103,7 +91,6 @@ fun AddDebtBottomSheet(
     val showTimePicker = remember { mutableStateOf(false) }
     var showReminderOptions by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
-    val colors = FinTrackPickerColors.rainbow()
     val calendar = com.kazemieh.designsystem.LocalCalendarSystem.current
     fun dateText(timestamp: Long) = com.kazemieh.designsystem.formatCalendarDate(timestamp, calendar).replace(" / ", " ")
     fun preparePicker() {
@@ -126,7 +113,11 @@ fun AddDebtBottomSheet(
             }),
             primaryLabel = stringResource(Res.string.save_),
             feedbackText = saveError?.asString(),
-            primaryEnabled = !state.isLoading && state.person?.id != null && (state.amount.toLongOrNull() ?: 0) > 0,
+            primaryEnabled = !state.isLoading,
+            validationMessage = requiredFormFields(
+                ((state.amount.toLongOrNull() ?: 0) > 0) to Res.string.debt_amount,
+                (state.person?.id != null) to Res.string.person_name
+            ),
             isLoading = state.isLoading,
             onPrimaryClick = {
                 saveError = null
@@ -152,7 +143,7 @@ fun AddDebtBottomSheet(
                         onAmountChange = { viewModel.onIntent(AddDebtIntent.SetAmount(it)) },
                         label = stringResource(Res.string.debt_amount),
                         autoFocus = false,
-                        required = false,
+                        required = true,
                         verticalPadding = 0.dp,
                         suffixLabel = if (state.debtId != null) localizedCurrencyUnit(com.kazemieh.money.Currency.valueOf(state.currencyCode)) else null,
                         onCalcClick = { showCalculator = true }
@@ -162,12 +153,13 @@ fun AddDebtBottomSheet(
                 item {
                     RecordGroup {
                         DebtTypeSelector(state.type) { viewModel.onIntent(AddDebtIntent.SetType(it)) }
-                        RecordRow(stringResource(Res.string.person_name), onClick = {
+                        RecordRow(stringResource(Res.string.person_name), required = true, onClick = {
                             preparePicker()
                             showPersonPicker = true
                         }) {
                             FintrackBodyMediumText(state.person?.name ?: stringResource(Res.string.person_choose))
                         }
+                        RecordQuickChoices(state.mostUsedPersons, { it.name }, { state.person?.id == it.id }) { viewModel.onIntent(AddDebtIntent.SetPerson(it)) }
                         RecordRow(stringResource(Res.string.debt_form_due), onClick = {
                             preparePicker()
                             showDueDatePicker.value = true
@@ -187,6 +179,7 @@ fun AddDebtBottomSheet(
                         }) {
                             FintrackBodyMediumText(state.source?.name ?: stringResource(Res.string.select_source))
                         }
+                        RecordQuickChoices(state.mostUsedSources, { it.name }, { state.source?.id == it.id }) { viewModel.onIntent(AddDebtIntent.SetSource(it)) }
                         RecordRow(stringResource(Res.string.reminder), onClick = {
                             preparePicker()
                             showReminderOptions = !showReminderOptions
@@ -229,12 +222,17 @@ fun AddDebtBottomSheet(
                         }) {
                             FintrackBodyMediumText(state.category?.name ?: stringResource(Res.string.select_category))
                         }
+                        RecordQuickChoices(state.mostUsedCategories, { it.name }, { state.category?.id == it.id }) { viewModel.onIntent(AddDebtIntent.SetCategory(it)) }
                         RecordRow(stringResource(Res.string.tags), onClick = {
                             preparePicker()
                             showTagPicker = true
                         }) {
                             FintrackBodyMediumText(state.tags.joinToString { it.name }
                                 .ifBlank { stringResource(Res.string.btn_add_tag) })
+                        }
+                        RecordQuickChoices(state.mostUsedTags, { it.name }, { item -> state.tags.any { it.id == item.id } }) { tag ->
+                            val selected = state.tags.firstOrNull { it.id == tag.id }
+                            viewModel.onIntent(AddDebtIntent.SetTags(if (selected == null) state.tags + tag else state.tags - selected))
                         }
                         if (state.dueDate != null && !state.reminderEnabled) {
                             TextButton(onClick = { viewModel.onIntent(AddDebtIntent.SetDueDate(null)) }) {
@@ -244,79 +242,7 @@ fun AddDebtBottomSheet(
                     }
                 }
 
-                if (state.mostUsedPersons.isNotEmpty()) item {
-                    RecordGroup {
-                        FrequentChipsRow(
-                            items = state.mostUsedPersons.take(3).map { person ->
-                                FrequentChipItem(
-                                    value = person,
-                                    label = person.name,
-                                    color = FintrackGreen,
-                                    isSelected = state.person?.id == person.id
-                                )
-                            },
-                            onItemClick = {
-                                focusManager.clearFocus()
-                                viewModel.onIntent(AddDebtIntent.SetPerson(it))
-                            }
-                        )
-                    }
-                }
-                if (state.mostUsedSources.isNotEmpty()) item {
-                    RecordGroup {
-                        FrequentChipsRow(
-                            items = state.mostUsedSources.take(3).map { source ->
-                                FrequentChipItem(
-                                    value = source,
-                                    label = source.name,
-                                    color = colors.firstOrNull { it.id == source.colorId }?.color ?: FintrackBlue,
-                                    isSelected = state.source?.id == source.id
-                                )
-                            },
-                            onItemClick = {
-                                focusManager.clearFocus()
-                                viewModel.onIntent(AddDebtIntent.SetSource(it))
-                            }
-                        )
-                    }
-                }
-                item {
-                    RecordGroup(inset = false) {
-                        FrequentChipsRow(
-                            items = state.mostUsedCategories.take(3).map { category ->
-                                FrequentChipItem(
-                                    value = category,
-                                    label = category.name,
-                                    color = colors.firstOrNull { it.id == category.colorId }?.color ?: FintrackGreen,
-                                    isSelected = state.category?.id == category.id
-                                )
-                            },
-                            onItemClick = {
-                                focusManager.clearFocus()
-                                viewModel.onIntent(AddDebtIntent.SetCategory(it))
-                            }
-                        )
-                    }
-                }
-                item {
-                    FrequentChipsRow(
-                        items = state.mostUsedTags.take(3).map { tag ->
-                            FrequentChipItem(
-                                value = tag,
-                                label = stringResource(Res.string.label_tag_prefix, tag.name),
-                                color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue,
-                                isSelected = state.tags.any { it.id == tag.id }
-                            )
-                        },
-                        onItemClick = { tag ->
-                            focusManager.clearFocus()
-                            val tags = if (state.tags.any { it.id == tag.id }) {
-                                state.tags.filterNot { it.id == tag.id }.toSet()
-                            } else state.tags + tag
-                            viewModel.onIntent(AddDebtIntent.SetTags(tags))
-                        }
-                    )
-                }
+
             }
         }
 

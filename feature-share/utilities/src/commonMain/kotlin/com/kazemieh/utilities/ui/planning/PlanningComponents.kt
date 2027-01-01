@@ -1,9 +1,10 @@
 package com.kazemieh.utilities.ui.planning
 
+import com.kazemieh.designsystem.component.surface.RecordInput
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -66,12 +67,13 @@ internal fun PlanRow(title: String, value: String = "", sub: String? = null, cli
 
 @Composable
 internal fun PlanField(label: String, text: String, number: Boolean = false, change: (String) -> Unit) {
-    OutlinedTextField(text, { next ->
-        if (!number) change(next.take(100))
-        else if (next.length <= 19 && next.all { it.isDigit() }) change(next.map { it.digitToInt() }.joinToString(""))
-    }, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Number else KeyboardType.Text))
+    if (number) {
+        RecordInput(label, text, keyboard = KeyboardType.Number, onChange = change)
+    } else {
+        OutlinedTextField(text, { change(it.take(100)) }, label = { Text(label) },
+            singleLine = true, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium)
+    }
+
 }
 
 @Composable

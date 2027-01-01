@@ -1,5 +1,17 @@
 package com.kazemieh.designsystem.component
 
+import androidx.compose.ui.unit.dp
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import fintrack.core.designsystem.generated.resources.amount
+import org.jetbrains.compose.resources.stringResource
+
+import com.kazemieh.designsystem.component.surface.NumberEntrySheet
+import com.kazemieh.designsystem.component.surface.rememberNumberEntryState
+import com.kazemieh.designsystem.component.surface.rememberOpenNumberEntry
+import com.kazemieh.designsystem.component.surface.RecordGroup
+
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -74,6 +86,28 @@ fun FintrackOutlinedTextField(
         keyboardOptions
     }
 
+    if (!readOnly && finalKeyboardOptions.keyboardType in setOf(KeyboardType.Number, KeyboardType.Decimal, KeyboardType.Phone)) {
+        val entry = rememberNumberEntryState()
+        val open = rememberOpenNumberEntry(entry)
+        RecordGroup {
+            androidx.compose.foundation.layout.Row(
+                modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(enabled = enabled, onClick = open),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
+            ) {
+                label?.invoke()
+                if (value.isEmpty()) placeholder?.invoke()
+                else FintrackBodyMediumText(visualTransformation.filter(AnnotatedString(value)).text.text)
+            }
+        }
+        NumberEntrySheet(entry, stringResource(fintrack.core.designsystem.generated.resources.Res.string.amount),
+            value, onValueChange, fractional = finalKeyboardOptions.keyboardType == KeyboardType.Decimal,
+            signed = isPrice, calculator = !isFourDigitGroup && finalKeyboardOptions.keyboardType != KeyboardType.Phone,
+            groupDigits = finalKeyboardOptions.keyboardType != KeyboardType.Phone,
+            phonePrefix = finalKeyboardOptions.keyboardType == KeyboardType.Phone)
+        return
+    }
+
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -139,14 +173,14 @@ class NumberCommaTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val originalText = text.text
         val transformedText = originalText.toPersianPrice()
-        
+
         return TransformedText(
             text = AnnotatedString(transformedText),
             offsetMapping = object : OffsetMapping {
                 override fun originalToTransformed(offset: Int): Int {
                     if (offset <= 0) return 0
                     if (offset >= originalText.length) return transformedText.length
-                    
+
                     var result = offset
                     for (i in 1 until originalText.length) {
                         if ((originalText.length - i) % 3 == 0) {
@@ -159,7 +193,7 @@ class NumberCommaTransformation : VisualTransformation {
                 override fun transformedToOriginal(offset: Int): Int {
                     if (offset <= 0) return 0
                     if (offset >= transformedText.length) return originalText.length
-                    
+
                     var commasBefore = 0
                     for (i in 0 until offset) {
                         if (i < transformedText.length && transformedText[i] == ',') {

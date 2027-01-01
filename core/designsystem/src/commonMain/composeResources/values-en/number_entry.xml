@@ -1,0 +1,7 @@
+<resources>
+    <string name="number_clear">Clear</string>
+    <string name="number_toggle_sign">Change sign</string>
+    <string name="form_required_fields">Complete these fields: %1$s</string>
+    <string name="form_invalid_number">Enter a valid value for %1$s.</string>
+    <string name="number_digit_key">Digit %1$s</string>
+</resources>

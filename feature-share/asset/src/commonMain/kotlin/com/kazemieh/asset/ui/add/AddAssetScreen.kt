@@ -1,5 +1,13 @@
 package com.kazemieh.asset.ui.add
 
+import com.kazemieh.designsystem.component.surface.requiredFormFields
+import fintrack.core.designsystem.generated.resources.form_invalid_number
+import fintrack.core.designsystem.generated.resources.amount
+
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
+
+import com.kazemieh.designsystem.component.surface.rememberNumberEntryState
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,11 +37,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -57,15 +62,11 @@ import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.common.toSignedPersianPrice
 import com.kazemieh.designsystem.DesignIcons
-import com.kazemieh.designsystem.FintrackBlue
-import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackGreenDark
 import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.LocalCurrency
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
-import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.NumberCommaTransformation
@@ -75,7 +76,6 @@ import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.component.surface.AddFrame
-import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.RecordChoice
@@ -83,12 +83,9 @@ import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordInput
 import com.kazemieh.designsystem.component.surface.RecordRow
 import com.kazemieh.designsystem.component.surface.RecordSwitch
-import com.kazemieh.designsystem.component.surface.RemovableChip
-import com.kazemieh.designsystem.component.surface.SectionContainer
 import com.kazemieh.designsystem.component.surface.recordDetailsHeader
 import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import com.kazemieh.designsystem.formatCalendarDate
-import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.jalali.JalaliCalendar
 import com.kazemieh.money.Currency
@@ -136,7 +133,7 @@ fun AddAssetScreen(
     val now = remember { Clock.System.now().toEpochMilliseconds() }
     var purchaseDate by rememberSaveable(assetId) { mutableStateOf(if (isEdit) null else now) }
     val showDate = remember { mutableStateOf(false) }
-    val priceFocus = remember { FocusRequester() }
+    val priceEntry = rememberNumberEntryState()
     val calendar = LocalCalendarSystem.current
     val currency = LocalCurrency.current
     val selectedMarketRate = state.marketRates.firstOrNull { it.code == marketCode }
@@ -245,7 +242,14 @@ fun AddAssetScreen(
             showCloseAction = true,
             showHero = false,
             primaryLabel = stringResource(if (isEdit) Res.string.action_save else Res.string.record_save_asset),
-            primaryEnabled = canSave && !state.isSavingAsset && (!isEdit || existing != null),
+            primaryEnabled = !state.isSavingAsset && (!isEdit || existing != null),
+            validationMessage = requiredFormFields(
+                name.isNotBlank() to Res.string.label_asset_name,
+                (q.isFinite() && q > 0) to Res.string.label_quantity,
+                (price != null) to Res.string.label_unit_price,
+                (!registerTransaction || selectedCategory?.id != null) to Res.string.category,
+                (!registerTransaction || selectedSource?.id != null) to Res.string.source
+            ) ?: if (!canSave) stringResource(Res.string.form_invalid_number, stringResource(Res.string.amount)) else null,
             isLoading = state.isSavingAsset,
             feedbackText = if (state.assetSaveFailed) stringResource(Res.string.entity_save_failed) else null,
             onPrimaryClick = {
@@ -312,9 +316,8 @@ fun AddAssetScreen(
                 item {
                     LaunchedEffect(focusPrice) {
                         if (focusPrice) {
-                            priceFocus.requestFocus()
-                            withFrameNanos { }
-                            keyboard?.show()
+                            closeKeyboard()
+                            priceEntry.open()
                             focusPrice = false
                         }
                     }
@@ -333,6 +336,8 @@ fun AddAssetScreen(
                         }
                         RecordInput(
                             label = stringResource(Res.string.label_quantity),
+                            required = true,
+                            numberMaxLength = 12,
                             value = quantity,
                             placeholder = stringResource(Res.string.label_zero) + " " + quantityUnit,
                             keyboard = KeyboardType.Decimal,
@@ -342,17 +347,20 @@ fun AddAssetScreen(
                         RecordInput(
                             label = stringResource(if (quantityUnit == stringResource(Res.string.asset_unit_gram))
                                 Res.string.asset_price_per_gram else Res.string.label_unit_price),
+                            required = true,
                             value = purchasePrice,
                             placeholder = stringResource(Res.string.label_zero),
                             keyboard = KeyboardType.Number,
                             transformation = NumberCommaTransformation(),
-                            focus = priceFocus,
+                            numberEntryState = priceEntry,
+                            numberMaxLength = 12,
                             showKeyboardOnRowTap = true
                         ) { normalizeAssetNumber(it, fractional = false)?.let { value -> purchasePrice = value } }
                         RecordRow(stringResource(if (isBuy) Res.string.asset_payment_source else Res.string.asset_receiving_source),
-                            onClick = { closeKeyboard(); showSourcePicker = true }) {
+                            required = registerTransaction, onClick = { closeKeyboard(); showSourcePicker = true }) {
                             FintrackBodyMediumText(selectedSource?.name ?: stringResource(Res.string.select_source))
                         }
+                        RecordQuickChoices(state.mostUsedSources, { it.name }, { it.id == selectedSource?.id }) { selectedSource = it }
                         RecordRow(stringResource(if (isBuy) Res.string.asset_trade_date_buy else Res.string.asset_trade_date_sell),
                             onClick = { closeKeyboard(); showDate.value = true }) {
                             FintrackBodyMediumText(purchaseDate?.let {
@@ -369,15 +377,18 @@ fun AddAssetScreen(
                         if (marketCode == null || type == AssetType.CUSTOM) {
                             RecordInput(
                                 label = stringResource(Res.string.label_asset_name), value = name,
+                                required = true,
                                 placeholder = stringResource(Res.string.hint_asset_example_gold),
                                 showKeyboardOnRowTap = true
                             ) { name = it }
                         }
                         if (registerTransaction) {
-                            RecordRow(stringResource(Res.string.category),
+                            RecordRow(stringResource(Res.string.category), required = true,
                                 onClick = { closeKeyboard(); showCategoryPicker = true }) {
                                 FintrackBodyMediumText(selectedCategory?.name ?: stringResource(Res.string.select_category))
                             }
+                            val categories = if (isBuy) state.mostUsedExpenseCategories else state.mostUsedIncomeCategories
+                            RecordQuickChoices(categories, { it.name }, { it.id == selectedCategory?.id }) { selectedCategory = it }
                         }
                     }
                 }
@@ -427,108 +438,32 @@ fun AddAssetScreen(
                 }
                 if (!isEdit && registerTransaction) {
                     item {
-                        val categories = if (isBuy) state.mostUsedExpenseCategories else state.mostUsedIncomeCategories
-                        AssetFieldShortcuts(categories, selectedCategory, { it.name }) { selectedCategory = it }
-                        AssetFieldShortcuts(state.mostUsedSources, selectedSource, { it.name }) { selectedSource = it }
-                    }
-                    // Persons
-                    item {
-                        SectionContainer(
-                            title = stringResource(Res.string.label_related_persons),
-                            sub = stringResource(Res.string.title_person_management),
-                            onAddClick = { showPersonPicker = true },
-                            addLabel = stringResource(Res.string.btn_add_person)
-                        ) {
-                            selectedPersons.forEach { person ->
-                                RemovableChip(
-                                    label = person.name, color = FintrackGreen,
-                                    onRemove = {
-                                        selectedPersons =
-                                            selectedPersons.filter { it.id != person.id }
-                                                .toSet()
-                                    },
-                                    icon = {
-                                        Box(
-                                            modifier = Modifier.size(18.dp).clip(CircleShape)
-                                                .background(FintrackGreen),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            FintrackLabelSmallText(
-                                                text = person.name.take(1),
-                                                fontWeight = FontWeight.Bold,
-                                                color = FintrackGreenDark
-                                            )
-                                        }
-                                    }
-                                )
+                        RecordGroup {
+                            RecordRow(stringResource(Res.string.label_related_persons), onClick = { closeKeyboard(); showPersonPicker = true }) {
+                                FintrackBodyMediumText(selectedPersons.joinToString(" · ") { it.name }
+                                    .ifBlank { stringResource(Res.string.btn_add_person) })
                             }
-                        }
-                        if (state.mostUsedPersons.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(state.mostUsedPersons) { p ->
-                                    val selected = selectedPersons.contains(p)
-                                    Chip(
-                                        active = selected,
-                                        color = FintrackGreen,
-                                        onClick = {
-                                            selectedPersons =
-                                                if (selected) selectedPersons - p else selectedPersons + p
-                                        }
-                                    ) {
-                                        FintrackBodyMediumText(
-                                            text = p.name,
-                                            color = if (selected) FintrackGreen else surfaceColors.text
-                                        )
-                                    }
-                                }
+                            RecordQuickChoices(state.mostUsedPersons, { it.name },
+                                { choice -> selectedPersons.any { it.id == choice.id } }) { person ->
+                                val current = selectedPersons
+                                val chosen = current.firstOrNull { it.id == person.id }
+                                val updated = if (chosen == null) current + person else current - chosen
+                                selectedPersons = updated
                             }
                         }
                     }
-
-                    // Tags
                     item {
-                        SectionContainer(
-                            title = stringResource(Res.string.tags),
-                            sub = stringResource(Res.string.title_tag_management),
-                            onAddClick = { showTagPicker = true },
-                            addLabel = stringResource(Res.string.btn_add_tag)
-                        ) {
-                            val colors = FinTrackPickerColors.rainbow()
-                            selectedTags.forEach { tag ->
-                                val color = colors.firstOrNull { it.id == tag.colorId }?.color
-                                    ?: FintrackBlue
-                                RemovableChip(
-                                    label = stringResource(
-                                        Res.string.label_tag_prefix,
-                                        tag.name
-                                    ), color = color,
-                                    onRemove = {
-                                        selectedTags =
-                                            selectedTags.filter { it.id != tag.id }.toSet()
-                                    }
-                                )
+                        RecordGroup {
+                            RecordRow(stringResource(Res.string.tags), onClick = { closeKeyboard(); showTagPicker = true }) {
+                                FintrackBodyMediumText(selectedTags.joinToString(" · ") { it.name }
+                                    .ifBlank { stringResource(Res.string.btn_add_tag) })
                             }
-                        }
-                        if (state.mostUsedTags.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(state.mostUsedTags) { t ->
-                                    val selected = selectedTags.contains(t)
-                                    Chip(
-                                        active = selected,
-                                        color = FintrackGreen,
-                                        onClick = {
-                                            selectedTags =
-                                                if (selected) selectedTags - t else selectedTags + t
-                                        }
-                                    ) {
-                                        FintrackBodyMediumText(
-                                            text = t.name,
-                                            color = if (selected) FintrackGreen else surfaceColors.text
-                                        )
-                                    }
-                                }
+                            RecordQuickChoices(state.mostUsedTags, { it.name },
+                                { choice -> selectedTags.any { it.id == choice.id } }) { tag ->
+                                val current = selectedTags
+                                val chosen = current.firstOrNull { it.id == tag.id }
+                                val updated = if (chosen == null) current + tag else current - chosen
+                                selectedTags = updated
                             }
                         }
                     }
@@ -794,18 +729,6 @@ fun AssetTypePickerBottomSheet(
                 }
             }
             Spacer(Modifier.height(24.dp))
-        }
-    }
-}
-
-@Composable
-private fun <T> AssetFieldShortcuts(values: List<T>, selected: T?, label: (T) -> String, onClick: (T) -> Unit) {
-    if (values.isEmpty()) return
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(values) { value ->
-            Chip(active = value == selected, color = FintrackGreen, onClick = { onClick(value) }) {
-                FintrackBodyMediumText(label(value))
-            }
         }
     }
 }

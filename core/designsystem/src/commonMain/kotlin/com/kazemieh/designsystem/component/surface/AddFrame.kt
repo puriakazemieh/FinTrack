@@ -85,6 +85,7 @@ fun AddFrame(
     preventSwipeDismiss: Boolean = true,
     horizontalPadding: androidx.compose.ui.unit.Dp = LocalSpacing.current.pageInset,
     feedbackText: String? = null,
+    validationMessage: String? = null,
     isLoading: Boolean = false,
     primaryEnabled: Boolean = true,
     showBottomBar: Boolean = true,
@@ -96,6 +97,7 @@ fun AddFrame(
     // reaches its top edge. The first top-edge pull is consumed and arms dismissal;
     // a later, separate pull is handed to ModalBottomSheet. This keeps normal
     // scrolling stable while preserving the familiar pull-to-dismiss gesture.
+    var submitAttempted by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var dismissArmed by remember { mutableStateOf(false) }
     var consumedTopEdgePullInGesture by remember { mutableStateOf(false) }
     val keepSheetOpenConnection = remember {
@@ -231,7 +233,7 @@ fun AddFrame(
             }
 
             // Fixed CTA at bottom
-            feedbackText?.let {
+            (if (submitAttempted) validationMessage ?: feedbackText else feedbackText)?.let {
                 FintrackInlineFeedback(text = it, isError = true,
                     modifier = Modifier.padding(horizontal = horizontalPadding))
             }
@@ -269,7 +271,10 @@ fun AddFrame(
                 }
 
                 Button(
-                    onClick = onPrimaryClick,
+                    onClick = {
+                        submitAttempted = true
+                        if (validationMessage == null) onPrimaryClick()
+                    },
                     enabled = primaryEnabled && !isLoading,
                     modifier = Modifier
                         .weight(if (secondaryLabel != null || tertiaryLabel != null) 0.6f else 1f)

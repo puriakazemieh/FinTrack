@@ -104,7 +104,7 @@ fun EntityList(
     itemGroups: List<EntityItemGroup>? = null,
     dockAddButton: Boolean = false,
     onReorder: (() -> Unit)? = null,
-    onManage: (() -> Unit)? = null,
+    compactActions: Boolean = false,
     initialSelectionId: Long? = null,
     onConfirmItem: ((EntityItem) -> Unit)? = null,
     selectable: (EntityItem) -> Boolean = { true },
@@ -245,7 +245,7 @@ fun EntityList(
                                         item = item,
                                         mainColor = color,
                                         showActions = showActions,
-                                        compactActions = onManage != null,
+                                        compactActions = compactActions,
                                         onEdit = { onEditClick(item) },
                                         onDelete = { onDeleteClick(item) },
                                         onSetDefault = onSetDefaultClick?.let { callback -> { callback(item) } },
@@ -267,30 +267,7 @@ fun EntityList(
                                 }
                             }
                         }
-                        if (onReorder != null && query.isBlank()) {
-                            item {
-                                val palette = LocalFintrackColors.current
-                                val inset = LocalSpacing.current.pageInset
-                                Text(stringResource(Res.string.label_management),
-                                    Modifier.padding(horizontal = inset, vertical = 16.dp),
-                                    fontSize = 17.sp, fontWeight = FontWeight.Bold, color = palette.text)
-                                FintrackCard(Modifier.fillMaxWidth().padding(horizontal = inset), padding = if (onManage != null) 14.dp else 10.dp, onClick = onManage ?: onReorder) {
-                                    Row(Modifier.fillMaxWidth().heightIn(min = 42.dp),
-                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        Box(Modifier.size(42.dp).background(palette.accentSoft, RoundedCornerShape(17.dp)),
-                                            contentAlignment = Alignment.Center) {
-                                            Icon(if (onManage != null) DesignIcons.Settings2 else DesignIcons.GripVertical, null, Modifier.size(21.dp), tint = palette.accent)
-                                        }
-                                        Column(Modifier.weight(1f)) {
-                                            Text(stringResource(Res.string.record_manage), fontSize = 15.sp,
-                                                fontWeight = FontWeight.SemiBold, color = palette.text)
-                                            Text(title, fontSize = 12.sp, color = palette.text2)
-                                        }
-                                        Icon(DesignIcons.ChevronRight, null, tint = palette.text2)
-                                    }
-                                }
-                            }
-                        }
+
                     }
                 }
                 if (onConfirmItem != null) {

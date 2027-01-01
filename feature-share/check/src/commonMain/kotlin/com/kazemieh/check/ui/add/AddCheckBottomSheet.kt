@@ -1,5 +1,10 @@
 package com.kazemieh.check.ui.add
 
+import com.kazemieh.designsystem.component.surface.requiredFormFields
+import fintrack.core.designsystem.generated.resources.amount
+
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
+
 import com.kazemieh.designsystem.component.surface.RecordSwitch
 import com.kazemieh.designsystem.component.surface.RecordChoice
 import com.kazemieh.designsystem.component.surface.recordDetailsHeader
@@ -8,16 +13,12 @@ import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.LocalSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.kazemieh.designsystem.LocalCalendarSystem
@@ -28,14 +29,7 @@ import com.kazemieh.designsystem.component.PersianNumberTransformation
 import com.kazemieh.designsystem.component.surface.RecordInput
 import com.kazemieh.designsystem.component.surface.RecordRow
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
@@ -44,49 +38,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
 import com.kazemieh.common.model.CheckStatus
 import com.kazemieh.common.model.TransactionType
-import com.kazemieh.common.persiandatetime.extensions.toDateString
-import com.kazemieh.common.persiandatetime.extensions.toPersianDateTime
-import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.util.DateUtils
-import com.kazemieh.designsystem.FintrackBlue
-import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.surface.AddFrame
 import com.kazemieh.designsystem.component.surface.Chip
-import com.kazemieh.designsystem.component.surface.Field
-import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.LargeAmountCard
-import com.kazemieh.designsystem.component.surface.RemovableChip
-import com.kazemieh.designsystem.component.surface.SectionContainer
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
 import com.kazemieh.designsystem.component.picker.FintrackTimePickerBottomSheet
-import com.kazemieh.designsystem.picker.FinTrackIcons
-import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.jalali.JalaliCalendar
 import com.kazemieh.person.ui.list.PersonPickerSingleBottomSheet
 import com.kazemieh.tag.ui.list.TagPickerBottomSheet
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.*
-import kotlinx.datetime.Instant
-import kotlinx.datetime.TimeZone
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -128,8 +103,11 @@ fun AddCheckBottomSheet(
         AddFrame(
             title = stringResource(if (checkId == null) Res.string.list_create_check else Res.string.edit),
             primaryLabel = stringResource(Res.string.save_),
-            primaryEnabled = !state.isSaving && state.checkId == checkId && state.person?.id != null &&
-                (state.amount.toLongOrNull() ?: 0L) > 0L,
+            primaryEnabled = !state.isSaving && state.checkId == checkId,
+            validationMessage = requiredFormFields(
+                ((state.amount.toLongOrNull() ?: 0L) > 0L) to Res.string.amount,
+                (state.person?.id != null) to if (state.isIncoming) Res.string.check_issuer else Res.string.check_payee
+            ),
             isLoading = state.isSaving,
             feedbackText = if (state.saveFailed) stringResource(Res.string.entity_save_failed) else null,
             onPrimaryClick = { viewModel.onIntent(AddCheckIntent.Submit) },
@@ -149,9 +127,9 @@ fun AddCheckBottomSheet(
                     LargeAmountCard(
                         amount = state.amount,
                         onAmountChange = { viewModel.onIntent(AddCheckIntent.SetAmount(it)) },
-                        onCalcClick = null,
+                        onCalcClick = { open(AddCheckSheet.Calculator) },
                         autoFocus = false,
-                        required = false,
+                        required = true,
                         verticalPadding = 10.dp,
                         suffixLabel = if (checkId == null) null else localizedCurrencyUnit(com.kazemieh.money.Currency.valueOf(state.currencyCode))
                     )
@@ -163,21 +141,24 @@ fun AddCheckBottomSheet(
                             label = stringResource(Res.string.check_serial_number),
                             value = state.serialNumber,
                             keyboard = KeyboardType.Number,
+                            numberMaxLength = 32,
                             transformation = PersianNumberTransformation(),
                             placeholder = stringResource(Res.string.label_optional),
                             showKeyboardOnRowTap = true,
                             onChange = { viewModel.onIntent(AddCheckIntent.SetSerialNumber(it)) }
                         )
                         RecordRow(stringResource(if (state.isIncoming) Res.string.check_issuer else Res.string.check_payee),
-                            onClick = { open(AddCheckSheet.PersonPicker) }) {
+                            required = true, onClick = { open(AddCheckSheet.PersonPicker) }) {
                             FintrackBodyMediumText(state.person?.name ?: stringResource(Res.string.person_choose))
                         }
+                        RecordQuickChoices(state.mostUsedPersons, { it.name }, { state.person?.id == it.id }) { viewModel.onIntent(AddCheckIntent.SetPerson(it)) }
                         RecordRow(stringResource(Res.string.check_collection_date), onClick = { open(AddCheckSheet.DueDatePicker) }) {
                             FintrackBodyMediumText(dateString(state.dueDate))
                         }
                         RecordRow(stringResource(Res.string.entry_source), onClick = { open(AddCheckSheet.SourcePicker) }) {
                             FintrackBodyMediumText(state.source?.name ?: stringResource(Res.string.select_source))
                         }
+                        RecordQuickChoices(state.mostUsedSources, { it.name }, { state.source?.id == it.id }) { viewModel.onIntent(AddCheckIntent.SetSource(it)) }
                         RecordRow(stringResource(Res.string.reminder),
                             onClick = { showReminderSettings = !showReminderSettings }) {
                             FintrackBodyMediumText(
@@ -215,8 +196,13 @@ fun AddCheckBottomSheet(
                         RecordRow(stringResource(Res.string.review_expense_category), onClick = { open(AddCheckSheet.CategoryPicker) }) {
                             FintrackBodyMediumText(state.category?.name ?: stringResource(Res.string.select_category))
                         }
+                        RecordQuickChoices(state.mostUsedCategories, { it.name }, { state.category?.id == it.id }) { viewModel.onIntent(AddCheckIntent.SetCategory(it)) }
                         RecordRow(stringResource(Res.string.tags), onClick = { open(AddCheckSheet.TagPicker) }) {
                             FintrackBodyMediumText(state.tags.joinToString { it.name }.ifBlank { stringResource(Res.string.btn_add_tag) })
+                        }
+                        RecordQuickChoices(state.mostUsedTags, { it.name }, { item -> state.tags.any { it.id == item.id } }) { tag ->
+                            val selected = state.tags.firstOrNull { it.id == tag.id }
+                            viewModel.onIntent(AddCheckIntent.SetTags(if (selected == null) state.tags + tag else state.tags - selected))
                         }
                         RecordRow(stringResource(Res.string.label_calculator), onClick = { open(AddCheckSheet.Calculator) }) {}
                         CheckStatusSelector(state.status) { viewModel.onIntent(AddCheckIntent.SetStatus(it)) }
@@ -231,33 +217,6 @@ fun AddCheckBottomSheet(
                     }
                 }
 
-                if (state.mostUsedPersons.isNotEmpty()) item {
-                    RecordGroup {
-                        MostUsedRow(state.mostUsedPersons.map { it.name }) { index ->
-                            state.mostUsedPersons.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetPerson(it)) }
-                        }
-                    }
-                }
-                if (state.mostUsedSources.isNotEmpty()) item {
-                    RecordGroup {
-                        MostUsedRow(state.mostUsedSources.map { it.name }, color = FintrackBlue) { index ->
-                            state.mostUsedSources.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetSource(it)) }
-                        }
-                    }
-                }
-                if (state.mostUsedCategories.isNotEmpty() || state.mostUsedTags.isNotEmpty()) item {
-                    RecordGroup {
-                        MostUsedRow(state.mostUsedCategories.map { it.name }) { index ->
-                            state.mostUsedCategories.getOrNull(index)?.let { viewModel.onIntent(AddCheckIntent.SetCategory(it)) }
-                        }
-                        MostUsedRow(state.mostUsedTags.map { "#${it.name}" }, color = FintrackBlue) { index ->
-                            state.mostUsedTags.getOrNull(index)?.let { tag ->
-                                val next = if (tag in state.tags) state.tags - tag else state.tags + tag
-                                viewModel.onIntent(AddCheckIntent.SetTags(next))
-                            }
-                        }
-                    }
-                }
 
             }
         }
@@ -333,32 +292,6 @@ private fun CheckTypeSelector(isIncoming: Boolean, onIncomingChange: (Boolean) -
         selected = isIncoming,
         onSelect = onIncomingChange
     )
-}
-
-@Composable
-private fun MostUsedRow(items: List<String>, color: Color = FintrackGreen, onClick: (Int) -> Unit) {
-    if (items.isEmpty()) return
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        FintrackLabelSmallText(
-            text = stringResource(Res.string.label_most_used),
-            fontSize = 9.sp
-        )
-        FlowRow(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            items.take(3).forEachIndexed { index, label ->
-                Chip(color = color, onClick = { onClick(index) }) {
-                    FintrackLabelSmallText(label, color = color, fontSize = 10.sp)
-                }
-            }
-        }
-    }
 }
 
 @Composable

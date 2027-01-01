@@ -52,6 +52,7 @@ fun SourcesScreen(
         onBack = onBack,
         isReorderMode = state.isReorderShow,
         menuIcon = DesignIcons.Ellipsis,
+        onManage = { managing = true },
         onStartReorder = { viewModel.onIntent(SourceIntent.OnToggleReorder) },
         onConfirmReorder = {
             val positions = reorderedList.mapIndexed { index, source ->
@@ -66,7 +67,7 @@ fun SourcesScreen(
                 afterSearch = { SourceBalancesHeader(state.balancesByCurrency) },
                 addLabel = stringResource(Res.string.label_new_source),
                 dockAddButton = true,
-                onManage = { managing = true },
+                compactActions = true,
                 onReorder = { viewModel.onIntent(SourceIntent.OnToggleReorder) },
                 title = stringResource(Res.string.backup_stats_sources),
                 query = state.searchQuery,

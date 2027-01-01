@@ -155,7 +155,7 @@ fun AddCategoryContent(
             item {
                 RecordGroup {
                     RecordInput(stringResource(Res.string.record_name), state.draft.name,
-                        stringResource(Res.string.hint_enter_category_name)) { onIntent(AddCategoryIntent.UpdateName(it)) }
+                        stringResource(Res.string.hint_enter_category_name), required = true) { onIntent(AddCategoryIntent.UpdateName(it)) }
                     TypeSelector(
                         selectedType = state.draft.type,
                         onTypeSelected = { onIntent(AddCategoryIntent.UpdateType(it)) }

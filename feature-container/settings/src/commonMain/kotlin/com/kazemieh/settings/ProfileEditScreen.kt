@@ -1,5 +1,7 @@
 package com.kazemieh.settings
 
+import com.kazemieh.designsystem.component.surface.RecordInput
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +23,6 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -42,7 +43,6 @@ import com.kazemieh.common.toPersianDigits
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
-import com.kazemieh.designsystem.component.FintrackBodyLargeText
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackBodySmallText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
@@ -199,7 +199,7 @@ fun ProfileEditScreen(
                         readOnly = true,
                         onClick = { showDatePicker.value = true }
                     )
-                    
+
                     GenderSelector(
                         selectedGender = state.gender,
                         onGenderSelected = { viewModel.onIntent(ProfileEditIntent.UpdateGender(it)) }
@@ -267,7 +267,7 @@ fun GenderSelector(
 ) {
     val space = LocalSpacing.current
     val surfaceColors = LocalFintrackColors.current
-    
+
     Column(modifier = Modifier.padding(vertical = space.small)) {
         FintrackLabelSmallText(
             text = stringResource(Res.string.label_gender),
@@ -330,6 +330,10 @@ fun ProfileField(
     isOptional: Boolean = true,
     onClick: () -> Unit = {}
 ) {
+    if (!readOnly && keyboardOptions.keyboardType in setOf(KeyboardType.Phone, KeyboardType.Number, KeyboardType.Decimal)) {
+        RecordInput(label, value, placeholder, keyboardOptions.keyboardType, required = !isOptional, onChange = onValueChange)
+        return
+    }
     val surfaceColors = LocalFintrackColors.current
     val space = LocalSpacing.current
     Column(modifier = Modifier.padding(vertical = space.small)) {

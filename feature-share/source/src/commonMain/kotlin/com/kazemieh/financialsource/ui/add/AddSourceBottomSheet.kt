@@ -8,11 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -201,12 +197,12 @@ fun AddSourceContent(
             }
             item {
                 RecordGroup {
-                    RecordInput(stringResource(Res.string.record_name), draft.name, stringResource(Res.string.hint_source_name_placeholder)) {
+                    RecordInput(stringResource(Res.string.record_name), draft.name, stringResource(Res.string.hint_source_name_placeholder), required = true) {
                         onIntent(AddSourceIntent.UpdateName(it))
                     }
                     if (credit) {
                         RecordInput(stringResource(Res.string.card_number_label), draft.cardNumber.orEmpty(),
-                            stringResource(Res.string.label_card_16_digits), number, FourDigitGroupingTransformation(), maskCard = true) {
+                            stringResource(Res.string.label_card_16_digits), number, FourDigitGroupingTransformation(), maskCard = true, numberMaxLength = 16) {
                             onIntent(AddSourceIntent.UpdateCardNumber(it))
                         }
                     }
@@ -214,7 +210,7 @@ fun AddSourceContent(
                         FintrackBodyMediumText(sourceCurrency(draft.currencyCode).symbol, color = surfaceColors.text)
                     }
                     RecordInput(stringResource(Res.string.record_opening), balanceInput.text,
-                        stringResource(Res.string.label_zero), number, SourceBalanceTransformation()) { text ->
+                        stringResource(Res.string.label_zero), number, SourceBalanceTransformation(), allowNegative = true) { text ->
                         parseSourceBalance(text)?.let { amount ->
                             balanceInput = TextFieldValue(text, TextRange(text.length))
                             onIntent(AddSourceIntent.UpdateBalance(amount))
@@ -255,7 +251,10 @@ fun AddSourceContent(
                                 onIntent(AddSourceIntent.UpdateExpirationYear(it))
                             }
                             RecordInput(stringResource(Res.string.label_shaba_no_ir), draft.shabaNumber.orEmpty(),
-                                keyboard = number, transformation = FourDigitGroupingTransformation()) { onIntent(AddSourceIntent.UpdateShabaNumber(it)) }
+                                keyboard = number, transformation = FourDigitGroupingTransformation(), numberMaxLength = 24,
+                                numberPrefix = draft.shabaNumber.orEmpty().take(2).takeIf { it.equals("IR", true) }.orEmpty()) {
+                                onIntent(AddSourceIntent.UpdateShabaNumber(it))
+                            }
                             RecordInput(stringResource(Res.string.label_account_number), draft.accountNumber.orEmpty(),
                                 keyboard = number, transformation = FourDigitGroupingTransformation()) { onIntent(AddSourceIntent.UpdateAccountNumber(it)) }
                             RecordRow(stringResource(Res.string.onboarding_perm_sms_title), { showSmsSenderPicker.value = true }) {

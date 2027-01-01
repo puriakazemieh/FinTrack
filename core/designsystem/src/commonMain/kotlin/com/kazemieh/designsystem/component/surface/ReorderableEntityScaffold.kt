@@ -1,5 +1,7 @@
 package com.kazemieh.designsystem.component.surface
 
+import fintrack.core.designsystem.generated.resources.record_manage
+
 import com.kazemieh.designsystem.DesignIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
@@ -43,6 +45,7 @@ fun ReorderableEntityScaffold(
     onBack: () -> Unit,
     isReorderMode: Boolean,
     onStartReorder: () -> Unit,
+    onManage: (() -> Unit)? = null,
     onConfirmReorder: () -> Unit,
     sub: String? = null,
     menuIcon: androidx.compose.ui.graphics.vector.ImageVector = DesignIcons.EllipsisVertical,
@@ -81,6 +84,13 @@ fun ReorderableEntityScaffold(
                         tonalElevation = 0.dp,
                         shadowElevation = 0.dp
                     ) {
+                        if (onManage != null) {
+                            DropdownMenuItem(
+                                text = { FintrackBodyMediumText(stringResource(Res.string.record_manage)) },
+                                leadingIcon = { Icon(DesignIcons.Settings2, null, tint = FintrackGreen) },
+                                onClick = { showMenu = false; onManage() }
+                            )
+                        }
                         DropdownMenuItem(
                             text = { FintrackBodyMediumText(text = stringResource(Res.string.reorder_list)) },
                             leadingIcon = {

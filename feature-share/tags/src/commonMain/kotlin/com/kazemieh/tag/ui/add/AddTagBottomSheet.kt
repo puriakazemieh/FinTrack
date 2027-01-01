@@ -186,7 +186,7 @@ fun AddTagContent(
             item {
                 RecordGroup {
                     RecordInput(stringResource(Res.string.record_name), state.draft.name,
-                        stringResource(Res.string.tag_name_label)) { onIntent(AddTagIntent.UpdateName(it)) }
+                        stringResource(Res.string.tag_name_label), required = true) { onIntent(AddTagIntent.UpdateName(it)) }
                     RecordRow(stringResource(Res.string.label_color), onClick = {
                         picking = if (picking == TagAppearance.Color) null else TagAppearance.Color
                     }) {

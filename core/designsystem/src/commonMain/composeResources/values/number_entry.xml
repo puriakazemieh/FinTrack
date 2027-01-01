@@ -1,0 +1,7 @@
+<resources>
+    <string name="number_clear">پاک‌کردن</string>
+    <string name="number_toggle_sign">تغییر علامت</string>
+    <string name="form_required_fields">این موارد را تکمیل کنید: %1$s</string>
+    <string name="form_invalid_number">مقدار «%1$s» معتبر نیست.</string>
+    <string name="number_digit_key">رقم %1$s</string>
+</resources>

@@ -1,5 +1,11 @@
 package com.kazemieh.fixed_expense.ui.detail
 
+import com.kazemieh.designsystem.component.surface.requiredFormFields
+import fintrack.core.designsystem.generated.resources.amount
+import fintrack.core.designsystem.generated.resources.hint_optional_note
+
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
+
 import com.kazemieh.designsystem.LocalCalendarSystem
 import com.kazemieh.designsystem.formatCalendarDate
 import com.kazemieh.designsystem.component.localizedDigits
@@ -25,8 +31,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,14 +40,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,39 +58,22 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
-import com.kazemieh.common.model.Category
-import com.kazemieh.common.model.Person
 import com.kazemieh.common.model.RecurrenceType
-import com.kazemieh.common.model.Source
-import com.kazemieh.common.model.Tag
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.FintrackBlue
 import com.kazemieh.designsystem.FintrackGreen
-import com.kazemieh.designsystem.FintrackGreenDark
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import androidx.compose.material3.TextField
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import com.kazemieh.designsystem.component.fintrackTextFieldColors
 import com.kazemieh.designsystem.component.calculator.CalculatorBottomSheet
 import com.kazemieh.designsystem.component.surface.AddFrame
-import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.Field
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.LargeAmountCard
-import com.kazemieh.designsystem.component.surface.RemovableChip
-import com.kazemieh.designsystem.component.surface.SectionContainer
-import com.kazemieh.designsystem.component.surface.Switch
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
-import com.kazemieh.designsystem.picker.FinTrackIcons
-import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.person.ui.list.PersonPickerBottomSheet
 import com.kazemieh.tag.ui.list.TagPickerBottomSheet
@@ -107,7 +91,6 @@ import fintrack.core.designsystem.generated.resources.btn_add_person
 import fintrack.core.designsystem.generated.resources.btn_add_tag
 import fintrack.core.designsystem.generated.resources.category
 import fintrack.core.designsystem.generated.resources.edit
-import fintrack.core.designsystem.generated.resources.error_category_required_for_auto_post
 import fintrack.core.designsystem.generated.resources.frequency_daily
 import fintrack.core.designsystem.generated.resources.frequency_monthly
 import fintrack.core.designsystem.generated.resources.frequency_weekly
@@ -115,15 +98,12 @@ import fintrack.core.designsystem.generated.resources.frequency_yearly
 import fintrack.core.designsystem.generated.resources.guide_fixed_expense_auto_post
 import fintrack.core.designsystem.generated.resources.hint_transaction_description
 import fintrack.core.designsystem.generated.resources.ic_1
-import fintrack.core.designsystem.generated.resources.installment_frequency
 import fintrack.core.designsystem.generated.resources.label_auto_post_enabled
 import fintrack.core.designsystem.generated.resources.label_char_count_limit
 import fintrack.core.designsystem.generated.resources.label_end_date
-import fintrack.core.designsystem.generated.resources.label_most_used
 import fintrack.core.designsystem.generated.resources.label_no_end_date
 import fintrack.core.designsystem.generated.resources.label_note
 import fintrack.core.designsystem.generated.resources.label_related_persons
-import fintrack.core.designsystem.generated.resources.label_tag_prefix
 import fintrack.core.designsystem.generated.resources.label_title
 import fintrack.core.designsystem.generated.resources.persons
 import fintrack.core.designsystem.generated.resources.save_
@@ -133,8 +113,6 @@ import fintrack.core.designsystem.generated.resources.source
 import fintrack.core.designsystem.generated.resources.start
 import fintrack.core.designsystem.generated.resources.tags
 import fintrack.core.designsystem.generated.resources.review_expense_category
-import fintrack.core.designsystem.generated.resources.title_person_management
-import fintrack.core.designsystem.generated.resources.title_tag_management
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.getString
@@ -152,7 +130,6 @@ fun AddFixedExpenseBottomSheet(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isTargetReady = state.expenseId == expenseId
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(expenseId) {
         if (expenseId != null) {
@@ -162,12 +139,13 @@ fun AddFixedExpenseBottomSheet(
         }
     }
 
+    var submitError by remember(expenseId) { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 AddFixedExpenseEffect.Saved -> onDismiss()
                 is AddFixedExpenseEffect.Error -> {
-                    snackbarHostState.showSnackbar(getString(effect.messageRes))
+                    submitError = getString(effect.messageRes)
                 }
             }
         }
@@ -200,8 +178,16 @@ fun AddFixedExpenseBottomSheet(
                 primaryLabel = stringResource(Res.string.save_),
                 primaryEnabled = isTargetReady && !state.isLoading && !state.isUnavailable,
                 isLoading = state.isLoading || !isTargetReady,
-                feedbackText = if (isTargetReady) state.loadError?.asString() else null,
-                onPrimaryClick = { viewModel.onIntent(AddFixedExpenseIntent.Submit) },
+                feedbackText = if (isTargetReady) submitError ?: state.loadError?.asString() else null,
+                validationMessage = requiredFormFields(
+                    state.title.isNotBlank() to Res.string.label_title,
+                    (state.amount.toLongOrNull() != null) to Res.string.amount,
+                    (!state.isAutoPostEnabled || state.category?.id != null) to Res.string.review_expense_category
+                ),
+                onPrimaryClick = {
+                    submitError = null
+                    viewModel.onIntent(AddFixedExpenseIntent.Submit)
+                },
                 onClose = onDismiss,
                 backInsteadOfClose = true,
                 showCloseAction = true,
@@ -222,7 +208,7 @@ fun AddFixedExpenseBottomSheet(
                             onCalcClick = { showCalculator = true },
                             suffixLabel = if (state.expenseId != null) CurrencyProvider.allCurrencies.firstOrNull { it.code == state.currencyCode }?.symbol ?: state.currencyCode else null,
                             autoFocus = false,
-                            required = false,
+                            required = true,
                             verticalPadding = 0.dp
                         )
                     }
@@ -231,6 +217,7 @@ fun AddFixedExpenseBottomSheet(
                         RecordGroup {
                             RecordInput(
                                 label = stringResource(Res.string.label_title),
+                                required = true,
                                 value = state.title,
                                 placeholder = stringResource(Res.string.fixed_title_hint),
                                 onChange = { viewModel.onIntent(AddFixedExpenseIntent.SetTitle(it)) }
@@ -244,12 +231,14 @@ fun AddFixedExpenseBottomSheet(
                             ) {
                                 FintrackBodyMediumText(state.startDate.toDisplayDate())
                             }
-                            RecordRow(stringResource(Res.string.review_expense_category), onClick = { showCategoryPicker = true }) {
+                            RecordRow(stringResource(Res.string.review_expense_category), required = state.isAutoPostEnabled, onClick = { showCategoryPicker = true }) {
                                 FintrackBodyMediumText(state.category?.name ?: stringResource(Res.string.select_category))
                             }
+                            RecordQuickChoices(state.mostUsedCategories, { it.name }, { state.category?.id == it.id }) { viewModel.onIntent(AddFixedExpenseIntent.SetCategory(it)) }
                             RecordRow(stringResource(Res.string.entry_source), onClick = { showSourcePicker = true }) {
                                 FintrackBodyMediumText(state.source?.name ?: stringResource(Res.string.select_source))
                             }
+                            RecordQuickChoices(state.mostUsedSources, { it.name }, { state.source?.id == it.id }) { viewModel.onIntent(AddFixedExpenseIntent.SetSource(it)) }
                             RecordRow(stringResource(Res.string.reminder),
                                 onClick = { showReminderSettings = !showReminderSettings }) {
                                 FintrackBodyMediumText(
@@ -281,22 +270,8 @@ fun AddFixedExpenseBottomSheet(
                     recordDetailsHeader(details)
                     if (!details.expanded) return@LazyColumn
 
-                    if (state.mostUsedSources.isNotEmpty()) item {
-                        RecordGroup {
-                            MostUsedSourceChips(
-                                items = state.mostUsedSources,
-                                onItemClick = { viewModel.onIntent(AddFixedExpenseIntent.SetSource(it)) }
-                            )
-                        }
-                    }
-                    if (state.mostUsedCategories.isNotEmpty()) item {
-                        RecordGroup {
-                            MostUsedCategoryChips(
-                                items = state.mostUsedCategories,
-                                onItemClick = { viewModel.onIntent(AddFixedExpenseIntent.SetCategory(it)) }
-                            )
-                        }
-                    }
+
+
                     item {
                         RecordGroup(inset = false) {
                             Field(
@@ -326,126 +301,55 @@ fun AddFixedExpenseBottomSheet(
                         }
                     }
                     item {
-                        val colors = FinTrackPickerColors.rainbow()
-                        SectionContainer(
-                            title = stringResource(Res.string.tags),
-                            sub = stringResource(Res.string.title_tag_management),
-                            onAddClick = { showTagPicker = true },
-                            addLabel = stringResource(Res.string.btn_add_tag)
-                        ) {
-                            state.tags.forEach { tag ->
-                                val color = colors.firstOrNull { it.id == tag.colorId }?.color ?: FintrackBlue
-                                RemovableChip(
-                                    label = stringResource(Res.string.label_tag_prefix, tag.name),
-                                    color = color,
-                                    onRemove = {
-                                        viewModel.onIntent(AddFixedExpenseIntent.SetTags(state.tags - tag))
-                                    }
-                                )
+                        RecordGroup {
+                            RecordRow(stringResource(Res.string.tags), onClick = { showTagPicker = true }) {
+                                FintrackBodyMediumText(state.tags.joinToString(" · ") { it.name }
+                                    .ifBlank { stringResource(Res.string.btn_add_tag) })
+                            }
+                            RecordQuickChoices(state.mostUsedTags, { it.name },
+                                { choice -> state.tags.any { it.id == choice.id } }) { tag ->
+                                val current = state.tags
+                                val chosen = current.firstOrNull { it.id == tag.id }
+                                val updated = if (chosen == null) current + tag else current - chosen
+                                viewModel.onIntent(AddFixedExpenseIntent.SetTags(updated))
                             }
                         }
-                        MostUsedTagChips(
-                            items = state.mostUsedTags,
-                            selectedItems = state.tags,
-                            onItemClick = { tag ->
-                                val newSet = state.tags.toMutableSet()
-                                if (newSet.contains(tag)) newSet.remove(tag) else newSet.add(tag)
-                                viewModel.onIntent(AddFixedExpenseIntent.SetTags(newSet))
-                            }
-                        )
                     }
-
                     item {
-                        SectionContainer(
-                            title = stringResource(Res.string.label_related_persons),
-                            sub = stringResource(Res.string.title_person_management),
-                            onAddClick = { showPersonPicker = true },
-                            addLabel = stringResource(Res.string.btn_add_person)
-                        ) {
-                            state.persons.forEach { person ->
-                                RemovableChip(
-                                    label = person.name,
-                                    color = FintrackGreen,
-                                    onRemove = {
-                                        viewModel.onIntent(AddFixedExpenseIntent.SetPersons(state.persons - person))
-                                    },
-                                    icon = {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(18.dp)
-                                                .clip(CircleShape)
-                                                .background(FintrackGreen),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            FintrackLabelSmallText(
-                                                text = person.name.take(1),
-                                                fontWeight = FontWeight.Bold,
-                                                color = FintrackGreenDark
-                                            )
-                                        }
-                                    }
-                                )
+                        RecordGroup {
+                            RecordRow(stringResource(Res.string.label_related_persons), onClick = { showPersonPicker = true }) {
+                                FintrackBodyMediumText(state.persons.joinToString(" · ") { it.name }
+                                    .ifBlank { stringResource(Res.string.btn_add_person) })
                             }
-                        }
-                        MostUsedPersonChips(
-                            items = state.mostUsedPersons,
-                            selectedItems = state.persons,
-                            onItemClick = { person ->
-                                val newSet = state.persons.toMutableSet()
-                                if (newSet.contains(person)) newSet.remove(person) else newSet.add(person)
-                                viewModel.onIntent(AddFixedExpenseIntent.SetPersons(newSet))
-                            }
-                        )
-                    }
-
-                    // Auto post
-                    item {
-                        FintrackCard(padding = 14.dp) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        FintrackBodyMediumText(
-                                            text = stringResource(Res.string.label_auto_post_enabled),
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                        if (state.isAutoPostEnabled && state.category == null) {
-                                            FintrackLabelSmallText(
-                                                text = stringResource(Res.string.error_category_required_for_auto_post),
-                                                color = MaterialTheme.colorScheme.error
-                                            )
-                                        }
-                                    }
-                                    Switch(
-                                        on = state.isAutoPostEnabled,
-                                        onToggle = { viewModel.onIntent(AddFixedExpenseIntent.SetAutoPost(it)) }
-                                    )
-                                }
-                                FintrackLabelSmallText(
-                                    text = stringResource(Res.string.guide_fixed_expense_auto_post),
-                                    color = LocalFintrackColors.current.text3
-                                )
+                            RecordQuickChoices(state.mostUsedPersons, { it.name },
+                                { choice -> state.persons.any { it.id == choice.id } }) { person ->
+                                val current = state.persons
+                                val chosen = current.firstOrNull { it.id == person.id }
+                                val updated = if (chosen == null) current + person else current - chosen
+                                viewModel.onIntent(AddFixedExpenseIntent.SetPersons(updated))
                             }
                         }
                     }
 
-                    // Note (same style as add-transaction)
                     item {
-                        NoteCard(
-                            value = state.description,
-                            onValueChange = { viewModel.onIntent(AddFixedExpenseIntent.SetDescription(it)) }
-                        )
+                        RecordGroup {
+                            RecordSwitch(stringResource(Res.string.label_auto_post_enabled), state.isAutoPostEnabled) {
+                                viewModel.onIntent(AddFixedExpenseIntent.SetAutoPost(it))
+                            }
+                            FintrackLabelSmallText(
+                                stringResource(Res.string.guide_fixed_expense_auto_post),
+                                modifier = Modifier.padding(bottom = 8.dp),
+                                color = LocalFintrackColors.current.text2
+                            )
+                            RecordInput(stringResource(Res.string.label_note), state.description,
+                                placeholder = stringResource(Res.string.hint_optional_note), multiline = true) {
+                                viewModel.onIntent(AddFixedExpenseIntent.SetDescription(it))
+                            }
+                        }
                     }
                 }
             }
 
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp)
-            )
         }
     }
 
@@ -598,109 +502,6 @@ private fun NoteCard(
                     }
                 }
             )
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedCategoryChips(
-    items: List<Category>,
-    onItemClick: (Category) -> Unit
-) {
-    if (items.isEmpty()) return
-    MostUsedRow {
-        items.take(3).forEach { category ->
-            Chip(color = FintrackGreen, onClick = { onItemClick(category) }) {
-                FintrackLabelSmallText(text = category.name, color = FintrackGreen, fontSize = 10.sp)
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedSourceChips(
-    items: List<Source>,
-    onItemClick: (Source) -> Unit
-) {
-    if (items.isEmpty()) return
-    MostUsedRow {
-        items.take(3).forEach { source ->
-            Chip(color = FintrackBlue, onClick = { onItemClick(source) }) {
-                FintrackLabelSmallText(text = source.name, color = FintrackBlue, fontSize = 10.sp)
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedTagChips(
-    items: List<Tag>,
-    selectedItems: Set<Tag>,
-    onItemClick: (Tag) -> Unit
-) {
-    if (items.isEmpty()) return
-    MostUsedRow {
-        items.take(6).forEach { tag ->
-            val active = selectedItems.any { it.id == tag.id }
-            Chip(
-                color = FintrackGreen,
-                active = active,
-                onClick = { onItemClick(tag) }
-            ) {
-                FintrackLabelSmallText(
-                    text = "#${tag.name}" + if (active) " ✓" else "",
-                    color = if (active) LocalFintrackColors.current.text3 else FintrackGreen,
-                    fontSize = 10.sp
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedPersonChips(
-    items: List<Person>,
-    selectedItems: Set<Person>,
-    onItemClick: (Person) -> Unit
-) {
-    if (items.isEmpty()) return
-    MostUsedRow {
-        items.take(6).forEach { person ->
-            val active = selectedItems.any { it.id == person.id }
-            Chip(
-                color = FintrackBlue,
-                active = active,
-                onClick = { onItemClick(person) }
-            ) {
-                FintrackLabelSmallText(
-                    text = person.name + if (active) " ✓" else "",
-                    color = if (active) LocalFintrackColors.current.text3 else FintrackBlue,
-                    fontSize = 10.sp
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedRow(content: @Composable () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
-        FlowRow(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            content()
         }
     }
 }

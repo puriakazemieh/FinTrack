@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.picker.FinTrackIcons
@@ -36,7 +34,6 @@ import com.kazemieh.designsystem.component.surface.AddFrame
 import com.kazemieh.designsystem.component.surface.EntityDeleteButton
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.btn_save_person
-import fintrack.core.designsystem.generated.resources.description_label
 import fintrack.core.designsystem.generated.resources.entity_delete_person
 import fintrack.core.designsystem.generated.resources.entity_save_changes
 import fintrack.core.designsystem.generated.resources.hint_enter_person_name
@@ -177,7 +174,7 @@ fun AddPersonContent(
             item {
                 RecordGroup {
                     RecordInput(stringResource(Res.string.record_name), draft.name,
-                        stringResource(Res.string.hint_enter_person_name)) { onIntent(AddPersonIntent.UpdateName(it)) }
+                        stringResource(Res.string.hint_enter_person_name), required = true) { onIntent(AddPersonIntent.UpdateName(it)) }
                     RecordInput(stringResource(Res.string.person_phone), draft.phone.orEmpty(),
                         keyboard = KeyboardType.Phone) { onIntent(AddPersonIntent.Phone(it)) }
                     RecordInput(stringResource(Res.string.person_relationship), draft.relationship.orEmpty()) {

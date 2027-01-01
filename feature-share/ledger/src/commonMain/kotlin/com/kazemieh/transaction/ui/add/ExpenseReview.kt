@@ -1,28 +1,20 @@
 package com.kazemieh.transaction.ui.add
 
+import com.kazemieh.designsystem.component.surface.RecordInput
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.kazemieh.designsystem.component.NumberCommaTransformation
-import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.style.TextAlign
 import com.kazemieh.common.model.Transaction
 import com.kazemieh.common.model.TransactionType
 import com.kazemieh.common.model.balanceImpact
 import com.kazemieh.common.withLRM
 import com.kazemieh.designsystem.LocalCurrency
-import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.money.MoneyFormatter
@@ -71,34 +63,13 @@ internal fun TransactionBalanceNote(state: AddTransactionState) {
 
 @Composable
 internal fun TransferFeeField(state: AddTransactionState, onIntent: (AddTransactionIntent) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 54.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        val feeLabel = stringResource(Res.string.entry_fee)
-        FintrackBodyMediumText(feeLabel, color = LocalFintrackColors.current.text2)
-        BasicTextField(
-            value = state.amountTransfer.orEmpty(),
-            onValueChange = { value ->
-                if (value.length <= 12 && value.all(Char::isDigit)) {
-                    onIntent(AddTransactionIntent.SetAmountTransfer(value))
-                }
-            },
-            enabled = !state.isLoading,
-            singleLine = true,
-            modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { contentDescription = feeLabel },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            visualTransformation = NumberCommaTransformation(),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                color = LocalFintrackColors.current.text, textAlign = TextAlign.End
-            ),
-            cursorBrush = SolidColor(LocalFintrackColors.current.accent),
-            decorationBox = { input ->
-                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
-                    if (state.amountTransfer.isNullOrEmpty()) FintrackBodyMediumText(localizedDigits("0"))
-                    input()
-                }
-            }
-        )
-    }
+    if (state.isLoading) return
+    RecordInput(
+        label = stringResource(Res.string.entry_fee),
+        value = state.amountTransfer.orEmpty(),
+        placeholder = stringResource(Res.string.label_zero),
+        keyboard = KeyboardType.Number,
+        transformation = NumberCommaTransformation(),
+        numberMaxLength = 12
+    ) { onIntent(AddTransactionIntent.SetAmountTransfer(it)) }
 }

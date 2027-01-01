@@ -52,6 +52,7 @@ fun TagsScreen(
         onBack = onBack,
         isReorderMode = state.isReorderShow,
         menuIcon = DesignIcons.Ellipsis,
+        onManage = { managing = true },
         onStartReorder = { viewModel.onIntent(TagIntent.OnToggleReorder) },
         onConfirmReorder = {
             val positions = reorderedList.mapIndexed { index, tag ->
@@ -65,7 +66,7 @@ fun TagsScreen(
             EntityList(
                 addLabel = stringResource(Res.string.title_new_tag),
                 dockAddButton = true,
-                onManage = { managing = true },
+                compactActions = true,
                 onReorder = { viewModel.onIntent(TagIntent.OnToggleReorder) },
                 title = stringResource(Res.string.tags),
                 query = state.searchQuery,

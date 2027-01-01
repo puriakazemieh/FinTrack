@@ -1,12 +1,15 @@
 package com.kazemieh.goals.presentation.add
 
+import com.kazemieh.designsystem.component.surface.requiredFormFields
+import fintrack.core.designsystem.generated.resources.form_invalid_number
+import fintrack.core.designsystem.generated.resources.label_target_amount
+import fintrack.core.designsystem.generated.resources.review_monthly
+
 import com.kazemieh.designsystem.component.surface.recordDetailsHeader
 import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -18,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Goal
 import com.kazemieh.common.model.GoalCategory
@@ -105,7 +107,17 @@ fun AddGoalContent(
         backInsteadOfClose = true,
         showCloseAction = true,
         showHero = false,
-        primaryEnabled = state.canSave,
+        primaryEnabled = !state.isLoading,
+        validationMessage = requiredFormFields(
+            state.name.isNotBlank() to Res.string.label_title,
+            ((state.targetAmount.toLongOrNull() ?: 0) > 0) to Res.string.label_target_amount
+        ) ?: when {
+            state.savedAmount.isNotBlank() && (state.savedAmount.toLongOrNull() ?: -1) < 0 ->
+                stringResource(Res.string.form_invalid_number, stringResource(Res.string.goal_form_initial))
+            state.monthlyTarget.isNotBlank() && (state.monthlyTarget.toLongOrNull() ?: -1) < 0 ->
+                stringResource(Res.string.form_invalid_number, stringResource(Res.string.review_monthly))
+            else -> null
+        },
         isLoading = state.isLoading,
         feedbackText = if (state.saveFailed) stringResource(Res.string.entity_save_failed) else null
     ) {
@@ -123,7 +135,7 @@ fun AddGoalContent(
                     onCalcClick = { showTargetCalculator = true },
                     label = stringResource(Res.string.label_target_amount),
                     autoFocus = false,
-                    required = false,
+                    required = true,
                     verticalPadding = 0.dp
                 )
             }
@@ -146,6 +158,7 @@ fun AddGoalContent(
                 RecordGroup {
                     RecordInput(
                         label = stringResource(Res.string.label_title),
+                        required = true,
                         value = state.name,
                         placeholder = stringResource(Res.string.hint_enter_goal_name),
                         onChange = { onIntent(AddGoalIntent.UpdateName(it)) }

@@ -30,7 +30,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -48,7 +48,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
     }
 
     private fun AccessibilityNodeInfo.matches(label: String) =
-        text?.toString() == label || contentDescription?.toString() == label
+        text?.toString()?.trimEnd('*', ' ') == label || contentDescription?.toString() == label
 
     private fun await(label: String, predicate: (AccessibilityNodeInfo) -> Boolean = { it.matches(label) }): AccessibilityNodeInfo {
         repeat(24) {
@@ -1597,6 +1597,126 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("سود / زیان بر اساس قیمت خرید")
                     capture("087-chart")
                     passed++
+                }
+                "portsPhone" -> {
+                    stage = "international phone keypad"
+                    setField(await("tool search") { it.isEditable }, "اشخاص")
+                    tap("اشخاص")
+                    tap("شخص جدید")
+                    tap("تلفن")
+                    await("رقم ۱")
+                    tap("+")
+                    for (digit in "98912") tap("رقم " + "۰۱۲۳۴۵۶۷۸۹"[digit.digitToInt()])
+                    tap("تایید")
+                    await("+۹۸۹۱۲")
+                    passed++
+                }
+                "portsForms", "portsNumbers" -> {
+                    fun openTool(search: String, label: String) {
+                        setField(await("tool search") { it.isEditable }, search)
+                        tap(label)
+                    }
+                    fun reveal(label: String) {
+                        repeat(4) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+                    fun assertNoSystemKeyboard() {
+                        val ime = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                            uiAutomation.executeShellCommand("dumpsys input_method")
+                        ).bufferedReader().use { it.readText() }
+                        check("mInputShown=true" !in ime) { "System keyboard opened" }
+                    }
+                    fun keypad(digits: String, key: String? = null) {
+                        val digit = await("custom keypad") { it.contentDescription?.startsWith("رقم ") == true }
+                        check(digit.isVisibleToUser)
+                        assertNoSystemKeyboard()
+                        await("ماشین‌حساب")
+                        if (key != null) capture(key)
+                        if (nodes().any { it.isEnabled && it.matches("پاک‌کردن") }) tap("پاک‌کردن")
+                        for (char in digits) {
+                            tap(if (char == '.') "٫" else "رقم " + "۰۱۲۳۴۵۶۷۸۹"[char.digitToInt()])
+                        }
+                        tap("تایید")
+                        assertNoSystemKeyboard()
+                    }
+                    if (section == "portsForms") {
+                        stage = "fixed expense form validation"
+                        openTool("هزینه ثابت", "هزینه ثابت")
+                        tap("هزینه ثابت جدید")
+                        tap("ذخیره")
+                        await("visible validation") {
+                            it.text?.contains("این موارد را تکمیل کنید") == true &&
+                                it.text?.contains("عنوان") == true && it.text?.contains("مبلغ") == true
+                        }
+                        capture("forms-validation")
+                        enter("عنوان", "هزینه آزمایشی")
+                        val amount = Rect()
+                        await("amount opener") { it.contentDescription?.startsWith("مبلغ به") == true }.getBoundsInScreen(amount)
+                        tapAt(amount.exactCenterX(), amount.exactCenterY())
+                        keypad("125000", "forms-keypad")
+                        stage = "direct selection and details anchor"
+                        reveal("منبع")
+                        tap("منبع")
+                        tap("ملت")
+                        await("هزینه ثابت جدید")
+                        check(nodes().none { it.matches("تأیید انتخاب") })
+                        reveal("دسته")
+                        tap("دسته")
+                        tap("قبوض")
+                        await("هزینه ثابت جدید")
+                        check(nodes().none { it.matches("تأیید انتخاب") })
+                        reveal(more)
+                        val before = Rect()
+                        await(more).getBoundsInScreen(before)
+                        tap(more)
+                        val after = Rect()
+                        await(more).getBoundsInScreen(after)
+                        check(kotlin.math.abs(before.top - after.top) <= 4) { "Details jumped from ${before.top} to ${after.top}" }
+                        capture("forms-details")
+                        tap("ذخیره")
+                        await("هزینه ثابت جدید")
+                        back()
+                        stage = "management menu"
+                        openTool("منابع", "منابع مالی")
+                        await("ملت")
+                        check(nodes().none { it.matches("ویرایش و مرتب‌سازی") })
+                        tap("عملیات منابع")
+                        tap("ویرایش و مرتب‌سازی")
+                        await("بستن")
+                        capture("forms-management")
+                        passed++
+                    } else {
+                        stage = "converter numeric sheet"
+                        openTool("مبدل ارز", "مبدل ارز")
+                        await("از دلار آمریکا")
+                        tap("مبلغ")
+                        keypad("250.5", "forms-converter")
+                        await("۲۵,۰۵۰,۰۰۰")
+                        tap("مبلغ")
+                        tap("ماشین‌حساب")
+                        await("C")
+                        assertNoSystemKeyboard()
+                        tap("C")
+                        tap("۲")
+                        tap("+")
+                        tap("۳")
+                        tap("OK")
+                        await("رقم ۱")
+                        tap("تایید")
+                        await("۵۰۰,۰۰۰")
+                        back()
+                        stage = "installment numeric sheet"
+                        openTool("اقساط", "اقساط")
+                        tap("وام جدید")
+                        reveal("تعداد کل اقساط")
+                        tap("تعداد کل اقساط")
+                        keypad("12", "forms-installment")
+                        await("۱۲")
+                        passed++
+                    }
                 }
                 "marketDesign" -> {
                     stage = "market list"

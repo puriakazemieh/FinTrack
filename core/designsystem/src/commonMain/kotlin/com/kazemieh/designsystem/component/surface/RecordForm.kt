@@ -1,5 +1,8 @@
 package com.kazemieh.designsystem.component.surface
 
+import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import fintrack.core.designsystem.generated.resources.label_required_marker
+
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import com.kazemieh.designsystem.DesignIcons
@@ -70,12 +73,12 @@ fun RecordGroup(inset: Boolean = true, content: @Composable ColumnScope.() -> Un
 }
 
 @Composable
-fun RecordRow(label: String, onClick: (() -> Unit)? = null, showArrow: Boolean = true, content: @Composable () -> Unit) {
+fun RecordRow(label: String, onClick: (() -> Unit)? = null, showArrow: Boolean = true, required: Boolean = false, content: @Composable () -> Unit) {
     val colors = LocalFintrackColors.current
     Row(Modifier.fillMaxWidth().heightIn(min = 54.dp)
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.widthIn(max = 106.dp), fontSize = 14.sp, color = colors.text2)
+        Text(label + if (required) stringResource(Res.string.label_required_marker) else "", Modifier.widthIn(max = 106.dp), fontSize = 14.sp, color = colors.text2)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { content() }
         if (onClick != null && showArrow) Icon(DesignIcons.ChevronRight, null,
             Modifier.size(17.dp), tint = colors.text2)
@@ -93,8 +96,56 @@ fun RecordInput(
     maskCard: Boolean = false,
     focus: FocusRequester = remember { FocusRequester() },
     showKeyboardOnRowTap: Boolean = false,
+    required: Boolean = false,
+    numberEntryState: NumberEntryState? = null,
+    numberMaxLength: Int = 19,
+    allowNegative: Boolean = false,
+    numberPrefix: String = "",
+    showNumberCalculator: Boolean = true,
     onChange: (String) -> Unit
 ) {
+    if (keyboard == KeyboardType.Number || keyboard == KeyboardType.Decimal || keyboard == KeyboardType.Phone) {
+        val entry = numberEntryState ?: rememberNumberEntryState()
+        val open = rememberOpenNumberEntry(entry)
+        val prefix = numberPrefix
+        val sensitive = transformation is androidx.compose.ui.text.input.PasswordVisualTransformation
+        val calculatorAllowed = !maskCard && !sensitive && keyboard != KeyboardType.Phone && prefix.isEmpty()
+        val calcEntry = rememberNumberEntryState()
+        val openCalc = rememberOpenNumberEntry(calcEntry)
+        val display = when {
+            value.isEmpty() -> placeholder
+            maskCard && value.length > 4 -> "•••• ${value.takeLast(4)}"
+            keyboard == KeyboardType.Phone && value.length > 8 ->
+                value.take(4) + "•".repeat(value.length - 8) + value.takeLast(4)
+            else -> transformation.filter(androidx.compose.ui.text.AnnotatedString(value)).text.text
+        }
+        fun update(entered: String) = onChange(if (entered.isEmpty()) "" else prefix + entered)
+        RecordRow(label, onClick = open, required = required) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (calculatorAllowed && showNumberCalculator) {
+                    IconButton(onClick = openCalc) {
+                        Icon(DesignIcons.Calculator, stringResource(Res.string.label_calculator),
+                            tint = LocalFintrackColors.current.accent)
+                    }
+                }
+                FintrackBodyMediumText(com.kazemieh.designsystem.component.localizedDigits(display),
+                    fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+        val fractional = keyboard == KeyboardType.Decimal
+        NumberEntrySheet(entry, label, value.removePrefix(prefix), ::update,
+            fractional = fractional,
+            signed = allowNegative,
+            maxLength = numberMaxLength,
+            calculator = calculatorAllowed,
+            maskReadout = sensitive,
+            groupDigits = calculatorAllowed && numberMaxLength != 32,
+            phonePrefix = keyboard == KeyboardType.Phone)
+        NumberEntrySheet(calcEntry, label, value.removePrefix(prefix), ::update,
+            fractional = fractional, signed = allowNegative, maxLength = numberMaxLength,
+            startWithCalculator = true)
+        return
+    }
     var focused by remember { mutableStateOf(false) }
     val colors = LocalFintrackColors.current
     var editing by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
@@ -105,7 +156,7 @@ fun RecordInput(
         )
     } else null
     val keyboardController = LocalSoftwareKeyboardController.current
-    RecordRow(label, onClick = {
+    RecordRow(label, required = required, onClick = {
         focus.requestFocus()
         if (showKeyboardOnRowTap) keyboardController?.show()
     }) {
@@ -173,6 +224,8 @@ fun RecordAmount(
                 placeholder = stringResource(Res.string.label_zero),
                 keyboard = if (fractional) KeyboardType.Decimal else KeyboardType.Number,
                 transformation = if (fractional) VisualTransformation.None else NumberCommaTransformation(),
+                numberMaxLength = 12,
+                showNumberCalculator = false,
                 onChange = { text ->
                     if (text.length <= 12 && text.all { it.isDigit() || (fractional && it == '.') } &&
                         text.count { it == '.' } <= 1) onChange(text)

@@ -4,7 +4,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.surface.activityCurrencyCode
-import com.kazemieh.designsystem.component.surface.currentActivityWindow
 import fintrack.core.designsystem.generated.resources.*
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +52,7 @@ fun PersonsScreen(
         onBack = onBack,
         isReorderMode = state.isReorderShow,
         menuIcon = DesignIcons.Ellipsis,
+        onManage = { managing = true },
         onStartReorder = { viewModel.onIntent(PersonIntent.OnToggleReorder) },
         onConfirmReorder = {
             val positions = reorderedList.mapIndexed { index, person ->
@@ -66,7 +66,7 @@ fun PersonsScreen(
             EntityList(
                 addLabel = stringResource(Res.string.title_new_person),
                 dockAddButton = true,
-                onManage = { managing = true },
+                compactActions = true,
                 onReorder = { viewModel.onIntent(PersonIntent.OnToggleReorder) },
                 title = stringResource(Res.string.persons),
                 query = state.searchQuery,

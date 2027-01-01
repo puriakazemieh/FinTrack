@@ -24,8 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -40,14 +38,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.kazemieh.common.model.Source
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FinTrackLeadingIcon
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackBodySmallText
-import com.kazemieh.designsystem.component.FintrackLabelMediumText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.LeadingIconStyle
 import com.kazemieh.designsystem.component.bottomsheet.SelectableListBottomSheet
@@ -59,11 +55,9 @@ import com.kazemieh.designsystem.component.model.toSource
 import com.kazemieh.financialsource.ui.add.AddSourceBottomSheet
 import com.kazemieh.financialsource.ui.delete.DeleteSourceBottomSheet
 import fintrack.core.designsystem.generated.resources.*
-import fintrack.core.designsystem.generated.resources.label_default
 import fintrack.core.designsystem.generated.resources.add_source
 import fintrack.core.designsystem.generated.resources.balance
 import fintrack.core.designsystem.generated.resources.cancell_
-import fintrack.core.designsystem.generated.resources.currency_toman
 import fintrack.core.designsystem.generated.resources.edit
 import fintrack.core.designsystem.generated.resources.financial_sources
 import fintrack.core.designsystem.generated.resources.source
@@ -176,11 +170,6 @@ private fun SourceBottomSheetCore(
                     addLabel = stringResource(Res.string.label_new_source),
                     initialSelectionId = selectedId,
                     dockAddButton = true,
-                    onConfirmItem = if (clickable && !isEditMode) { item ->
-                        state.filteredSources.find { it.id == item.id }?.let {
-                            viewModel.onIntent(SourceIntent.SelectedSource(it))
-                        }
-                    } else null,
                     query = state.searchQuery,
                     onQueryChange = { viewModel.onIntent(SourceIntent.UpdateSearchQuery(it)) },
                     showActions = isEditMode && !state.isReorderShow,

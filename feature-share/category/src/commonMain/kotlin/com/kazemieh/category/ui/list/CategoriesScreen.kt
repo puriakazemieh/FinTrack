@@ -64,6 +64,7 @@ fun CategoriesScreen(
         onBack = onBack,
         isReorderMode = state.isReorderShow,
         menuIcon = DesignIcons.Ellipsis,
+        onManage = { managing = true },
         onStartReorder = { viewModel.onIntent(CategoryIntent.OnToggleReorder) },
         onConfirmReorder = {
             val positions = reorderedList.mapIndexed { index, category ->
@@ -105,7 +106,7 @@ fun CategoriesScreen(
                 },
                 addLabel = stringResource(Res.string.entity_new_category),
                 dockAddButton = true,
-                onManage = { managing = true },
+                compactActions = true,
                 onReorder = { viewModel.onIntent(CategoryIntent.OnToggleReorder) },
                 title = stringResource(Res.string.entity_categories),
                 query = state.query,

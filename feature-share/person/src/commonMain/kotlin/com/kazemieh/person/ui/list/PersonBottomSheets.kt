@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -18,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import com.kazemieh.designsystem.FintrackGreen
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -202,9 +200,6 @@ fun PersonPickerSingleBottomSheet(
                 EntityList(
                     addLabel = stringResource(Res.string.title_new_person),
                     dockAddButton = true,
-                    onConfirmItem = if (!isEditMode) { item ->
-                        state.persons.find { it.id == item.id }?.let(onPersonClick)
-                    } else null,
                     title = stringResource(Res.string.persons),
                     query = state.searchQuery,
                     onQueryChange = { viewModel.onIntent(PersonIntent.UpdateSearchQuery(it)) },

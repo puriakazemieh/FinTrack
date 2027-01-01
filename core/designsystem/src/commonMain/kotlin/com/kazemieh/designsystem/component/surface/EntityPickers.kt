@@ -125,7 +125,7 @@ fun <T> FrequentChipsRow(
     ) {
         FintrackLabelSmallText(
             text = label,
-            fontSize = 12.sp,
+            fontSize = 10.sp,
             color = surfaceColors.text3
         )
         FlowRow(
@@ -144,7 +144,7 @@ fun <T> FrequentChipsRow(
                         text = item.label,
                         color = surfaceColors.text,
                         fontWeight = if (item.isSelected) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 13.sp
+                        fontSize = 11.sp
                     )
                 }
             }
@@ -188,4 +188,19 @@ fun <T> MultiEntitySelectorSection(
             )
         }
     }
+}
+
+
+@Composable
+fun <T> RecordQuickChoices(
+    items: List<T>,
+    name: (T) -> String,
+    selected: (T) -> Boolean = { false },
+    onSelect: (T) -> Unit
+) {
+    val color = LocalFintrackColors.current.accent
+    FrequentChipsRow(
+        items.take(3).map { FrequentChipItem(it, name(it), color, selected(it)) },
+        onItemClick = onSelect
+    )
 }

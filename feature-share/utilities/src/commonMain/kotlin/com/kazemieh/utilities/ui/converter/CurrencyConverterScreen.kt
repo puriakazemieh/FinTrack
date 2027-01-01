@@ -1,5 +1,9 @@
 package com.kazemieh.utilities.ui.converter
 
+import com.kazemieh.designsystem.component.surface.NumberEntrySheet
+import com.kazemieh.designsystem.component.surface.rememberNumberEntryState
+import com.kazemieh.designsystem.component.surface.rememberOpenNumberEntry
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -20,9 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.SwapVert
@@ -33,7 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,17 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,7 +56,6 @@ import com.kazemieh.common.util.DateUtils
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
-import com.kazemieh.designsystem.currentFontFamily
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackDisplayLargeText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
@@ -359,9 +350,9 @@ private fun ConversionCard(
     onAmount: (String) -> Unit, onSwap: () -> Unit, onPick: (ConverterSide) -> Unit
 ) {
     val colors = LocalFintrackColors.current
-    val digits = localizedDigits("0123456789")
+    val amountEntry = rememberNumberEntryState()
+    val calculatorEntry = rememberNumberEntryState()
     val amountLabel = stringResource(Res.string.amount)
-    val focusManager = LocalFocusManager.current
     val choose = stringResource(Res.string.label_select_currency)
     Column(
         modifier.fillMaxWidth().background(colors.balanceSurface, RoundedCornerShape(22.dp)).padding(20.dp)
@@ -371,30 +362,22 @@ private fun ConversionCard(
             color = colors.onBalance, fontWeight = FontWeight.Medium, fontSize = 16.sp,
             modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp).clickable { onPick(ConverterSide.From) }
         )
-        BasicTextField(
-            value = state.amount,
-            onValueChange = { raw -> normalizeConversionInput(raw)?.let(onAmount) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            visualTransformation = VisualTransformation { input ->
-                TransformedText(AnnotatedString(input.text.map { char ->
-                    char.digitToIntOrNull()?.let { digits[it] } ?: if (char == '.' && digits[0] != '0') '٫' else char
-                }.joinToString("")), OffsetMapping.Identity)
-            },
-            singleLine = true,
-            cursorBrush = SolidColor(colors.onBalance),
-            textStyle = MaterialTheme.typography.headlineLarge.copy(
-                color = colors.onBalance, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold,
-                fontFamily = currentFontFamily()
-            ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = amountLabel },
-            decorationBox = { field ->
-                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                    if (state.amount.isEmpty()) FintrackDisplayLargeText(localizedDigits("0"), color = colors.onBalance)
-                    field()
-                }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            FintrackDisplayLargeText(
+                localizedDigits(state.amount.ifEmpty { "0" }),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    .clickable(onClick = rememberOpenNumberEntry(amountEntry))
+                    .semantics { contentDescription = amountLabel },
+                fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = colors.onBalance
+            )
+            IconButton(onClick = rememberOpenNumberEntry(calculatorEntry)) {
+                Icon(DesignIcons.Calculator, stringResource(Res.string.label_calculator), tint = colors.onBalance)
             }
-        )
+        }
+        val onResult: (String) -> Unit = { normalizeConversionInput(it)?.let(onAmount) }
+        NumberEntrySheet(amountEntry, amountLabel, state.amount, onResult, fractional = true, maxLength = 19)
+        NumberEntrySheet(calculatorEntry, amountLabel, state.amount, onResult,
+            fractional = true, maxLength = 19, startWithCalculator = true)
         IconButton(onClick = onSwap, enabled = ready, modifier = Modifier.align(Alignment.End)) {
             Icon(Icons.Default.SwapVert, stringResource(Res.string.action_swap_currencies), tint = colors.highlight)
         }

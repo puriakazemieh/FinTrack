@@ -1,5 +1,7 @@
 package com.kazemieh.goals.presentation
 
+import com.kazemieh.designsystem.component.surface.LargeAmountCard
+
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordRow
@@ -30,19 +32,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.kazemieh.common.toPersianDigits
-import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelMediumText
-import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.FintrackCard
@@ -52,8 +51,6 @@ import com.kazemieh.designsystem.component.surface.SheetFrame
 import androidx.compose.foundation.verticalScroll
 import com.kazemieh.common.model.Goal
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.kazemieh.designsystem.component.FintrackDisplayLargeText
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.CheckCircle
@@ -787,32 +784,9 @@ private fun AddAmountDialog(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            FintrackBodyMediumText(stringResource(Res.string.entry_amount_unit, unit), color = colors.text2)
-            androidx.compose.foundation.text.BasicTextField(
-                value = amountValue,
-                visualTransformation = com.kazemieh.designsystem.component.NumberCommaTransformation(),
-                onValueChange = { input ->
-                    if (input.length <= 19 && input.all(Char::isDigit)) {
-                        onAmountChange(input.map { it.digitToInt().digitToChar() }.joinToString(""))
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                ),
-                textStyle = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = if (amountValue.length > 10) 28.sp else 37.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    color = colors.accentDeep, fontWeight = FontWeight.Bold
-                ),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
-                decorationBox = { input ->
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        if (amountValue.isEmpty()) FintrackDisplayLargeText(localizedDigits("0"))
-                        input()
-                    }
-                }
+            LargeAmountCard(
+                amount = amountValue, onAmountChange = onAmountChange,
+                onCalcClick = null, suffixLabel = unit, required = true, verticalPadding = 0.dp
             )
             if (!valid && amountValue.isNotEmpty()) {
                 FintrackBodyMediumText(stringResource(Res.string.savings_invalid), color = MaterialTheme.colorScheme.error)

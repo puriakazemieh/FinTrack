@@ -1,5 +1,16 @@
 package com.kazemieh.shopping.ui
 
+import com.kazemieh.designsystem.component.surface.requiredFormFields
+import fintrack.core.designsystem.generated.resources.form_invalid_number
+
+import com.kazemieh.designsystem.component.surface.RecordQuickChoices
+
+import com.kazemieh.designsystem.component.FintrackDisplayLargeText
+
+import com.kazemieh.designsystem.component.surface.NumberEntrySheet
+import com.kazemieh.designsystem.component.surface.rememberNumberEntryState
+import com.kazemieh.designsystem.component.surface.rememberOpenNumberEntry
+
 import com.kazemieh.designsystem.component.localizedCurrencyUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,8 +19,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +32,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.withFrameNanos
@@ -63,15 +71,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextDirection
 import com.kazemieh.designsystem.component.PersianNumberTransformation
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -123,20 +128,15 @@ import fintrack.core.designsystem.generated.resources.add_and_next
 import fintrack.core.designsystem.generated.resources.all
 import fintrack.core.designsystem.generated.resources.btn_clear_all
 import fintrack.core.designsystem.generated.resources.category
-import fintrack.core.designsystem.generated.resources.delete
 import fintrack.core.designsystem.generated.resources.edit
-import fintrack.core.designsystem.generated.resources.entity_actions
-import fintrack.core.designsystem.generated.resources.estimated_price
 import fintrack.core.designsystem.generated.resources.filter
 import fintrack.core.designsystem.generated.resources.hint_optional_note
-import fintrack.core.designsystem.generated.resources.label_most_used
 import fintrack.core.designsystem.generated.resources.label_note
 import fintrack.core.designsystem.generated.resources.list_create_item
 import fintrack.core.designsystem.generated.resources.msg_filters_combined
 import fintrack.core.designsystem.generated.resources.priority_high
 import fintrack.core.designsystem.generated.resources.priority_normal
 import fintrack.core.designsystem.generated.resources.record_purchase_sum
-import fintrack.core.designsystem.generated.resources.record_save_item
 import fintrack.core.designsystem.generated.resources.reminder
 import fintrack.core.designsystem.generated.resources.report
 import fintrack.core.designsystem.generated.resources.save_
@@ -144,8 +144,6 @@ import fintrack.core.designsystem.generated.resources.select_category
 import fintrack.core.designsystem.generated.resources.shopping_add_title
 import fintrack.core.designsystem.generated.resources.shopping_drag_handle
 import fintrack.core.designsystem.generated.resources.shopping_list
-import fintrack.core.designsystem.generated.resources.shopping_move_down
-import fintrack.core.designsystem.generated.resources.shopping_move_up
 import fintrack.core.designsystem.generated.resources.shopping_purchased
 import fintrack.core.designsystem.generated.resources.shopping_sort_date
 import fintrack.core.designsystem.generated.resources.shopping_sort_manual
@@ -510,7 +508,7 @@ fun ShoppingItemSheet(
     var pendingReminderDate by remember { mutableStateOf<Long?>(null) }
 
     val nameFocus = remember { FocusRequester() }
-    val amountFocus = remember { FocusRequester() }
+    val totalEntry = rememberNumberEntryState()
     val keyboardController = LocalSoftwareKeyboardController.current
     val currency = item?.let { Currency.valueOf(it.currencyCode) } ?: LocalCurrency.current
     val fields = rememberLazyListState()
@@ -567,7 +565,9 @@ fun ShoppingItemSheet(
             onPrimaryClick = { if (canSave) onConfirm(buildItem()) },
             onClose = onDismiss,
             showHero = false,
-            primaryEnabled = canSave
+            validationMessage = requiredFormFields(name.isNotBlank() to Res.string.shopping_title_label)
+                ?: if (!canSave) stringResource(Res.string.form_invalid_number, stringResource(Res.string.shopping_quantity)
+                    + " · " + stringResource(Res.string.shopping_unit_price)) else null
         ) {
             val details = rememberRecordDetails(fields, item?.id)
             LazyColumn(
@@ -584,30 +584,16 @@ fun ShoppingItemSheet(
                         titleIcon = { Icon(Icons.Default.ShoppingCart, null, tint = surfaceColors.onBalance) },
                         valueContent = {
                             val label = stringResource(Res.string.record_purchase_sum)
-                            val ink = surfaceColors.onBalance
-                            val style = MaterialTheme.typography.displayLarge.copy(
-                                color = ink,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = if (totalText.length > 9) 25.sp else 34.sp,
-                                textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left,
-                                textDirection = TextDirection.Ltr
+                            FintrackDisplayLargeText(
+                                localizedDigits(shoppingNumber(totalPrice)),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    .clickable(onClick = rememberOpenNumberEntry(totalEntry))
+                                    .semantics { contentDescription = label },
+                                color = surfaceColors.onBalance, fontWeight = FontWeight.Bold,
+                                fontSize = if (totalText.length > 9) 25.sp else 34.sp
                             )
-                            BasicTextField(
-                                value = totalText,
-                                onValueChange = ::updateTotal,
-                                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-                                textStyle = style,
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                                cursorBrush = SolidColor(ink),
-                                visualTransformation = shoppingPriceTransformation(totalText),
-                                decorationBox = { input ->
-                                    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                                        if (totalText.isEmpty()) androidx.compose.material3.Text(localizedDigits("0"), style = style)
-                                        input()
-                                    }
-                                }
-                            )
+                            NumberEntrySheet(totalEntry, label, totalText, ::updateTotal, fractional = true)
+
                         }
                     )
                 }
@@ -615,6 +601,7 @@ fun ShoppingItemSheet(
                     RecordGroup {
                         RecordInput(
                             label = stringResource(Res.string.shopping_title_label),
+                            required = true,
                             value = name, focus = nameFocus, placeholder = stringResource(Res.string.shopping_title_label),
                             showKeyboardOnRowTap = true,
                             onChange = { name = it }
@@ -646,7 +633,6 @@ fun ShoppingItemSheet(
                             placeholder = stringResource(Res.string.label_zero),
                             keyboard = KeyboardType.Decimal,
                             transformation = shoppingPriceTransformation(unitPrice),
-                            focus = amountFocus,
                             showKeyboardOnRowTap = true,
                             onChange = { input ->
                                 shoppingDecimalInput(input, maxWholeDigits = 12, maxFractionDigits = 8)?.let {
@@ -658,9 +644,14 @@ fun ShoppingItemSheet(
                         RecordRow(stringResource(Res.string.review_expense_category), onClick = { showCategoryPicker = true }) {
                             FintrackBodyMediumText(category?.name ?: stringResource(Res.string.select_category))
                         }
+                        RecordQuickChoices(mostUsedCategories, { it.name }, { it.id == category?.id }) { category = it }
                         RecordRow(stringResource(Res.string.tags), onClick = { showTagPicker = true }) {
                             val names = tags.joinToString { it.name }
                             FintrackBodyMediumText(names.ifBlank { stringResource(Res.string.tags) })
+                        }
+                        RecordQuickChoices(mostUsedTags, { it.name }, { item -> tags.any { it.id == item.id } }) { tag ->
+                            val selected = tags.firstOrNull { it.id == tag.id }
+                            tags = if (selected == null) tags + tag else tags - selected
                         }
                         RecordChoice(
                             label = stringResource(Res.string.shopping_status),
@@ -703,8 +694,6 @@ fun ShoppingItemSheet(
                             }
                         }
                     }
-                    MostUsedCategoryChips(mostUsedCategories) { category = it }
-                    MostUsedTagChips(mostUsedTags) { tag -> tags = if (tag in tags) tags - tag else tags + tag }
                 }
 
 
@@ -911,60 +900,6 @@ private fun FilterSection(
             )
         }
         content()
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedCategoryChips(
-    items: List<Category>,
-    onItemClick: (Category) -> Unit
-) {
-    if (items.isEmpty()) return
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
-        FlowRow(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            items.take(3).forEach { category ->
-                Chip(color = FintrackGreen, onClick = { onItemClick(category) }) {
-                    FintrackLabelSmallText(text = category.name, color = FintrackGreen, fontSize = 10.sp)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MostUsedTagChips(
-    items: List<Tag>,
-    onItemClick: (Tag) -> Unit
-) {
-    if (items.isEmpty()) return
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        FintrackLabelSmallText(text = stringResource(Res.string.label_most_used), fontSize = 9.sp)
-        FlowRow(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            items.take(3).forEach { tag ->
-                Chip(color = FintrackGreen, onClick = { onItemClick(tag) }) {
-                    FintrackLabelSmallText(text = tag.name, color = FintrackGreen, fontSize = 10.sp)
-                }
-            }
-        }
     }
 }
 
