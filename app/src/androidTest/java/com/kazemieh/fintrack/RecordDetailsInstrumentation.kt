@@ -682,6 +682,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     )
                     val seen = mutableSetOf<String>()
                     val headings = mutableListOf<String>()
+                    val menuLabels = mutableSetOf<String>()
                     var menuVerified = false
                     val scrollable = await("dashboard list") { node ->
                         val bounds = Rect()
@@ -691,16 +692,14 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     repeat(12) { page ->
                         val visible = nodes()
                         for (node in visible) {
+                            node.contentDescription?.toString()?.let(menuLabels::add)
                             val label = node.text?.toString() ?: continue
                             seen += label
                             if (label in sectionNames && label !in headings) headings += label
                         }
                         if (page == 0) capture("dashboard-reference-chart")
-                        val budgetHeading = visible.firstOrNull { it.matches("بودجه‌ها") }
-                        if (budgetHeading != null && !menuVerified) {
-                            val action = checkNotNull(generateSequence(budgetHeading) { it.parent }
-                                .firstOrNull { it.isLongClickable })
-                            check(action.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK))
+                        if (!menuVerified && visible.any { it.matches("عملیات بودجه‌ها") }) {
+                            tap("عملیات بودجه‌ها")
                             await("پنهان کردن از داشبورد")
                             capture("dashboard-reference-menu")
                             back()
@@ -709,6 +708,10 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         if (scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) SystemClock.sleep(700)
                     }
                     check(menuVerified)
+                    val expectedMenus = sectionNames.filterNot { it == "دستاوردها" }.map { "عملیات $it" }
+                    check(menuLabels.containsAll(expectedMenus)) {
+                        "Missing widget menu buttons: ${expectedMenus.filterNot { it in menuLabels }}"
+                    }
                     check(headings == sectionNames) { "Unexpected dashboard sections: $headings" }
                     check(seen.containsAll(contents)) { "Missing fixture labels: ${contents.filterNot { it in seen }}" }
                     check(seen.none { it == "چیدمان خانه" || it == "نادیده‌گرفته‌شده‌ها (۱)" })

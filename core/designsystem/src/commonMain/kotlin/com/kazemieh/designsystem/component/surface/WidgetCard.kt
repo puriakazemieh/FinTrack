@@ -100,6 +100,11 @@ fun WidgetCard(
                         FintrackLabelSmallText(more, color = colors.accent, fontSize = 13.sp)
                     }
                 }
+                if (onMenu != null) {
+                    IconButton(onClick = onMenu, modifier = Modifier.size(36.dp)) {
+                        Icon(DesignIcons.EllipsisVertical, menuLabel, Modifier.size(20.dp), tint = colors.accent)
+                    }
+                }
             }
             FintrackCard(Modifier.fillMaxWidth(), padding = 0.dp, tone = tone) {
                 Column(Modifier.fillMaxWidth().padding(bodyPadding), content = content)
