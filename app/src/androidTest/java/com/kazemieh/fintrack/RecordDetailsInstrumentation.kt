@@ -34,7 +34,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -274,6 +274,37 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             back()
                             passed++
                         }
+                    }
+                }
+                "entityReorderMenu" -> {
+                    val lists = listOf(
+                        Triple("منابع مالی", "منابع", "سامان"),
+                        Triple("دسته‌ها", "دسته‌ها", "خوراک"),
+                        Triple("اشخاص", "اشخاص", "مریم احمدی"),
+                        Triple("برچسب‌ها", "برچسب‌ها", "کار")
+                    )
+                    for ((tool, title, row) in lists) {
+                        stage = "$section $title"
+                        if (nodes().none { it.matches(tool) }) scroll()
+                        tap(tool)
+                        await(row)
+                        await("پرکاربردها")
+                        check(nodes().none { it.matches("تغییر ترتیب") || it.matches("جابه‌جایی") })
+                        val actions = "عملیات $title"
+                        if (title == "منابع") capture("entity-reorder-list")
+                        tap(actions)
+                        await("جابه‌جایی")
+                        if (title == "منابع") capture("entity-reorder-menu")
+                        tap("جابه‌جایی")
+                        await("تمام")
+                        await(row)
+                        check(nodes().none { it.matches(actions) })
+                        tap("تمام")
+                        await(actions)
+                        await(row)
+                        check(nodes().none { it.matches("تغییر ترتیب") || it.matches("جابه‌جایی") })
+                        back()
+                        passed++
                     }
                 }
                 "people", "personForm" -> {

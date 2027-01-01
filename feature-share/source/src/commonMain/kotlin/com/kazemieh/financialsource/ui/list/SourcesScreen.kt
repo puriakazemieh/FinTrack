@@ -68,7 +68,6 @@ fun SourcesScreen(
                 addLabel = stringResource(Res.string.label_new_source),
                 dockAddButton = true,
                 compactActions = true,
-                onReorder = { viewModel.onIntent(SourceIntent.OnToggleReorder) },
                 title = stringResource(Res.string.backup_stats_sources),
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(SourceIntent.UpdateSearchQuery(it)) },

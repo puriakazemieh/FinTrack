@@ -67,7 +67,6 @@ fun PersonsScreen(
                 addLabel = stringResource(Res.string.title_new_person),
                 dockAddButton = true,
                 compactActions = true,
-                onReorder = { viewModel.onIntent(PersonIntent.OnToggleReorder) },
                 title = stringResource(Res.string.persons),
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(PersonIntent.UpdateSearchQuery(it)) },

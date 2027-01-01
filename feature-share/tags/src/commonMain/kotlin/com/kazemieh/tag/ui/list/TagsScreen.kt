@@ -67,7 +67,6 @@ fun TagsScreen(
                 addLabel = stringResource(Res.string.title_new_tag),
                 dockAddButton = true,
                 compactActions = true,
-                onReorder = { viewModel.onIntent(TagIntent.OnToggleReorder) },
                 title = stringResource(Res.string.tags),
                 query = state.searchQuery,
                 onQueryChange = { viewModel.onIntent(TagIntent.UpdateSearchQuery(it)) },

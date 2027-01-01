@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -103,7 +102,6 @@ fun EntityList(
     searchTrailing: (@Composable () -> Unit)? = null,
     itemGroups: List<EntityItemGroup>? = null,
     dockAddButton: Boolean = false,
-    onReorder: (() -> Unit)? = null,
     compactActions: Boolean = false,
     initialSelectionId: Long? = null,
     onConfirmItem: ((EntityItem) -> Unit)? = null,
@@ -192,17 +190,15 @@ fun EntityList(
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(bottom = if (dockAddButton) 12.dp else 100.dp)
                 ) {
-                    if (onReorder != null && items.isNotEmpty() && query.isBlank()) {
+                    if (compactActions && items.isNotEmpty() && query.isBlank()) {
                         item {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = LocalSpacing.current.pageInset),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(Res.string.tools_group_favorites), Modifier.weight(1f),
-                                    fontSize = 17.sp, fontWeight = FontWeight.Bold, color = LocalFintrackColors.current.text)
-                                TextButton(onClick = onReorder) {
-                                    Text(stringResource(Res.string.record_reorder), fontSize = 13.sp,
-                                        color = LocalFintrackColors.current.accent)
-                                }
-                            }
+                            Text(
+                                text = stringResource(Res.string.tools_group_favorites),
+                                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 12.dp),
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = LocalFintrackColors.current.text
+                            )
                         }
                     }
                     val groups = itemGroups ?: listOf(EntityItemGroup(items = items))
@@ -231,9 +227,9 @@ fun EntityList(
                             if (group.title != null && group.items.isNotEmpty()) {
                                 stickyHeader { EntityGroupHeader(group.title) }
                             }
-                            val grouped = (onReorder != null || onConfirmItem != null) &&
+                            val grouped = (compactActions || onConfirmItem != null) &&
                                 (!indentSubCategories || group.items.none { it.parentId != null })
-                            itemsIndexed(group.items, key = if (onReorder != null) { _, row -> row.id } else null) { index, item ->
+                            itemsIndexed(group.items, key = if (compactActions) { _, row -> row.id } else null) { index, item ->
                                 val top = if (index == 0) 22.dp else 0.dp
                                 val bottom = if (index == group.items.lastIndex) 22.dp else 0.dp
                                 AnimatedVisibility(

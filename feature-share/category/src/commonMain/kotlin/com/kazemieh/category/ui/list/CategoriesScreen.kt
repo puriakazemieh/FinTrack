@@ -107,7 +107,6 @@ fun CategoriesScreen(
                 addLabel = stringResource(Res.string.entity_new_category),
                 dockAddButton = true,
                 compactActions = true,
-                onReorder = { viewModel.onIntent(CategoryIntent.OnToggleReorder) },
                 title = stringResource(Res.string.entity_categories),
                 query = state.query,
                 onQueryChange = { viewModel.onIntent(CategoryIntent.SetQuery(it)) },
