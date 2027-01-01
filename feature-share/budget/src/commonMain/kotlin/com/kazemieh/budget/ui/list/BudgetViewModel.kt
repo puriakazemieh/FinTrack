@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.DateFilterHelper
 import com.kazemieh.common.DateFilterType
 import com.kazemieh.common.DateRange
+import com.kazemieh.budget.ui.filterType
 import com.kazemieh.common.Direction
 import com.kazemieh.common.budgetPeriodRange
 import com.kazemieh.common.model.Budget
@@ -69,6 +70,7 @@ sealed interface BudgetIntent {
     data object CancelDeleteBudget : BudgetIntent
     data class ShowAddBudget(val budget: BudgetWithProgress? = null) : BudgetIntent
     data class OpenBudgetById(val budgetId: Long) : BudgetIntent
+    data class Saved(val period: BudgetPeriod, val startAt: Long) : BudgetIntent
     data class ChangeFilterType(val type: DateFilterType) : BudgetIntent
     data class ShiftRange(val direction: Direction) : BudgetIntent
     data class CloneFromPrevious(val period: BudgetPeriod? = null) : BudgetIntent
@@ -145,6 +147,16 @@ class BudgetViewModel(
                 _state.update { it.copy(isAddBudgetShow = !it.isAddBudgetShow, selectedBudget = intent.budget) }
             }
             is BudgetIntent.OpenBudgetById -> openBudgetById(intent.budgetId)
+            is BudgetIntent.Saved -> {
+                val type = intent.period.filterType()
+                val (from, until) = budgetPeriodRange(intent.startAt, intent.period)
+                val range = DateRange(start = from, end = until - 1, filterType = type,
+                    label = DateFilterHelper.getDateRangeLabel(from, until - 1, type))
+                _dateRange.value = range
+                _state.update { it.copy(dateRange = range) }
+                persistSelectedRange(range)
+                onIntent(BudgetIntent.UpdateSearchQuery(""))
+            }
             is BudgetIntent.ChangeFilterType -> {
                 val newRange = DateFilterHelper.getRange(intent.type) ?: return
                 savedRangeRestored = true

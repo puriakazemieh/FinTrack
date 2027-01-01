@@ -57,7 +57,8 @@ fun LargeAmountCard(
     enabled: Boolean = true,
     isError: Boolean = false,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    verticalPadding: androidx.compose.ui.unit.Dp = 8.dp
 ) {
     val surfaceColors = LocalFintrackColors.current
     val currency = LocalCurrency.current
@@ -83,7 +84,7 @@ fun LargeAmountCard(
         fontSize = if (amount.length > 10) 28.sp else 37.sp,
         fontWeight = FontWeight.Bold, color = ink, textAlign = TextAlign.Center
     )
-    Column(modifier.fillMaxWidth().padding(vertical = 8.dp),
+    Column(modifier.fillMaxWidth().padding(vertical = verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(title + if (required) stringResource(Res.string.label_required_marker) else "",

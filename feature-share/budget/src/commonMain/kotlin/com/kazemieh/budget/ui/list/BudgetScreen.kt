@@ -2,6 +2,10 @@ package com.kazemieh.budget.ui.list
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import com.kazemieh.budget.ui.filterType
+import com.kazemieh.budget.ui.period
+import com.kazemieh.budget.ui.periodLabel
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -23,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -108,145 +114,117 @@ fun BudgetScreen(
         }
     }
 
-    val totalBudget = (state.dailyBudgets + state.weeklyBudgets + state.monthlyBudgets + state.yearlyBudgets).sumOf { it.budget.amount }
-    val totalSpent = (state.dailyBudgets + state.weeklyBudgets + state.monthlyBudgets + state.yearlyBudgets).sumOf { it.spentAmount }
-    val totalRemaining = (totalBudget - totalSpent).coerceAtLeast(0)
-
-    val displayLabel = dateRangeLabelText(state.dateRange?.label)
-    val range = state.dateRange
-    val periodSubLabel = if (range != null && range.start > 0L && range.end > 0L) {
-        val startText = DateUtils.formatDate(range.start)
-        val endText = DateUtils.formatDate(range.end)
-        if (startText == endText) {
-            startText
-        } else {
-            stringResource(Res.string.label_date_range_span, startText, endText)
-        }
-    } else {
-        ""
+    val period = state.dateRange?.filterType.period()
+    val rows = when (period) {
+        BudgetPeriod.DAILY -> state.dailyBudgets
+        BudgetPeriod.WEEKLY -> state.weeklyBudgets
+        BudgetPeriod.MONTHLY -> state.monthlyBudgets
+        BudgetPeriod.YEARLY -> state.yearlyBudgets
     }
+    val cloneLabel = when (period) {
+        BudgetPeriod.DAILY -> if (state.canCloneDaily) Res.string.budget_clone_daily else null
+        BudgetPeriod.WEEKLY -> if (state.canCloneWeekly) Res.string.budget_clone_weekly else null
+        BudgetPeriod.MONTHLY -> if (state.canCloneMonthly) Res.string.budget_form_copy else null
+        BudgetPeriod.YEARLY -> if (state.canCloneYearly) Res.string.budget_clone_yearly else null
+    }
+    val colors = LocalFintrackColors.current
+    val inset = LocalSpacing.current.pageInset
+    val hidden = LocalHideBalance.current
+    val range = state.dateRange
+    val displayLabel = dateRangeLabelText(range?.label)
+    val periodText = if (period == BudgetPeriod.MONTHLY && range != null) activityMonthLabel(range.start) else displayLabel
+    var actions by remember { mutableStateOf<BudgetWithProgress?>(null) }
+    LaunchedEffect(period, range?.start, state.searchQuery) { listState.scrollToItem(0) }
 
     FintrackScreen(
-        title = stringResource(Res.string.title_my_budgets),
-        sub = periodSubLabel.ifEmpty { null },
+        title = stringResource(Res.string.label_budgets),
         onBack = onBack,
         trailingContent = {
-            PeriodToggleChip(
-                label = displayLabel,
-                expanded = showPeriodOptions,
-                onToggle = { showPeriodOptions = !showPeriodOptions }
-            )
+            IconButton(onClick = { showPeriodOptions = !showPeriodOptions }) {
+                Icon(DesignIcons.Ellipsis, stringResource(Res.string.filter), tint = colors.text)
+            }
         }
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            CollapsiblePeriodNavigator(
-                visible = showPeriodOptions,
-                currentPeriod = state.dateRange?.filterType ?: DateFilterType.THIS_MONTH,
-                periodLabel = displayLabel,
-                periodSubLabel = periodSubLabel,
-                onPeriodSelected = { viewModel.onIntent(BudgetIntent.ChangeFilterType(it)) },
-                onPrevClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.PREVIOUS)) },
-                onNextClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.NEXT)) },
-                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp),
-                excludeCustomRange = true
-            )
-
-            SummaryHeader(
-                totalBudget = totalBudget,
-                totalSpent = totalSpent,
-                totalRemaining = totalRemaining
-            )
-
-            SearchBar(
-                query = state.searchQuery,
-                onQueryChange = { viewModel.onIntent(BudgetIntent.UpdateSearchQuery(it)) },
-                placeholder = stringResource(Res.string.hint_search_in, stringResource(Res.string.title_my_budgets)),
-                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
-            )
-
+        Column(Modifier.fillMaxSize()) {
+            Tabs(BudgetPeriod.entries.map { periodLabel(it) }, period.ordinal, { index ->
+                viewModel.onIntent(BudgetIntent.ChangeFilterType(BudgetPeriod.entries[index].filterType()))
+            }, Modifier.padding(horizontal = inset).padding(top = 2.dp, bottom = 6.dp))
+            if (showPeriodOptions || state.searchQuery.isNotBlank()) {
+                SearchBar(
+                    query = state.searchQuery,
+                    onQueryChange = { viewModel.onIntent(BudgetIntent.UpdateSearchQuery(it)) },
+                    placeholder = stringResource(Res.string.hint_search_in, stringResource(Res.string.label_budgets)),
+                    modifier = Modifier.padding(horizontal = inset, vertical = 6.dp)
+                )
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 100.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                contentPadding = PaddingValues(horizontal = inset, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // DAILY SECTION
-                if (state.dailyBudgets.isEmpty() && state.weeklyBudgets.isEmpty() &&
-                    state.monthlyBudgets.isEmpty() && state.yearlyBudgets.isEmpty() &&
-                    !state.canCloneDaily && !state.canCloneWeekly && !state.canCloneMonthly && !state.canCloneYearly
-                ) item { EmptyList() }
-                if (state.dailyBudgets.isNotEmpty() || state.canCloneDaily) {
-                    stickyHeader(key = "header_daily") {
-                        SectionHeader(
-                            title = stringResource(Res.string.label_budget_period_daily),
-                            cloneLabel = if (state.canCloneDaily) stringResource(Res.string.budget_clone_daily) else null,
-                            onClone = { viewModel.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.DAILY)) }
-                        )
-                    }
-                    items(
-                        items = state.dailyBudgets,
-                        key = { "daily_${it.budget.id ?: "${it.budget.categoryId}_${it.budget.startAt}"}" }
-                    ) { BudgetRow(it, viewModel, onNavigateToTransactions) }
+                if (showPeriodOptions) item {
+                    CollapsiblePeriodNavigator(
+                        visible = true,
+                        currentPeriod = range?.filterType ?: DateFilterType.THIS_MONTH,
+                        periodLabel = displayLabel,
+                        periodSubLabel = range?.let { stringResource(Res.string.label_date_range_span,
+                            DateUtils.formatDate(it.start), DateUtils.formatDate(it.end)) }.orEmpty(),
+                        onPeriodSelected = { viewModel.onIntent(BudgetIntent.ChangeFilterType(it)) },
+                        onPrevClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.PREVIOUS)) },
+                        onNextClick = { viewModel.onIntent(BudgetIntent.ShiftRange(Direction.NEXT)) },
+                        modifier = Modifier.fillMaxWidth(), excludeCustomRange = true
+                    )
                 }
-
-                // WEEKLY SECTION
-                if (state.weeklyBudgets.isNotEmpty() || state.canCloneWeekly) {
-                    stickyHeader(key = "header_weekly") {
-                        SectionHeader(
-                            title = stringResource(Res.string.label_budget_period_weekly),
-                            cloneLabel = if (state.canCloneWeekly) stringResource(Res.string.budget_clone_weekly) else null,
-                            onClone = { viewModel.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.WEEKLY)) }
+                item {
+                    val total = rows.sumOf { it.budget.amount }
+                    val spent = rows.sumOf { it.spentAmount }
+                    FinancialSummaryCard(
+                        title = stringResource(Res.string.budget_form_remaining, periodText),
+                        titleIcon = { Icon(DesignIcons.ChartPie, null, tint = colors.onBalance) },
+                        value = if (hidden) "••••••" else localizedDigits((total - spent).coerceAtLeast(0).toPersianPrice())
+                    ) {
+                        if (!hidden) FintrackBodySmallText(
+                            stringResource(Res.string.budget_form_spent, localizedDigits(spent.toPersianPrice()),
+                                localizedDigits(total.toPersianPrice())), color = colors.onBalance
                         )
                     }
-                    items(
-                        items = state.weeklyBudgets,
-                        key = { "weekly_${it.budget.id ?: "${it.budget.categoryId}_${it.budget.startAt}"}" }
-                    ) { BudgetRow(it, viewModel, onNavigateToTransactions) }
                 }
-
-                // MONTHLY SECTION
-                if (state.monthlyBudgets.isNotEmpty() || state.canCloneMonthly) {
-                    stickyHeader(key = "header_monthly") {
-                        SectionHeader(
-                            title = stringResource(Res.string.label_budget_period_monthly),
-                            cloneLabel = if (state.canCloneMonthly) stringResource(Res.string.budget_clone_monthly) else null,
-                            onClone = { viewModel.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.MONTHLY)) }
-                        )
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(Res.string.budget_form_breakdown), Modifier.weight(1f),
+                            color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        if (cloneLabel != null) TextButton(onClick = {
+                            viewModel.onIntent(BudgetIntent.CloneFromPrevious(period))
+                        }) { Text(stringResource(cloneLabel), color = colors.accent) }
                     }
-                    items(
-                        items = state.monthlyBudgets,
-                        key = { "monthly_${it.budget.id ?: "${it.budget.categoryId}_${it.budget.startAt}"}" }
-                    ) { BudgetRow(it, viewModel, onNavigateToTransactions) }
                 }
-
-                // YEARLY SECTION
-                if (state.yearlyBudgets.isNotEmpty() || state.canCloneYearly) {
-                    stickyHeader(key = "header_yearly") {
-                        SectionHeader(
-                            title = stringResource(Res.string.label_budget_period_yearly),
-                            cloneLabel = if (state.canCloneYearly) stringResource(Res.string.budget_clone_yearly) else null,
-                            onClone = { viewModel.onIntent(BudgetIntent.CloneFromPrevious(BudgetPeriod.YEARLY)) }
-                        )
-                    }
-                    items(
-                        items = state.yearlyBudgets,
-                        key = { "yearly_${it.budget.id ?: "${it.budget.categoryId}_${it.budget.startAt}"}" }
-                    ) { BudgetRow(it, viewModel, onNavigateToTransactions) }
+                if (rows.isEmpty() && !state.isLoading) item { EmptyList() }
+                items(rows, key = { it.budget.id ?: "${it.budget.categoryId}_${it.budget.startAt}" }) { item ->
+                    BudgetRow(item,
+                        onClick = { viewModel.onIntent(BudgetIntent.ShowDetail(item)) },
+                        onActions = { actions = item })
                 }
             }
+            ListAddButton(stringResource(Res.string.list_create_budget), { viewModel.onIntent(BudgetIntent.ShowAddBudget()) })
         }
-
-        ListAddButton(
-            label = stringResource(Res.string.list_create_budget),
-            onClick = { viewModel.onIntent(BudgetIntent.ShowAddBudget()) },
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
+        actions?.let { item ->
+            EntityActionsBottomSheet(
+                name = item.category?.name ?: stringResource(Res.string.label_unknown),
+                isDefault = false, onDismiss = { actions = null },
+                onEdit = { viewModel.onIntent(BudgetIntent.ShowAddBudget(item)) },
+                onDelete = { viewModel.onIntent(BudgetIntent.DeleteBudget(item)) },
+                onFilter = onNavigateToTransactions?.let { navigate -> item.category?.let { category -> { navigate(category) } } }
+            )
+        }
 
         if (state.isAddBudgetShow) {
             AddBudgetBottomSheet(
                 budgetWithProgress = state.selectedBudget,
                 defaultStartAt = state.dateRange?.start,
                 defaultRangeEnd = state.dateRange?.end,
+                defaultPeriod = period,
+                onSaved = { savedPeriod, start -> viewModel.onIntent(BudgetIntent.Saved(savedPeriod, start)) },
                 onDismiss = { viewModel.onIntent(BudgetIntent.ShowAddBudget()) }
             )
         }
@@ -303,7 +281,7 @@ fun BudgetScreen(
                 title = stringResource(when (state.cloneTargetPeriod) {
                     BudgetPeriod.DAILY -> Res.string.budget_clone_daily
                     BudgetPeriod.WEEKLY -> Res.string.budget_clone_weekly
-                    BudgetPeriod.MONTHLY -> Res.string.budget_clone_monthly
+                    BudgetPeriod.MONTHLY -> Res.string.budget_form_copy_title
                     BudgetPeriod.YEARLY -> Res.string.budget_clone_yearly
                     null -> Res.string.budget_clone_dialog_title
                 }),
@@ -319,13 +297,13 @@ fun BudgetScreen(
                     Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    FintrackCard(Modifier.fillMaxWidth(), padding = 12.dp) {
-                        Column {
+                    FintrackCard(Modifier.fillMaxWidth(), padding = 6.dp) {
+                        Column(Modifier.padding(horizontal = 10.dp)) {
                             candidates.forEach { candidate ->
                                 val id = candidate.budget.id
                                 val selected = id in state.selectedCloneBudgetIds
                                 Row(
-                                    Modifier.fillMaxWidth().heightIn(min = 54.dp)
+                                    Modifier.fillMaxWidth().heightIn(min = 50.dp)
                                         .toggleable(
                                             value = selected,
                                             enabled = id != null && !state.isLoading,
@@ -340,20 +318,22 @@ fun BudgetScreen(
                                             text = candidate.category?.name ?: stringResource(Res.string.label_unknown),
                                             fontWeight = FontWeight.SemiBold
                                         )
-                                        MoneyText(amount = candidate.budget.amount, size = 13)
                                     }
-                                    com.kazemieh.designsystem.component.surface.Switch(
-                                        on = selected, onToggle = {}, interactive = false
-                                    )
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                        com.kazemieh.designsystem.component.surface.Switch(
+                                            on = selected, onToggle = {}, interactive = false,
+                                            checkedTrackColor = colors.accent
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                     FintrackBodyMediumText(
                         stringResource(Res.string.clone_budget_note),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = colors.accent,
                         modifier = Modifier.fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large)
+                            .background(colors.accentSoft, MaterialTheme.shapes.large)
                             .padding(14.dp)
                     )
                 }
@@ -370,236 +350,48 @@ fun BudgetScreen(
 }
 
 @Composable
-private fun SectionHeader(
-    title: String,
-    cloneLabel: String? = null,
-    onClone: () -> Unit = {}
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Row(
-        modifier = Modifier
-            .stickyHeaderSurface()
-            .padding(horizontal = LocalSpacing.current.pageInset, vertical = 9.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FintrackBodyLargeText(text = title, fontWeight = FontWeight.Bold, color = surfaceColors.text)
-        if (cloneLabel != null) {
-            CloneChip(label = cloneLabel, onClick = onClone)
-        }
+private fun BudgetRow(item: BudgetWithProgress, onClick: () -> Unit, onActions: () -> Unit) {
+    val colors = LocalFintrackColors.current
+    val percent = item.exactPercentage()
+    val remaining = item.budget.amount - item.spentAmount
+    val tint = when {
+        remaining < 0 -> MaterialTheme.colorScheme.error
+        percent > 80 -> FintrackBudgetWarning
+        else -> colors.accent
     }
-}
-
-@Composable
-private fun CloneChip(label: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        androidx.compose.material3.Icon(
-            imageVector = Icons.Default.ContentCopy,
-            contentDescription = null,
-            tint = FintrackGreen,
-            modifier = Modifier.size(13.dp)
-        )
-        FintrackLabelSmallText(
-            text = label,
-            color = FintrackGreen,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-private fun BudgetRow(
-    item: BudgetWithProgress,
-    viewModel: BudgetViewModel,
-    onNavigateToTransactions: ((Category) -> Unit)?
-) {
-    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
-    val surfaceColors = LocalFintrackColors.current
-    val color = FinTrackPickerColors.getColorById(item.category?.colorId ?: 1, isDark)
-    val icon = FinTrackIcons.findIcon(item.category?.iconId ?: 1).resource
-    val progress = (item.spentAmount.toFloat() / item.budget.amount).coerceIn(0f, 1f)
-    val isOver = item.progress > 1f
-
+    val hidden = LocalHideBalance.current
     FintrackCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = LocalSpacing.current.pageInset, vertical = 5.dp),
-        padding = 16.dp,
-        onClick = { viewModel.onIntent(BudgetIntent.ShowDetail(item)) }
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+            .combinedClickable(onClick = onClick, onLongClick = onActions,
+                onLongClickLabel = stringResource(Res.string.edit)),
+        padding = 16.dp
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // Row 1: Icon + Name ... Spent of Total
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .border(0.5.dp, color, MaterialTheme.shapes.small),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(icon),
-                        contentDescription = null,
-                        tint = color,
-                        modifier = Modifier.size(15.dp)
-                    )
-                }
-
-                FintrackLabelMediumText(
-                    text = item.category?.name ?: stringResource(Res.string.label_unknown),
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
-                )
-
-                FintrackLabelSmallText(
-                    text = stringResource(
-                        Res.string.label_spent_of_budget,
-                        item.spentAmount.toPersianPrice(),
-                        item.budget.amount.toPersianPrice()
-                    ),
-                    color = if (isOver) FintrackRed else LocalFintrackColors.current.text3,
-                    fontSize = 13.sp
-                )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(item.category?.name ?: stringResource(Res.string.label_unknown), Modifier.weight(1f),
+                    fontWeight = FontWeight.Bold, fontSize = 16.sp, color = colors.text)
+                Text(stringResource(Res.string.budget_detail_percent, percent.toString(), "%"),
+                    color = tint, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
-
-            // Row 2: Progress Bar + Percentage
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(8.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progress)
-                            .fillMaxHeight()
-                            .clip(CircleShape)
-                            .background(color)
-                    )
-                }
-
-                FintrackLabelSmallText(
-                    text = stringResource(
-                        Res.string.percentage_format,
-                        item.exactPercentage().toLong().toPersianDigits()
-                    ),
-                    fontWeight = FontWeight.Bold,
-                    color = if (isOver) FintrackRed else LocalFintrackColors.current.text,
-                    fontSize = 13.sp
-                )
-            }
-
-            // Row 3: Readable Transactions action + Edit / Delete icons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                onNavigateToTransactions?.let { callback ->
-                    val enabled = item.category != null
-                    Row(
-                        modifier = Modifier
-                            .heightIn(min = 32.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer)
-                            .border(1.dp, FintrackGreen, RoundedCornerShape(9.dp))
-                            .clickable(enabled = enabled) { item.category?.let { callback(it) } }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
-                            contentDescription = null,
-                            tint = FintrackGreen,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        FintrackLabelSmallText(
-                            text = stringResource(Res.string.navigation_transactions),
-                            color = FintrackGreen,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                ActionIcon(
-                    icon = Icons.Default.Edit,
-                    contentDescription = stringResource(Res.string.edit),
-                    onClick = { viewModel.onIntent(BudgetIntent.ShowAddBudget(item)) },
-                    color = surfaceColors.text2
-                )
-                ActionIcon(
-                    icon = Icons.Default.Delete,
-                    contentDescription = stringResource(Res.string.delete),
-                    onClick = { viewModel.onIntent(BudgetIntent.DeleteBudget(item)) },
-                    color = Color.Red
-                )
-            }
+            BudgetProgress(item, tint)
+            FintrackLabelMediumText(
+                if (hidden) "••••••" else stringResource(
+                    if (remaining < 0) Res.string.budget_form_over else Res.string.budget_form_left,
+                    localizedDigits(kotlin.math.abs(remaining).toPersianPrice()) + " " +
+                        com.kazemieh.money.Currency.valueOf(item.budget.currencyCode).symbol
+                ), color = colors.text2
+            )
         }
     }
 }
 
 @Composable
-private fun SummaryHeader(totalBudget: Long, totalSpent: Long, totalRemaining: Long) {
-    FinancialSummaryCard(
-        title = stringResource(Res.string.label_remaining),
-        value = totalRemaining.toPersianPrice(),
-        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
-    ) {
-        FintrackLabelSmallText(
-            text = listOf(
-                stringResource(Res.string.label_budget_consumed), totalSpent.toPersianPrice(),
-                stringResource(Res.string.title_my_budgets), totalBudget.toPersianPrice()
-            ).joinToString(" "),
-            color = LocalFintrackColors.current.onBalance
-        )
+internal fun BudgetProgress(item: BudgetWithProgress, tint: Color) {
+    val fraction = if (item.budget.amount > 0)
+        (item.spentAmount.toFloat() / item.budget.amount).coerceIn(0f, 1f) else 0f
+    Box(Modifier.fillMaxWidth().height(9.dp).clip(CircleShape).background(LocalFintrackColors.current.divider)) {
+        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(CircleShape).background(tint))
     }
-}
-
-@Composable
-private fun ActionIcon(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    color: androidx.compose.ui.graphics.Color
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(surfaceColors.cardSurface)
-            .border(1.dp, surfaceColors.border, RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(imageVector = icon, contentDescription = contentDescription, tint = color, modifier = Modifier.size(14.dp))
-    }
-}
-
-private enum class BudgetDeleteScope {
-    SINGLE_PERIOD,
-    ALL_SERIES
 }
 
 @Composable
@@ -640,3 +432,5 @@ private fun BudgetDeleteScopeOption(
         }
     }
 }
+
+private enum class BudgetDeleteScope { SINGLE_PERIOD, ALL_SERIES }

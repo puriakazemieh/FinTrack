@@ -27,6 +27,9 @@ import com.kazemieh.domain.usecase.ObserveSourcesUseCase
 import com.kazemieh.domain.usecase.ObserveTagsUseCase
 import com.kazemieh.domain.usecase.UpdateBudgetUseCase
 import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.budget_form_amount_error
+import fintrack.core.designsystem.generated.resources.entity_save_failed
+import kotlinx.coroutines.CancellationException
 import fintrack.core.designsystem.generated.resources.error_budget_duplicate_category
 import fintrack.core.designsystem.generated.resources.error_budget_select_category
 import kotlinx.coroutines.channels.Channel
@@ -79,6 +82,7 @@ sealed interface AddBudgetSheet {
 sealed interface AddBudgetIntent {
     data class SelectCategory(val category: Category) : AddBudgetIntent
     data class UpdateAmount(val amount: String) : AddBudgetIntent
+    data class SetDate(val timestamp: Long) : AddBudgetIntent
     data class UpdatePeriod(val period: BudgetPeriod) : AddBudgetIntent
     data class UpdateAlert(val isEnabled: Boolean) : AddBudgetIntent
     data object SaveBudget : AddBudgetIntent
@@ -91,7 +95,9 @@ sealed interface AddBudgetIntent {
         val budget: Budget?,
         val category: Category?,
         val defaultStartAt: Long? = null,
-        val defaultRangeEnd: Long? = null
+        val defaultRangeEnd: Long? = null,
+        val defaultPeriod: BudgetPeriod = BudgetPeriod.MONTHLY,
+        val currency: String = "IRT"
     ) : AddBudgetIntent
     data class ToggleSheet(val sheet: AddBudgetSheet?) : AddBudgetIntent
 }
@@ -159,7 +165,13 @@ class AddBudgetViewModel(
                 it.copy(selectedCategory = intent.category, errorMessage = null)
             }
             is AddBudgetIntent.UpdateAmount -> _state.update {
-                it.copy(amount = intent.amount, errorMessage = null)
+                if (intent.amount.all(Char::isDigit)) it.copy(
+                    amount = intent.amount.map { digit -> digit.digitToInt().digitToChar() }.joinToString(""),
+                    errorMessage = null
+                ) else it
+            }
+            is AddBudgetIntent.SetDate -> _state.update {
+                it.copy(baseAt = intent.timestamp, startAt = adjustStartAt(intent.timestamp, it.period), errorMessage = null)
             }
             is AddBudgetIntent.UpdatePeriod -> {
                 val base = _state.value.baseAt.takeIf { it != 0L } ?: _state.value.startAt
@@ -181,6 +193,10 @@ class AddBudgetViewModel(
                     _state.update {
                         it.copy(
                             id = intent.budget.id,
+                            selectedSource = null,
+                            selectedTags = emptySet(),
+                            selectedPersons = emptySet(),
+                            topSheet = null,
                             selectedCategory = intent.category,
                             amount = intent.budget.amount.toString(),
                             period = intent.budget.period,
@@ -208,7 +224,7 @@ class AddBudgetViewModel(
                     } else {
                         rangeStart ?: now
                     }
-                    val adjusted = adjustStartAt(base, BudgetPeriod.MONTHLY)
+                    val adjusted = adjustStartAt(base, intent.defaultPeriod)
                     _state.update {
                         AddBudgetState(
                             categories = it.categories,
@@ -221,7 +237,8 @@ class AddBudgetViewModel(
                             mostUsedPersons = it.mostUsedPersons,
                             startAt = adjusted,
                             baseAt = base,
-                            period = BudgetPeriod.MONTHLY
+                            currencyCode = intent.currency,
+                            period = intent.defaultPeriod
                         )
                     }
                 }
@@ -275,8 +292,12 @@ class AddBudgetViewModel(
         }
     }
 
+    private var categoryJob: kotlinx.coroutines.Job? = null
+    private var extrasJob: kotlinx.coroutines.Job? = null
+
     private fun loadCategories(type: TransactionType) {
-        viewModelScope.launch {
+        categoryJob?.cancel()
+        categoryJob = viewModelScope.launch {
             observeCategoriesUseCase(type).collect { categories ->
                 _state.update { it.copy(categories = categories) }
             }
@@ -284,7 +305,8 @@ class AddBudgetViewModel(
     }
 
     private fun loadExtraData() {
-        viewModelScope.launch {
+        if (extrasJob?.isActive == true) return
+        extrasJob = viewModelScope.launch {
             launch {
                 observeTagsUseCase().collect { tags ->
                     _state.update { s -> s.copy(tags = tags) }
@@ -318,6 +340,11 @@ class AddBudgetViewModel(
             return
         }
 
+        if (amountLong <= 0L) {
+            val error = UiText.StringResourceText(Res.string.budget_form_amount_error)
+            _state.update { it.copy(errorMessage = error) }
+            return
+        }
         _state.update { it.copy(isLoading = true, errorMessage = null) }
 
         viewModelScope.launch {
@@ -374,8 +401,10 @@ class AddBudgetViewModel(
                 val err = UiText.StringResourceText(Res.string.error_budget_duplicate_category)
                 _state.update { it.copy(isLoading = false, errorMessage = err) }
                 _effect.send(AddBudgetEffect.ShowError(err))
-            } catch (_: Throwable) {
-                _state.update { it.copy(isLoading = false) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update { it.copy(isLoading = false, errorMessage = UiText.StringResourceText(Res.string.entity_save_failed)) }
             }
         }
     }

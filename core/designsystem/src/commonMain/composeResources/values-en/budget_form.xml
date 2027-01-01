@@ -1,0 +1,15 @@
+<resources>
+    <string name="budget_form_cap">Spending limit in</string>
+    <string name="budget_form_period">Period</string>
+    <string name="budget_form_threshold">Alert threshold</string>
+    <string name="budget_form_eighty">80 percent</string>
+    <string name="budget_form_notify">We’ll notify you at %1$s.</string>
+    <string name="budget_form_amount_error">Enter a spending limit greater than zero.</string>
+    <string name="budget_form_remaining">Budget left · %1$s</string>
+    <string name="budget_form_spent">%1$s of %2$s spent</string>
+    <string name="budget_form_breakdown">By category</string>
+    <string name="budget_form_left">%1$s left</string>
+    <string name="budget_form_over">%1$s over budget</string>
+    <string name="budget_form_copy">Copy last month</string>
+    <string name="budget_form_copy_title">Copy last month’s budget</string>
+</resources>

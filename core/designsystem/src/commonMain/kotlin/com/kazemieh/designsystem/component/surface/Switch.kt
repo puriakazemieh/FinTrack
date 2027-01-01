@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
@@ -31,11 +32,12 @@ fun Switch(
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    interactive: Boolean = true
+    interactive: Boolean = true,
+    checkedTrackColor: Color = LocalFintrackColors.current.action
 ) {
     val thumbOffset by animateDpAsState(targetValue = if (on) 19.dp else 1.dp, animationSpec = tween(200))
     val trackColor by animateColorAsState(
-        targetValue = if (on) LocalFintrackColors.current.action else MaterialTheme.colorScheme.outlineVariant,
+        targetValue = if (on) checkedTrackColor else MaterialTheme.colorScheme.outlineVariant,
         animationSpec = tween(200)
     )
     val thumbColor by animateColorAsState(

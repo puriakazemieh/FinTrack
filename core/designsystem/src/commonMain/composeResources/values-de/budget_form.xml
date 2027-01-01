@@ -1,0 +1,15 @@
+<resources>
+    <string name="budget_form_cap">Ausgabenlimit in</string>
+    <string name="budget_form_period">Zeitraum</string>
+    <string name="budget_form_threshold">Warnschwelle</string>
+    <string name="budget_form_eighty">80 Prozent</string>
+    <string name="budget_form_notify">Benachrichtigung bei %1$s.</string>
+    <string name="budget_form_amount_error">Das Limit muss größer als null sein.</string>
+    <string name="budget_form_remaining">Restbudget · %1$s</string>
+    <string name="budget_form_spent">%1$s von %2$s ausgegeben</string>
+    <string name="budget_form_breakdown">Nach Kategorie</string>
+    <string name="budget_form_left">%1$s übrig</string>
+    <string name="budget_form_over">%1$s über Budget</string>
+    <string name="budget_form_copy">Vormonat kopieren</string>
+    <string name="budget_form_copy_title">Budget des Vormonats kopieren</string>
+</resources>

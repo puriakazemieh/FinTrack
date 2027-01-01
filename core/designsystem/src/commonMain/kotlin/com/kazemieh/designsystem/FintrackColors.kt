@@ -17,6 +17,7 @@ val FintrackText3: Color @Composable get() = MaterialTheme.colorScheme.outline
 val FintrackColor: Color @Composable get() = MaterialTheme.colorScheme.surface
 val FintrackEdgeStrong: Color @Composable get() = MaterialTheme.colorScheme.outline
 val FintrackHairline: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
+val FintrackBudgetWarning = Color(0xFFC76529)
 val FintrackAmber = Color(0xFFC77E12)
 val FintrackAmberDeep = Color(0xFFA95B06)
 val FintrackAmberSoft = Color(0xFFFFF1CF)

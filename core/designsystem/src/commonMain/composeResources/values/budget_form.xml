@@ -1,0 +1,17 @@
+<resources>
+    <string name="error_budget_select_category">لطفاً دسته را انتخاب کنید.</string>
+    <string name="error_budget_duplicate_category">برای این دسته در این دوره قبلاً بودجه ثبت شده است.</string>
+    <string name="budget_form_cap">سقف هزینه به</string>
+    <string name="budget_form_period">دوره</string>
+    <string name="budget_form_threshold">آستانه هشدار</string>
+    <string name="budget_form_eighty">۸۰ درصد</string>
+    <string name="budget_form_notify">با رسیدن هزینه به %1$s خبر می‌دهیم.</string>
+    <string name="budget_form_amount_error">سقف هزینه باید بیشتر از صفر باشد.</string>
+    <string name="budget_form_remaining">مانده بودجه %1$s</string>
+    <string name="budget_form_spent">%1$s از %2$s خرج شده</string>
+    <string name="budget_form_breakdown">به تفکیک دسته</string>
+    <string name="budget_form_left">%1$s باقی مانده</string>
+    <string name="budget_form_over">%1$s بیش از بودجه</string>
+    <string name="budget_form_copy">کپی از ماه قبل</string>
+    <string name="budget_form_copy_title">کپی بودجه ماه قبل</string>
+</resources>

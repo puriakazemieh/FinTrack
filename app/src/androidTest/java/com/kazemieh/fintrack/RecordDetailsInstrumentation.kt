@@ -29,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -113,6 +113,10 @@ class RecordDetailsInstrumentation : Instrumentation() {
             node.getBoundsInScreen(bounds)
             node.isEditable && (node.matches(label) || bounds.top <= row.centerY() && bounds.bottom >= row.centerY())
         }
+        setField(field, value, displayed)
+    }
+
+    private fun setField(field: AccessibilityNodeInfo, value: String, displayed: String = value) {
         check(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
         }))
@@ -843,16 +847,90 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("تنظیمات")
                     passed++
                 }
-                "copy" -> {
+                "budgets", "budgetForm" -> {
+                    stage = section
+                    tap("بودجه‌ها")
+                    await("به تفکیک دسته")
+                    await("خوراک")
+                    if (section == "budgets") {
+                        capture("010")
+                        for (period in listOf("روزانه", "هفتگی", "سالانه", "ماهانه")) {
+                            tap(period)
+                            await("بودجه جدید")
+                        }
+                        await("خوراک")
+                        passed++
+                        tap("خوراک")
+                        await("خرید سوپرمارکت")
+                        capture("011")
+                        tap("ویرایش بودجه")
+                        await("ذخیره تغییرات")
+                        capture("budget-edit")
+                        setField(await("budget amount") { it.isEditable }, "4500000")
+                        tap("ذخیره تغییرات")
+                        await("به تفکیک دسته")
+                        val repo = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.BudgetRepository>()
+                        kotlinx.coroutines.runBlocking {
+                            check(repo.getBudgetWithProgressById(1L)?.budget?.amount == 4500000L)
+                        }
+                        passed++
+                        tap("فیلتر")
+                        await("search") { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "خوراک")
+                        })
+                        uiAutomation.waitForIdle(400, 5000)
+                        check(nodes().none { it.matches("رفت‌وآمد") })
+                        capture("budget-search")
+                        passed++
+                    } else {
+                        tap("بودجه جدید")
+                        await("ذخیره بودجه")
+                        tap("ذخیره بودجه")
+                        await("لطفاً دسته را انتخاب کنید.")
+                        capture("budget-required")
+                        passed++
+                        fun choose(name: String) {
+                            tap("دسته")
+                            await("تأیید انتخاب")
+                            tap(name)
+                            tap("تأیید انتخاب")
+                            await("ذخیره بودجه")
+                        }
+                        choose("خوراک")
+                        tap("ذخیره بودجه")
+                        await("سقف هزینه باید بیشتر از صفر باشد.")
+                        setField(await("budget amount") { it.isEditable }, "4000000")
+                        capture("037")
+                        tap("ذخیره بودجه")
+                        await("برای این دسته در این دوره قبلاً بودجه ثبت شده است.")
+                        capture("budget-duplicate")
+                        passed++
+                        choose("اجاره / وام")
+                        tap("آستانه هشدار")
+                        await("غیرفعال")
+                        if (nodes().none { it.matches(more) }) scroll()
+                        tap(more)
+                        capture("budget-more")
+                        tap("ذخیره بودجه")
+                        await("به تفکیک دسته")
+                        val repo = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.BudgetRepository>()
+                        kotlinx.coroutines.runBlocking {
+                            val result = repo.observeBudgetsWithProgress(0, Long.MAX_VALUE).first().single { it.budget.categoryId == 8L }
+                            check(!result.budget.isAlertEnabled && result.budget.amount == 4000000L)
+                        }
+                        passed++
+                    }
+                }
+                "copy", "budgetCopy" -> {
                     stage = "100"
-                    tapAt(390f, 775f)
-                    tap("کپی از ماه‌های قبل")
+                    tap("بودجه‌ها")
+                    tap("کپی از ماه قبل")
                     await("کپی ۳ بودجه")
                     capture(stage)
-                    tap("اجاره / وام")
+                    tap(if (section == "copy") "اجاره / وام" else "رفت‌وآمد")
                     await("کپی ۲ بودجه")
                     back()
-                    await("کپی از ماه‌های قبل")
+                    await("کپی از ماه قبل")
                     passed++
                 }
                 "recurring" -> {
