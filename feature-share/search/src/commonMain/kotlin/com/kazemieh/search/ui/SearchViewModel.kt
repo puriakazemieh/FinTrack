@@ -186,13 +186,8 @@ class SearchViewModel(
                 }
             }
 
-            is SearchIntent.ShowTransactionBottomSheet -> {
-                _state.update {
-                    it.copy(
-                        showAddTransaction = !it.showAddTransaction,
-                        transactionWithRelations = intent.transaction
-                    )
-                }
+            is SearchIntent.SelectTransaction -> {
+                _state.update { it.copy(selectedTransaction = intent.transaction) }
             }
         }
     }

@@ -59,7 +59,7 @@ import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.surface.Chip
 import com.kazemieh.designsystem.component.surface.FintrackScreen
 import com.kazemieh.designsystem.component.surface.SearchBar
-import com.kazemieh.transaction.ui.add.AddTransactionBottomSheet
+import com.kazemieh.transaction.ui.detail.TransactionReceiptFlow
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -83,7 +83,7 @@ fun SearchScreen(
             when (effect) {
                 is SearchEffect.GoBack -> onBack()
                 is SearchEffect.NavigateToTransaction -> {
-                    viewModel.onIntent(SearchIntent.ShowTransactionBottomSheet(effect.transaction))
+                    viewModel.onIntent(SearchIntent.SelectTransaction(effect.transaction))
                 }
                 is SearchEffect.NavigateToCategory -> onNavigateToCategory(effect.category)
                 is SearchEffect.NavigateToSource -> onNavigateToSource(effect.source)
@@ -153,7 +153,7 @@ fun SearchScreen(
                                     tx.transaction.description ?: ""
                                 )
                             )
-                            viewModel.onIntent(SearchIntent.ShowTransactionBottomSheet(tx))
+                            viewModel.onIntent(SearchIntent.SelectTransaction(tx))
                         },
                         onCategoryClick = { cat ->
                             viewModel.onIntent(SearchIntent.SelectRecentSearch(cat.name))
@@ -180,13 +180,10 @@ fun SearchScreen(
             }
         }
 
-        if (state.showAddTransaction) {
-            AddTransactionBottomSheet(
-                transactionWithRelations = state.transactionWithRelations,
-                onDismiss = { viewModel.onIntent(SearchIntent.ShowTransactionBottomSheet()) },
-                transactionAdded = { viewModel.onIntent(SearchIntent.ShowTransactionBottomSheet()) },
-            )
-        }
+        TransactionReceiptFlow(
+            state.selectedTransaction,
+            onDismiss = { viewModel.onIntent(SearchIntent.SelectTransaction()) }
+        )
     }
 }
 

@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -350,6 +350,85 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         await(row)
                         back()
                         passed++
+                    }
+                }
+                "relatedTransactionReceipts", "otherTransactionReceipts" -> {
+                    val purchase = "خرید سوپرمارکت"
+                    val receipt = "رسید تراکنش"
+                    fun reveal(label: String) {
+                        repeat(8) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+                    fun openReceipt(key: String) {
+                        reveal(purchase)
+                        tap(purchase)
+                        await(receipt)
+                        await(purchase)
+                        await("ویرایش تراکنش")
+                        await("حذف تراکنش")
+                        capture("transaction-receipt-$key")
+                    }
+                    fun returnToList() {
+                        back()
+                        await(purchase)
+                        check(nodes().none { it.matches(receipt) })
+                        passed++
+                    }
+
+                    if (section == "relatedTransactionReceipts") {
+                        val routes = listOf(
+                            Triple("بودجه‌ها", "خوراک", "budget"),
+                            Triple("منابع مالی", "ملت", "source"),
+                            Triple("اشخاص", "مریم احمدی", "person"),
+                            Triple("دسته‌ها", "خوراک", "category"),
+                            Triple("برچسب‌ها", "کار", "tag")
+                        )
+                        for ((tool, row, key) in routes) {
+                            stage = "$section $key"
+                            reveal(tool)
+                            tap(tool)
+                            reveal(row)
+                            tap(row)
+                            if (key == "person") tap("تراکنش‌ها")
+                            openReceipt(key)
+                            when (key) {
+                                "budget" -> {
+                                    tap("حذف تراکنش")
+                                    await("حذف این تراکنش؟")
+                                    tap("لغو")
+                                    await(receipt)
+                                    returnToList()
+                                }
+                                "source" -> {
+                                    tap("ویرایش تراکنش")
+                                    await("ذخیره تغییرات")
+                                    returnToList()
+                                }
+                                else -> returnToList()
+                            }
+                            back()
+                            await(row)
+                            back()
+                            await("ابزارها")
+                        }
+                    } else {
+                        stage = "$section dashboard"
+                        tap("خانه")
+                        openReceipt("dashboard")
+                        returnToList()
+                        stage = "$section ledger"
+                        val tab = await("transactions tab") { it.matches("تراکنش‌ها") || it.matches("تراکنش") }
+                        tap(checkNotNull(tab.text).toString())
+                        openReceipt("ledger")
+                        returnToList()
+                        stage = "$section search"
+                        tap("جستجو")
+                        setField(await("transaction search") { it.isEditable }, purchase)
+                        openReceipt("search")
+                        returnToList()
                     }
                 }
                 "entityDetailActions" -> {

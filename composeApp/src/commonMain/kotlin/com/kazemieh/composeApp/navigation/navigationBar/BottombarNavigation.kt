@@ -49,6 +49,7 @@ import com.kazemieh.search.ui.SearchScreen
 import com.kazemieh.shopping.ui.ShoppingListScreen
 import com.kazemieh.tag.ui.list.TagsScreen
 import com.kazemieh.tools.ToolsScreen
+import com.kazemieh.transaction.ui.detail.TransactionReceiptFlow
 import com.kazemieh.transactions.TransactionsScreen
 import com.kazemieh.domain.usecase.DueKind
 import com.kazemieh.utilities.ui.planning.GroupSplitScreen
@@ -342,7 +343,7 @@ fun NavGraphBuilder.bottomBarNavGraph(
                 onFixedExpenseClick = { navController.navigate(Screen.FixedExpenseEdit(it)) },
                 onBudgetClick = { navController.navigate(Screen.BudgetDetail(it)) }
             )
-            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null })
+            TransactionReceiptFlow(selectedTx, onDismiss = { selectedTx = null })
         }
 
         composable<Screen.CategoryDetail> { backStackEntry ->
@@ -368,7 +369,7 @@ fun NavGraphBuilder.bottomBarNavGraph(
                 onShoppingClick = { navController.navigate(Screen.ShoppingEdit(it)) },
                 onBudgetClick = { navController.navigate(Screen.BudgetDetail(it)) }
             )
-            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null })
+            TransactionReceiptFlow(selectedTx, onDismiss = { selectedTx = null })
         }
 
         composable<Screen.SourceDetail> { backStackEntry ->
@@ -392,31 +393,37 @@ fun NavGraphBuilder.bottomBarNavGraph(
                 onFixedExpenseClick = { navController.navigate(Screen.FixedExpenseEdit(it)) },
                 onBudgetClick = { navController.navigate(Screen.BudgetDetail(it)) }
             )
-            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null })
+            TransactionReceiptFlow(selectedTx, onDismiss = { selectedTx = null })
         }
 
         composable<Screen.Budget>(
             deepLinks = listOf(navDeepLink { uriPattern = "fintrack://budget" })
         ) {
+            var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             BudgetScreen(
                 onBack = { navController.popBackStack() },
+                onTransactionClick = { selectedTx = it },
                 onNavigateToTransactions = { category ->
                     navigateToTransactions(category)
                 }
             )
+            TransactionReceiptFlow(selectedTx, onDismiss = { selectedTx = null })
         }
 
         composable<Screen.BudgetDetail>(
             deepLinks = listOf(navDeepLink { uriPattern = "fintrack://budget/detail?budgetId={budgetId}" })
         ) { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.BudgetDetail>()
+            var selectedTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
             BudgetScreen(
                 onBack = { navController.popBackStack() },
+                onTransactionClick = { selectedTx = it },
                 onNavigateToTransactions = { category ->
                     navigateToTransactions(category)
                 },
                 initialBudgetId = args.budgetId
             )
+            TransactionReceiptFlow(selectedTx, onDismiss = { selectedTx = null })
         }
 
         composable<Screen.Goal> {
@@ -486,7 +493,7 @@ fun NavGraphBuilder.bottomBarNavGraph(
                 onFixedExpenseClick = { navController.navigate(Screen.FixedExpenseEdit(it)) },
                 onBudgetClick = { navController.navigate(Screen.BudgetDetail(it)) }
             )
-            EntityTransactionDetailSheet(selectedTx, onDismiss = { selectedTx = null })
+            TransactionReceiptFlow(selectedTx, onDismiss = { selectedTx = null })
         }
 
         composable<Screen.Debt>(
@@ -671,48 +678,6 @@ fun NavGraphBuilder.bottomBarNavGraph(
             )
         }
 
-    }
-}
-
-@Composable
-private fun EntityTransactionDetailSheet(
-    transaction: TransactionWithRelations?,
-    onDismiss: () -> Unit
-) {
-    var editingTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
-    var deletingTx by remember { mutableStateOf<TransactionWithRelations?>(null) }
-
-    transaction?.let { tx ->
-        com.kazemieh.transaction.ui.detail.TransactionDetailBottomSheet(
-            transactionWithRelations = tx,
-            onEdit = {
-                onDismiss()
-                editingTx = tx
-            },
-            onDelete = {
-                deletingTx = tx
-            },
-            onDismiss = onDismiss
-        )
-    }
-
-    editingTx?.let { tx ->
-        com.kazemieh.transaction.ui.add.AddTransactionBottomSheet(
-            transactionWithRelations = tx,
-            onDismiss = { editingTx = null },
-            transactionAdded = { editingTx = null }
-        )
-    }
-
-    deletingTx?.let { tx ->
-        com.kazemieh.transaction.ui.delete.DeleteTransactionBottomSheet(
-            transactionWithRelations = tx,
-            onDismiss = { deletingTx = null },
-            transactionDeleted = {
-                deletingTx = null
-                onDismiss()
-            }
-        )
     }
 }
 

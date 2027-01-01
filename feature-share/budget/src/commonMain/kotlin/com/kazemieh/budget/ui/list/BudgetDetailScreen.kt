@@ -55,6 +55,7 @@ internal fun BudgetDetailScreen(
     failed: Boolean,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
+    onTransactionClick: (TransactionWithRelations) -> Unit,
     onRetry: () -> Unit,
     onAll: (() -> Unit)?
 ) {
@@ -133,7 +134,9 @@ internal fun BudgetDetailScreen(
                         expenses.isEmpty() -> FintrackBodyMediumText(stringResource(Res.string.msg_no_transaction_found))
                         else -> FintrackCard(Modifier.fillMaxWidth(), padding = 0.dp) {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 7.dp)) {
-                                expenses.forEach { entry -> TransactionSummary(entry, recent = true) }
+                                expenses.forEach { entry ->
+                                    TransactionSummary(entry, Modifier.clickable { onTransactionClick(entry) }, recent = true)
+                                }
                             }
                         }
                     }

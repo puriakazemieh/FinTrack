@@ -47,7 +47,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +72,7 @@ import com.kazemieh.designsystem.component.FintrackBodyMediumText
 import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 import com.kazemieh.designsystem.component.SwipeableTxRow
+import com.kazemieh.transaction.ui.detail.TransactionReceiptFlow
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.btn_retry
 import fintrack.core.designsystem.generated.resources.msg_no_transaction_found
@@ -128,6 +132,7 @@ fun TransactionListByFilterScreen(
 
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val listState = rememberLazyListState()
+    var selectedTransaction by remember { mutableStateOf<TransactionWithRelations?>(null) }
 
     TransactionListByFilterContent(
         showOverview = showOverview,
@@ -135,11 +140,13 @@ fun TransactionListByFilterScreen(
         dateFilterType = dateFilterType,
         state = state,
         listState = listState,
+        onOpen = { selectedTransaction = it },
         onDelete = onDelete,
         onEdit = onEdit,
         onLoadMore = { viewModel.onIntent(TransactionReportIntent.LoadNextPage) },
         onRetry = { viewModel.onIntent(TransactionReportIntent.RetryRefresh) },
     )
+    TransactionReceiptFlow(selectedTransaction, onDismiss = { selectedTransaction = null })
 }
 
 
@@ -149,6 +156,7 @@ fun TransactionListByFilterContent(
     dateFilterType: com.kazemieh.common.DateFilterType,
     state: TransactionReportState,
     listState: LazyListState,
+    onOpen: (TransactionWithRelations) -> Unit,
     showOverview: Boolean = true,
     onDelete: (TransactionWithRelations) -> Unit = {},
     onEdit: (TransactionWithRelations) -> Unit = {},
@@ -320,7 +328,7 @@ fun TransactionListByFilterContent(
                             if (selection == null) {
                                 SwipeableTxRow(
                                     item = item,
-                                    onClick = { onEdit(item) },
+                                    onClick = onOpen,
                                     onEdit = { onEdit(item) },
                                     onDelete = { onDelete(item) },
                                     groupedByDate = showOverview,

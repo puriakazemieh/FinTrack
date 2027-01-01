@@ -41,6 +41,7 @@ import com.kazemieh.common.Direction
 import com.kazemieh.common.model.BudgetPeriod
 import com.kazemieh.common.model.BudgetWithProgress
 import com.kazemieh.common.model.Category
+import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
 import com.kazemieh.common.util.DateUtils
@@ -64,6 +65,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun BudgetScreen(
     viewModel: BudgetViewModel = koinViewModel(),
     onBack: () -> Unit,
+    onTransactionClick: (TransactionWithRelations) -> Unit,
     onNavigateToTransactions: ((Category) -> Unit)? = null,
     initialBudgetId: Long? = null
 ) {
@@ -105,6 +107,7 @@ fun BudgetScreen(
                 failed = state.expenseLoadFailed,
                 onDismiss = close,
                 onEdit = { close(); viewModel.onIntent(BudgetIntent.ShowAddBudget(item)) },
+                onTransactionClick = onTransactionClick,
                 onRetry = { viewModel.onIntent(BudgetIntent.ShowDetail(item)) },
                 onAll = onNavigateToTransactions?.let { navigate ->
                     item.category?.let { category -> { close(); navigate(category) } }

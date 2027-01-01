@@ -31,6 +31,7 @@ fun RecentTransactionsWidget(
     onAddSource: () -> Unit,
     onMenu: () -> Unit = {},
     onAdd: () -> Unit = {},
+    onOpen: (TransactionWithRelations) -> Unit,
     onEdit: (TransactionWithRelations) -> Unit = {},
     onDelete: (TransactionWithRelations) -> Unit = {},
     onRepeat: (TransactionWithRelations) -> Unit = {},
@@ -70,7 +71,7 @@ fun RecentTransactionsWidget(
             state.items.take(3).forEach { item ->
                 SwipeableTxRowMinimal(
                     item = item,
-                    onClick = { onEdit(item) },
+                    onClick = { onOpen(item) },
                     onEdit = { onEdit(item) },
                     onDelete = { onDelete(item) },
                     onRepeat = onRepeat

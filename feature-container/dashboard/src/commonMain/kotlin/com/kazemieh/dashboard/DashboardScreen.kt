@@ -100,6 +100,7 @@ import com.kazemieh.sms_reader.ui.SmsBanner
 import com.kazemieh.sms_reader.ui.SmsDetectionSheet
 import com.kazemieh.transaction.ui.add.AddTransactionBottomSheet
 import com.kazemieh.transaction.ui.delete.DeleteTransactionBottomSheet
+import com.kazemieh.transaction.ui.detail.TransactionReceiptFlow
 import com.kazemieh.transaction.ui.main.BalanceHero
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.sms_delete_messages
@@ -175,6 +176,9 @@ fun DashboardScreen(
         koinViewModel<com.kazemieh.asset.ui.AssetViewModel>()
     }
     var repeatTemplate by remember {
+        mutableStateOf<com.kazemieh.common.model.TransactionWithRelations?>(null)
+    }
+    var selectedTransaction by remember {
         mutableStateOf<com.kazemieh.common.model.TransactionWithRelations?>(null)
     }
 
@@ -257,6 +261,7 @@ fun DashboardScreen(
                             onAddSource = { viewModel.onIntent(DashboardIntent.ShowAddSource()) },
                             widget = cfg.widget,
                             state = state,
+                            onOpenTransaction = { selectedTransaction = it },
                             onEditTransaction = { twr ->
                                 viewModel.onIntent(DashboardIntent.ShowTransactionBottomSheet(twr))
                             },
@@ -438,6 +443,12 @@ fun DashboardScreen(
                     isLoading = state.isSmsDeleting
                 )
             }
+
+            TransactionReceiptFlow(
+                selectedTransaction,
+                onDismiss = { selectedTransaction = null },
+                onEdited = { viewModel.onIntent(DashboardIntent.AnimationEnabled) }
+            )
 
             if (state.showAddTransaction) {
                 AddTransactionBottomSheet(
@@ -655,6 +666,7 @@ private fun DashboardWidgetContent(
     onAddSource: () -> Unit,
     widget: DashboardWidget,
     state: DashboardState,
+    onOpenTransaction: (com.kazemieh.common.model.TransactionWithRelations) -> Unit,
     onEditTransaction: (com.kazemieh.common.model.TransactionWithRelations) -> Unit,
     onDeleteTransaction: (com.kazemieh.common.model.TransactionWithRelations) -> Unit,
     onRepeatTransaction: (com.kazemieh.common.model.TransactionWithRelations) -> Unit,
@@ -683,6 +695,7 @@ private fun DashboardWidgetContent(
             onMore = { onNavigateToTransactions(true) },
             onMenu = onMenu,
             onAdd = { onAdd(DashboardWidget.RECENT_TRANSACTIONS) },
+            onOpen = onOpenTransaction,
             onEdit = onEditTransaction,
             onDelete = onDeleteTransaction,
             onRepeat = onRepeatTransaction,

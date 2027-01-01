@@ -22,8 +22,7 @@ data class SearchState(
     val mostUsedSources: List<Source> = emptyList(),
     val mostUsedPersons: List<Person> = emptyList(),
     val mostUsedTags: List<Tag> = emptyList(),
-    val showAddTransaction: Boolean = false,
-    val transactionWithRelations: TransactionWithRelations? = null,
+    val selectedTransaction: TransactionWithRelations? = null,
     val scope: SearchScope = SearchScope.ALL
 ) {
     val noMatches: Boolean get() = query.isNotBlank() && !isLoading && when (scope) {
@@ -42,7 +41,7 @@ sealed interface SearchIntent {
     data class SelectRecentSearch(val query: String) : SearchIntent
     data class SelectQuickFilter(val filter: QuickFilter) : SearchIntent
     data class DeleteRecentSearch(val query: String) : SearchIntent
-    data class ShowTransactionBottomSheet(val transaction: TransactionWithRelations? = null) : SearchIntent
+    data class SelectTransaction(val transaction: TransactionWithRelations? = null) : SearchIntent
 }
 
 sealed interface SearchEffect {
