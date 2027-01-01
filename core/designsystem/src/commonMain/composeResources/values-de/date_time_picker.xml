@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picker_confirm_date">%1$s. %2$s bestätigen</string>
+    <string name="picker_month_heading">%1$s %2$s</string>
+    <string name="picker_choose_year">Jahr auswählen • %1$s</string>
+    <string name="picker_time_title">Uhrzeit auswählen</string>
+    <string name="picker_confirm_time">Uhrzeit bestätigen</string>
+    <string name="picker_hour_minute">Stunde und Minute</string>
+    <string name="picker_morning">Vormittag</string>
+    <string name="picker_afternoon">Nachmittag</string>
+</resources>

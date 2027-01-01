@@ -34,7 +34,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -94,6 +94,13 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val bounds = Rect()
         node.getBoundsInScreen(bounds)
         tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+    }
+
+    private fun confirmPickedDate() {
+        val label = await("confirm selected date") {
+            it.text?.toString()?.startsWith("تایید ") == true && it.isEnabled
+        }.text.toString()
+        tap(label)
     }
 
     private fun scroll() {
@@ -186,7 +193,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (!section.startsWith("settingsReview") && section !in setOf("profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (!section.startsWith("settingsReview") && section !in setOf("dateTimePickerDesign", "profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -708,7 +715,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             capture("settings-theme")
                             reveal("زمان شروع")
                             tap("زمان شروع")
-                            await("انتخاب زمان")
+                            await("انتخاب ساعت")
                             capture("settings-time")
                             back()
                             tap("اعمال تغییرات")
@@ -831,7 +838,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             await("زمان شروع")
                             capture("settings-notification-options")
                             tap("زمان شروع")
-                            await("انتخاب زمان")
+                            await("انتخاب ساعت")
                             back()
                         }
                         "settingsReviewSupport" -> {
@@ -897,6 +904,132 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             back()
                         }
                     }
+                    passed++
+                }
+                "dateTimePickerDesign" -> {
+                    stage = section
+                    val prefs = org.koin.java.KoinJavaComponent.getKoin().get<PreferenceUseCases>()
+                    prefs.setStringPreference(com.kazemieh.preferences.FinTrackPreferences.PREF_USER_BIRTHDAY, "1405/9/18")
+                    prefs.setStringPreference(com.kazemieh.preferences.FinTrackPreferences.PREF_THEME_START_TIME, "14:35")
+
+                    fun reveal(label: String) {
+                        repeat(5) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+
+                    fun tapCalendarLabel(label: String) {
+                        val bounds = Rect()
+                        val cell = await(label)
+                        check(cell.isEnabled) { "Calendar cell is disabled: $label" }
+                        cell.getBoundsInScreen(bounds)
+                        tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+                    }
+
+                    fun openBirthday() {
+                        tap("ویرایش پروفایل")
+                        reveal(more)
+                        tap(more)
+                        reveal("تاریخ تولد")
+                        tap("تاریخ تولد")
+                        await("انتخاب تاریخ")
+                    }
+
+                    tap("تنظیمات")
+                    openBirthday()
+                    await("آذر ۱۴۰۵")
+                    await("تایید ۱۸ آذر")
+                    capture("picker-jalali")
+                    tap("ماه بعد")
+                    await("دی ۱۴۰۵")
+                    tap("ماه قبل")
+                    tap("آذر ۱۴۰۵")
+                    tap("انتخاب سال • ۱۴۰۵")
+                    tapCalendarLabel("۱۴۰۴")
+                    capture("picker-months")
+                    tapCalendarLabel("آذر")
+                    tapCalendarLabel("۲۰")
+                    tap("تایید ۲۰ آذر")
+                    await("۱۴۰۴/۹/۲۰")
+                    tap("ذخیره تغییرات")
+
+                    tap("تنظیمات بیشتر")
+                    tap("تقویم")
+                    tap("میلادی")
+                    tap("ذخیره")
+                    back()
+                    openBirthday()
+                    await("دسامبر ۲۰۲۵")
+                    capture("picker-gregorian")
+                    tap("۱۲")
+                    tap("تایید ۱۲ دسامبر")
+                    await("۱۴۰۴/۹/۲۱")
+                    tap("ذخیره تغییرات")
+
+                    reveal("ظاهر برنامه")
+                    tap("ظاهر برنامه")
+                    reveal("زمان شروع")
+                    tap("زمان شروع")
+                    await("انتخاب ساعت")
+                    await("تایید ساعت")
+                    capture("picker-time")
+                    tap("ساعت ۱۴")
+                    tap("رقم ۲")
+                    await("ساعت ۰۲")
+                    val invalidHour = Rect()
+                    await("رقم ۴").getBoundsInScreen(invalidHour)
+                    tapAt(invalidHour.exactCenterX(), invalidHour.exactCenterY())
+                    await("ساعت ۰۲")
+                    tap("رقم ۳")
+                    tap("دقیقه ۳۵")
+                    tap("رقم ۵")
+                    tap("رقم ۹")
+                    capture("picker-time-keypad")
+                    tap("صبح")
+                    await("ساعت ۱۱")
+                    tap("بعدازظهر")
+                    await("ساعت ۲۳")
+                    tap("تایید ساعت")
+                    await("۲۳:۵۹")
+                    tap("زمان شروع")
+                    await("ساعت ۲۳")
+                    await("دقیقه ۵۹")
+                    tap("صبح")
+                    tap("بستن")
+                    await("۲۳:۵۹")
+                    passed++
+                }
+                "datePickerBounds" -> {
+                    stage = section
+                    setField(await("tool search") { it.isEditable }, "هزینه ثابت")
+                    tap("هزینه ثابت")
+                    tap("هزینه ثابت جدید")
+                    if (nodes().none { it.matches(more) }) scroll()
+                    tap(more)
+                    if (nodes().none { it.matches("تاریخ بعدی") }) scroll()
+                    tap("تاریخ بعدی")
+                    await("انتخاب تاریخ")
+                    tap("۲۰")
+                    confirmPickedDate()
+                    if (nodes().none { it.matches("تاریخ پایان") }) scroll()
+                    tap("تاریخ پایان")
+                    await("انتخاب تاریخ")
+                    for (day in listOf("۱۹", "۲۰")) {
+                        val invalid = Rect()
+                        await(day).getBoundsInScreen(invalid)
+                        tapAt(invalid.exactCenterX(), invalid.exactCenterY())
+                        await("first allowed end date") { it.text?.toString()?.startsWith("تایید ۲۱ ") == true }
+                    }
+                    tap("۲۲")
+                    confirmPickedDate()
+                    tap("تاریخ پایان")
+                    await("selected end date") {
+                        it.text?.toString()?.startsWith("تایید ۲۲ ") == true
+                    }
+                    capture("picker-date-limits")
+                    back()
                     passed++
                 }
                 "profileDesign" -> {
@@ -1855,7 +1988,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("سررسید")
                     await("انتخاب تاریخ")
                     tap("۲۰")
-                    tap("تایید")
+                    confirmPickedDate()
                     enter("توضیحات", "قرض")
                     if (nodes().none { it.matches("منبع مالی را انتخاب کنید") }) scroll()
                     tap("منبع مالی را انتخاب کنید")
@@ -1989,7 +2122,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("انتخاب تاریخ")
                     capture("loan-date")
                     tap("۲۰")
-                    tap("تایید")
+                    confirmPickedDate()
                     await("اولین قسط")
                     passed++
                     enter("عنوان قسط", "وام نمونه")
@@ -2082,7 +2215,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("تاریخ وصول")
                     await("انتخاب تاریخ")
                     tap("۲۰")
-                    tap("تایید")
+                    confirmPickedDate()
                     reveal("منبع")
                     tap("منبع")
                     tap("ملت")
@@ -2749,7 +2882,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("تاریخ خرید")
                     await("انتخاب تاریخ")
                     tap("۲۰")
-                    tap("تایید")
+                    confirmPickedDate()
                     uiAutomation.waitForIdle(300, 5000)
                     capture("014")
                     tap("ثبت دارایی")
@@ -2862,7 +2995,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     val clock = Regex("[۰-۹0-9]{1,2}:[۰-۹0-9]{2}")
                     val time = await("reminder time") { it.text?.toString()?.matches(clock) == true }.text.toString()
                     tap("تاریخ سررسید")
-                    tap("تایید")
+                    confirmPickedDate()
                     await(time)
                     capture("020-time")
                     close()

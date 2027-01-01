@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picker_confirm_date">تایید %1$s %2$s</string>
+    <string name="picker_month_heading">%1$s %2$s</string>
+    <string name="picker_choose_year">انتخاب سال • %1$s</string>
+    <string name="picker_time_title">انتخاب ساعت</string>
+    <string name="picker_confirm_time">تایید ساعت</string>
+    <string name="picker_hour_minute">ساعت و دقیقه</string>
+    <string name="picker_morning">صبح</string>
+    <string name="picker_afternoon">بعدازظهر</string>
+</resources>

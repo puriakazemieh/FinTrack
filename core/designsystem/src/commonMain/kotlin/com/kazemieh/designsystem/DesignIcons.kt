@@ -13,7 +13,7 @@ object DesignIcons {
     private fun vector(name: String, vararg paths: String) = lazy {
         ImageVector.Builder(
             name, 24.dp, 24.dp, 24f, 24f,
-            autoMirror = name == "chevron-right" || name == "arrow-left" || name == "arrow-right" || name == "delete"
+            autoMirror = name == "chevron-left" || name == "chevron-right" || name == "arrow-left" || name == "arrow-right" || name == "delete"
         ).apply {
             for (data in paths) {
                 addPath(
@@ -376,6 +376,10 @@ object DesignIcons {
 
     val ChevronDown by vector("chevron-down",
         "m6 9 6 6 6-6"
+    )
+
+    val ChevronLeft by vector("chevron-left",
+        "m15 18-6-6 6-6"
     )
 
     val ChevronRight by vector("chevron-right",
