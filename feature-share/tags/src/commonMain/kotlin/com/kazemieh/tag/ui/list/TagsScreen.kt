@@ -5,10 +5,12 @@ import com.kazemieh.common.toPersianPrice
 import com.kazemieh.designsystem.LocalHideBalance
 import com.kazemieh.designsystem.component.surface.activityCurrencyCode
 import com.kazemieh.designsystem.component.surface.currentActivityWindow
-import fintrack.core.designsystem.generated.resources.*
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.*
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.surface.ToolTone
+import com.kazemieh.designsystem.component.surface.activityMonthLabel
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.kazemieh.common.model.Tag
@@ -41,13 +43,15 @@ fun TagsScreen(
     LaunchedEffect(viewModel, currency, window) {
         viewModel.onIntent(TagIntent.ObserveActivity(currency, window))
     }
-    val incoming = stringResource(Res.string.label_income) + " " + stringResource(Res.string.this_month)
-    val outgoing = stringResource(Res.string.label_expense) + " " + stringResource(Res.string.this_month)
+    var managing by remember { mutableStateOf(false) }
+    val month = activityMonthLabel(window.first)
+    val outgoing = stringResource(Res.string.expense_widget) + " " + month
 
     ReorderableEntityScaffold(
         title = stringResource(Res.string.tags),
         onBack = onBack,
         isReorderMode = state.isReorderShow,
+        menuIcon = DesignIcons.Ellipsis,
         onStartReorder = { viewModel.onIntent(TagIntent.OnToggleReorder) },
         onConfirmReorder = {
             val positions = reorderedList.mapIndexed { index, tag ->
@@ -61,6 +65,7 @@ fun TagsScreen(
             EntityList(
                 addLabel = stringResource(Res.string.title_new_tag),
                 dockAddButton = true,
+                onManage = { managing = true },
                 onReorder = { viewModel.onIntent(TagIntent.OnToggleReorder) },
                 title = stringResource(Res.string.tags),
                 query = state.searchQuery,
@@ -81,17 +86,20 @@ fun TagsScreen(
                 items = reorderedList.filter {
                     it.name.contains(state.searchQuery, ignoreCase = true) ||
                             it.description?.contains(state.searchQuery, ignoreCase = true) == true
-                }.map {
-                    val total = state.activity[it.id]
+                }.mapIndexed { index, tag ->
+                    val total = state.activity[tag.id]
                     EntityItem(
-                        id = it.id ?: 0,
-                        name = it.name,
-                        sub = total?.let { row -> if (row.incoming) incoming else outgoing } ?: it.description,
-                        badge = total?.let { row -> if (hidden) "••••••" else row.amount?.toPersianPrice() ?: "—" },
-                        tone = com.kazemieh.designsystem.component.surface.ToolTone.Insights,
+                        id = tag.id ?: 0,
+                        name = tag.name,
+                        sub = outgoing,
+                        badge = when {
+                            hidden -> "••••••"
+                            total == null -> localizedDigits("0")
+                            else -> total.amount?.let { localizedDigits(it.toPersianPrice()) } ?: "—"
+                        },
+                        tone = if (index % 2 == 0) ToolTone.Default else ToolTone.Insights,
                         showBadgeBackground = false,
-                        iconId = it.iconId,
-                        colorId = it.colorId
+                        symbol = DesignIcons.Tag
                     )
                 },
                 onEditClick = { item ->
@@ -111,6 +119,11 @@ fun TagsScreen(
                 }
             )
         }
+
+        if (managing) TagManageBottomSheet(
+            onDismiss = { managing = false },
+            onNavigateToTransactions = onNavigateToTransactions
+        )
 
         if (state.showAddTag) {
             AddTagBottomSheet(

@@ -37,6 +37,7 @@ class TagViewModel(
 
     private val _searchQuery = MutableStateFlow("")
 
+    private var tagsJob: kotlinx.coroutines.Job? = null
     private var activityJob: kotlinx.coroutines.Job? = null
 
     fun onIntent(intent: TagIntent) {
@@ -133,7 +134,8 @@ class TagViewModel(
     }
 
     private fun loadAllTags() {
-        viewModelScope.launch {
+        tagsJob?.cancel()
+        tagsJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             observeTagsUseCase()
                 .combine(_searchQuery) { tags, query ->

@@ -1,0 +1,38 @@
+<resources>
+    <string name="tag_symbol">نماد</string>
+    <string-array name="tag_color_names">
+        <item>قرمز</item>
+        <item>نارنجی</item>
+        <item>زرد</item>
+        <item>سبز روشن</item>
+        <item>سبز</item>
+        <item>فیروزه‌ای</item>
+        <item>آبی</item>
+        <item>بنفش</item>
+        <item>صورتی</item>
+    </string-array>
+    <string-array name="tag_symbol_names">
+        <item>حقوق</item>
+        <item>پاداش</item>
+        <item>پروژه</item>
+        <item>خرید</item>
+        <item>بانک</item>
+        <item>بازپرداخت</item>
+        <item>سرمایه‌گذاری</item>
+        <item>اجاره</item>
+        <item>هدیه</item>
+        <item>سایر</item>
+        <item>خوراک</item>
+        <item>رفت‌وآمد</item>
+        <item>خانه</item>
+        <item>قبض</item>
+        <item>پوشاک</item>
+        <item>درمان</item>
+        <item>آموزش</item>
+        <item>تفریح</item>
+        <item>انتقال</item>
+        <item>سفر</item>
+        <item>کار</item>
+        <item>منبع</item>
+    </string-array>
+</resources>

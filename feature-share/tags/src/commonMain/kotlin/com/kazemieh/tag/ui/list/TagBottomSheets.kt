@@ -25,6 +25,8 @@ import com.kazemieh.designsystem.component.bottomsheet.SelectableListBottomSheet
 import com.kazemieh.designsystem.component.surface.EntityItem
 import com.kazemieh.designsystem.component.surface.EntityList
 import com.kazemieh.designsystem.component.surface.ScreenHeader
+import com.kazemieh.designsystem.component.surface.currentActivityWindow
+import com.kazemieh.designsystem.component.surface.activityMonthLabel
 import com.kazemieh.designsystem.component.model.toItemUi
 import com.kazemieh.designsystem.component.model.toTag
 import com.kazemieh.tag.ui.add.AddTagBottomSheet
@@ -51,15 +53,20 @@ fun TagPickerBottomSheet(
     LaunchedEffect(selectedTags) { viewModel.onIntent(TagIntent.SetAllSelectedTags(selectedTags)) }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val month = activityMonthLabel(currentActivityWindow().first)
     val initialSelection = state.items.filter { item -> selectedTags?.any { it.id == item.id } == true }.toSet()
 
     SelectableFlowRowBottomSheet(
         title = stringResource(Res.string.record_tag),
         addLabel = stringResource(Res.string.title_new_tag),
+        tagSubtitle = stringResource(Res.string.expense_widget) + " " + month,
         searchTitle = stringResource(Res.string.tags),
         items = state.items,
         initialSelection = initialSelection,
-        onConfirm = { onSubmitClick(it.map { item -> item.toTag() }.toSet()) },
+        onConfirm = { selection ->
+            val ids = selection.mapTo(mutableSetOf()) { it.id }
+            onSubmitClick(state.tags.filterTo(linkedSetOf()) { it.id in ids })
+        },
         onAddClick = { viewModel.onIntent(TagIntent.ShowAddTag) },
         onDismiss = onDismiss,
         isEditShow = isEditShow,
@@ -169,6 +176,7 @@ fun TagPickerSingleBottomSheet(
 
                 EntityList(
                     addLabel = stringResource(Res.string.title_new_tag),
+                    dockAddButton = true,
                     onConfirmItem = if (!isEditMode) { item ->
                         state.tags.find { it.id == item.id }?.let(onTagClick)
                     } else null,
@@ -179,10 +187,13 @@ fun TagPickerSingleBottomSheet(
                     showActions = isEditMode && !state.isReorderShow,
                     isReorderMode = state.isReorderShow,
                     onMove = { from, to ->
-                        val list = state.tags.toMutableList()
-                        list.add(to, list.removeAt(from))
-                        val positions = list.mapIndexed { index, tag ->
-                            tag.id!! to index
+                        val visible = state.filteredTags.toMutableList()
+                        visible.add(to, visible.removeAt(from))
+                        val ids = visible.mapTo(mutableSetOf()) { it.id }
+                        val ordered = visible.iterator()
+                        val positions = state.tags.mapIndexed { index, tag ->
+                            val row = if (tag.id in ids) ordered.next() else tag
+                            requireNotNull(row.id) to index
                         }.toMap()
                         viewModel.onIntent(TagIntent.UpdatePositions(positions))
                     },
@@ -197,8 +208,8 @@ fun TagPickerSingleBottomSheet(
                             id = it.id ?: 0,
                             name = it.name,
                             sub = it.description,
-                            iconId = it.iconId,
-                            colorId = it.colorId
+                            symbol = com.kazemieh.designsystem.DesignIcons.Tag,
+                            tone = com.kazemieh.designsystem.component.surface.ToolTone.Default
                         )
                     },
                     onEditClick = { item ->
@@ -212,7 +223,9 @@ fun TagPickerSingleBottomSheet(
                         }
                     },
                     onItemClick = { item ->
-                        state.tags.find { it.id == item.id }?.let { onTagClick(it) }
+                        state.tags.find { it.id == item.id }?.let {
+                            if (isEditMode) viewModel.onIntent(TagIntent.OnEditClick(it)) else onTagClick(it)
+                        }
                     }
                 )
             }

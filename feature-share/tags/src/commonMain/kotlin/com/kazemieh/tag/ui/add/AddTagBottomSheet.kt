@@ -2,15 +2,15 @@ package com.kazemieh.tag.ui.add
 
 import com.kazemieh.designsystem.component.surface.recordDetailsHeader
 import com.kazemieh.designsystem.component.surface.rememberRecordDetails
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import org.jetbrains.compose.resources.painterResource
 import fintrack.core.designsystem.generated.resources.label_color
-import fintrack.core.designsystem.generated.resources.label_icon
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import fintrack.core.designsystem.generated.resources.*
+import org.jetbrains.compose.resources.stringArrayResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -140,7 +140,20 @@ fun AddTagContent(
     val surfaceColors = LocalFintrackColors.current
     var picking by remember(state.mode) { mutableStateOf<TagAppearance?>(null) }
     val icon = FinTrackIcons.findIcon(state.draft.iconId)
-    val swatch = colors.getOrNull(selectedColorIndex) ?: surfaceColors.accent
+    val colorNames = stringArrayResource(Res.array.tag_color_names)
+    val iconNames = stringArrayResource(Res.array.tag_symbol_names)
+    // The rainbow picker traverses the hue wheel in 50 steps starting at red.
+    val hueGroup = when (selectedColorIndex) {
+        in 0..1, in 48..49 -> 0
+        in 2..5 -> 1
+        in 6..9 -> 2
+        in 10..13 -> 3
+        in 14..21 -> 4
+        in 22..27 -> 5
+        in 28..35 -> 6
+        in 36..41 -> 7
+        else -> 8
+    }
     AddFrame(
         showHero = false,
         backInsteadOfClose = true,
@@ -154,35 +167,20 @@ fun AddTagContent(
         ),
         onPrimaryClick = { onIntent(AddTagIntent.Save) },
         onClose = { onIntent(AddTagIntent.OnDismiss) },
-        onFilterClick = if (state.mode is AddTagMode.Edit && onNavigateToTransactions != null) {
-            {
-                (state.mode as? AddTagMode.Edit)?.tagId?.let { id ->
-                    onNavigateToTransactions(
-                        Tag(
-                            id = id,
-                            name = state.draft.name,
-                            description = state.draft.description,
-                            colorId = state.draft.colorId ?: 1,
-                            iconId = state.draft.iconId ?: 1
-                        )
-                    )
-                    onIntent(AddTagIntent.OnDismiss)
-                }
-            }
-        } else null,
     ) {
         val details = rememberRecordDetails(record = state.mode)
         LazyColumn(
             state = details.list,
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 24.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)
         ) {
             item {
                 RecordHero(
-                    icon = icon,
+                    icon = null,
+                    fallback = DesignIcons.Tag,
                     onClick = { picking = if (picking == null) TagAppearance.All else null },
-                    swatch = state.draft.colorId?.let { colors.getOrNull(selectedColorIndex) }
+                    swatch = if (picking != null) colors.getOrNull(selectedColorIndex) else null
                 )
             }
             item {
@@ -192,7 +190,7 @@ fun AddTagContent(
                     RecordRow(stringResource(Res.string.label_color), onClick = {
                         picking = if (picking == TagAppearance.Color) null else TagAppearance.Color
                     }) {
-                        Box(Modifier.size(24.dp).background(swatch, CircleShape))
+                        FintrackBodyMediumText(colorNames[hueGroup])
                     }
                     if (picking == TagAppearance.Color || picking == TagAppearance.All) {
                         ColorSwatches(colors, selectedColorIndex, {
@@ -200,11 +198,13 @@ fun AddTagContent(
                             if (picking == TagAppearance.Color) picking = null
                         })
                     }
-                    RecordRow(stringResource(Res.string.label_icon), onClick = {
+                    RecordRow(stringResource(Res.string.tag_symbol), onClick = {
                         picking = if (picking == TagAppearance.Icon) null else TagAppearance.Icon
                     }) {
-                        Icon(painterResource(icon.resource), null, Modifier.size(24.dp),
-                            tint = if (icon.isTintable) surfaceColors.accent else Color.Unspecified)
+                        val name = iconNames.getOrNull(icon.id - 1)
+                        if (name != null) FintrackBodyMediumText(name)
+                        else Icon(painterResource(icon.resource), stringResource(Res.string.tag_symbol),
+                            Modifier.size(24.dp), tint = if (icon.isTintable) surfaceColors.accent else Color.Unspecified)
                     }
                     if (picking == TagAppearance.Icon || picking == TagAppearance.All) {
                         IconGrid(FinTrackIcons.icons, selectedIconIndex, surfaceColors.accent, {
@@ -214,23 +214,30 @@ fun AddTagContent(
                     }
                 }
             }
-            recordDetailsHeader(details)
-            if (details.expanded) item {
-                RecordGroup {
-                    RecordInput(
-                        label = stringResource(Res.string.description_label),
-                        value = state.draft.description.orEmpty(),
-                        placeholder = stringResource(Res.string.hint_optional_note),
-                        multiline = true
-                    ) { onIntent(AddTagIntent.UpdateDescription(it)) }
-                }
-            }
             if (onDeleteClick != null) {
                 item {
                     EntityDeleteButton(
                         label = stringResource(Res.string.entity_delete_tag),
                         onClick = onDeleteClick
                     )
+                }
+            }
+            recordDetailsHeader(details)
+            if (details.expanded) item {
+                RecordGroup {
+                    val mode = state.mode
+                    if (mode is AddTagMode.Edit && onNavigateToTransactions != null) {
+                        RecordRow(stringResource(Res.string.entity_view_transactions), {
+                            onNavigateToTransactions(state.draft.toTag(mode.tagId))
+                            onIntent(AddTagIntent.OnDismiss)
+                        }) { FintrackBodyMediumText(state.draft.name) }
+                    }
+                    RecordInput(
+                        label = stringResource(Res.string.description_label),
+                        value = state.draft.description.orEmpty(),
+                        placeholder = stringResource(Res.string.hint_optional_note),
+                        multiline = true
+                    ) { onIntent(AddTagIntent.UpdateDescription(it)) }
                 }
             }
         }

@@ -64,21 +64,26 @@ internal fun monthlyTotal(
 }
 
 @Composable
-fun MonthlyActivityCard(items: List<TransactionWithRelations>, type: TransactionType, modifier: Modifier = Modifier, categoryIcon: Int? = null) {
+fun MonthlyActivityCard(items: List<TransactionWithRelations>, type: TransactionType, modifier: Modifier = Modifier, categoryIcon: Int? = null,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector? = null
+) {
     val currency = LocalCurrency.current
     val window = monthWindow(Clock.System.now(), LocalCalendarSystem.current, TimeZone.currentSystemDefault())
     val total = remember(items, type, currency.code, window) {
         monthlyTotal(items.asSequence().map { it.transaction }, type, currency.code, window)
     }
+    val hasSymbol = categoryIcon != null || symbol != null
     val label = when {
         type == TransactionType.INCOME -> Res.string.label_income
-        categoryIcon != null -> Res.string.expense_widget
+        hasSymbol -> Res.string.expense_widget
         else -> Res.string.label_expense
     }
-    val period = if (categoryIcon != null) activityMonthLabel(window.first) else stringResource(Res.string.this_month)
+    val period = if (hasSymbol) activityMonthLabel(window.first) else stringResource(Res.string.this_month)
     FinancialSummaryCard(
         title = stringResource(label) + " " + period,
-        titleIcon = categoryIcon?.let { id ->
+        titleIcon = symbol?.let { vector ->
+            @Composable { Icon(vector, null, tint = LocalFintrackColors.current.onBalance) }
+        } ?: categoryIcon?.let { id ->
             @Composable { Icon(painterResource(FinTrackIcons.findIcon(id).resource), null,
                 tint = LocalFintrackColors.current.onBalance) }
         },

@@ -1,0 +1,38 @@
+<resources>
+    <string name="tag_symbol">Symbol</string>
+    <string-array name="tag_color_names">
+        <item>Red</item>
+        <item>Orange</item>
+        <item>Yellow</item>
+        <item>Lime</item>
+        <item>Green</item>
+        <item>Turquoise</item>
+        <item>Blue</item>
+        <item>Purple</item>
+        <item>Pink</item>
+    </string-array>
+    <string-array name="tag_symbol_names">
+        <item>Salary</item>
+        <item>Bonus</item>
+        <item>Project</item>
+        <item>Shopping</item>
+        <item>Bank</item>
+        <item>Refund</item>
+        <item>Investment</item>
+        <item>Rent</item>
+        <item>Gift</item>
+        <item>Other</item>
+        <item>Food</item>
+        <item>Transport</item>
+        <item>Home</item>
+        <item>Bill</item>
+        <item>Clothing</item>
+        <item>Health</item>
+        <item>Education</item>
+        <item>Leisure</item>
+        <item>Transfer</item>
+        <item>Travel</item>
+        <item>Work</item>
+        <item>Source</item>
+    </string-array>
+</resources>

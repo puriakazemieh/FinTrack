@@ -81,12 +81,14 @@ fun TagDetailScreen(
                 onAdd = { adding = true },
                 relatedTitles = tabs,
 
+                monthlyHistory = true,
                 summary = {
                     MonthlyActivityCard(
-                items = state.transactions,
-                type = TransactionType.EXPENSE,
-                modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
-            )
+                        items = state.transactions,
+                        type = TransactionType.EXPENSE,
+                        symbol = com.kazemieh.designsystem.DesignIcons.Tag,
+                        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp)
+                    )
                 }
             ) { section ->
                 val selectedTabIndex = section + 1

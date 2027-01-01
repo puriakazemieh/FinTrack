@@ -1,0 +1,38 @@
+<resources>
+    <string name="tag_symbol">Symbol</string>
+    <string-array name="tag_color_names">
+        <item>Rot</item>
+        <item>Orange</item>
+        <item>Gelb</item>
+        <item>Hellgrün</item>
+        <item>Grün</item>
+        <item>Türkis</item>
+        <item>Blau</item>
+        <item>Violett</item>
+        <item>Rosa</item>
+    </string-array>
+    <string-array name="tag_symbol_names">
+        <item>Gehalt</item>
+        <item>Bonus</item>
+        <item>Projekt</item>
+        <item>Einkauf</item>
+        <item>Bank</item>
+        <item>Erstattung</item>
+        <item>Anlage</item>
+        <item>Miete</item>
+        <item>Geschenk</item>
+        <item>Sonstiges</item>
+        <item>Essen</item>
+        <item>Verkehr</item>
+        <item>Haus</item>
+        <item>Rechnung</item>
+        <item>Kleidung</item>
+        <item>Gesundheit</item>
+        <item>Bildung</item>
+        <item>Freizeit</item>
+        <item>Überweisung</item>
+        <item>Reise</item>
+        <item>Arbeit</item>
+        <item>Quelle</item>
+    </string-array>
+</resources>

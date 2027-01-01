@@ -667,7 +667,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
                 onNavigateToCategory = { cat -> cat.id?.let { navController.navigate(Screen.CategoryDetail(it)) } },
                 onNavigateToSource = { src -> src.id?.let { navController.navigate(Screen.SourceDetail(it)) } },
                 onNavigateToPerson = { p -> navigateToTransactions(p) },
-                onNavigateToTag = { t -> navigateToTransactions(t) },
+                onNavigateToTag = { tag -> tag.id?.let { navController.navigate(Screen.TagDetail(it)) } },
                 onNavigateToTransactionType = { type -> navigateToTransactions(type) }
             )
         }

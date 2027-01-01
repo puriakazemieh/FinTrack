@@ -29,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -244,6 +244,96 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             back()
                             passed++
                         }
+                    }
+                }
+                "tags", "tagForm" -> {
+                    stage = section
+                    if (nodes().none { it.matches("برچسب‌ها") }) scroll()
+                    tap("برچسب‌ها")
+                    await("سفر")
+                    if (section == "tags") {
+                        capture("031")
+                        tap("خانه")
+                        await("تعهدات")
+                        capture("032")
+                        tap("اطلاعات")
+                        await("نام")
+                        tap("تعهدات")
+                        await("یادداشت‌ها")
+                        capture("032-related")
+                        passed++
+                        tap("ثبت تراکنش")
+                        tap("تمام")
+                        if (nodes().none { it.matches("جزئیات و پیوست‌ها") }) scroll()
+                        tap("جزئیات و پیوست‌ها")
+                        if (nodes().none { it.matches("برچسب‌ها") }) scroll()
+                        tap("برچسب‌ها")
+                        await("تأیید انتخاب")
+                        await("سفر")
+                        capture("084")
+                        var row = await("سفر")
+                        while (!row.isLongClickable) row = checkNotNull(row.parent)
+                        check(row.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK))
+                        tap("لغو")
+                        await("سفر")
+                        tap("سفر")
+                        tap("تأیید انتخاب")
+                        await("both tags") { it.text?.toString()?.let { value ->
+                            value.contains("خانه") && value.contains("سفر")
+                        } == true }
+                        passed++
+                    } else {
+                        if (nodes().none { it.matches("ویرایش و مرتب‌سازی") }) scroll()
+                        tap("ویرایش و مرتب‌سازی")
+                        await("عملیات خانه")
+                        capture("tag-manage")
+                        back()
+                        tap("خانه")
+                        await("تعهدات")
+                        tap("ویرایش")
+                        await("ذخیره تغییرات")
+                        await("سبز")
+                        capture("068")
+                        tap("رنگ")
+                        capture("tag-colors")
+                        tap("رنگ")
+                        tap("نماد")
+                        capture("tag-icons")
+                        tap("نماد")
+                        if (nodes().none { it.matches(more) }) scroll()
+                        tap(more)
+                        enter("توضیحات", "QA-tag")
+                        tap("ذخیره تغییرات")
+                        await("تعهدات")
+                        tap("اطلاعات")
+                        await("QA-tag")
+                        passed++
+                        back()
+                        tap("برچسب جدید")
+                        await("ذخیره برچسب")
+                        capture("tag-add")
+                        tap("ذخیره برچسب")
+                        await("لطفاً نام برچسب را وارد کنید")
+                        passed++
+                        enter("نام", "QA-test")
+                        tap("ذخیره برچسب")
+                        // The add form and the list button have the same title. Wait for the list.
+                        await("سفر")
+                        await("new tag in list") { it.matches("QA-test") && !it.isEditable }
+                        check(await("search") { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "QA-test")
+                        }))
+                        await("tag query") { it.isEditable && it.hasValue("QA-test") }
+                        await("filtered list") { it.matches("QA-test") && !it.isEditable && nodes().none { n -> n.matches("سفر") } }
+                        uiAutomation.waitForIdle(300, 5000)
+                        tap("QA-test")
+                        await("تعهدات")
+                        capture("tag-empty")
+                        val ledger = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.TransactionRepository>()
+                        kotlinx.coroutines.runBlocking {
+                            check(ledger.searchTags("QA-test").first().single().name == "QA-test")
+                        }
+                        passed++
                     }
                 }
                 "categories", "categoryForm" -> {
