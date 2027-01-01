@@ -2,6 +2,8 @@ package com.kazemieh.utilities.ui.fx
 
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.analytics.RefreshTrigger
@@ -26,20 +28,25 @@ class FxRatesViewModel(
     private val _effect = Channel<FxRatesEffect>(Channel.CONFLATED)
     val effect = _effect.receiveAsFlow()
 
+    private var historyJob: Job? = null
+
     init {
         analytics.track(com.kazemieh.common.analytics.ProductEvent.FeatureOpened("fx_rates"))
         analytics.track(com.kazemieh.common.analytics.ProductEvent.FxRatesViewed)
         // The cached rates are the source of truth for what's on screen, so a failed live refresh
         // never blanks the list — the last successful snapshot stays visible.
-        assetRepository.observeRates()
-            .onEach { cached ->
-                _state.update {
-                    it.copy(
-                        rates = cached,
-                        lastUpdate = cached.maxOfOrNull { rate -> rate.lastUpdate }
-                    )
-                }
+        combine(assetRepository.observeRates(), assetRepository.observePreviousRates()) { cached, previous ->
+            _state.update { current ->
+                current.copy(
+                    rates = cached,
+                    previousRates = previous,
+                    selectedRate = current.selectedRate?.let { selected ->
+                        cached.firstOrNull { it.code == selected.code } ?: selected
+                    },
+                    lastUpdate = cached.maxOfOrNull { it.lastUpdate }
+                )
             }
+        }
             .launchIn(viewModelScope)
         onIntent(FxRatesIntent.RefreshRates(RefreshTrigger.INITIAL))
     }
@@ -47,9 +54,11 @@ class FxRatesViewModel(
     fun onIntent(intent: FxRatesIntent) {
         when (intent) {
             is FxRatesIntent.RefreshRates -> refresh(intent.trigger)
-            is FxRatesIntent.SelectTab -> analytics.track(
-                com.kazemieh.common.analytics.ProductEvent.FxRatesTabSelected(intent.type.name)
-            )
+            is FxRatesIntent.Search -> _state.update { it.copy(query = intent.query) }
+            is FxRatesIntent.SelectTab -> {
+                _state.update { it.copy(selectedTab = intent.type) }
+                analytics.track(com.kazemieh.common.analytics.ProductEvent.FxRatesTabSelected(intent.type.name))
+            }
             is FxRatesIntent.SelectRate -> selectRate(intent.rate)
             is FxRatesIntent.AddRateAsAsset -> analytics.track(
                 com.kazemieh.common.analytics.ProductEvent.FxRateAddAssetStarted(
@@ -57,8 +66,9 @@ class FxRatesViewModel(
                     intent.rate.code
                 )
             )
-            FxRatesIntent.DismissRateDetails -> _state.update {
-                it.copy(selectedRate = null, selectedRateHistory = emptyList())
+            FxRatesIntent.DismissRateDetails -> {
+                historyJob?.cancel()
+                _state.update { it.copy(selectedRate = null, selectedRateHistory = emptyList()) }
             }
         }
     }
@@ -70,8 +80,9 @@ class FxRatesViewModel(
                 rate.code
             )
         )
+        historyJob?.cancel()
         _state.update { it.copy(selectedRate = rate, selectedRateHistory = emptyList()) }
-        assetRepository.observeRateHistory(rate.code)
+        historyJob = assetRepository.observeRateHistory(rate.code)
             .onEach { history ->
                 _state.update { current ->
                     if (current.selectedRate?.code == rate.code) current.copy(selectedRateHistory = history) else current
@@ -82,8 +93,8 @@ class FxRatesViewModel(
 
     private fun refresh(trigger: RefreshTrigger) {
         if (_state.value.isLoading) return
+        _state.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
             analytics.track(com.kazemieh.common.analytics.ProductEvent.FxRatesRefreshRequested(trigger))
             try {
                 // Providers stamp fresh quotes locally. The repository can also return

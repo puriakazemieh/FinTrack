@@ -1,0 +1,17 @@
+<resources>
+    <string name="market_rates_title">Market rates</string>
+    <string name="market_rates_search">Search currency or gold</string>
+    <string name="market_rates_price_unit">Prices in toman</string>
+    <string name="market_updated_at">Updated at %1$s</string>
+    <string name="market_rate_up">Up %1$s</string>
+    <string name="market_rate_down">Down %1$s</string>
+    <string name="market_rate_flat">No change</string>
+    <string name="market_rate_percent">%1$s%</string>
+    <string name="market_quote_history_description">Rate chart for %1$s</string>
+    <string name="converter_from_rate">From %1$s</string>
+    <string name="converter_to_rate">To %1$s</string>
+    <string name="converter_rate_with_time">1 %1$s = %2$s %3$s • %4$s</string>
+    <string name="market_tab_crypto">Crypto</string>
+    <string name="converter_options">Conversion options</string>
+    <string name="market_cached_at">Cached at %1$s</string>
+</resources>

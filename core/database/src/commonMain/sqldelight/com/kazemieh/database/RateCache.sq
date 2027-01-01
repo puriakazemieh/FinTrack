@@ -5,25 +5,27 @@ CREATE TABLE IF NOT EXISTS rate_cache (
     type TEXT AS AssetType NOT NULL,
     name TEXT NOT NULL,
     price INTEGER NOT NULL,
-    lastUpdate INTEGER NOT NULL
+    lastUpdate INTEGER NOT NULL,
+    normalizedToman INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS market_rate_history (
     code TEXT NOT NULL,
     price INTEGER NOT NULL,
     date INTEGER NOT NULL,
+    normalizedToman INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (code, date)
 );
 
 upsertRate:
-INSERT OR REPLACE INTO rate_cache(code, type, name, price, lastUpdate)
-VALUES (?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO rate_cache(code, type, name, price, lastUpdate, normalizedToman)
+VALUES (?, ?, ?, ?, ?, 1);
 
 observeRates:
-SELECT * FROM rate_cache ORDER BY type ASC, code ASC;
+SELECT * FROM rate_cache WHERE type != 'CRYPTO' OR normalizedToman = 1 ORDER BY type ASC, code ASC;
 
 getAllRates:
-SELECT * FROM rate_cache ORDER BY type ASC, code ASC;
+SELECT * FROM rate_cache WHERE type != 'CRYPTO' OR normalizedToman = 1 ORDER BY type ASC, code ASC;
 
 deleteAllRates:
 DELETE FROM rate_cache;
@@ -32,11 +34,24 @@ deleteRatesByCodes:
 DELETE FROM rate_cache WHERE code IN ?;
 
 cacheRateHistory:
-INSERT OR REPLACE INTO market_rate_history(code, price, date)
-VALUES (?, ?, ?);
+INSERT OR REPLACE INTO market_rate_history(code, price, date, normalizedToman)
+VALUES (?, ?, ?, 1);
 
 observeRateHistory:
-SELECT * FROM market_rate_history
-WHERE code = ?
-ORDER BY date ASC
+SELECT history.* FROM market_rate_history AS history
+JOIN rate_cache AS cache ON cache.code = history.code
+WHERE history.code = ? AND (cache.type != 'CRYPTO' OR history.normalizedToman = 1)
+ORDER BY history.date DESC
 LIMIT 90;
+
+observePreviousRates:
+SELECT cache.code, previous.price AS previousPrice
+FROM rate_cache AS cache
+JOIN market_rate_history AS previous
+    ON previous.code = cache.code AND previous.date = (
+        SELECT MAX(history.date)
+        FROM market_rate_history AS history
+        WHERE history.code = cache.code AND history.date < cache.lastUpdate
+          AND (cache.type != 'CRYPTO' OR history.normalizedToman = 1)
+    )
+WHERE cache.type != 'CRYPTO' OR cache.normalizedToman = 1;

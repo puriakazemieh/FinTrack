@@ -10,6 +10,8 @@ import com.kazemieh.domain.usecase.PreferenceUseCases
 import fintrack.core.designsystem.generated.resources.Res
 import fintrack.core.designsystem.generated.resources.currency_toman
 import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -47,38 +49,46 @@ class CurrencyConverterViewModel(
     }
 
     private fun loadRates(trigger: RefreshTrigger) {
+        if (_state.value.isLoading) return
+        _state.update { it.copy(isLoading = true) }
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
             analytics.track(com.kazemieh.common.analytics.ProductEvent.CurrencyRatesRefreshRequested(trigger))
             try {
-                val rates = assetRepository.syncRates().toMutableList()
-                val hasMarketRates = rates.isNotEmpty()
-                // All market prices are normalized to toman, so IRT is the converter base unit.
-                if (rates.none { it.code == "irt" }) {
-                    rates.add(0, AssetRate(AssetType.FX, "irt", getString(Res.string.currency_toman), 1, Clock.System.now()))
+                if (_state.value.availableRates.isEmpty()) {
+                    applyRates(assetRepository.observeRates().first())
                 }
-                _state.update {
-                    it.copy(
-                        availableRates = rates,
-                        fromRate = rates.find { r -> r.code == it.fromRate?.code }
-                            ?: rates.find { r -> r.code == "usd" } ?: rates.firstOrNull(),
-                        toRate = rates.find { r -> r.code == it.toRate?.code }
-                            ?: rates.find { r -> r.code == "irt" } ?: rates.lastOrNull(),
-                        favoritePairs = favorites(rates),
-                        isLoading = false
-                    )
-                }
-                if (hasMarketRates) {
+                val rates = assetRepository.syncRates()
+                if (rates.isNotEmpty()) {
+                    applyRates(rates)
                     analytics.track(com.kazemieh.common.analytics.ProductEvent.CurrencyRatesRefreshCompleted(rates.size, trigger))
                 } else {
                     analytics.track(com.kazemieh.common.analytics.ProductEvent.CurrencyRatesRefreshFailed(trigger))
                 }
-                calculate()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
-                _state.update { it.copy(isLoading = false) }
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.CurrencyRatesRefreshFailed(trigger))
+            } finally {
+                _state.update { it.copy(isLoading = false) }
             }
         }
+    }
+
+    private suspend fun applyRates(quotes: List<AssetRate>) {
+        val rates = if (quotes.any { it.code == "irt" }) quotes else {
+            listOf(AssetRate(AssetType.FX, "irt", getString(Res.string.currency_toman), 1, Clock.System.now())) + quotes
+        }
+        _state.update { current ->
+            current.copy(
+                availableRates = rates,
+                fromRate = rates.firstOrNull { it.code == current.fromRate?.code && (it.code != "irt" || current.availableRates.size > 1) }
+                    ?: rates.firstOrNull { it.code == "usd" } ?: quotes.firstOrNull() ?: rates.firstOrNull(),
+                toRate = rates.firstOrNull { it.code == current.toRate?.code }
+                    ?: rates.firstOrNull { it.code == "irt" } ?: rates.lastOrNull(),
+                favoritePairs = favorites(rates)
+            )
+        }
+        calculate()
     }
 
     fun onIntent(intent: CurrencyConverterIntent) {
@@ -141,7 +151,7 @@ class CurrencyConverterViewModel(
         val fromRate = _state.value.fromRate?.price ?: 1L
         val toRate = _state.value.toRate?.price ?: 1L
         
-        // Simple logic: convert everything to IRR first then to target
+        // Each market quote is normalized to toman before conversion.
         val result = if (toRate != 0L) (amount * fromRate) / toRate else 0.0
         _state.update { it.copy(result = result) }
         val fromCode = _state.value.fromRate?.code

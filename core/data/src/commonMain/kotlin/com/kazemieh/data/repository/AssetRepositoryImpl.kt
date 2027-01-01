@@ -43,23 +43,11 @@ class AssetRepositoryImpl(
         // be resolved at all without falling back to unsafe/incorrect USD crypto quotes.
         val nobitexCodes = nobitexRates.map { it.code }
         val cryptoRates = nobitexRates + bitpinRates.filter { it.code !in nobitexCodes }
+        // Only the dedicated crypto providers return trusted toman quotes.
         val cryptoCodes = cryptoRates.map { it.code }.toSet()
-        val filteredTgju = tgjuRates.filter { it.code !in cryptoCodes }
-        
-        val fresh = filteredTgju + cryptoRates
-        // TGJU's crypto rows are quoted in USD, not Iranian Rial. Never retain an old
-        // non-Nobitex crypto quote: it would be displayed as Toman and look plausibly,
-        // but catastrophically, wrong (for example BTC around 8,000 instead of billions).
-        val unavailableCryptoCodes = CRYPTO_CODES - cryptoCodes
-        if (unavailableCryptoCodes.isNotEmpty()) {
-            localDataSource.deleteCachedRates(unavailableCryptoCodes.toList())
-        }
-        // Persist a successful fetch so the UI keeps showing the last known prices even when the
-        // remote source is later unreachable; fall back to the cached snapshot otherwise.
-        if (fresh.isNotEmpty()) {
-            localDataSource.cacheRates(fresh)
-        }
-        val rates = fresh.ifEmpty { localDataSource.getCachedRates() }
+        val fresh = tgjuRates.filter { it.type != AssetType.CRYPTO && it.code !in cryptoCodes } + cryptoRates
+        if (fresh.isNotEmpty()) localDataSource.cacheRates(fresh)
+        val rates = localDataSource.getCachedRates()
 
         val assets = localDataSource.observeAssets().first()
         assets.forEach { asset ->
@@ -75,6 +63,8 @@ class AssetRepositoryImpl(
     }
 
     override fun observeRates(): Flow<List<AssetRate>> = localDataSource.observeCachedRates()
+
+    override fun observePreviousRates(): Flow<Map<String, Long>> = localDataSource.observePreviousRates()
 
     override fun observeRateHistory(code: String): Flow<List<MarketRateHistory>> =
         localDataSource.observeRateHistory(code)
@@ -101,9 +91,5 @@ class AssetRepositoryImpl(
             type == AssetType.CRYPTO && (normalized == "usdt" || "تتر" in normalized) -> "usdt"
             else -> null
         }
-    }
-
-    private companion object {
-        val CRYPTO_CODES = setOf("btc", "eth", "usdt", "trx", "doge", "shib", "ada", "xrp", "ton", "sol")
     }
 }

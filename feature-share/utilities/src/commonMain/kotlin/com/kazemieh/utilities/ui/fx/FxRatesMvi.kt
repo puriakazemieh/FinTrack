@@ -8,6 +8,9 @@ import kotlin.time.Instant
 
 data class FxRatesState(
     val rates: List<AssetRate> = emptyList(),
+    val previousRates: Map<String, Long> = emptyMap(),
+    val query: String = "",
+    val selectedTab: AssetType = AssetType.FX,
     val isLoading: Boolean = false,
     val error: String? = null,
     val selectedRate: AssetRate? = null,
@@ -18,6 +21,7 @@ data class FxRatesState(
 
 sealed interface FxRatesIntent {
     data class RefreshRates(val trigger: RefreshTrigger) : FxRatesIntent
+    data class Search(val query: String) : FxRatesIntent
     data class SelectTab(val type: AssetType) : FxRatesIntent
     data class SelectRate(val rate: AssetRate) : FxRatesIntent
     data class AddRateAsAsset(val rate: AssetRate) : FxRatesIntent

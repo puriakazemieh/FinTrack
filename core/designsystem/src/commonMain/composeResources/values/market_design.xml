@@ -1,0 +1,17 @@
+<resources>
+    <string name="market_rates_title">نرخ بازار</string>
+    <string name="market_rates_search">جست‌وجوی ارز یا طلا</string>
+    <string name="market_rates_price_unit">قیمت به تومان</string>
+    <string name="market_updated_at">به‌روز شده در %1$s</string>
+    <string name="market_rate_up">رشد %1$s</string>
+    <string name="market_rate_down">افت %1$s</string>
+    <string name="market_rate_flat">بدون تغییر</string>
+    <string name="market_rate_percent">%1$s٪</string>
+    <string name="market_quote_history_description">نمودار نرخ %1$s</string>
+    <string name="converter_from_rate">از %1$s</string>
+    <string name="converter_to_rate">به %1$s</string>
+    <string name="converter_rate_with_time">هر %1$s %2$s %3$s • ساعت %4$s</string>
+    <string name="market_tab_crypto">رمزارز</string>
+    <string name="converter_options">گزینه‌های تبدیل ارز</string>
+    <string name="market_cached_at">ذخیره‌شده در %1$s</string>
+</resources>

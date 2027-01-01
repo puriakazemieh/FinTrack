@@ -19,6 +19,7 @@ interface AssetLocalDataSource {
     suspend fun getCachedRates(): List<AssetRate>
     suspend fun cacheRates(rates: List<AssetRate>)
     suspend fun deleteCachedRates(codes: List<String>)
+    fun observePreviousRates(): Flow<Map<String, Long>>
     fun observeRateHistory(code: String): Flow<List<MarketRateHistory>>
 
     suspend fun getAllAssets(): List<Asset>

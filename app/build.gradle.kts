@@ -86,6 +86,7 @@ dependencies {
     androidTestImplementation(libs.kotlinx.datetime)
     androidTestImplementation(libs.compose.components.resources)
     androidTestImplementation(libs.androidx.work.runtime.ktx)
+    androidTestImplementation(project(":core:data-contract"))
     androidTestImplementation(project(":feature-share:debt"))
     androidTestImplementation(project(":feature-share:backup-export"))
     implementation(project(":composeApp"))

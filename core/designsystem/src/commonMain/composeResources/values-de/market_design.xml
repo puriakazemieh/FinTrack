@@ -1,0 +1,17 @@
+<resources>
+    <string name="market_rates_title">Marktkurse</string>
+    <string name="market_rates_search">Währung oder Gold suchen</string>
+    <string name="market_rates_price_unit">Preise in Toman</string>
+    <string name="market_updated_at">Aktualisiert um %1$s</string>
+    <string name="market_rate_up">Anstieg um %1$s</string>
+    <string name="market_rate_down">Rückgang um %1$s</string>
+    <string name="market_rate_flat">Unverändert</string>
+    <string name="market_rate_percent">%1$s %</string>
+    <string name="market_quote_history_description">Kursdiagramm für %1$s</string>
+    <string name="converter_from_rate">Von %1$s</string>
+    <string name="converter_to_rate">Nach %1$s</string>
+    <string name="converter_rate_with_time">1 %1$s = %2$s %3$s • %4$s</string>
+    <string name="market_tab_crypto">Krypto</string>
+    <string name="converter_options">Umrechnungsoptionen</string>
+    <string name="market_cached_at">Gespeichert um %1$s</string>
+</resources>

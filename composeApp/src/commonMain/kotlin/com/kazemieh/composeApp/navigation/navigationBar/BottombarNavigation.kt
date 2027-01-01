@@ -173,7 +173,7 @@ fun NavGraphBuilder.bottomBarNavGraph(navController: NavHostController, onCustom
 
         composable<Screen.FxRates> {
             FxRatesScreen(
-                onConvert = { rate -> navController.navigate(Screen.CurrencyConverter(rate.code)) },
+                onConvert = { rate -> navController.navigate(Screen.CurrencyConverter(rate?.code)) },
                 onBackClick = { navController.popBackStack() },
                 onAddAssetClick = { rate ->
                     navController.navigate(Screen.AddAsset(marketCode = rate.code))

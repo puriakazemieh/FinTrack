@@ -145,6 +145,12 @@ class AssetLocalDataSourceImpl(
         }
     }
 
+    override fun observePreviousRates(): Flow<Map<String, Long>> =
+        rateCacheQueries.observePreviousRates()
+            .asFlow()
+            .mapToList(Dispatchers.Default)
+            .map { rows -> rows.associate { it.code to it.previousPrice } }
+
     override fun observeRateHistory(code: String): Flow<List<MarketRateHistory>> {
         return rateCacheQueries.observeRateHistory(code)
             .asFlow()
@@ -156,7 +162,7 @@ class AssetLocalDataSourceImpl(
                         price = item.price,
                         date = kotlin.time.Instant.fromEpochMilliseconds(item.date)
                     )
-                }
+                }.asReversed()
             }
     }
 

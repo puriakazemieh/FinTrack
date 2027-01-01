@@ -30,7 +30,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -1595,6 +1595,93 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("نمودار سود و زیان طلای ۱۸ عیار")
                     await("سود / زیان بر اساس قیمت خرید")
                     capture("087-chart")
+                    passed++
+                }
+                "marketDesign" -> {
+                    stage = "market list"
+                    val koin = org.koin.java.KoinJavaComponent.getKoin()
+                    val cache = koin.get<com.kazemieh.data_contract.datasource.AssetLocalDataSource>()
+                    kotlinx.coroutines.runBlocking {
+                        check(cache.getCachedRates().none { it.code == "btc" })
+                        val now = kotlin.time.Clock.System.now()
+                        cache.cacheRates(listOf(com.kazemieh.common.model.AssetRate(
+                            com.kazemieh.common.model.AssetType.CRYPTO, "btc", "بیت‌کوین", 9_000_000_000L, now
+                        )))
+                    }
+                    setField(await("tool search") { it.isEditable }, "نرخ ارز")
+                    tap("نرخ ارز")
+                    await("دلار آمریکا")
+                    await("یورو")
+                    await("بدون تغییر")
+                    await("cached market change") { it.text?.startsWith("رشد") == true }
+                    capture("057")
+                    tap("طلا")
+                    await("طلای ۱۸ عیار")
+                    check(nodes().none { it.matches("دلار آمریکا") })
+                    capture("market-gold")
+                    tap("رمزارز")
+                    await("بیت‌کوین")
+                    capture("market-crypto")
+                    tap("ارز")
+                    setField(await("market search field") { it.isEditable }, "EUR")
+                    await("یورو")
+                    check(nodes().none { it.matches("دلار آمریکا") })
+                    setField(await("market search field") { it.isEditable }, "نرخ ناموجود")
+                    await("نرخی در این گروه پیدا نشد.")
+                    setField(await("market search field") { it.isEditable }, "")
+                    await("دلار آمریکا")
+                    passed++
+
+                    stage = "market details and add asset"
+                    tap("دلار آمریکا")
+                    await("نمودار نرخ دلار آمریکا")
+                    capture("market-detail")
+                    tap("روز")
+                    await("بالاترین نرخ")
+                    back()
+                    await("نرخ بازار")
+                    tap("دلار آمریکا")
+                    tap("افزودن دارایی")
+                    await("ثبت دارایی")
+                    await("dollar quote prefilled") { it.hasValue("100000") }
+                    enter("مقدار / تعداد", "۲٫۵", "2.5")
+                    tap("ثبت دارایی")
+                    await("نرخ بازار")
+                    val repository = koin.get<com.kazemieh.domain.repository.AssetRepository>()
+                    kotlinx.coroutines.runBlocking {
+                        val asset = repository.observeAssets().first().single { it.marketCode == "usd" }
+                        check(asset.type == com.kazemieh.common.model.AssetType.FX && asset.quantity == 2.5 &&
+                            asset.purchasePrice == 100_000L && asset.totalPurchaseValue == 250_000L)
+                    }
+                    passed++
+
+                    stage = "market converter"
+                    tap("تبدیل ارز")
+                    await("از دلار آمریکا")
+                    val valueField = await("converter amount") { it.isEditable }
+                    val bounds = Rect()
+                    valueField.getBoundsInScreen(bounds)
+                    tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+                    val ime = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                        uiAutomation.executeShellCommand("dumpsys input_method")
+                    ).bufferedReader().use { it.readText() }
+                    check("mInputShown=true" in ime) { "Converter numeric keyboard did not open" }
+                    setField(await("converter amount") { it.isEditable }, "۲۵۰", "250")
+                    back()
+                    await("۲۵,۰۰۰,۰۰۰")
+                    capture("058")
+                    tap("جابه‌جایی ارزها")
+                    await("از تومان")
+                    await("۰.۰۰۲۵")
+                    tap("از تومان")
+                    await("انتخاب واحد پولی")
+                    setField(await("picker search") { it.isEditable }, "EUR")
+                    tap("یورو")
+                    await("از یورو")
+                    tap("افزودن به منتخب‌ها")
+                    await("حذف از منتخب‌ها")
+                    tap("حذف از منتخب‌ها")
+                    await("افزودن به منتخب‌ها")
                     passed++
                 }
                 "converter", "favorite" -> {
