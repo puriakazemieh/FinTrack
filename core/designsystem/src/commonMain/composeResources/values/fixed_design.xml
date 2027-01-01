@@ -1,0 +1,10 @@
+<resources>
+    <string name="fixed_month_commitment">تعهد ماهانه</string>
+    <string name="fixed_upcoming">آینده</string>
+    <string name="fixed_advanced_filters">فیلتر دسته، منبع، شخص و برچسب</string>
+    <string name="fixed_title_hint">مثلاً اینترنت خانه</string>
+    <string name="fixed_due_date">تاریخ بعدی</string>
+    <string name="fixed_enable_reminder">فعال‌کردن یادآور</string>
+    <string name="fixed_frequency">تناوب</string>
+    <string name="fixed_posting_due">%1$s · %2$s</string>
+</resources>

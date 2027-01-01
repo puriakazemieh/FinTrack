@@ -29,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -981,6 +981,59 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("کپی از ماه قبل")
                     passed++
                 }
+                "fixedDesign" -> {
+                    stage = "fixedDesign"
+                    tap("هزینه ثابت")
+                    await("monthly commitment") { it.text?.startsWith("تعهد ماهانه") == true }
+                    await("اینترنت خانه")
+                    capture("023")
+                    tap("ثبت‌شده")
+                    check(nodes().none { it.matches("اینترنت خانه") })
+                    tap("آینده")
+                    tap("این ماه")
+                    tap("اینترنت خانه")
+                    await("افزودن به تراکنش‌ها")
+                    capture("fixed-detail")
+                    tap("افزودن به تراکنش‌ها")
+                    await("تأیید و ثبت")
+                    uiAutomation.waitForIdle(300, 5000)
+                    capture("101")
+                    back()
+                    await("افزودن به تراکنش‌ها")
+                    val repo = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.FixedExpenseRepository>()
+                    kotlinx.coroutines.runBlocking { check(repo.getFixedExpensePostings(1L).isEmpty()) }
+                    passed++
+                    back()
+                    tap("هزینه ثابت جدید")
+                    await("تاریخ بعدی")
+                    setField(await("fixed amount") { it.isEditable }, "۳۵۰۰۰۰", "350000")
+                    enter("عنوان", "اینترنت پشتیبان")
+                    tap("دسته‌بندی را انتخاب کنید")
+                    tap("قبوض")
+                    if (nodes().any { it.matches("تأیید انتخاب") }) tap("تأیید انتخاب")
+                    tap("منبع مالی را انتخاب کنید")
+                    tap("ملت")
+                    if (nodes().any { it.matches("تأیید انتخاب") }) tap("تأیید انتخاب")
+                    await("entered title") { it.hasValue("اینترنت پشتیبان") }
+                    uiAutomation.waitForIdle(300, 5000)
+                    capture("024")
+                    if (nodes().none { it.matches(more) }) scroll()
+                    tap(more)
+                    if (nodes().none { it.matches("تاریخ پایان") }) scroll()
+                    await("تاریخ پایان")
+                    capture("fixed-more")
+                    tap("ذخیره")
+                    await("هزینه‌های ثابت")
+                    if (nodes().none { it.matches("اینترنت پشتیبان") }) scroll()
+                    tap("اینترنت پشتیبان")
+                    tap("ویرایش")
+                    await("saved amount") { it.hasValue("350000") }
+                    kotlinx.coroutines.runBlocking {
+                        val saved = repo.observeAllFixedExpenses().first().single { it.title == "اینترنت پشتیبان" }
+                        check(saved.amount == 350000L && saved.sourceId == 1L && saved.categoryId == 9L)
+                    }
+                    passed++
+                }
                 "recurring" -> {
                     stage = "101"
                     tapAt(620f, 974f)
@@ -1027,7 +1080,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     capture(stage)
                     tap("ثبت‌شده")
                     check(nodes().none { it.matches("اجاره خانه") })
-                    tap("ماه بعد")
+                    tap("آینده")
                     tap("این ماه")
                     await("اجاره خانه")
                     passed++

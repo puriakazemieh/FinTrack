@@ -63,7 +63,12 @@ class AddFixedExpenseViewModel(
             (_state.value.isLoading || _state.value.isUnavailable)) return
         when (intent) {
             is AddFixedExpenseIntent.SetTitle -> _state.update { it.copy(title = intent.title) }
-            is AddFixedExpenseIntent.SetAmount -> _state.update { it.copy(amount = intent.amount) }
+            is AddFixedExpenseIntent.SetAmount -> {
+                if (intent.amount.length <= 19 && intent.amount.all(Char::isDigit)) {
+                    val normalized = intent.amount.map { it.digitToInt().digitToChar() }.joinToString("")
+                    _state.update { it.copy(amount = normalized) }
+                }
+            }
             is AddFixedExpenseIntent.SetCategory -> _state.update { it.copy(category = intent.category) }
             is AddFixedExpenseIntent.SetSource -> _state.update { it.copy(source = intent.source) }
             is AddFixedExpenseIntent.SetRecurrence -> _state.update {

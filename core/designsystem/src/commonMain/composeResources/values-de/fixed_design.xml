@@ -1,0 +1,10 @@
+<resources>
+    <string name="fixed_month_commitment">Monatliche Verpflichtung</string>
+    <string name="fixed_upcoming">Bevorstehend</string>
+    <string name="fixed_advanced_filters">Nach Kategorie, Konto, Person und Tag filtern</string>
+    <string name="fixed_title_hint">Zum Beispiel Internetanschluss</string>
+    <string name="fixed_due_date">Nächste Fälligkeit</string>
+    <string name="fixed_enable_reminder">Erinnerung aktivieren</string>
+    <string name="fixed_frequency">Intervall</string>
+    <string name="fixed_posting_due">%1$s · %2$s</string>
+</resources>

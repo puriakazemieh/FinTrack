@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
@@ -30,6 +32,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kazemieh.designsystem.DesignIcons
+import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.a11y_close
+import org.jetbrains.compose.resources.stringResource
 import com.kazemieh.designsystem.component.FintrackTitleMediumText
 import com.kazemieh.designsystem.component.FintrackTitleSmallText
 
@@ -53,6 +59,7 @@ fun SheetFrame(
     scrimColor: androidx.compose.ui.graphics.Color = DesignEffects.sheetScrim,
     primaryEnabled: Boolean = true,
     gesturesEnabled: Boolean = true,
+    closeAtEnd: Boolean = false,
     trailingContent: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -78,8 +85,15 @@ fun SheetFrame(
                 ScreenHeader(
                     title = title,
                     sub = sub,
-                    onClose = onDismiss,
-                    trailingContent = trailingContent
+                    onClose = onDismiss.takeUnless { closeAtEnd },
+                    trailingContent = {
+                        trailingContent()
+                        if (closeAtEnd) {
+                            IconButton(onClick = onDismiss) {
+                                Icon(DesignIcons.X, stringResource(Res.string.a11y_close))
+                            }
+                        }
+                    }
                 )
 
                 // Scrollable Content

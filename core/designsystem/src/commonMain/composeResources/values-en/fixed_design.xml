@@ -1,0 +1,10 @@
+<resources>
+    <string name="fixed_month_commitment">Monthly commitment</string>
+    <string name="fixed_upcoming">Upcoming</string>
+    <string name="fixed_advanced_filters">Filter by category, account, person and tag</string>
+    <string name="fixed_title_hint">For example, home internet</string>
+    <string name="fixed_due_date">Next due date</string>
+    <string name="fixed_enable_reminder">Enable reminder</string>
+    <string name="fixed_frequency">Frequency</string>
+    <string name="fixed_posting_due">%1$s · %2$s</string>
+</resources>
