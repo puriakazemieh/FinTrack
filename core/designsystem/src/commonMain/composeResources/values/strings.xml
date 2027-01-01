@@ -1660,6 +1660,7 @@
     <string name="sms_cancel">انصراف</string>
     <string name="sms_no_pending">پیامک منتظر ثبت وجود ندارد.</string>
     <string name="sms_delete_failed">حذف انجام نشد. دوباره تلاش کنید.</string>
+    <string name="sms_ignore_failed">پیامک نادیده گرفته نشد. دوباره تلاش کنید.</string>
     <string name="sms_confidence">%1$s٪</string>
     <string name="entity_actions">عملیات %1$s</string>
     <string name="entity_set_default">انتخاب به‌عنوان پیش‌فرض</string>

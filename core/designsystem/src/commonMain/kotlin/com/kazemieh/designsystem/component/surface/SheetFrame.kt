@@ -1,5 +1,7 @@
 package com.kazemieh.designsystem.component.surface
 
+import androidx.compose.foundation.layout.statusBarsPadding
+
 import androidx.compose.foundation.layout.heightIn
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
@@ -59,6 +61,7 @@ fun SheetFrame(
     scrimColor: androidx.compose.ui.graphics.Color = DesignEffects.sheetScrim,
     primaryEnabled: Boolean = true,
     gesturesEnabled: Boolean = true,
+    showScrimInStatusBar: Boolean = false,
     closeAtEnd: Boolean = false,
     destructivePrimary: Boolean = false,
     trailingContent: @Composable RowScope.() -> Unit = {},
@@ -66,6 +69,7 @@ fun SheetFrame(
 ) {
 
     ModalBottomSheet(
+        modifier = if (showScrimInStatusBar) Modifier.statusBarsPadding() else Modifier,
         scrimColor = scrimColor,
         onDismissRequest = onDismiss,
         sheetState = sheetState,

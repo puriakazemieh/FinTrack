@@ -368,6 +368,25 @@ class DashboardViewModel(
 
             is DashboardIntent.IgnoreSmsDraft -> {
                 if (_state.value.isSmsDeleting || _state.value.isSmsRegistering) return
+                _state.update { it.copy(isSmsDeleting = true, smsGeneralError = null) }
+                viewModelScope.launch {
+                    try {
+                        smsDraftRepository.ignoreSmsDraft(intent.draft.id)
+                        runCatching { notificationManager.cancelNotification(intent.draft.id.toInt(),
+                            NotificationManager.CHANNEL_SMS, intent.draft.id) }
+                        runCatching { analytics.track(com.kazemieh.common.analytics.ProductEvent.SmsDraftIgnored) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        _state.update { it.copy(smsGeneralError = UiText.StringResourceText(Res.string.sms_ignore_failed)) }
+                    } finally {
+                        _state.update { it.copy(isSmsDeleting = false) }
+                    }
+                }
+            }
+
+            is DashboardIntent.DeleteSmsDraft -> {
+                if (_state.value.isSmsDeleting || _state.value.isSmsRegistering) return
                 _state.update { it.copy(isSmsDeleting = true, smsDeleteError = null) }
                 viewModelScope.launch {
                     try {
@@ -375,7 +394,6 @@ class DashboardViewModel(
                         runCatching { notificationManager.cancelNotification(intent.draft.id.toInt(),
                             NotificationManager.CHANNEL_SMS, intent.draft.id) }
                         _state.update { it.copy(showDeleteSmsConfirmation = false, smsDraftToDelete = null) }
-                        runCatching { analytics.track(com.kazemieh.common.analytics.ProductEvent.SmsDraftIgnored) }
                     } catch (e: CancellationException) { throw e
                     } catch (e: Exception) {
                         _state.update { it.copy(smsDeleteError = UiText.StringResourceText(Res.string.sms_delete_failed)) }
@@ -613,6 +631,7 @@ sealed interface DashboardIntent {
     data class SelectSmsList(val ignored: Boolean) : DashboardIntent
     data class OpenSmsDraftTransaction(val draftId: Long) : DashboardIntent
     data class IgnoreSmsDraft(val draft: SmsDraft) : DashboardIntent
+    data class DeleteSmsDraft(val draft: SmsDraft) : DashboardIntent
     data object IgnoreAllSmsDrafts : DashboardIntent
     data object RegisterAllSmsDrafts : DashboardIntent
     data object DismissSmsSummary : DashboardIntent

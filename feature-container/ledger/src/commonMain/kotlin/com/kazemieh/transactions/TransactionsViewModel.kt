@@ -106,10 +106,12 @@ class TransactionsViewModel(
             is TransactionsIntent.OnTransactionTypeSelected -> {
                 analytics.track(com.kazemieh.common.analytics.ProductEvent.FilterApplied("transaction_type"))
                 _state.update {
+                    val categories = if (intent.type == TransactionType.ALL) it.selectedCategories
+                    else it.selectedCategories.filter { category -> category.type == intent.type }.toSet()
                     it.copy(
                         selectedTransactionType = intent.type,
-                        selectedCategories = if (intent.type == TransactionType.ALL) it.selectedCategories else emptySet(),
-                        isAllCategorySelected = intent.type != TransactionType.ALL || it.isAllCategorySelected,
+                        selectedCategories = categories,
+                        isAllCategorySelected = categories.isEmpty(),
                         enableAnimationChart = !_state.value.enableAnimationChart
                     )
                 }
@@ -322,14 +324,19 @@ class TransactionsViewModel(
 
             TransactionsIntent.ResetFilters -> {
                 _state.update {
-                    TransactionsState(
-                        disabledTools = it.disabledTools,
-                        minAmountLimit = it.minAmountLimit,
-                        maxAmountLimit = it.maxAmountLimit,
+                    it.copy(
+                        selectedTransactionType = TransactionType.ALL,
+                        selectedSources = emptySet(),
+                        isAllSourceSelected = true,
+                        selectedCategories = emptySet(),
+                        isAllCategorySelected = true,
+                        selectedTag = emptySet(),
+                        isAllTAgSelected = true,
+                        selectedPerson = emptySet(),
+                        isAllPersonSelected = true,
                         selectedMinAmount = it.minAmountLimit,
                         selectedMaxAmount = it.maxAmountLimit,
-                        resetFiltersHandled = true,
-                        enableAnimationChart = !it.enableAnimationChart
+                        resetFiltersHandled = true
                     )
                 }
                 onIntent(TransactionsIntent.OnDateRange(DateFilterType.THIS_MONTH))

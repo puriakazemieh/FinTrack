@@ -1622,6 +1622,7 @@
     <string name="sms_cancel">Abbrechen</string>
     <string name="sms_no_pending">Keine Nachrichten warten auf die Buchung.</string>
     <string name="sms_delete_failed">Löschen fehlgeschlagen. Erneut versuchen.</string>
+    <string name="sms_ignore_failed">Nachricht konnte nicht ignoriert werden. Erneut versuchen.</string>
     <string name="sms_confidence">%1$s%</string>
     <string name="entity_actions">Aktionen für %1$s</string>
     <string name="entity_set_default">Als Standard festlegen</string>

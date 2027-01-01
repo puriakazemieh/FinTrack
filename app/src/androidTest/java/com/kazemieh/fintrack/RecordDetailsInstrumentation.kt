@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("expenseReportReference", "firstTransactionReference", "marketRefreshReference", "advisorReference", "converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("expenseReportReference", "firstTransactionReference", "marketRefreshReference", "advisorReference", "converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -129,7 +129,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
     private fun capture(key: String) {
         val image = checkNotNull(uiAutomation.takeScreenshot())
         try {
-            check((image.width == 780 && image.height == 1688) || (image.width == 640 && image.height == 1500))
+            check((image.width == 780 && image.height in setOf(1688, 1920, 2422)) ||
+                (image.width == 640 && image.height == 1500))
             File(targetContext.cacheDir, "details-$key.png").outputStream().use {
                 check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
@@ -218,7 +219,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (!section.startsWith("settingsReview") && section !in setOf("expenseReportReference", "firstTransactionReference", "dateTimePickerDesign", "profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (!section.startsWith("settingsReview") && section !in setOf("expenseReportReference", "firstTransactionReference", "dateTimePickerDesign", "profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "filterAcceptance", "smsAcceptance", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -1122,6 +1123,93 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             capture("frequent-filter")
                         }
                     }
+                    passed++
+                }
+                "filterAcceptance" -> {
+                    stage = section
+                    val matching = "خرید سوپرمارکت"
+                    val otherCategory = "خرج دستهٔ دیگر"
+                    val otherSource = "خرج منبع دیگر"
+                    val income = "حقوق آذر"
+                    val apply = "نمایش تراکنش‌ها"
+                    fun reveal(label: String) {
+                        repeat(8) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+                    tap("تراکنش‌ها")
+                    tap("فیلتر")
+                    await(apply)
+                    capture("filter-initial")
+                    tap("خرج")
+                    reveal("ملت")
+                    tap("ملت")
+                    reveal("خوراک")
+                    tap("خوراک")
+                    capture("filter-combined")
+                    tap(apply)
+                    await("خوراک")
+                    reveal(matching)
+                    check(nodes().none { it.matches(otherCategory) || it.matches(otherSource) || it.matches(income) })
+                    capture("filter-results")
+
+                    tap("فیلتر")
+                    await(apply)
+                    capture("filter-combined-top")
+                    tap("پاک کردن همه")
+                    await(apply)
+                    capture("filter-cleared")
+                    tap(apply)
+                    for (description in listOf(income, otherCategory, otherSource)) reveal(description)
+                    check(nodes().none { it.matches("پاک کردن همه") })
+                    capture("filter-results-cleared")
+                    passed++
+                }
+                "smsAcceptance" -> {
+                    stage = section
+                    val koin = org.koin.java.KoinJavaComponent.getKoin()
+                    val drafts = koin.get<com.kazemieh.domain.repository.SmsDraftRepository>()
+                    val transactions = koin.get<com.kazemieh.domain.repository.TransactionRepository>()
+                    val before = kotlinx.coroutines.runBlocking { transactions.getTransactionCount() }
+                    tap("۲ پیامک بانکی در انتظار تأیید")
+                    capture("sms-review")
+                    fun reveal(label: String) {
+                        repeat(8) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+                    reveal("نادیده گرفتن")
+                    tap("نادیده گرفتن")
+                    await("نادیده‌گرفته‌شده‌ها (۱)")
+                    kotlinx.coroutines.runBlocking {
+                        val ignored = listOfNotNull(drafts.getSmsDraftById(1), drafts.getSmsDraftById(2))
+                            .single { it.ignoredAt != null }
+                        check(!ignored.isUsed && transactions.getTransactionCount() == before)
+                    }
+                    tap("نادیده‌گرفته‌شده‌ها (۱)")
+                    await("این پیامک‌ها تا ۳۰ روز پس از نادیده‌گرفتن قابل ثبت‌اند و سپس خودکار پاک می‌شوند.")
+                    capture("sms-ignored")
+                    tap("پیامک‌های جدید (۱)")
+                    reveal("ثبت سریع")
+                    capture("sms-register-action")
+                    tap("ثبت سریع")
+                    reveal("پیامک منتظر ثبت وجود ندارد.")
+                    kotlinx.coroutines.runBlocking {
+                        check(transactions.getTransactionCount() == before + 1)
+                        val posted = listOfNotNull(drafts.getSmsDraftById(1), drafts.getSmsDraftById(2))
+                            .single { it.isUsed }
+                        check(posted.ignoredAt == null)
+                        val transaction = transactions.getAllTransactions().single {
+                            it.sourceId == posted.sourceId && it.categoryId == posted.categoryId &&
+                                it.timeStamp == posted.timeStamp && it.amount == posted.amount / 10
+                        }
+                        check(transaction.type == posted.type)
+                    }
+                    capture("sms-registered")
                     passed++
                 }
                 "smsDesign" -> {

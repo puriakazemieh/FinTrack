@@ -63,21 +63,16 @@ fun CategoryFilterSelectionContent(
     val mostUsed by remember(observeMostUsed, categoryType) { observeMostUsed(categoryType) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val available = (incomeCategories + expenseCategories).associateBy { it.id }
-    val fullSet = state.categories.toSet()
-    val currentSelection = if (isAllSelected) fullSet else selectedCategories
+    val currentSelection = if (isAllSelected) emptySet() else selectedCategories
     val onToggle: (Category) -> Unit = { item ->
         val next = if (item in currentSelection) currentSelection - item else currentSelection + item
-        val all = next.size == fullSet.size
-        onSelectionChanged(if (all) emptySet() else next, all)
+        onSelectionChanged(next, next.isEmpty())
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterActions(
             all = isAllSelected,
-            onToggleAll = {
-                val all = state.categories.toSet()
-                onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
-            },
+            onToggleAll = { onSelectionChanged(emptySet(), true) },
             onAdd = { viewModel.onIntent(CategoryIntent.OnAddCategoryClick) }
         )
         RecordQuickChoices(

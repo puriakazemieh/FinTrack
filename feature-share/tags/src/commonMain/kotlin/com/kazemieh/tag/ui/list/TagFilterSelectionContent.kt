@@ -39,21 +39,16 @@ fun TagFilterSelectionContent(
     val mostUsed by remember(observeMostUsed) { observeMostUsed() }
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val available = state.tags.associateBy { it.id }
-    val fullSet = state.tags.toSet()
-    val currentSelection = if (isAllSelected) fullSet else selectedTags
+    val currentSelection = if (isAllSelected) emptySet() else selectedTags
     val onToggle: (Tag) -> Unit = { item ->
         val next = if (item in currentSelection) currentSelection - item else currentSelection + item
-        val all = next.size == fullSet.size
-        onSelectionChanged(if (all) emptySet() else next, all)
+        onSelectionChanged(next, next.isEmpty())
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterActions(
             all = isAllSelected,
-            onToggleAll = {
-                val all = state.tags.toSet()
-                onSelectionChanged(if (isAllSelected) emptySet() else all, !isAllSelected)
-            },
+            onToggleAll = { onSelectionChanged(emptySet(), true) },
             onAdd = { viewModel.onIntent(TagIntent.ShowAddTag) }
         )
         RecordQuickChoices(

@@ -15,7 +15,6 @@ import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.designsystem.component.model.asString
 import com.kazemieh.domain.usecase.SmsBatchProgress
 import fintrack.core.designsystem.generated.resources.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,7 +27,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,7 +42,6 @@ import com.kazemieh.sms_reader.smsBank
 import com.kazemieh.sms_reader.smsDisplayCurrency
 import com.kazemieh.sms_reader.smsFormattedAmount
 import com.kazemieh.domain.usecase.reviewSmsAmount
-import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.FintrackRed
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
@@ -89,6 +86,7 @@ fun SmsDetectionSheet(
     currency: String,
     onQuickRegister: (SmsDraft) -> Unit,
     onEdit: (SmsDraft) -> Unit,
+    onIgnore: (SmsDraft) -> Unit,
     onDelete: (SmsDraft) -> Unit,
     onDeleteAll: () -> Unit,
     onUpdateDraft: (SmsDraft) -> Unit,
@@ -169,11 +167,13 @@ fun SmsDetectionSheet(
                                 }
                             )
                             if (showingIgnored) FintrackBodyMediumText(stringResource(Res.string.sms_ignored_retention))
-                            FintrackBodyMediumText(stringResource(Res.string.sms_ready_count,
-                                localizedInteger(drafts.size), localizedInteger(readyIds.size)))
-                            FintrackButton(text = stringResource(Res.string.sms_register_all, localizedInteger(readyIds.size)),
-                                enabled = readyIds.isNotEmpty() && !isBusy,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = onRegisterAll)
+                            if (drafts.size > 1) {
+                                FintrackBodyMediumText(stringResource(Res.string.sms_ready_count,
+                                    localizedInteger(drafts.size), localizedInteger(readyIds.size)))
+                                FintrackButton(text = stringResource(Res.string.sms_register_all, localizedInteger(readyIds.size)),
+                                    enabled = readyIds.isNotEmpty() && !isBusy,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = onRegisterAll)
+                            }
                             if (isRegistering) {
                                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                                 progress?.let { FintrackBodyMediumText(stringResource(Res.string.sms_registration_progress,
@@ -209,6 +209,7 @@ fun SmsDetectionSheet(
                             isReady = draft.id in readyIds, enabled = !isBusy, error = errors[draft.id],
                             onQuickRegister = { onQuickRegister(draft) },
                             onEdit = { onEdit(draft) },
+                            onIgnore = if (showingIgnored) null else ({ onIgnore(draft) }),
                             onDelete = { onDelete(draft) },
                             onUpdate = onUpdateDraft,
                             onPick = { type ->
@@ -268,6 +269,7 @@ private fun SmsDraftItem(
     unitLabel: String,
     onQuickRegister: () -> Unit,
     onEdit: () -> Unit,
+    onIgnore: (() -> Unit)?,
     onDelete: () -> Unit,
     onUpdate: (SmsDraft) -> Unit,
     onPick: (PickerType) -> Unit,
@@ -290,76 +292,57 @@ private fun SmsDraftItem(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(
+                modifier = Modifier.fillMaxWidth()
+                    .background(surfaceColors.balanceSurface, RoundedCornerShape(18.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = bankPainter ?: painterResource(bank.logo),
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp)
+                Image(
+                    painter = bankPainter ?: painterResource(bank.logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(36.dp)
+                        .background(surfaceColors.cardSurface, RoundedCornerShape(10.dp))
+                        .padding(4.dp)
+                )
+                Column(Modifier.weight(1f)) {
+                    FintrackLabelMediumText(
+                        text = bankTitle ?: stringResource(bank.title),
+                        fontWeight = FontWeight.Bold,
+                        color = surfaceColors.onBalance
+                    )
+                    FintrackHeadlineSmallText(
+                        text = if (hideBalance) "••••••" else formattedAmount,
+                        color = surfaceColors.onBalance,
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FintrackLabelMediumText(
-                            text = bankTitle ?: stringResource(bank.title),
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f)
-                        )
-                        FintrackLabelMediumText(
-                            text = if (hideBalance) "••••••" else formattedAmount,
-                            color = if (draft.type == TransactionType.INCOME) FintrackGreen else FintrackRed,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 17.sp,
-                            maxLines = 1
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FintrackLabelSmallText(
-                            text = if (hideBalance) "••••••" else (draft.sourceIdentifier?.let {
-                                stringResource(
-                                    Res.string.card_suffix_label,
-                                    it
-                                )
-                            } ?: "") + draft.body.take(60),
-                            maxLines = 1,
-                            color = surfaceColors.text,
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        FintrackLabelSmallText(
-                            text = stringResource(Res.string.sms_confidence, localizedInteger(draft.confidence)),
-                            color = if (draft.confidence >= 90) FintrackGreen else surfaceColors.text3,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
-                        )
-                    }
-                }
-
-                IconButton(onClick = onDelete, enabled = enabled, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = onDelete, enabled = enabled) {
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = stringResource(Res.string.delete),
-                        tint = FintrackRed,
+                        tint = surfaceColors.onBalance,
                         modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            if (!hideBalance) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val preview = listOfNotNull(
+                        draft.sourceIdentifier?.let { stringResource(Res.string.card_suffix_label, it) },
+                        draft.body.take(60)
+                    ).joinToString(" ")
+                    FintrackLabelSmallText(preview, modifier = Modifier.weight(1f),
+                        maxLines = 1, color = surfaceColors.text2)
+                    FintrackLabelSmallText(
+                        text = stringResource(Res.string.sms_confidence, localizedInteger(draft.confidence)),
+                        color = if (draft.confidence >= 90) surfaceColors.accent else surfaceColors.text2,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -407,32 +390,38 @@ private fun SmsDraftItem(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                FintrackButton(
-                    text = stringResource(when {
-                        isReady && error != null -> Res.string.sms_retry
-                        isReady -> Res.string.notif_action_register
-                        amountReview != null -> Res.string.sms_review_amount
-                        else -> Res.string.sms_complete_details
-                    }),
-                    onClick = onQuickRegister,
-                    enabled = enabled,
-                    modifier = Modifier.weight(1.5f).heightIn(min = 48.dp)
-                )
-
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = onEdit,
                     enabled = enabled,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    border = BorderStroke(1.dp, surfaceColors.border),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(0.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) {
-                    FintrackLabelMediumText(
-                        text = stringResource(Res.string.edit),
-                        color = surfaceColors.text2
-                    )
+                    FintrackLabelMediumText(stringResource(Res.string.edit), color = LocalContentColor.current)
+                }
+                if (onIgnore != null) {
+                    FilledTonalButton(
+                        onClick = onIgnore,
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = surfaceColors.divider,
+                            contentColor = surfaceColors.text
+                        )
+                    ) {
+                        FintrackLabelMediumText(stringResource(Res.string.notif_action_ignore), color = LocalContentColor.current)
+                    }
                 }
             }
+            FintrackButton(
+                text = stringResource(when {
+                    isReady && error != null -> Res.string.sms_retry
+                    isReady -> Res.string.notif_action_register
+                    amountReview != null -> Res.string.sms_review_amount
+                    else -> Res.string.sms_complete_details
+                }),
+                onClick = onQuickRegister,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            )
         }
     }
 }

@@ -379,6 +379,7 @@ fun DashboardScreen(
                     onDelete = { draft ->
                         viewModel.onIntent(DashboardIntent.ShowDeleteSmsConfirmation(true, draft))
                     },
+                    onIgnore = { draft -> viewModel.onIntent(DashboardIntent.IgnoreSmsDraft(draft)) },
                     onDeleteAll = {
                         viewModel.onIntent(DashboardIntent.ShowDeleteAllSmsConfirmation(true))
                     },
@@ -402,7 +403,7 @@ fun DashboardScreen(
                     secondaryButtonText = stringResource(Res.string.sms_duplicate_ignore),
                     onSecondaryClick = {
                         dismiss()
-                        viewModel.onIntent(DashboardIntent.ShowDeleteSmsConfirmation(true, match.draft))
+                        viewModel.onIntent(DashboardIntent.IgnoreSmsDraft(match.draft))
                     }
                 ) {
                     FintrackCard(tone = CardTone.Error, padding = 14.dp) {
@@ -431,7 +432,7 @@ fun DashboardScreen(
                         )
                     },
                     confirmClicked = {
-                        viewModel.onIntent(DashboardIntent.IgnoreSmsDraft(state.smsDraftToDelete!!))
+                        viewModel.onIntent(DashboardIntent.DeleteSmsDraft(state.smsDraftToDelete!!))
                     }
                 )
             }

@@ -78,6 +78,7 @@ fun TransactionFilterBottomSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         scrimColor = DesignEffects.filterScrim,
         gesturesEnabled = false,
+        showScrimInStatusBar = true,
         isFullScreen = true,
         primaryButtonText = stringResource(Res.string.entity_view_transactions),
         onPrimaryClick = onDismiss,
