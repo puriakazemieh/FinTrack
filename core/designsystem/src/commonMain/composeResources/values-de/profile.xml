@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_my_title">Mein Profil</string>
+    <string name="profile_display_name">Anzeigename</string>
+    <string name="profile_contact_number">Telefonnummer</string>
+    <string name="profile_financial_optional">Finanzielle Angaben sind freiwillig.</string>
+</resources>

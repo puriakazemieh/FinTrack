@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_my_title">پروفایل من</string>
+    <string name="profile_display_name">نام نمایشی</string>
+    <string name="profile_contact_number">شماره تماس</string>
+    <string name="profile_financial_optional">افزودن اطلاعات مالی اختیاری است.</string>
+</resources>

@@ -34,7 +34,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -171,7 +171,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (section !in setOf("periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (section !in setOf("profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -671,6 +671,65 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     capture("sms-design-ignored")
                     tap(pending)
                     awaitSelectedTab(pending)
+                    passed++
+                }
+                "profileDesign" -> {
+                    stage = section
+                    val save = "ذخیره تغییرات"
+                    val name = "نام"
+                    val contact = "شماره تماس"
+                    fun openProfile() {
+                        tap("ویرایش پروفایل")
+                        await("پروفایل من")
+                        await("تکمیل پروفایل")
+                    }
+
+                    tap("تنظیمات")
+                    openProfile()
+                    await("نام نمایشی")
+                    await("هدف مالی")
+                    await(save)
+                    check(nodes().none { it.matches("ایمیل") })
+                    capture("profile-design")
+
+                    tap(contact)
+                    await("تایید")
+                    tap("۹")
+                    capture("profile-phone")
+                    tap("تایید")
+                    await(save)
+
+                    if (nodes().none { it.matches(more) }) scroll()
+                    tap(more)
+                    if (nodes().none { it.matches("تاریخ تولد") }) scroll()
+                    tap("تاریخ تولد")
+                    await("انتخاب تاریخ")
+                    capture("profile-birthday")
+                    back()
+                    if (nodes().none { it.matches("ایمیل") }) scroll()
+                    tap("ایمیل")
+                    enter("ایمیل", "profile@example.test")
+                    back()
+                    await(save)
+                    capture("profile-details")
+                    tap(save)
+
+                    openProfile()
+                    await("۰۹۱۲ •••• ۴۲۱۹")
+                    if (nodes().none { it.matches(more) }) scroll()
+                    tap(more)
+                    if (nodes().none { it.hasValue("profile@example.test") }) scroll()
+                    await("saved email") { it.hasValue("profile@example.test") }
+                    tap("بستن")
+
+                    openProfile()
+                    tap(name)
+                    enter(name, "Draft")
+                    back()
+                    tap("بازگشت")
+                    openProfile()
+                    await("original profile name") { it.hasValue("سارا") }
+                    check(nodes().none { it.hasValue("Draft") })
                     passed++
                 }
                 "periodMonthNames" -> {

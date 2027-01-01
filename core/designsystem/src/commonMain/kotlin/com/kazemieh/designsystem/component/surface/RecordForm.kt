@@ -26,11 +26,14 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -116,7 +119,7 @@ fun RecordInput(
             value.isEmpty() -> placeholder
             maskCard && value.length > 4 -> "•••• ${value.takeLast(4)}"
             keyboard == KeyboardType.Phone && value.length > 8 ->
-                value.take(4) + "•".repeat(value.length - 8) + value.takeLast(4)
+                "${value.take(4)} ${"•".repeat(value.length - 8)} ${value.takeLast(4)}"
             else -> transformation.filter(androidx.compose.ui.text.AnnotatedString(value)).text.text
         }
         fun update(entered: String) = onChange(if (entered.isEmpty()) "" else prefix + entered)
@@ -128,8 +131,15 @@ fun RecordInput(
                             tint = LocalFintrackColors.current.accent)
                     }
                 }
-                FintrackBodyMediumText(com.kazemieh.designsystem.component.localizedDigits(display),
-                    fontWeight = FontWeight.SemiBold, maxLines = 1)
+                val localized = com.kazemieh.designsystem.component.localizedDigits(display)
+                val displayText = buildAnnotatedString {
+                    if (keyboard == KeyboardType.Phone && value.isNotEmpty()) {
+                        withStyle(ParagraphStyle(textDirection = TextDirection.Ltr)) { append(localized) }
+                    } else {
+                        append(localized)
+                    }
+                }
+                FintrackBodyMediumText(displayText, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
         val fractional = keyboard == KeyboardType.Decimal

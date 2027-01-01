@@ -1,30 +1,31 @@
 package com.kazemieh.settings
 
-import com.kazemieh.designsystem.component.surface.RecordInput
-
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,65 +33,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kazemieh.common.toPersianDigits
-import com.kazemieh.designsystem.FintrackGreen
+import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
-import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.FintrackBodySmallText
-import com.kazemieh.designsystem.component.FintrackLabelMediumText
-import com.kazemieh.designsystem.component.FintrackLabelSmallText
-import com.kazemieh.designsystem.component.FintrackTitleMediumText
-import com.kazemieh.designsystem.component.surface.Fab
-import com.kazemieh.designsystem.component.surface.FintrackScreen
-import com.kazemieh.designsystem.component.surface.FintrackCard
-import com.kazemieh.designsystem.component.surface.CardTone
-import com.kazemieh.designsystem.component.surface.PhotoDrop
-import com.kazemieh.designsystem.component.surface.WidgetCard
+import com.kazemieh.designsystem.component.SnackbarController
 import com.kazemieh.designsystem.component.jalali.JalaliDatePickerBottomSheet
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.surface.PhotoDrop
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordInput
+import com.kazemieh.designsystem.component.surface.RecordRow
+import com.kazemieh.designsystem.component.surface.WidgetProgress
+import com.kazemieh.designsystem.component.surface.recordDetailsHeader
+import com.kazemieh.designsystem.component.surface.rememberRecordDetails
 import com.kazemieh.jalali.JalaliCalendar
-import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.action_save_profile
-import fintrack.core.designsystem.generated.resources.hint_enter_birthday
-import fintrack.core.designsystem.generated.resources.hint_enter_city
-import fintrack.core.designsystem.generated.resources.hint_enter_email
-import fintrack.core.designsystem.generated.resources.hint_enter_first_name
-import fintrack.core.designsystem.generated.resources.hint_enter_goal
-import fintrack.core.designsystem.generated.resources.hint_enter_income
-import fintrack.core.designsystem.generated.resources.hint_enter_job
-import fintrack.core.designsystem.generated.resources.hint_enter_last_name
-import fintrack.core.designsystem.generated.resources.hint_enter_nickname
-import fintrack.core.designsystem.generated.resources.hint_enter_phone
-import fintrack.core.designsystem.generated.resources.label_birthday
-import fintrack.core.designsystem.generated.resources.label_city
-import fintrack.core.designsystem.generated.resources.label_email
-import fintrack.core.designsystem.generated.resources.label_financial_goal
-import fintrack.core.designsystem.generated.resources.label_first_name
-import fintrack.core.designsystem.generated.resources.label_gender
-import fintrack.core.designsystem.generated.resources.label_gender_female
-import fintrack.core.designsystem.generated.resources.label_gender_male
-import fintrack.core.designsystem.generated.resources.label_gender_other
-import fintrack.core.designsystem.generated.resources.label_job_title
-import fintrack.core.designsystem.generated.resources.label_last_name
-import fintrack.core.designsystem.generated.resources.label_monthly_income
-import fintrack.core.designsystem.generated.resources.label_nickname
-import fintrack.core.designsystem.generated.resources.label_optional_fa
-import fintrack.core.designsystem.generated.resources.label_phone
-import fintrack.core.designsystem.generated.resources.optional_wrapper
-import fintrack.core.designsystem.generated.resources.percentage_format
-import fintrack.core.designsystem.generated.resources.profile_completion
-import fintrack.core.designsystem.generated.resources.profile_completion_desc
-import fintrack.core.designsystem.generated.resources.profile_completion_tip
-import fintrack.core.designsystem.generated.resources.section_extra_info
-import fintrack.core.designsystem.generated.resources.section_personal_info
-import fintrack.core.designsystem.generated.resources.title_edit_profile
+import fintrack.core.designsystem.generated.resources.*
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
@@ -102,335 +67,206 @@ fun ProfileEditScreen(
     viewModel: ProfileEditViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val space = LocalSpacing.current
-
+    val colors = LocalFintrackColors.current
+    val inset = LocalSpacing.current.pageInset
+    val navigationBarHeight = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val saveBottomSpacing = (24.dp - navigationBarHeight).coerceAtLeast(0.dp)
+    val details = rememberRecordDetails()
     val showDatePicker = remember { mutableStateOf(false) }
+    val onIntent = viewModel::onIntent
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(viewModel) {
         viewModel.effect.collectLatest { effect ->
             when (effect) {
                 ProfileEditEffect.ProfileSaved -> onBack()
-                is ProfileEditEffect.ShowError -> {
-                    com.kazemieh.designsystem.component.SnackbarController.showMessage(effect.message)
-                }
+                is ProfileEditEffect.ShowError -> SnackbarController.showMessage(effect.message)
             }
         }
     }
 
-    JalaliDatePickerBottomSheet(
-        openSheet = showDatePicker,
-        initialDate = JalaliCalendar(1373, 1, 1),
-        onConfirm = { jalali ->
-            viewModel.onIntent(ProfileEditIntent.UpdateBirthday("${jalali.year}/${jalali.month}/${jalali.day}"))
+    if (showDatePicker.value) {
+        val initialBirthday = remember(state.birthday) {
+            val parts = state.birthday.split('/').mapNotNull(String::toIntOrNull)
+            val savedDate = if (parts.size == 3) {
+                runCatching { JalaliCalendar(parts[0], parts[1], parts[2]) }.getOrNull()
+            } else null
+            savedDate ?: JalaliCalendar(1373, 1, 1)
         }
-    )
-
-    FintrackScreen(
-        title = stringResource(Res.string.title_edit_profile),
-        onBack = onBack,
-    ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = space.pageInset),
-            verticalArrangement = Arrangement.spacedBy(space.medium)
-        ) {
-            item {
-                Spacer(modifier = Modifier.height(space.small))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = space.medium),
-                    contentAlignment = Alignment.Center
-                ) {
-                    PhotoDrop(
-                        photoBitmap = state.avatar?.decodeToImageBitmap(),
-                        onImagePicked = { viewModel.onIntent(ProfileEditIntent.UpdateAvatar(it)) },
-                        onRemove = { viewModel.onIntent(ProfileEditIntent.RemoveAvatar) },
-                        modifier = Modifier.size(166.dp) // Larger square size
-                    )
-                }
-            }
-
-            item {
-                WidgetCard(
-                    title = stringResource(Res.string.section_personal_info),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    ProfileField(
-                        label = stringResource(Res.string.label_first_name),
-                        value = state.firstName,
-                        onValueChange = { viewModel.onIntent(ProfileEditIntent.UpdateFirstName(it)) },
-                        placeholder = stringResource(Res.string.hint_enter_first_name),
-                        isOptional = false
-                    )
-                    ProfileField(
-                        label = stringResource(Res.string.label_last_name),
-                        value = state.lastName,
-                        onValueChange = { viewModel.onIntent(ProfileEditIntent.UpdateLastName(it)) },
-                        placeholder = stringResource(Res.string.hint_enter_last_name)
-                    )
-                    ProfileField(
-                        label = stringResource(Res.string.label_nickname),
-                        value = state.nickname,
-                        onValueChange = { viewModel.onIntent(ProfileEditIntent.UpdateNickname(it)) },
-                        placeholder = stringResource(Res.string.hint_enter_nickname)
-                    )
-                    ProfileField(
-                        label = stringResource(Res.string.label_email),
-                        value = state.email,
-                        onValueChange = { viewModel.onIntent(ProfileEditIntent.UpdateEmail(it)) },
-                        placeholder = stringResource(Res.string.hint_enter_email),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        isOptional = false
-                    )
-                    ProfileField(
-                        label = stringResource(Res.string.label_phone),
-                        value = state.phone,
-                        onValueChange = { viewModel.onIntent(ProfileEditIntent.UpdatePhone(it)) },
-                        placeholder = stringResource(Res.string.hint_enter_phone),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
-                    )
-                    ProfileField(
-                        label = stringResource(Res.string.label_birthday),
-                        value = state.birthday.toPersianDigits(),
-                        onValueChange = { },
-                        placeholder = stringResource(Res.string.hint_enter_birthday),
-                        readOnly = true,
-                        onClick = { showDatePicker.value = true }
-                    )
-
-                    GenderSelector(
-                        selectedGender = state.gender,
-                        onGenderSelected = { viewModel.onIntent(ProfileEditIntent.UpdateGender(it)) }
-                    )
-
-                    ProfileField(
-                        label = stringResource(Res.string.label_city),
-                        value = state.city,
-                        onValueChange = { viewModel.onIntent(ProfileEditIntent.UpdateCity(it)) },
-                        placeholder = stringResource(Res.string.hint_enter_city)
-                    )
-                }
-            }
-
-            item {
-                WidgetCard(
-                    title = stringResource(Res.string.section_extra_info),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    ProfileField(
-                        label = stringResource(Res.string.label_monthly_income),
-                        value = state.income,
-                        onValueChange = { viewModel.onIntent(ProfileEditIntent.UpdateIncome(it)) },
-                        placeholder = stringResource(Res.string.hint_enter_income),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    )
-                    ProfileField(
-                        label = stringResource(Res.string.label_job_title),
-                        value = state.jobTitle,
-                        onValueChange = { viewModel.onIntent(ProfileEditIntent.UpdateJobTitle(it)) },
-                        placeholder = stringResource(Res.string.hint_enter_job)
-                    )
-                    ProfileField(
-                        label = stringResource(Res.string.label_financial_goal),
-                        value = state.financialGoal,
-                        onValueChange = { viewModel.onIntent(ProfileEditIntent.UpdateFinancialGoal(it)) },
-                        placeholder = stringResource(Res.string.hint_enter_goal)
-                    )
-                }
-            }
-
-            item {
-                CompletionCard(state.completionPercentage)
-            }
-
-            item {
-                Fab(
-                    label = stringResource(Res.string.action_save_profile),
-                    icon = rememberVectorPainter(Icons.Default.Save),
-                    onClick = { viewModel.onIntent(ProfileEditIntent.SaveProfile) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            item {
-                Spacer(Modifier.height(32.dp))
-            }
-        }
-    }
-}
-
-@Composable
-fun GenderSelector(
-    selectedGender: String,
-    onGenderSelected: (String) -> Unit
-) {
-    val space = LocalSpacing.current
-    val surfaceColors = LocalFintrackColors.current
-
-    Column(modifier = Modifier.padding(vertical = space.small)) {
-        FintrackLabelSmallText(
-            text = stringResource(Res.string.label_gender),
-            color = surfaceColors.text2
+        JalaliDatePickerBottomSheet(
+            openSheet = showDatePicker,
+            initialDate = initialBirthday,
+            onConfirm = { onIntent(ProfileEditIntent.UpdateBirthday("${it.year}/${it.month}/${it.day}")) }
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(space.medium),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            GenderOption(
-                label = stringResource(Res.string.label_gender_male),
-                isSelected = selectedGender == "male",
-                onClick = { onGenderSelected("male") }
-            )
-            GenderOption(
-                label = stringResource(Res.string.label_gender_female),
-                isSelected = selectedGender == "female",
-                onClick = { onGenderSelected("female") }
-            )
-            GenderOption(
-                label = stringResource(Res.string.label_gender_other),
-                isSelected = selectedGender == "other",
-                onClick = { onGenderSelected("other") }
-            )
-        }
     }
-}
 
-@Composable
-fun GenderOption(
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val space = LocalSpacing.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.selectable(
-            selected = isSelected,
-            role = Role.RadioButton,
-            onClick = onClick
-        )
-    ) {
-        RadioButton(selected = isSelected, onClick = null)
-        FintrackBodyMediumText(text = label)
-    }
-}
-
-@Composable
-fun ProfileField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    readOnly: Boolean = false,
-    isOptional: Boolean = true,
-    onClick: () -> Unit = {}
-) {
-    if (!readOnly && keyboardOptions.keyboardType in setOf(KeyboardType.Phone, KeyboardType.Number, KeyboardType.Decimal)) {
-        RecordInput(label, value, placeholder, keyboardOptions.keyboardType, required = !isOptional, onChange = onValueChange)
-        return
-    }
-    val surfaceColors = LocalFintrackColors.current
-    val space = LocalSpacing.current
-    Column(modifier = Modifier.padding(vertical = space.small)) {
-        TextField(
-            value = value,
-            onValueChange = onValueChange,
-            readOnly = readOnly,
-            placeholder = {
-                FintrackBodyMediumText(
-                    text = placeholder,
-                    color = surfaceColors.text3
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Column(Modifier.fillMaxSize().imePadding().padding(horizontal = inset).padding(top = 10.dp)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
+                    Icon(DesignIcons.ArrowLeft, stringResource(Res.string.a11y_back), tint = colors.text)
+                }
+                Text(
+                    stringResource(Res.string.profile_my_title),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colors.text
                 )
-            },
-            label = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FintrackLabelSmallText(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = surfaceColors.text2
-                    )
-                    if (isOptional) {
-                        FintrackLabelSmallText(
-                            text = stringResource(
-                                Res.string.optional_wrapper,
-                                stringResource(Res.string.label_optional_fa)
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = surfaceColors.text2,
-                            modifier = Modifier.padding(start = 4.dp)
-                        )
+                IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
+                    Icon(DesignIcons.X, stringResource(Res.string.a11y_close), Modifier.size(22.dp), tint = colors.text)
+                }
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                state = details.list,
+                contentPadding = PaddingValues(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item(key = "completion") { ProfileCompletion(state.completionPercentage) }
+                item(key = "profile-fields") { ProfileFields(state, onIntent) }
+                recordDetailsHeader(details)
+                if (details.expanded) {
+                    item(key = "extra-fields") {
+                        RecordGroup {
+                            RecordInput(stringResource(Res.string.label_email), state.email,
+                                keyboard = KeyboardType.Email, showKeyboardOnRowTap = true,
+                                onChange = { onIntent(ProfileEditIntent.UpdateEmail(it)) })
+                            ProfileDivider()
+                            RecordRow(stringResource(Res.string.label_birthday), onClick = { showDatePicker.value = true }) {
+                                Text(localizedDigits(state.birthday), color = colors.text, fontSize = 15.sp)
+                            }
+                            ProfileDivider()
+                            ProfileGender(state.gender) { onIntent(ProfileEditIntent.UpdateGender(it)) }
+                            ProfileDivider()
+                            RecordInput(stringResource(Res.string.label_monthly_income), state.income,
+                                keyboard = KeyboardType.Number,
+                                onChange = { onIntent(ProfileEditIntent.UpdateIncome(it)) })
+                        }
+                    }
+                    item(key = "avatar") {
+                        val avatar = remember(state.avatar) {
+                            state.avatar?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() }
+                        }
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            PhotoDrop(
+                                photoBitmap = avatar,
+                                onImagePicked = { onIntent(ProfileEditIntent.UpdateAvatar(it)) },
+                                onRemove = { onIntent(ProfileEditIntent.RemoveAvatar) },
+                                modifier = Modifier.size(166.dp)
+                            )
+                        }
                     }
                 }
-            },
-            keyboardOptions = keyboardOptions,
-            modifier = Modifier.fillMaxWidth().clickable(enabled = readOnly, onClick = onClick),
-            // Editable only when not read-only; read-only fields are tapped via the clickable overlay above.
-            enabled = !readOnly,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                disabledContainerColor = Color.Transparent,
-                focusedIndicatorColor = surfaceColors.text2,
-                unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
-                disabledIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
-                cursorColor = FintrackGreen
-            ),
-        )
+            }
+            Button(
+                onClick = { onIntent(ProfileEditIntent.SaveProfile) },
+                modifier = Modifier.fillMaxWidth().padding(bottom = saveBottomSpacing).heightIn(min = 54.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.action, contentColor = colors.onAction)
+            ) {
+                Text(stringResource(Res.string.action_save_profile), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
 @Composable
-fun CompletionCard(percentage: Float) {
-    val surfaceColors = LocalFintrackColors.current
-    val space = LocalSpacing.current
-    FintrackCard(
-        modifier = Modifier.fillMaxWidth(),
-        tone = CardTone.Strong
+private fun ProfileFields(state: ProfileEditState, onIntent: (ProfileEditIntent) -> Unit) {
+    RecordGroup {
+        ProfileRecord {
+            RecordInput(stringResource(Res.string.label_first_name), state.firstName, showKeyboardOnRowTap = true,
+                onChange = { onIntent(ProfileEditIntent.UpdateFirstName(it)) })
+        }
+        ProfileRecord {
+            RecordInput(stringResource(Res.string.label_last_name), state.lastName, showKeyboardOnRowTap = true,
+                onChange = { onIntent(ProfileEditIntent.UpdateLastName(it)) })
+        }
+        ProfileRecord {
+            RecordInput(stringResource(Res.string.profile_display_name), state.nickname, showKeyboardOnRowTap = true,
+                onChange = { onIntent(ProfileEditIntent.UpdateNickname(it)) })
+        }
+        ProfileRecord {
+            RecordInput(stringResource(Res.string.label_city), state.city, showKeyboardOnRowTap = true,
+                onChange = { onIntent(ProfileEditIntent.UpdateCity(it)) })
+        }
+        ProfileRecord {
+            RecordInput(stringResource(Res.string.label_job_title), state.jobTitle, showKeyboardOnRowTap = true,
+                onChange = { onIntent(ProfileEditIntent.UpdateJobTitle(it)) })
+        }
+        ProfileRecord {
+            RecordInput(stringResource(Res.string.label_financial_goal), state.financialGoal, showKeyboardOnRowTap = true,
+                onChange = { onIntent(ProfileEditIntent.UpdateFinancialGoal(it)) })
+        }
+        ProfileRecord {
+            RecordInput(stringResource(Res.string.profile_contact_number), state.phone, keyboard = KeyboardType.Phone,
+                onChange = { onIntent(ProfileEditIntent.UpdatePhone(it)) })
+        }
+    }
+}
+
+@Composable
+private fun ProfileRecord(content: @Composable () -> Unit) {
+    Box {
+        content()
+        HorizontalDivider(Modifier.align(Alignment.BottomCenter), color = LocalFintrackColors.current.divider)
+    }
+}
+
+@Composable
+private fun ProfileDivider() {
+    HorizontalDivider(color = LocalFintrackColors.current.divider)
+}
+
+@Composable
+private fun ProfileCompletion(progress: Float) {
+    val colors = LocalFintrackColors.current
+    Column(
+        Modifier.fillMaxWidth().background(colors.cardSurface, RoundedCornerShape(22.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    FintrackTitleMediumText(
-                        text = stringResource(Res.string.profile_completion),
-                        color = surfaceColors.text,
-                        fontWeight = FontWeight.Bold
-                    )
-                    FintrackBodySmallText(
-                        text = stringResource(Res.string.profile_completion_desc),
-                        color = surfaceColors.text2
-                    )
-                }
-                Spacer(modifier = Modifier.width(space.medium))
-                Box(contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        progress = { percentage },
-                        modifier = Modifier.size(60.dp),
-                        strokeWidth = 6.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = surfaceColors.cardSurface
-                    )
-                    FintrackLabelMediumText(
-                        text = stringResource(
-                            Res.string.percentage_format,
-                            (percentage * 100).toInt().toString().toPersianDigits()
-                        ), color = surfaceColors.text,
-                        fontWeight = FontWeight.Bold
-                    )
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(stringResource(Res.string.profile_completion), Modifier.weight(1f),
+                color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, lineHeight = 25.sp)
+            Text(
+                stringResource(Res.string.percentage_format, localizedDigits((progress * 100).toInt().toString())),
+                color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold
+            )
+        }
+        WidgetProgress(progress, thickness = 9.dp)
+        Text(stringResource(Res.string.profile_financial_optional), fontSize = 13.sp, lineHeight = 20.sp, color = colors.text2)
+    }
+}
+
+@Composable
+private fun ProfileGender(selected: String, onSelect: (String) -> Unit) {
+    val colors = LocalFintrackColors.current
+    Column(Modifier.padding(top = 8.dp)) {
+        Text(stringResource(Res.string.label_gender), fontSize = 14.sp, color = colors.text2)
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val options = listOf(
+                "male" to Res.string.label_gender_male,
+                "female" to Res.string.label_gender_female,
+                "other" to Res.string.label_gender_other,
+            )
+            for ((value, caption) in options) {
+                val checked = selected == value
+                Row(
+                    Modifier.weight(1f).heightIn(min = 48.dp).selectable(checked, role = Role.RadioButton) { onSelect(value) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = checked, onClick = null)
+                    Text(stringResource(caption), color = colors.text, fontSize = 14.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Spacer(modifier = Modifier.height(space.medium))
-            FintrackBodySmallText(
-                text = stringResource(Res.string.profile_completion_tip),
-                color = surfaceColors.text3
-            )
         }
     }
 }
