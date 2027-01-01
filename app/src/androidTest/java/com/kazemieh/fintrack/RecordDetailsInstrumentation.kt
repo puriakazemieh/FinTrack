@@ -1127,6 +1127,57 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("افزودن به تراکنش‌ها")
                     passed++
                 }
+                "loanCalculatorDesign" -> {
+                    stage = section
+                    fun findTool(name: String) {
+                        setField(await("tool search") { it.isEditable }, name)
+                        tap(name)
+                    }
+                    fun calculatorInputs() {
+                        enter("مبلغ وام", "۱۲۰۰۰۰۰۰", "12000000")
+                        enter("تعداد کل اقساط", "۱۲", "12")
+                        await("automatic installment") { it.hasValue("1000000") }
+                        enter("مبلغ قسط", "۱۱۵۰۰۰۰", "1150000")
+                        await("repayment total") {
+                            it.matches("۱۳,۸۰۰,۰۰۰") || it.matches("13,800,000")
+                        }
+                        await("interest total") {
+                            val text = it.text?.toString().orEmpty()
+                            "۱,۸۰۰,۰۰۰" in text || "1,800,000" in text
+                        }
+                    }
+                    findTool("محاسبه‌گر وام")
+                    await("کل بازپرداخت • تومان")
+                    calculatorInputs()
+                    uiAutomation.waitForIdle(300, 5000)
+                    capture("loan-calculator")
+                    enter("مبلغ قسط", Long.MAX_VALUE.toString())
+                    await("مبلغ بازپرداخت بیش از حد مجاز است.")
+                    capture("loan-calculator-overflow")
+                    back()
+                    passed++
+                    findTool("اقساط")
+                    tap("وام جدید")
+                    if (nodes().none { it.matches(more) }) scroll()
+                    tap(more)
+                    repeat(3) { if (nodes().none { it.matches("محاسبه‌گر وام") }) scroll() }
+                    tap("محاسبه‌گر وام")
+                    repeat(3) { if (nodes().none { it.matches("مبلغ وام") }) scroll() }
+                    calculatorInputs()
+                    if (nodes().none { it.matches("اعمال در فرم") }) scroll()
+                    capture("loan-calculator-inline")
+                    tap("اعمال در فرم")
+                    repeat(5) {
+                        if (nodes().none { it.hasValue("13800000") }) {
+                            val list = await("loan form list") { it.isScrollable }
+                            list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+                            SystemClock.sleep(750)
+                        }
+                    }
+                    await("applied loan total") { it.hasValue("13800000") }
+                    await("applied installment count") { it.hasValue("12") }
+                    passed++
+                }
                 "loanDesign" -> {
                     stage = section
                     setField(await("tool search") { it.isEditable }, "اقساط")

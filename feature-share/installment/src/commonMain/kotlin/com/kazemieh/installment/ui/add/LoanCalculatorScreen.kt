@@ -20,7 +20,9 @@ fun LoanCalculatorScreen(onBack: () -> Unit, viewModel: AddInstallmentViewModel 
     val state by viewModel.state.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
         FintrackScreen(title = stringResource(Res.string.loan_calculator), onBack = onBack) {
-            Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(LocalSpacing.current.pageInset)) {
+            val spacing = LocalSpacing.current
+            Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.pageInset, vertical = spacing.medium)) {
                 LoanCalculatorCard(state, viewModel::onIntent, standalone = true)
             }
         }

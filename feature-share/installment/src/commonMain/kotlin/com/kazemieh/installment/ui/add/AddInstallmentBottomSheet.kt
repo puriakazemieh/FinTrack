@@ -40,7 +40,6 @@ import com.kazemieh.designsystem.picker.FinTrackIcons
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import com.kazemieh.installment.ui.add.component.LoanCalculatorCard
-import com.kazemieh.installment.ui.add.component.PickerValue
 import com.kazemieh.jalali.JalaliCalendar
 import com.kazemieh.person.ui.list.PersonPickerBottomSheet
 import com.kazemieh.tag.ui.list.TagPickerBottomSheet

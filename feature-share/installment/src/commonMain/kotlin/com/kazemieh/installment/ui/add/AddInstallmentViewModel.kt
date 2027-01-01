@@ -87,6 +87,8 @@ data class AddInstallmentState(
     val loanCount: String = "",
     val loanTotalPayment: Long = 0,
     val loanTotalInterest: Long = 0,
+    val loanHasRemainder: Boolean = false,
+    val loanHasOverflow: Boolean = false,
 
     // Most Used
     val mostUsedCategories: List<Category> = emptyList(),
@@ -318,7 +320,8 @@ class AddInstallmentViewModel(
                 loanInstallmentAmount = if (result.installmentAmount > 0L) result.installmentAmount.toString() else "",
                 loanTotalPayment = result.totalPayment,
                 loanTotalInterest = result.totalInterest,
-                showMismatchWarning = result.hasRemainder || result.isOverflow
+                loanHasRemainder = result.hasRemainder,
+                loanHasOverflow = result.isOverflow
             )
         }
     }
