@@ -48,9 +48,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,7 +69,7 @@ import com.kazemieh.designsystem.component.surface.DesignEffects
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordInput
-import com.kazemieh.designsystem.component.surface.RecordRow
+import com.kazemieh.designsystem.component.surface.RecordSelectionRow
 import com.kazemieh.designsystem.model.bankForSms
 import com.kazemieh.designsystem.picker.FinTrackPickerColors
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
@@ -524,7 +521,7 @@ private fun ColumnScope.AddTransactionContent(
         item(key = "transactionFields") {
             RecordGroup {
                 if (!transfer) {
-                    EntryChoice(
+                    RecordSelectionRow(
                         label = stringResource(Res.string.review_expense_category),
                         value = state.category?.name ?: stringResource(Res.string.select_category),
                         error = state.isCategoryError
@@ -533,7 +530,7 @@ private fun ColumnScope.AddTransactionContent(
                         dispatch(AddTransactionIntent.SetCategory(it))
                     }
                 }
-                EntryChoice(
+                RecordSelectionRow(
                     label = stringResource(if (transfer) Res.string.entry_from else Res.string.entry_source),
                     value = state.source?.name ?: stringResource(Res.string.select_source),
                     error = state.isSourceError
@@ -542,7 +539,7 @@ private fun ColumnScope.AddTransactionContent(
                     dispatch(AddTransactionIntent.SetSource(it))
                 }
                 if (transfer) {
-                    EntryChoice(
+                    RecordSelectionRow(
                         label = stringResource(Res.string.label_to),
                         value = state.sourceEnd?.name ?: stringResource(Res.string.select_source),
                         error = state.isSourceEndError
@@ -552,7 +549,7 @@ private fun ColumnScope.AddTransactionContent(
                     }
                     TransferFeeField(state, onIntent)
                 }
-                EntryChoice(
+                RecordSelectionRow(
                     label = stringResource(if (state.transactionType == TransactionType.EXPENSE) Res.string.entry_when else Res.string.entry_date),
                     value = state.date?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.dp_today)
                 ) { pick(AddTransactionSheet.DatePicker) }
@@ -573,11 +570,11 @@ private fun ColumnScope.AddTransactionContent(
 
         item(key = "extraFields") {
             RecordGroup {
-                EntryChoice(
+                RecordSelectionRow(
                     label = stringResource(Res.string.review_expense_time),
                     value = com.kazemieh.common.util.DateUtils.formatTime(state.timeStamp)
                 ) { pick(AddTransactionSheet.TimePicker) }
-                EntryChoice(
+                RecordSelectionRow(
                     label = stringResource(Res.string.label_related_persons),
                     value = state.persons.orEmpty().joinToString(" · ") { it.name }
                         .ifEmpty { stringResource(Res.string.btn_add_person) }
@@ -587,7 +584,7 @@ private fun ColumnScope.AddTransactionContent(
                     val saved = current.firstOrNull { it.id == person.id }
                     dispatch(AddTransactionIntent.SetPerson(if (saved == null) current + person else current - saved))
                 }
-                EntryChoice(
+                RecordSelectionRow(
                     label = stringResource(Res.string.tags),
                     value = state.tags.orEmpty().joinToString(" · ") { it.name }
                         .ifEmpty { stringResource(Res.string.btn_add_tag) }
@@ -624,21 +621,6 @@ private fun ColumnScope.AddTransactionContent(
                 TransactionAttachment(state.photoBytes) { onIntent(AddTransactionIntent.SetPhoto(it)) }
             }
         }
-    }
-}
-
-@Composable
-private fun EntryChoice(label: String, value: String, error: Boolean = false, onClick: () -> Unit) {
-    RecordRow(label, onClick) {
-        Text(
-            value,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (error) MaterialTheme.colorScheme.error else LocalFintrackColors.current.text,
-            textAlign = TextAlign.End,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 

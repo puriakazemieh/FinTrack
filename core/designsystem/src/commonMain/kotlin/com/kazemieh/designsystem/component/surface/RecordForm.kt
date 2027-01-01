@@ -32,6 +32,7 @@ import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -87,6 +88,27 @@ fun RecordRow(label: String, onClick: (() -> Unit)? = null, showArrow: Boolean =
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { content() }
         if (onClick != null && showArrow) Icon(DesignIcons.ChevronRight, null,
             Modifier.size(17.dp), tint = colors.text2)
+    }
+}
+
+@Composable
+fun RecordSelectionRow(
+    label: String,
+    value: String,
+    error: Boolean = false,
+    required: Boolean = false,
+    onClick: (() -> Unit)?
+) {
+    RecordRow(label, onClick, required = required) {
+        Text(
+            value,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (error) MaterialTheme.colorScheme.error else LocalFintrackColors.current.text,
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -528,6 +528,101 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             back()
                         }
                         back()
+                        passed++
+                    }
+                }
+                "deleteMovePicker" -> {
+                    fun tapMove(label: String) {
+                        val action = await(label) { it.text?.toString()?.trim() == label }
+                        tap(action.text.toString())
+                    }
+                    stage = "$section source"
+                    val sources = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.data_contract.datasource.TransactionLocalDataSource>()
+                    val foreignSource = "QA-Foreign"
+                    kotlinx.coroutines.runBlocking {
+                        sources.addSource(Source(name = foreignSource, iconId = 1, colorId = 1, currencyCode = "USD"))
+                    }
+                    tap("منابع مالی")
+                    tap("سامان")
+                    tap("عملیات سامان")
+                    tap("حذف")
+                    tapMove("انتقال به یک منبع دیگر")
+                    await("منبع مالی را انتخاب کنید")
+                    val confirmBounds = Rect()
+                    await("تایید").getBoundsInScreen(confirmBounds)
+                    tapAt(confirmBounds.exactCenterX(), confirmBounds.exactCenterY())
+                    await("منبع مالی را انتخاب کنید")
+                    capture("delete-move-source-field")
+                    tap("منبع مالی را انتخاب کنید")
+                    await("انتخاب منبع")
+                    await("ملت")
+                    check(nodes().none { it.matches("سامان") || it.matches(foreignSource) || it.matches("تأیید انتخاب") })
+                    capture("delete-move-source-picker")
+                    tap("ملت")
+                    await("ملت")
+                    await("تایید")
+                    check(nodes().none { it.matches("انتخاب منبع") })
+                    capture("delete-move-source-selected")
+                    tap("لغو")
+                    await("عملیات سامان")
+                    passed++
+
+                    stage = "$section transaction"
+                    tap("ثبت تراکنش")
+                    tap("تمام")
+                    await("منبع")
+                    capture("delete-move-transaction-field")
+                    tap("منبع")
+                    await("انتخاب منبع")
+                    await("ملت")
+                    await("سامان")
+                    await(foreignSource)
+                    capture("delete-move-transaction-picker")
+                    tap("ملت")
+                    await("ملت")
+                    check(nodes().none { it.matches("انتخاب منبع") })
+                    back()
+                    await("عملیات سامان")
+                    passed++
+
+                    stage = "$section category"
+                    back()
+                    back()
+                    if (nodes().none { it.matches("دسته‌ها") }) scroll()
+                    tap("دسته‌ها")
+                    tap("حمل‌ونقل")
+                    tap("عملیات حمل‌ونقل")
+                    tap("حذف")
+                    tapMove("انتقال به یک دسته‌بندی دیگر")
+                    val picker = await("category destination") {
+                        it.text?.contains("انتخاب کنید") == true
+                    }
+                    capture("delete-move-category-field")
+                    tap(picker.text.toString())
+                    await("خوراک")
+                    tap("خوراک")
+                    await("خوراک")
+                    tap("لغو")
+                    await("عملیات حمل‌ونقل")
+                    passed++
+
+                    for ((tool, name, moveLabel) in listOf(
+                        Triple("اشخاص", "مریم احمدی", "انتقال به شخص دیگر"),
+                        Triple("برچسب‌ها", "کار", "انتقال به برچسب دیگر")
+                    )) {
+                        stage = "$section $tool"
+                        back()
+                        back()
+                        if (nodes().none { it.matches(tool) }) scroll()
+                        tap(tool)
+                        tap(name)
+                        tap("عملیات $name")
+                        tap("حذف")
+                        tapMove(moveLabel)
+                        await(if (tool == "اشخاص") "شخص" else "برچسب")
+                        tap("لغو")
+                        await("عملیات $name")
                         passed++
                     }
                 }

@@ -57,6 +57,7 @@ fun DeletePersonBottomSheet(
         itemType = stringResource(Res.string.person_name),
         deleteAllText = stringResource(Res.string.delete_all_transaction),
         moveToAnotherText = stringResource(Res.string.move_to_another_person),
+        targetLabel = stringResource(Res.string.person_name).trim(),
         targetPlaceholderText = stringResource(Res.string.select_person),
         targetValue = state.movePerson?.name,
         targetShortcuts = {

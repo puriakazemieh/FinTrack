@@ -7,8 +7,6 @@ import org.koin.compose.koinInject
 import com.kazemieh.domain.usecase.ObserveMostUsedCategoriesUseCase
 import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,7 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.kazemieh.category.ui.list.CategoryPickerBottomSheet
 import com.kazemieh.common.model.Category
 import com.kazemieh.designsystem.component.bottomsheet.DeleteWithMoveBottomSheetContent
-import com.kazemieh.designsystem.component.model.resolveString
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import fintrack.core.designsystem.generated.resources.Res
@@ -62,6 +59,7 @@ fun DeleteCategoryBottomSheet(
         itemType = stringResource(Res.string.category_name),
         deleteAllText = stringResource(Res.string.delete_all_transaction),
         moveToAnotherText = stringResource(Res.string.move_to_another_category),
+        targetLabel = stringResource(Res.string.review_expense_category),
         targetPlaceholderText = stringResource(Res.string.select_category),
         targetValue = state.moveCategory?.name,
         targetShortcuts = {

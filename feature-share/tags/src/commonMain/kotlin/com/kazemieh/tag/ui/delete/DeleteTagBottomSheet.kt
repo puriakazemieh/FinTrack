@@ -67,6 +67,7 @@ fun DeleteTagBottomSheet(
         itemType = stringResource(Res.string.tag_name),
         deleteAllText = stringResource(Res.string.delete_all_transaction),
         moveToAnotherText = stringResource(Res.string.move_to_another_tag),
+        targetLabel = stringResource(Res.string.tag_name).trim(),
         targetPlaceholderText = stringResource(Res.string.select_tag),
         targetValue = state.moveTag?.name,
         targetShortcuts = {

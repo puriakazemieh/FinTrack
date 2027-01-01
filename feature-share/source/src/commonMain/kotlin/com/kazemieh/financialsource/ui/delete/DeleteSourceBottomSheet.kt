@@ -5,8 +5,6 @@ import org.koin.compose.koinInject
 import com.kazemieh.domain.usecase.ObserveMostUsedSourcesUseCase
 import com.kazemieh.designsystem.component.surface.RecordQuickChoices
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,7 +14,6 @@ import fintrack.core.designsystem.generated.resources.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kazemieh.common.model.Source
 import com.kazemieh.designsystem.component.bottomsheet.DeleteWithMoveBottomSheetContent
-import com.kazemieh.designsystem.component.model.resolveString
 import com.kazemieh.financialsource.ui.list.SourcePickerBottomSheet
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -58,6 +55,7 @@ fun DeleteSourceBottomSheet(
         itemType = stringResource(Res.string.source_name),
         deleteAllText = stringResource(Res.string.delete_all_transaction),
         moveToAnotherText = stringResource(Res.string.move_to_another_source),
+        targetLabel = stringResource(Res.string.entry_source),
         targetPlaceholderText = stringResource(Res.string.select_source),
         targetValue = state.moveSource?.name,
         targetShortcuts = {

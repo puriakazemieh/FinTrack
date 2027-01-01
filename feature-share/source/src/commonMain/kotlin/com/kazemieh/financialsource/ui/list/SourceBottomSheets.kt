@@ -74,7 +74,10 @@ fun SourcePickerBottomSheet(
     requiredCurrencyCode: String? = null,
     selectedId: Long? = null
 ) {
-    val viewModel: SourceViewModel = koinViewModel(key = "SourcePickerBottomSheet")
+    // A replacement picker can open over another source picker from its delete flow.
+    val pickerKey = if (excludedSourceIds.isEmpty() && requiredCurrencyCode == null) "SourcePickerBottomSheet"
+        else "SourcePickerBottomSheet:${excludedSourceIds.sorted().joinToString(",")}:${requiredCurrencyCode.orEmpty()}"
+    val viewModel: SourceViewModel = koinViewModel(key = pickerKey)
 
     LaunchedEffect(Unit) { viewModel.onIntent(SourceIntent.LoadAllSource) }
     val state by viewModel.state.collectAsStateWithLifecycle()

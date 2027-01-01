@@ -1,23 +1,14 @@
 package com.kazemieh.designsystem.component.bottomsheet
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -29,13 +20,10 @@ import androidx.compose.ui.unit.dp
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalSpacing
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.FintrackLabelSmallText
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.CardTone
-import fintrack.core.designsystem.generated.resources.Res
-import fintrack.core.designsystem.generated.resources.move
-import fintrack.core.designsystem.generated.resources.required_star
-import org.jetbrains.compose.resources.stringResource
+import com.kazemieh.designsystem.component.surface.RecordGroup
+import com.kazemieh.designsystem.component.surface.RecordSelectionRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,6 +34,7 @@ fun DeleteWithMoveBottomSheetContent(
     itemType: String? = null,
     deleteAllText: String,
     moveToAnotherText: String,
+    targetLabel: String,
     targetPlaceholderText: String,
     targetValue: String?,
     isDeleteAll: Boolean,
@@ -131,59 +120,14 @@ fun DeleteWithMoveBottomSheetContent(
                 visible = !isDeleteAll,
                 modifier = Modifier.padding(top = space.medium)
             ) {
-                val hasValue = !targetValue.isNullOrBlank()
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FintrackCard(
-                        onClick = onPickTarget,
-                        enabled = !isLoading,
-                        padding = 14.dp,
-                        tone = CardTone.Strong,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .then(
-                                if (isTargetError) Modifier.border(
-                                    width = 1.dp,
-                                    color = MaterialTheme.colorScheme.error,
-                                    shape = RoundedCornerShape(16.dp)
-                                ) else Modifier
-                            )
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    FintrackLabelSmallText(
-                                        text = if (hasValue) stringResource(Res.string.move) else targetPlaceholderText,
-                                        color = if (isTargetError) MaterialTheme.colorScheme.error else surfaceColors.text3
-                                    )
-                                    FintrackLabelSmallText(
-                                        text = stringResource(Res.string.required_star),
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                                if (hasValue) {
-                                    FintrackBodyMediumText(
-                                        text = targetValue.orEmpty(),
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = surfaceColors.text
-                                    )
-                                }
-                            }
-                            Icon(
-                                imageVector = Icons.Default.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = surfaceColors.text2,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+                RecordGroup {
+                    RecordSelectionRow(
+                        label = targetLabel,
+                        value = targetValue?.takeIf(String::isNotBlank) ?: targetPlaceholderText,
+                        error = isTargetError,
+                        required = true,
+                        onClick = onPickTarget.takeUnless { isLoading }
+                    )
                     targetShortcuts?.invoke()
                 }
             }
