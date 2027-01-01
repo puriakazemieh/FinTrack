@@ -1948,4 +1948,14 @@
     <string name="dashboard_budget_month_left">%1$s budget remaining</string>
     <string name="entity_delete_failed">Could not delete. Try again.</string>
     <string name="list_sort">Sort</string>
+    <string name="advisor_month_surplus">Monthly surplus</string>
+    <string name="advisor_budget_suggestion">Suggestions based on your spending</string>
+    <string name="advisor_budget_remaining">%1$s left in the budget</string>
+    <string name="advisor_daily_question">How much can I spend each day this month?</string>
+    <string name="advisor_on_device">This analysis ran on your device.</string>
+    <string name="advisor_view_budget">View the %1$s budget</string>
+    <string name="expense_report_title">Expense report</string>
+    <string name="expense_report_year">Year</string>
+    <string name="expense_report_period">Expenses · %1$s</string>
+    <string name="expense_report_export">Export report</string>
 </resources>

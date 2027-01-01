@@ -14,4 +14,6 @@
     <string name="market_tab_crypto">Crypto</string>
     <string name="converter_options">Conversion options</string>
     <string name="market_cached_at">Cached at %1$s</string>
+    <string name="market_refresh_failed">Refresh failed</string>
+    <string name="market_refresh_cached_hint">Check your internet connection. The displayed rates are from %1$s.</string>
 </resources>

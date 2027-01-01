@@ -45,8 +45,24 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.LinearProgressIndicator
+import com.kazemieh.common.model.BudgetWithProgress
+import com.kazemieh.common.budgetPeriodRange
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalHideBalance
+import com.kazemieh.designsystem.component.FintrackButton
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.localizedInteger
+import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.HeaderActionMenu
+import com.kazemieh.designsystem.component.surface.ActionMenuItem
+import com.kazemieh.designsystem.component.surface.widgetAmount
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+import kotlin.time.Instant
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,7 +75,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,18 +82,16 @@ import com.kazemieh.common.persiandatetime.domain.PersianDateTime
 import com.kazemieh.common.persiandatetime.extensions.toDateString
 import com.kazemieh.common.toPersianDigits
 import com.kazemieh.common.toPersianPrice
+import com.kazemieh.designsystem.FintrackAmber
 import com.kazemieh.designsystem.FintrackBlue
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.EmptyList
-import com.kazemieh.designsystem.component.FAB
 import com.kazemieh.designsystem.component.PieChart
 import com.kazemieh.designsystem.component.PieChartItem
 import com.kazemieh.designsystem.component.surface.FintrackCard
 import com.kazemieh.designsystem.component.surface.CardTone
-import com.kazemieh.designsystem.component.surface.HeaderAction
-import com.kazemieh.designsystem.component.surface.ScreenHeader
 import com.kazemieh.domain.usecase.DetectedSubscription
-import fintrack.core.designsystem.generated.resources.Res
+import fintrack.core.designsystem.generated.resources.*
 import fintrack.core.designsystem.generated.resources.action_save
 import fintrack.core.designsystem.generated.resources.ai_active_suggestions_label
 import fintrack.core.designsystem.generated.resources.ai_advisor_sub
@@ -122,71 +135,64 @@ import org.koin.compose.viewmodel.koinViewModel
 fun AIAdvisorScreen(
     onBack: () -> Unit,
     onAddTransaction: () -> Unit = {},
+    onOpenBudget: (Long) -> Unit = {},
     viewModel: AIAdvisorViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val surfaceColors = LocalFintrackColors.current
     var selectedSuggestion by remember { mutableStateOf<InvestmentSuggestion?>(null) }
 
-    Scaffold(
-        topBar = {
-            ScreenHeader(
-                title = stringResource(Res.string.ai_advisor_title),
-                sub = stringResource(Res.string.ai_advisor_sub),
-                onBack = onBack,
-                actions = listOf(
-                    HeaderAction(
-                        icon = rememberVectorPainter(Icons.Filled.Settings),
-                        label = stringResource(Res.string.ai_settings_title),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        onClick = { viewModel.onIntent(AIAdvisorIntent.ToggleAiSettings) }
-                    ),
-                    HeaderAction(
-                        icon = rememberVectorPainter(Icons.Filled.Refresh),
-                        label = stringResource(Res.string.label_retry),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        onClick = { viewModel.onIntent(AIAdvisorIntent.Refresh) }
-                    )
-                )
-            )
-        },
-        containerColor = Color.Transparent
-    ) { padding ->
-        Box(modifier = Modifier.fillMaxSize()) {
+    val spacing = LocalSpacing.current
+    val hidden = LocalHideBalance.current
+    val budget = state.suggestedBudget?.takeIf { state.aiConfig.localEnabled && !hidden }
+    val budgetId = budget?.budget?.id
+    val category = budget?.category?.name
+
+    FintrackScreen(
+        title = stringResource(Res.string.dashboard_advisor),
+        onBack = onBack,
+        trailingContent = {
+            HeaderActionMenu(stringResource(Res.string.entity_actions, stringResource(Res.string.dashboard_advisor))) { dismiss ->
+                ActionMenuItem(stringResource(Res.string.ai_settings_title), DesignIcons.SlidersHorizontal) {
+                    dismiss()
+                    viewModel.onIntent(AIAdvisorIntent.ToggleAiSettings)
+                }
+                ActionMenuItem(stringResource(Res.string.label_retry), DesignIcons.RotateCcw) {
+                    dismiss()
+                    viewModel.onIntent(AIAdvisorIntent.Refresh)
+                }
+                ActionMenuItem(stringResource(Res.string.add_transaction), DesignIcons.Plus) {
+                    dismiss()
+                    onAddTransaction()
+                }
+            }
+        }
+    ) {
+        Column(Modifier.fillMaxSize()) {
             if (state.isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.tertiary)
+                    CircularProgressIndicator(color = surfaceColors.accent)
                 }
-            } else if (state.isEmpty) {
-                EmptyList(
-                    modifier = Modifier.padding(padding),
-                    title = stringResource(Res.string.ai_empty_title)
+            } else if (state.isEmpty && budget == null) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    EmptyList(title = stringResource(Res.string.ai_empty_title))
+                }
+                FintrackButton(
+                    text = stringResource(Res.string.add_transaction),
+                    modifier = Modifier.fillMaxWidth().padding(spacing.pageInset),
+                    onClick = onAddTransaction
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentPadding = PaddingValues(
-                        bottom = 100.dp,
-                        start = LocalSpacing.current.pageInset,
-                        end = LocalSpacing.current.pageInset,
-                        top = 16.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = spacing.pageInset, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    item {
-                        FinancialSummaryCard(
-                            title = stringResource(Res.string.label_net),
-                            value = (state.monthIncome - state.monthExpense).toPersianPrice()
-                        )
-                    }
-                    if (state.aiConfig.localEnabled) item { AnalysisCard(state) }
-
-                    if (state.monthIncome > 0 || state.monthExpense > 0) {
-                        item {
-                            MonthSummaryCard(state)
-                        }
+                    item { AdvisorSummary(state) }
+                    if (budget != null && category != null) {
+                        item { AdvisorBudget(budget, category) }
+                    } else if (state.aiConfig.localEnabled) {
+                        item { AnalysisCard(state) }
                     }
 
                     if (state.cloudEnabled && (state.cloudInsightLoading || state.cloudInsight != null)) {
@@ -226,14 +232,14 @@ fun AIAdvisorScreen(
                         )
                     }
                 }
+                if (budgetId != null && category != null) {
+                    FintrackButton(
+                        text = stringResource(Res.string.advisor_view_budget, category),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.pageInset, vertical = 12.dp),
+                        onClick = { onOpenBudget(budgetId) }
+                    )
+                }
             }
-
-            FAB(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 32.dp),
-                onClick = onAddTransaction
-            )
 
             if (selectedSuggestion != null) {
                 DetailBottomSheet(
@@ -476,74 +482,87 @@ private fun CloudInsightCard(state: AIAdvisorState) {
 }
 
 @Composable
-private fun MonthSummaryCard(state: AIAdvisorState) {
-    val surfaceColors = LocalFintrackColors.current
-    val net = state.monthIncome - state.monthExpense
-    val tomanShort = com.kazemieh.designsystem.LocalCurrency.current.symbol
-
-    FintrackCard(padding = 16.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = stringResource(Res.string.ai_month_summary_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = surfaceColors.text
-            )
-
-            MonthSummaryRow(
-                label = stringResource(Res.string.label_income),
-                amount = "${state.monthIncome.toPersianPrice()} $tomanShort",
-                color = com.kazemieh.designsystem.FintrackGreen
-            )
-            MonthSummaryRow(
-                label = stringResource(Res.string.label_expense),
-                amount = "${state.monthExpense.toPersianPrice()} $tomanShort",
-                color = com.kazemieh.designsystem.FintrackRed
-            )
-            HorizontalDivider(color = surfaceColors.divider)
-            MonthSummaryRow(
-                label = stringResource(Res.string.label_net),
-                amount = "${net.toPersianPrice()} $tomanShort",
-                color = if (net >= 0) com.kazemieh.designsystem.FintrackGreen else com.kazemieh.designsystem.FintrackRed,
-                isBold = true
-            )
-
-            state.topExpenseCategoryName?.let { category ->
-                Text(
-                    text = stringResource(Res.string.ai_month_top_category, category),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = surfaceColors.text2
-                )
+private fun AdvisorSummary(state: AIAdvisorState) {
+    val colors = LocalFintrackColors.current
+    val hidden = LocalHideBalance.current
+    FinancialSummaryCard(
+        title = stringResource(Res.string.advisor_month_surplus),
+        value = if (hidden) "••••••" else (state.monthIncome - state.monthExpense).toPersianPrice(),
+        titleIcon = { Icon(DesignIcons.Sparkles, null, tint = colors.onBalance) }
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.label_income), color = colors.onBalance,
+                    style = MaterialTheme.typography.labelMedium)
+                Text(if (hidden) "••••••" else localizedDigits(state.monthIncome.toPersianPrice()),
+                    color = colors.onBalance, style = MaterialTheme.typography.titleSmall)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.label_expense), color = colors.onBalance,
+                    style = MaterialTheme.typography.labelMedium)
+                Text(if (hidden) "••••••" else localizedDigits(state.monthExpense.toPersianPrice()),
+                    color = colors.onBalance, style = MaterialTheme.typography.titleSmall)
             }
         }
     }
 }
 
 @Composable
-private fun MonthSummaryRow(
-    label: String,
-    amount: String,
-    color: Color,
-    isBold: Boolean = false
-) {
-    val surfaceColors = LocalFintrackColors.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = surfaceColors.text2,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = amount,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (isBold) FontWeight.Bold else FontWeight.SemiBold,
-            color = color
-        )
+private fun AdvisorBudget(item: BudgetWithProgress, category: String) {
+    val colors = LocalFintrackColors.current
+    val now = Clock.System.now()
+    val zone = TimeZone.currentSystemDefault()
+    val (start, end) = budgetPeriodRange(item.budget.startAt, item.budget.period, zone)
+    val days = if (now.toEpochMilliseconds() in start until end) {
+        now.toLocalDateTime(zone).date.daysUntil(Instant.fromEpochMilliseconds(end).toLocalDateTime(zone).date)
+    } else 0
+    val remaining = (item.budget.amount - item.spentAmount).coerceAtLeast(0)
+    val progress = item.progress.coerceIn(0f, 1f)
+    val progressColor = if (progress >= 0.8f) FintrackAmber else colors.accentDeep
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(stringResource(Res.string.advisor_budget_suggestion), style = MaterialTheme.typography.titleSmall)
+        FintrackCard(padding = 16.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(category, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(Res.string.label_percentage, localizedInteger((progress * 100).toInt())),
+                        color = progressColor)
+                }
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = progressColor,
+                    trackColor = colors.divider
+                )
+                Text(stringResource(Res.string.advisor_budget_remaining, widgetAmount(remaining, item.budget.currencyCode)),
+                    color = colors.text2, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (days > 0 && remaining > 0) {
+            FintrackCard(padding = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(Res.string.advisor_daily_question), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(
+                            Res.string.dashboard_budget_days_left,
+                            widgetAmount(remaining, item.budget.currencyCode), category, localizedInteger(days)
+                        ),
+                        color = colors.text2,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        stringResource(Res.string.dashboard_daily_budget,
+                            widgetAmount(remaining / days, item.budget.currencyCode), category),
+                        color = colors.accentDeep,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
+        FintrackCard(tone = CardTone.Strong, padding = 12.dp) {
+            Text(stringResource(Res.string.advisor_on_device), color = colors.accentDeep,
+                style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 

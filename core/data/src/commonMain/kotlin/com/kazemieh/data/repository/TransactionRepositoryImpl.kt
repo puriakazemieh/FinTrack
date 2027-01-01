@@ -65,6 +65,9 @@ class TransactionRepositoryImpl(
         return localDataSource.observeTransactions(transactionFilterParams, request)
     }
 
+    override fun observeExpenseCategoryTotals(from: Long, until: Long) =
+        localDataSource.observeExpenseCategoryTotals(from, until)
+
     override fun observeCategorySums(transactionFilterParams: TransactionFilterParams): Flow<List<CategorySum>> {
         return localDataSource.observeCategorySums(transactionFilterParams)
     }

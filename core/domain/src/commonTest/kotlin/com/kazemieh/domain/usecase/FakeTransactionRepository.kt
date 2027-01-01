@@ -137,6 +137,9 @@ open class FakeTransactionRepository : TransactionRepository {
 
     override suspend fun deleteCategory(category: Category, moveCategory: Category?) {}
 
+    override fun observeExpenseCategoryTotals(from: Long, until: Long) =
+        kotlinx.coroutines.flow.flowOf(emptyList<com.kazemieh.common.model.ExpenseCategoryTotal>())
+
     override fun observeCategorySums(transactionFilterParams: TransactionFilterParams): Flow<List<CategorySum>> =
         emptyFlow()
 

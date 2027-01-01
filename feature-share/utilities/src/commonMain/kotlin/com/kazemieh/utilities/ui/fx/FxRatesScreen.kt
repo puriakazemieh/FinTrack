@@ -24,6 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -64,6 +65,11 @@ import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.component.surface.AddFrame
 import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
 import com.kazemieh.designsystem.component.surface.FintrackScreen
+import com.kazemieh.designsystem.component.surface.CardTone
+import com.kazemieh.designsystem.component.surface.FintrackCard
+import com.kazemieh.designsystem.component.surface.SheetFrame
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import com.kazemieh.designsystem.component.surface.ListAddButton
 import com.kazemieh.designsystem.component.surface.RecordGroup
 import com.kazemieh.designsystem.component.surface.RecordRow
@@ -81,6 +87,7 @@ import kotlin.math.round
 private val priorityCurrencies = listOf("usd", "eur", "gbp", "aed")
 private val cryptoCodes = setOf("btc", "eth", "usdt")
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FxRatesScreen(
     viewModel: FxRatesViewModel = koinViewModel(),
@@ -105,6 +112,12 @@ fun FxRatesScreen(
         }.thenBy { it.name })
     }
     val refresh = { viewModel.onIntent(FxRatesIntent.RefreshRates(RefreshTrigger.MANUAL)) }
+    var showRefreshError by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(viewModel) {
+        viewModel.effect.collect { effect ->
+            if (effect is FxRatesEffect.ShowError) showRefreshError = true
+        }
+    }
 
     FintrackScreen(
         title = stringResource(Res.string.market_rates_title),
@@ -169,6 +182,32 @@ fun FxRatesScreen(
                     }
                 }
                 ListAddButton(stringResource(Res.string.title_currency_converter), onClick = { onConvert(null) })
+            }
+        }
+    }
+
+    if (showRefreshError) {
+        SheetFrame(
+            title = stringResource(Res.string.market_refresh_failed),
+            onDismiss = { showRefreshError = false },
+            primaryButtonText = stringResource(Res.string.label_retry),
+            primaryEnabled = !state.isLoading,
+            onPrimaryClick = {
+                showRefreshError = false
+                refresh()
+            },
+            closeAtEnd = true
+        ) {
+            val lastUpdate = state.lastUpdate
+            FintrackCard(tone = CardTone.Error, padding = 14.dp) {
+                FintrackBodyMediumText(
+                    if (lastUpdate == null) stringResource(Res.string.msg_rates_unavailable)
+                    else stringResource(
+                        Res.string.market_refresh_cached_hint,
+                        localizedDigits(DateUtils.formatTime(lastUpdate.toEpochMilliseconds()))
+                    ),
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
             }
         }
     }

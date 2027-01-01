@@ -73,6 +73,7 @@ fun TransactionsScreen(
     transactionType: TransactionType? = null,
     query: String? = null,
     onNavigateToSearch: () -> Unit = {},
+    onOpenExpenseReport: (() -> Unit)? = null,
     viewModel: TransactionsViewModel = koinViewModel(),
     report: TransactionReportViewModel = koinViewModel(),
     exportSheet: (@Composable (TransactionFilterParams, () -> Unit) -> Unit)? = null
@@ -243,6 +244,7 @@ fun TransactionsScreen(
                 )
             } else {
                 TxHeader(
+                    onExpenseReport = onOpenExpenseReport,
                     onExport = if (exportSheet != null) ({ exportQuery = report.currentQuery() }) else null,
                     isSearchActive = state.isSearchActive,
                     isFilterActive = activeFilters.isNotEmpty(),

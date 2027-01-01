@@ -15,6 +15,7 @@ data class AIAdvisorState(
     val savingPotentialPercentage: Int = 12,
     val savingPotentialAmount: Long = 3000000,
     val activeDays: Int = 87,
+    val suggestedBudget: com.kazemieh.common.model.BudgetWithProgress? = null,
     val monthIncome: Long = 0,
     val monthExpense: Long = 0,
     val topExpenseCategoryName: String? = null,

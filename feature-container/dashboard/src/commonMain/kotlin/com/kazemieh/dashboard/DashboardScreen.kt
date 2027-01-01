@@ -6,6 +6,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.kazemieh.designsystem.component.localizedDigits
 import com.kazemieh.designsystem.DesignIcons
 import com.kazemieh.designsystem.component.surface.HeaderIcon
+import com.kazemieh.designsystem.component.surface.FinancialSummaryCard
+import com.kazemieh.designsystem.component.surface.ScreenHeader
+import com.kazemieh.designsystem.component.localizedCurrencyUnit
+import androidx.compose.ui.text.style.TextAlign
+import fintrack.core.designsystem.generated.resources.achievement_first_transaction
+import fintrack.core.designsystem.generated.resources.balance_total
 import com.kazemieh.designsystem.component.FintrackButton
 import com.kazemieh.designsystem.component.FintrackTitleLargeText
 import fintrack.core.designsystem.generated.resources.first_source_heading
@@ -208,34 +214,42 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 100.dp) // Space for NavigationBar
             ) {
-                item {
-                    DashboardHeader(
-                        userName = state.userName,
-                        onProfileClick = onNavigateToProfileEdit,
-                        onCustomizeClick = { viewModel.onIntent(DashboardIntent.ToggleCustomizeSheet) },
-                        modifier = Modifier.padding(
-                            horizontal = space.pageInset,
-                            vertical = space.large
-                        )
-                    )
-                }
-
-                item {
-                    BalanceHero(
-                        isBalanceVisible = state.isBalanceVisible,
-                        onToggleVisibility = { viewModel.onIntent(DashboardIntent.ToggleBalanceVisibility) },
-                        onAddSourceClick = { viewModel.onIntent(DashboardIntent.ShowAddSource()) },
-                        onSourceClick = { source ->
-                            source.id?.let(onOpenSource)
-                        },
-                        modifier = Modifier.padding(horizontal = space.pageInset)
-                    )
-                }
-
                 if (state.sourcesLoaded && state.sources.isEmpty()) {
                     item {
-                        FirstSourcePrompt { viewModel.onIntent(DashboardIntent.ShowAddSource()) }
+                        FirstSourcePrompt(
+                            modifier = if (state.smsDrafts.isEmpty() && state.ignoredSmsDrafts.isEmpty()) {
+                                Modifier.fillParentMaxHeight()
+                            } else Modifier,
+                            currencyCode = state.currency,
+                            onCustomize = { viewModel.onIntent(DashboardIntent.ToggleCustomizeSheet) },
+                            onCreate = { viewModel.onIntent(DashboardIntent.ShowAddSource()) }
+                        )
                     }
+                } else {
+                    item {
+                        DashboardHeader(
+                            userName = state.userName,
+                            onProfileClick = onNavigateToProfileEdit,
+                            onCustomizeClick = { viewModel.onIntent(DashboardIntent.ToggleCustomizeSheet) },
+                            modifier = Modifier.padding(
+                                horizontal = space.pageInset,
+                                vertical = space.large
+                            )
+                        )
+                    }
+
+                    item {
+                        BalanceHero(
+                            isBalanceVisible = state.isBalanceVisible,
+                            onToggleVisibility = { viewModel.onIntent(DashboardIntent.ToggleBalanceVisibility) },
+                            onAddSourceClick = { viewModel.onIntent(DashboardIntent.ShowAddSource()) },
+                            onSourceClick = { source ->
+                                source.id?.let(onOpenSource)
+                            },
+                            modifier = Modifier.padding(horizontal = space.pageInset)
+                        )
+                    }
+
                 }
 
                 if (state.smsDrafts.isNotEmpty() || state.ignoredSmsDrafts.isNotEmpty()) {
@@ -886,21 +900,53 @@ private fun DashboardHeader(
 }
 
 @Composable
-fun FirstSourcePrompt(onCreate: () -> Unit) {
+private fun FirstSourcePrompt(
+    modifier: Modifier,
+    currencyCode: String,
+    onCustomize: () -> Unit,
+    onCreate: () -> Unit
+) {
     val space = LocalSpacing.current
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(space.pageInset),
-        verticalArrangement = Arrangement.spacedBy(space.large),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        FintrackTitleLargeText(stringResource(Res.string.first_source_heading))
-        FintrackBodyMediumText(
-            text = stringResource(Res.string.first_source_hint),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = LocalFintrackColors.current
+    val currency = com.kazemieh.money.Currency.valueOf(currencyCode)
+    Column(modifier.fillMaxWidth()) {
+        ScreenHeader(
+            title = stringResource(Res.string.achievement_first_transaction),
+            trailingContent = {
+                HeaderIcon(DesignIcons.Ellipsis, stringResource(Res.string.dashboard_customize_title), onCustomize)
+            }
         )
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = space.pageInset),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            FinancialSummaryCard(
+                title = stringResource(Res.string.balance_total),
+                value = if (LocalHideBalance.current) "••••••" else "0",
+                unit = localizedCurrencyUnit(currency),
+                titleIcon = { Icon(DesignIcons.Wallet, null, tint = colors.onBalance) }
+            )
+            Spacer(Modifier.height(40.dp))
+            Box(
+                Modifier.size(72.dp).clip(MaterialTheme.shapes.large).background(colors.accentSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(DesignIcons.FileText, null, Modifier.size(30.dp), tint = colors.accentDeep)
+            }
+            Spacer(Modifier.height(space.medium))
+            FintrackTitleMediumText(stringResource(Res.string.first_source_heading), fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(space.small))
+            FintrackBodyMediumText(
+                text = stringResource(Res.string.first_source_hint),
+                color = colors.text2,
+                textAlign = TextAlign.Center
+            )
+        }
+        Spacer(Modifier.height(space.large))
+        Spacer(Modifier.weight(1f))
         FintrackButton(
             text = stringResource(Res.string.add_source),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = space.pageInset, vertical = space.medium),
             onClick = onCreate
         )
     }

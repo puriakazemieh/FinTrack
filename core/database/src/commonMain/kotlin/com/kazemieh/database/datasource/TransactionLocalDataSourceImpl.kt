@@ -205,6 +205,17 @@ class TransactionLocalDataSourceImpl(
             }
     }
 
+    override fun observeExpenseCategoryTotals(from: Long, until: Long) =
+        transactionQueries.observeExpenseCategoryTotals(from, until).asFlow()
+            .mapToList(Dispatchers.Default)
+            .map { totals ->
+                totals.map {
+                    com.kazemieh.common.model.ExpenseCategoryTotal(
+                        it.categoryId, it.name, it.iconId.toInt(), it.colorId.toInt(), it.currencyCode, it.amount ?: 0L
+                    )
+                }
+            }
+
     override fun observeCategorySums(transactionFilterParams: TransactionFilterParams): Flow<List<CategorySum>> {
         val categoryIds = transactionFilterParams.categories.mapNotNull { it.id }
         val sourceIds = transactionFilterParams.sources.mapNotNull { it.id }

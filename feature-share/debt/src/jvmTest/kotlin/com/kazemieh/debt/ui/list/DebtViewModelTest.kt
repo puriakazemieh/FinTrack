@@ -295,6 +295,9 @@ class DebtViewModelTest {
         override suspend fun setDefaultCategory(id: Long): Boolean = false
         override suspend fun updateCategory(category: Category): Int = 0
         override suspend fun deleteCategory(category: Category, moveCategory: Category?) = Unit
+        override fun observeExpenseCategoryTotals(from: Long, until: Long) =
+            emptyFlow<List<com.kazemieh.common.model.ExpenseCategoryTotal>>()
+
         override fun observeCategorySums(transactionFilterParams: TransactionFilterParams): Flow<List<CategorySum>> = emptyFlow()
         override fun observeCategories(type: TransactionType?, parentId: Long?): Flow<List<Category>> = emptyFlow()
         override fun observeCategoriesFlat(type: TransactionType?): Flow<List<Category>> = emptyFlow()

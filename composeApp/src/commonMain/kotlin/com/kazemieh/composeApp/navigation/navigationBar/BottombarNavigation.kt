@@ -51,6 +51,7 @@ import com.kazemieh.tag.ui.list.TagsScreen
 import com.kazemieh.tools.ToolsScreen
 import com.kazemieh.transaction.ui.detail.TransactionReceiptFlow
 import com.kazemieh.transactions.TransactionsScreen
+import com.kazemieh.transactions.ExpenseReportScreen
 import com.kazemieh.domain.usecase.DueKind
 import com.kazemieh.utilities.ui.planning.GroupSplitScreen
 import com.kazemieh.utilities.ui.planning.BalanceForecastScreen
@@ -141,7 +142,17 @@ fun NavGraphBuilder.bottomBarNavGraph(
                 personId = args.personId,
                 transactionType = args.transactionType
                     ?.let { typeName -> runCatching { TransactionType.valueOf(typeName) }.getOrNull() },
-                onNavigateToSearch = { navController.navigate(Screen.Search) }
+                onNavigateToSearch = { navController.navigate(Screen.Search) },
+                onOpenExpenseReport = { navController.navigate(Screen.ExpenseReport) }
+            )
+        }
+
+        composable<Screen.ExpenseReport> {
+            ExpenseReportScreen(
+                onBack = { navController.popBackStack() },
+                exportSheet = { filter, dismiss ->
+                    com.kazemieh.backup_export.ui.ExportSheet(filter = filter, onClose = dismiss)
+                }
             )
         }
 
@@ -264,6 +275,7 @@ fun NavGraphBuilder.bottomBarNavGraph(
 
         composable<Screen.AIAdvisor> {
             AIAdvisorScreen(
+                onOpenBudget = { navController.navigate(Screen.BudgetDetail(it, showEditor = false)) },
                 onBack = { navController.popBackStack() },
                 onAddTransaction = {
                     navController.navigate(Screen.Dashboard(showAddTransaction = true)) {
@@ -421,7 +433,8 @@ fun NavGraphBuilder.bottomBarNavGraph(
                 onNavigateToTransactions = { category ->
                     navigateToTransactions(category)
                 },
-                initialBudgetId = args.budgetId
+                initialBudgetId = args.budgetId,
+                showInitialBudgetEditor = args.showEditor
             )
             TransactionReceiptFlow(selectedTx, onDismiss = { selectedTx = null })
         }

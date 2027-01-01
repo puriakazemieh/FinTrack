@@ -1938,4 +1938,14 @@
     <string name="dashboard_budget_month_left">Verbleibendes Budget für %1$s</string>
     <string name="entity_delete_failed">Löschen fehlgeschlagen. Versuchen Sie es erneut.</string>
     <string name="list_sort">Sortieren</string>
+    <string name="advisor_month_surplus">Monatsüberschuss</string>
+    <string name="advisor_budget_suggestion">Vorschläge basierend auf deinen Ausgaben</string>
+    <string name="advisor_budget_remaining">%1$s verbleiben im Budget</string>
+    <string name="advisor_daily_question">Wie viel kann ich diesen Monat pro Tag ausgeben?</string>
+    <string name="advisor_on_device">Die Analyse wurde auf deinem Gerät durchgeführt.</string>
+    <string name="advisor_view_budget">Budget für %1$s ansehen</string>
+    <string name="expense_report_title">Ausgabenbericht</string>
+    <string name="expense_report_year">Jahr</string>
+    <string name="expense_report_period">Ausgaben · %1$s</string>
+    <string name="expense_report_export">Bericht exportieren</string>
 </resources>

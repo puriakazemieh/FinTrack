@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("expenseReportReference", "firstTransactionReference", "marketRefreshReference", "advisorReference", "converterRecordActions", "goalRecordActions", "toolRecordActions", "assetRecordActions", "noteRecordActions", "commonListOptions", "fixedExpenseFilterIcon", "budgetListOrder", "budgetDetailDelete", "budgetDetailDeleteSeries", "monthlyTransactionGroups", "deleteMovePicker", "relatedCommitments", "sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -95,6 +95,18 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val bounds = Rect()
         node.getBoundsInScreen(bounds)
         tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+    }
+
+    private fun enterSheetAmount(field: String, amount: String) {
+        val amountNode = await(field) { it.contentDescription?.toString() == field && it.isClickable }
+        val bounds = Rect().also(amountNode::getBoundsInScreen)
+        tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+        await("رقم ۱")
+        if (nodes().any { it.isEnabled && it.matches("پاک‌کردن") }) tap("پاک‌کردن")
+        for (digit in amount) {
+            tap(if (digit == '.') "٫" else "رقم " + "۰۱۲۳۴۵۶۷۸۹"[digit.digitToInt()])
+        }
+        tap("تمام")
     }
 
     private fun confirmPickedDate() {
@@ -206,7 +218,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         val result = runCatching {
             check(allowed && Build.HARDWARE in setOf("ranchu", "goldfish"))
             startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            if (!section.startsWith("settingsReview") && section !in setOf("dateTimePickerDesign", "profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
+            if (!section.startsWith("settingsReview") && section !in setOf("expenseReportReference", "firstTransactionReference", "dateTimePickerDesign", "profileDesign", "periodMonthNames", "transactionSelection", "dashboardReference", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "sourceHome", "transaction", "notifications", "digits", "rial", "server", "export")) {
                 tap("ابزارها")
                 capture("tools")
             }
@@ -403,6 +415,8 @@ class RecordDetailsInstrumentation : Instrumentation() {
                                     tap("عملیات $receipt")
                                     tap("حذف تراکنش")
                                     await("حذف این تراکنش؟")
+                                    await(purchase)
+                                    capture("receipt-deletion-reference")
                                     tap("لغو")
                                     await(receipt)
                                     returnToList()
@@ -2199,6 +2213,93 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("بانک ملت")
                     passed++
                 }
+                "expenseReportReference" -> {
+                    stage = section
+                    val repository = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.TransactionRepository>()
+                    val range = checkNotNull(com.kazemieh.common.DateFilterHelper.getRange(
+                        com.kazemieh.common.DateFilterType.THIS_MONTH
+                    ))
+                    val totals = kotlinx.coroutines.runBlocking {
+                        repository.observeExpenseCategoryTotals(range.start, range.end).first()
+                    }
+                    check(totals.groupBy { it.currencyCode }.mapValues { (_, items) -> items.sumOf { it.amount } } ==
+                        mapOf("IRT" to 12400000L, "EUR" to 31L))
+                    tap(if (nodes().any { it.matches("تراکنش‌ها") }) "تراکنش‌ها" else "تراکنش")
+                    tap("گزارش هزینه‌ها")
+                    await("۱۲,۴۰۰,۰۰۰")
+                    capture("expense-report-reference")
+                    tap("هفته")
+                    tap("ماه")
+                    await("۱۲,۴۰۰,۰۰۰")
+                    tap("خروجی گزارش")
+                    await("CSV ساده")
+                    back()
+                    await("گزارش هزینه‌ها")
+                    passed++
+                }
+                "firstTransactionReference" -> {
+                    stage = section
+                    await("اولین تراکنش")
+                    await("هنوز تراکنشی ندارید")
+                    capture("first-transaction-reference")
+                    tap("افزودن منبع")
+                    await("ذخیره منبع")
+                    back()
+                    await("اولین تراکنش")
+                    passed++
+                }
+                "marketRefreshReference" -> {
+                    stage = section
+                    val koin = org.koin.java.KoinJavaComponent.getKoin()
+                    val repository = koin.get<com.kazemieh.domain.repository.AssetRepository>()
+                    val unavailable = object : com.kazemieh.domain.repository.AssetRepository by repository {
+                        override suspend fun syncRates(): List<com.kazemieh.common.model.AssetRate> = emptyList()
+                    }
+                    koin.declare<com.kazemieh.domain.repository.AssetRepository>(unavailable)
+
+                    setField(await("tool search") { it.isEditable }, "نرخ ارز")
+                    tap("نرخ ارز")
+                    await("دلار آمریکا")
+                    val refresh = await("refresh after initial request") {
+                        it.matches("به‌روزرسانی") && it.isEnabled
+                    }
+                    val bounds = Rect().also(refresh::getBoundsInScreen)
+                    tapAt(bounds.exactCenterX(), bounds.exactCenterY())
+                    fun awaitFailure() {
+                        repeat(120) {
+                            if (nodes().any { it.matches("به‌روزرسانی ناموفق") }) return
+                            SystemClock.sleep(250)
+                        }
+                        error("Manual refresh did not show the failure sheet")
+                    }
+                    awaitFailure()
+                    await("cached snapshot time") { it.text?.contains("نرخ‌های نمایش‌داده‌شده") == true }
+                    capture("market-refresh-reference")
+                    tap("تلاش مجدد")
+                    awaitFailure()
+                    tap("بستن")
+                    await("دلار آمریکا")
+                    passed++
+                }
+                "advisorReference" -> {
+                    stage = section
+                    setField(await("tool search") { it.isEditable }, "مشاور")
+                    tap("مشاور مالی")
+                    await("مازاد درآمد ماه") { it.text?.startsWith("مازاد درآمد ماه") == true }
+                    await("پیشنهاد بر اساس هزینه‌های شما")
+                    capture("advisor-reference")
+                    tap("دیدن بودجهٔ خوراک")
+                    await("بودجهٔ خوراک")
+                    back()
+                    if (nodes().none { it.matches("عملیات مشاور مالی") }) back()
+                    tap("عملیات مشاور مالی")
+                    tap("تنظیمات تحلیل هوشمند")
+                    await("تحلیل روی دستگاه")
+                    back()
+                    await("پیشنهاد بر اساس هزینه‌های شما")
+                    passed++
+                }
                 "advisor" -> {
                     stage = section
                     check(await("search") { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
@@ -2206,6 +2307,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     }))
                     SystemClock.sleep(600)
                     tap("مشاور مالی")
+                    tap("عملیات مشاور مالی")
                     tap("تنظیمات تحلیل هوشمند")
                     await("تحلیل روی دستگاه")
                     capture("097")
@@ -2437,7 +2539,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("افزایش پس‌انداز")
                     capture("goal-detail")
                     tap("افزایش پس‌انداز")
-                    setField(await("contribution amount") { it.isEditable }, "۱۰۰۰۰۰۰", "1000000")
+                    enterSheetAmount("مبلغ به تومان", "1000000")
                     await("enabled contribution") { it.matches("افزودن به این هدف") && it.isEnabled }
                     uiAutomation.waitForIdle(300, 5000)
                     capture("085")
@@ -2457,8 +2559,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     check(nodes().filter { it.matches("ساخت هدف") }.none { it.isEnabled && it.isClickable })
                     tap("کاهش بدهی")
                     tap("پس‌انداز")
-                    setField(await("goal target") { it.isEditable },
-                        "25000000")
+                    enterSheetAmount("مبلغ هدف تومان", "25000000")
                     enter("عنوان", "پس‌انداز آموزشی")
                     capture("038")
                     if (nodes().none { it.matches(more) }) scroll()
@@ -2475,7 +2576,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     capture("record-actions-goal")
                     tap("ویرایش")
                     await("ذخیره هدف")
-                    await("persisted target") { it.hasValue("25000000") }
+                    await("persisted target") { it.matches("۲۵,۰۰۰,۰۰۰") || it.matches("۲۵٬۰۰۰٬۰۰۰") }
                     passed++
                 }
                 "goalRecordActions" -> {
@@ -3874,6 +3975,12 @@ class RecordDetailsInstrumentation : Instrumentation() {
                 }
                 "converterDesign", "converterRestore" -> {
                     stage = "converter open"
+                    val koin = org.koin.java.KoinJavaComponent.getKoin()
+                    val repository = koin.get<com.kazemieh.domain.repository.AssetRepository>()
+                    val fixtureRates = object : com.kazemieh.domain.repository.AssetRepository by repository {
+                        override suspend fun syncRates() = repository.observeRates().first()
+                    }
+                    koin.declare<com.kazemieh.domain.repository.AssetRepository>(fixtureRates)
                     fun openConverter() {
                         setField(await("tool search") { it.isEditable }, "مبدل ارز")
                         tap("مبدل ارز")
@@ -3903,17 +4010,9 @@ class RecordDetailsInstrumentation : Instrumentation() {
                         passed++
                     } else {
                         stage = "converter amount"
-                        val amount = Rect()
-                        await("editable amount") { it.isEditable }.getBoundsInScreen(amount)
-                        tapAt(amount.exactCenterX(), amount.exactCenterY())
-                        val ime = android.os.ParcelFileDescriptor.AutoCloseInputStream(
-                            uiAutomation.executeShellCommand("dumpsys input_method")
-                        ).bufferedReader().use { it.readText() }
-                        check("mInputShown=true" in ime)
-                        setField(await("editable amount") { it.isEditable }, "۲۵۰٫۵", "250.5")
-                        back()
+                        enterSheetAmount("مبلغ", "250.5")
                         await("۲۵,۰۵۰,۰۰۰")
-                        setField(await("editable amount") { it.isEditable }, "۲۵۰", "250")
+                        enterSheetAmount("مبلغ", "250")
                         await("۲۵,۰۰۰,۰۰۰")
                         await("حذف از منتخب‌ها")
                         capture("058")

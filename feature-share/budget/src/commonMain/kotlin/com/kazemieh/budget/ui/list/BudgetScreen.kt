@@ -67,7 +67,8 @@ fun BudgetScreen(
     onBack: () -> Unit,
     onTransactionClick: (TransactionWithRelations) -> Unit,
     onNavigateToTransactions: ((Category) -> Unit)? = null,
-    initialBudgetId: Long? = null
+    initialBudgetId: Long? = null,
+    showInitialBudgetEditor: Boolean = true
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var initialBudgetHandled by rememberSaveable(initialBudgetId) { mutableStateOf(false) }
@@ -88,7 +89,7 @@ fun BudgetScreen(
         if (initialBudgetId != null && initialBudgetId > 0L) {
             if (!initialBudgetHandled) {
                 initialBudgetHandled = true
-                viewModel.onIntent(BudgetIntent.OpenBudgetById(initialBudgetId))
+                viewModel.onIntent(BudgetIntent.OpenBudgetById(initialBudgetId, showInitialBudgetEditor))
             }
         } else {
             viewModel.onIntent(BudgetIntent.RestoreSavedRange)

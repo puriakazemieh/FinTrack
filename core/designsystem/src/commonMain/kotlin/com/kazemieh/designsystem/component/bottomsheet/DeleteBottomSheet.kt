@@ -80,6 +80,7 @@ fun DeleteBottomSheet(
     message: String? = null,
     errorText: String? = null,
     warning: String? = null,
+    messageContent: (@Composable () -> Unit)? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
     val space = LocalSpacing.current
@@ -117,6 +118,9 @@ fun DeleteBottomSheet(
                     onClose = if (dismissEnabled && !isLoading) dismissClicked else null
                 )
 
+                messageContent?.let { body ->
+                    Box(Modifier.fillMaxWidth().padding(horizontal = space.pageInset)) { body() }
+                }
                 message?.let {
                     val inset = Modifier.fillMaxWidth().padding(horizontal = space.pageInset)
                     if (warning == null) {

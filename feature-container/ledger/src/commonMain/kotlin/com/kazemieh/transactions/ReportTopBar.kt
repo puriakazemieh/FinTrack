@@ -61,10 +61,12 @@ import fintrack.core.designsystem.generated.resources.this_week
 import fintrack.core.designsystem.generated.resources.today
 import fintrack.core.designsystem.generated.resources.yesterday
 import org.jetbrains.compose.resources.stringResource
+import fintrack.core.designsystem.generated.resources.expense_report_title
 
 @Composable
 fun TxHeader(
     onExport: (() -> Unit)? = null,
+    onExpenseReport: (() -> Unit)? = null,
     isSearchActive: Boolean,
     isFilterActive: Boolean,
     onSearchClick: () -> Unit,
@@ -87,6 +89,11 @@ fun TxHeader(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onExpenseReport != null) HeaderButton(
+                icon = DesignIcons.ChartPie,
+                label = stringResource(Res.string.expense_report_title),
+                onClick = onExpenseReport
+            )
             if (onExport != null) HeaderButton(
                 icon = DesignIcons.FileText,
                 label = stringResource(Res.string.plan_export),

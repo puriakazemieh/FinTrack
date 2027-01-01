@@ -74,7 +74,7 @@ sealed interface BudgetIntent {
     data class ConfirmDeleteBudget(val deleteAllSeries: Boolean = false) : BudgetIntent
     data object CancelDeleteBudget : BudgetIntent
     data class ShowAddBudget(val budget: BudgetWithProgress? = null) : BudgetIntent
-    data class OpenBudgetById(val budgetId: Long) : BudgetIntent
+    data class OpenBudgetById(val budgetId: Long, val showEditor: Boolean = true) : BudgetIntent
     data class Saved(val period: BudgetPeriod, val startAt: Long) : BudgetIntent
     data class ChangeFilterType(val type: DateFilterType) : BudgetIntent
     data class ShiftRange(val direction: Direction) : BudgetIntent
@@ -160,7 +160,7 @@ class BudgetViewModel(
             is BudgetIntent.ShowAddBudget -> {
                 _state.update { it.copy(isAddBudgetShow = !it.isAddBudgetShow, selectedBudget = intent.budget) }
             }
-            is BudgetIntent.OpenBudgetById -> openBudgetById(intent.budgetId)
+            is BudgetIntent.OpenBudgetById -> openBudgetById(intent.budgetId, intent.showEditor)
             is BudgetIntent.Saved -> {
                 val type = intent.period.filterType()
                 val (from, until) = budgetPeriodRange(intent.startAt, intent.period)
@@ -258,7 +258,7 @@ class BudgetViewModel(
         )
     }
 
-    private fun openBudgetById(budgetId: Long) {
+    private fun openBudgetById(budgetId: Long, showEditor: Boolean) {
         if (budgetId <= 0L) return
         savedRangeRestored = true
         viewModelScope.launch {
@@ -268,10 +268,11 @@ class BudgetViewModel(
             _state.update {
                 it.copy(
                     dateRange = targetRange,
-                    selectedBudget = budgetWithProgress,
-                    isAddBudgetShow = true
+                    selectedBudget = budgetWithProgress.takeIf { showEditor },
+                    isAddBudgetShow = showEditor
                 )
             }
+            if (!showEditor) showDetail(budgetWithProgress)
         }
     }
 

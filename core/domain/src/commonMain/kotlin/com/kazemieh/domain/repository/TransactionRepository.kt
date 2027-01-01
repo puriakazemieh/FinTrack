@@ -86,6 +86,7 @@ interface TransactionRepository {
     suspend fun setDefaultCategory(id: Long): Boolean
     suspend fun updateCategory(category: Category): Int
     suspend fun deleteCategory(category: Category, moveCategory: Category?)
+    fun observeExpenseCategoryTotals(from: Long, until: Long): Flow<List<com.kazemieh.common.model.ExpenseCategoryTotal>>
     fun observeCategorySums(transactionFilterParams: TransactionFilterParams): Flow<List<CategorySum>>
     fun observeCategories(type: TransactionType?, parentId: Long? = null): Flow<List<Category>>
     fun observeCategoriesFlat(type: TransactionType?): Flow<List<Category>>

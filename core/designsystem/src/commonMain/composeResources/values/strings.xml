@@ -1984,4 +1984,14 @@
     <string name="dashboard_budget_month_left">ماندهٔ بودجهٔ %1$s</string>
     <string name="entity_delete_failed">حذف انجام نشد. دوباره تلاش کنید.</string>
     <string name="list_sort">مرتب‌سازی</string>
+    <string name="advisor_month_surplus">مازاد درآمد ماه</string>
+    <string name="advisor_budget_suggestion">پیشنهاد بر اساس هزینه‌های شما</string>
+    <string name="advisor_budget_remaining">%1$s از بودجه باقی مانده است</string>
+    <string name="advisor_daily_question">تا آخر ماه روزی چقدر می‌توانم خرج کنم؟</string>
+    <string name="advisor_on_device">تحلیل روی دستگاه انجام شده است.</string>
+    <string name="advisor_view_budget">دیدن بودجهٔ %1$s</string>
+    <string name="expense_report_title">گزارش هزینه‌ها</string>
+    <string name="expense_report_year">سال</string>
+    <string name="expense_report_period">هزینهٔ %1$s</string>
+    <string name="expense_report_export">خروجی گزارش</string>
 </resources>

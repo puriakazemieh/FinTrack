@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 
 class AIAdvisorViewModel(
     private val observeSpendingPatternUseCase: ObserveSpendingPatternUseCase,
+    private val budgets: com.kazemieh.domain.usecase.ObserveBudgetsWithProgressUseCase,
     private val transactionRepository: TransactionRepository,
     private val detectSubscriptionsUseCase: DetectSubscriptionsUseCase,
     private val generateAiInsightUseCase: GenerateAiInsightUseCase,
@@ -64,6 +65,16 @@ class AIAdvisorViewModel(
         analytics.track(com.kazemieh.common.analytics.ProductEvent.AiAdvisorOpened)
         _state.update { it.copy(aiConfig = aiConfigUseCase.get()) }
         loadData()
+        viewModelScope.launch {
+            val range = checkNotNull(com.kazemieh.common.DateFilterHelper.getRange(com.kazemieh.common.DateFilterType.THIS_MONTH))
+            budgets(range.start, range.end).collect { items ->
+                val budget = items.filter {
+                    it.budget.period == com.kazemieh.common.model.BudgetPeriod.MONTHLY &&
+                        it.category != null && it.spentAmount in 1 until it.budget.amount
+                }.maxByOrNull { it.progress }
+                _state.update { it.copy(suggestedBudget = budget) }
+            }
+        }
     }
 
     fun onIntent(intent: AIAdvisorIntent) {

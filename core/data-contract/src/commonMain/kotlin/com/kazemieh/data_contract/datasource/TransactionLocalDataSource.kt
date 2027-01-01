@@ -75,6 +75,7 @@ interface TransactionLocalDataSource {
         request: PageRequest
     ): Flow<Page<TransactionWithRelations>>
 
+    fun observeExpenseCategoryTotals(from: Long, until: Long): Flow<List<com.kazemieh.common.model.ExpenseCategoryTotal>>
     fun observeCategorySums(transactionFilterParams: TransactionFilterParams): Flow<List<CategorySum>>
 
     suspend fun addCategory(category: Category): Long

@@ -91,6 +91,12 @@ class FxRatesViewModel(
             .launchIn(viewModelScope)
     }
 
+    private fun showRefreshError(reason: String, trigger: RefreshTrigger) {
+        _state.update { it.copy(error = reason) }
+        if (trigger == RefreshTrigger.MANUAL) _effect.trySend(FxRatesEffect.ShowError(reason))
+        analytics.track(com.kazemieh.common.analytics.ProductEvent.FxRatesRefreshFailed(trigger))
+    }
+
     private fun refresh(trigger: RefreshTrigger) {
         if (_state.value.isLoading) return
         _state.update { it.copy(isLoading = true, error = null) }
@@ -103,9 +109,7 @@ class FxRatesViewModel(
                 val rates = assetRepository.syncRates()
                 if (rates.none { it.lastUpdate >= started }) {
                     val reason = if (rates.isEmpty()) "empty" else "stale"
-                    _state.update { it.copy(error = reason) }
-                    _effect.trySend(FxRatesEffect.ShowError(reason))
-                    analytics.track(com.kazemieh.common.analytics.ProductEvent.FxRatesRefreshFailed(trigger))
+                    showRefreshError(reason, trigger)
                 } else {
                     analytics.track(com.kazemieh.common.analytics.ProductEvent.FxRatesRefreshCompleted(rates.size, trigger))
                 }
@@ -113,9 +117,7 @@ class FxRatesViewModel(
                 throw cancelled
             } catch (e: Exception) {
                 val reason = e.message ?: "unavailable"
-                _state.update { it.copy(error = reason) }
-                _effect.trySend(FxRatesEffect.ShowError(reason))
-                analytics.track(com.kazemieh.common.analytics.ProductEvent.FxRatesRefreshFailed(trigger))
+                showRefreshError(reason, trigger)
             } finally {
                 _state.update { it.copy(isLoading = false) }
             }

@@ -14,4 +14,6 @@
     <string name="market_tab_crypto">Krypto</string>
     <string name="converter_options">Umrechnungsoptionen</string>
     <string name="market_cached_at">Gespeichert um %1$s</string>
+    <string name="market_refresh_failed">Aktualisierung fehlgeschlagen</string>
+    <string name="market_refresh_cached_hint">Prüfe die Internetverbindung. Die angezeigten Kurse stammen von %1$s Uhr.</string>
 </resources>

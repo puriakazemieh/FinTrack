@@ -14,4 +14,6 @@
     <string name="market_tab_crypto">رمزارز</string>
     <string name="converter_options">گزینه‌های تبدیل ارز</string>
     <string name="market_cached_at">ذخیره‌شده در %1$s</string>
+    <string name="market_refresh_failed">به‌روزرسانی ناموفق</string>
+    <string name="market_refresh_cached_hint">اتصال اینترنت را بررسی کنید. نرخ‌های نمایش‌داده‌شده مربوط به ساعت %1$s هستند.</string>
 </resources>

@@ -1,8 +1,6 @@
 package com.kazemieh.transaction.ui.delete
 
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,7 +10,6 @@ import com.kazemieh.common.model.TransactionWithRelations
 import fintrack.core.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.kazemieh.designsystem.component.bottomsheet.DeleteBottomSheet
-import com.kazemieh.designsystem.component.model.resolveString
 import org.koin.compose.viewmodel.koinViewModel
 
 
@@ -47,15 +44,14 @@ fun DeleteTransactionBottomSheet(
     }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val details = transactionWithRelations?.let { item ->
-        transactionDeletionMessage(item.transaction, item.category.name, item.source.name, item.sourceEnd?.name)
-    }
-
     DeleteBottomSheet(
         title = stringResource(Res.string.delete_transaction_title),
         warning = transactionDeletionWarning(transactionWithRelations?.transaction),
         confirmButtonText = stringResource(Res.string.btn_delete_transaction),
-        message = details,
+        confirmButtonColors = transactionDeleteButtonColors(),
+        messageContent = transactionWithRelations?.let { saved ->
+            { TransactionRemovalSummary(saved) }
+        },
         dismissClicked = { viewModel.onIntent(DeleteTransactionIntent.OnDismiss) },
         confirmClicked = { viewModel.onIntent(DeleteTransactionIntent.Submit) },
         sheetState = sheetState,

@@ -29,3 +29,13 @@ data class CategorySum(
     val colorId: Int,
     val iconId: Int
 )
+
+/** A category total kept in the currency recorded on its transactions. */
+data class ExpenseCategoryTotal(
+    val categoryId: Long,
+    val name: String,
+    val iconId: Int,
+    val colorId: Int,
+    val currencyCode: String,
+    val amount: Long
+)

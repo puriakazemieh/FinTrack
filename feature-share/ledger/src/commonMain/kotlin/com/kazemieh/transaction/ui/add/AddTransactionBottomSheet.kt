@@ -188,7 +188,10 @@ fun AddTransactionBottomSheet(
         }
     }
 
-    BottomSheetContent(state, viewModel::onIntent, sheetState, openKeypad = transactionWithRelations == null)
+    BottomSheetContent(
+        state, viewModel::onIntent, sheetState, openKeypad = transactionWithRelations == null,
+        originalRecord = transactionWithRelations
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -197,7 +200,8 @@ private fun BottomSheetContent(
     state: AddTransactionState,
     onIntent: (intent: AddTransactionIntent) -> Unit,
     sheetState: SheetState,
-    openKeypad: Boolean
+    openKeypad: Boolean,
+    originalRecord: TransactionWithRelations?
 ) {
     val editing = state.oldTransaction != null
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -364,11 +368,16 @@ private fun BottomSheetContent(
         }
 
         AddTransactionSheet.DeleteConfirmation -> {
+            val savedRecord = originalRecord?.takeIf { it.transaction.id == state.oldTransaction?.id }
             DeleteBottomSheet(
                 title = stringResource(Res.string.delete_transaction_title),
                 warning = com.kazemieh.transaction.ui.delete.transactionDeletionWarning(state.oldTransaction),
                 confirmButtonText = stringResource(Res.string.btn_delete_transaction),
-                message = state.oldTransaction?.let { saved ->
+                confirmButtonColors = com.kazemieh.transaction.ui.delete.transactionDeleteButtonColors(),
+                messageContent = savedRecord?.let { record ->
+                    { com.kazemieh.transaction.ui.delete.TransactionRemovalSummary(record) }
+                },
+                message = state.oldTransaction?.takeIf { savedRecord == null }?.let { saved ->
                     com.kazemieh.transaction.ui.delete.transactionDeletionMessage(saved,
                         state.category?.takeIf { it.id == saved.categoryId }?.name,
                         state.source?.takeIf { it.id == saved.sourceId }?.name,

@@ -172,6 +172,16 @@ INSERT OR IGNORE INTO category (name, type, colorId, iconId, description)
 VALUES ('انتقال', 3, 1, 1, NULL);
 
 
+observeExpenseCategoryTotals:
+SELECT c.id AS categoryId, c.name, c.iconId, c.colorId, t.currencyCode,
+       CAST(SUM(t.amount) AS INTEGER) AS amount
+FROM transactions t
+JOIN category c ON t.categoryId = c.id
+WHERE t.type = 2 AND t.syncStatus != 2
+  AND t.timeStamp >= :fromTimestamp AND t.timeStamp < :untilTimestamp
+GROUP BY c.id, c.name, c.iconId, c.colorId, t.currencyCode
+ORDER BY t.currencyCode, amount DESC, c.id;
+
 observeCategorySumsByFilter:
 SELECT
     c.id AS categoryId,

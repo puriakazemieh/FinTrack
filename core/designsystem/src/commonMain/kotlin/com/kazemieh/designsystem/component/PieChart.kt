@@ -164,6 +164,7 @@ fun PieChart(
     legendTextStyle: TextStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = currentFontFamily()),
     showLegend: Boolean = true,
     enableAnimation: Boolean = true,
+    showSliceLabels: Boolean = true,
     onSliceClick: ((PieChartItem) -> Unit)? = null
 ) {
     if (data.isEmpty()) return
@@ -264,7 +265,7 @@ fun PieChart(
             }
 
             // Labels
-            PieChartLabelsCanvas(
+            if (showSliceLabels) PieChartLabelsCanvas(
                 radiusOuter = radiusOuter,
                 textDistanceExtra = textDistanceExtra,
                 sliceAngles = sliceAngles,
