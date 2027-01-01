@@ -3,7 +3,6 @@ package com.kazemieh.person.ui.add
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kazemieh.common.model.Person
-import com.kazemieh.designsystem.component.SnackbarController
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.domain.usecase.AddPersonUseCase
 import com.kazemieh.domain.usecase.UpdatePersonUseCase
@@ -34,6 +33,10 @@ class AddPersonViewModel(
             AddPersonIntent.StartAdd -> startAdd()
             is AddPersonIntent.StartEdit -> startEdit(intent.person)
 
+            is AddPersonIntent.Phone -> updateDraft { it.copy(phone = intent.text.ifBlank { null }) }
+            is AddPersonIntent.Relationship -> updateDraft { it.copy(relationship = intent.text.ifBlank { null }) }
+            is AddPersonIntent.Icon -> updateDraft { it.copy(iconId = intent.id) }
+            is AddPersonIntent.Color -> updateDraft { it.copy(colorId = intent.id) }
             is AddPersonIntent.UpdateName -> updateDraft { it.copy(name = intent.value) }
             is AddPersonIntent.UpdateDescription -> updateDraft { it.copy(description = intent.value) }
 
@@ -75,7 +78,7 @@ class AddPersonViewModel(
         viewModelScope.launch {
             val name = draft.name.trim()
             if (name.isBlank()) {
-                SnackbarController.showMessage(UiText.StringResourceText(Res.string.check_name_person_source))
+                _state.update { it.copy(saveError = UiText.StringResourceText(Res.string.check_name_person_source)) }
                 return@launch
             }
 
@@ -128,19 +131,31 @@ private val AddPersonMode.personIdOrNull: Long?
 data class PersonDraft(
     val name: String = "",
     val description: String? = null,
+    val phone: String? = null,
+    val relationship: String? = null,
+    val iconId: Int? = null,
+    val colorId: Int? = null,
     val position: Int = 0
 )
 
 private fun Person.toDraft(): PersonDraft = PersonDraft(
     name = this.name.orEmpty(),
     description = this.description,
+    phone = phone,
+    relationship = relationship,
+    iconId = iconId,
+    colorId = colorId,
     position = position
 )
 
-private fun PersonDraft.toPerson(id: Long?): Person = Person(
+internal fun PersonDraft.toPerson(id: Long?): Person = Person(
     id = id,
     name = name,
     description = description,
+    phone = phone,
+    relationship = relationship,
+    iconId = iconId,
+    colorId = colorId,
     position = position
 )
 
@@ -150,6 +165,10 @@ sealed interface AddPersonIntent {
     data object StartAdd : AddPersonIntent
     data class StartEdit(val person: Person) : AddPersonIntent
 
+    data class Phone(val text: String) : AddPersonIntent
+    data class Relationship(val text: String) : AddPersonIntent
+    data class Icon(val id: Int?) : AddPersonIntent
+    data class Color(val id: Int?) : AddPersonIntent
     data class UpdateName(val value: String) : AddPersonIntent
     data class UpdateDescription(val value: String?) : AddPersonIntent
 

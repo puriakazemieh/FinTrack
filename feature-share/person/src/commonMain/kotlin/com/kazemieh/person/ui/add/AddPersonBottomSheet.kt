@@ -7,7 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.filled.Person
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.picker.FinTrackIcons
+import com.kazemieh.designsystem.picker.FinTrackPickerColors
+import com.kazemieh.designsystem.component.FintrackBodyMediumText
+import androidx.compose.ui.text.input.KeyboardType
+import fintrack.core.designsystem.generated.resources.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -119,7 +124,12 @@ fun AddPersonContent(
     onNavigateToTransactions: ((Person) -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null
 ) {
-    val surfaceColors = LocalFintrackColors.current
+    val palette = FinTrackPickerColors.rainbow()
+    val draft = state.draft
+    val colorIndex = palette.indexOfFirst { it.id == draft.colorId }
+    val iconIndex = FinTrackIcons.icons.indexOfFirst { it.id == draft.iconId }
+    var picking by remember(state.mode) { mutableStateOf(false) }
+    val details = rememberRecordDetails(record = state.mode)
     AddFrame(
         showHero = false,
         backInsteadOfClose = true,
@@ -133,56 +143,65 @@ fun AddPersonContent(
         ),
         onPrimaryClick = { onIntent(AddPersonIntent.Save) },
         onClose = { onIntent(AddPersonIntent.OnDismiss) },
-        onFilterClick = if (state.mode is AddPersonMode.Edit && onNavigateToTransactions != null) {
-            {
-                (state.mode as? AddPersonMode.Edit)?.personId?.let { id ->
-                    onNavigateToTransactions(
-                        Person(
-                            id = id,
-                            name = state.draft.name,
-                            description = state.draft.description
-                        )
-                    )
-                    onIntent(AddPersonIntent.OnDismiss)
-                }
-            }
-        } else null
     ) {
         LazyColumn(
+            state = details.list,
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 24.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)
         ) {
             item {
-                androidx.compose.foundation.layout.Box(
-                    Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                    contentAlignment = androidx.compose.ui.Alignment.Center
-                ) {
-                    val palette = LocalFintrackColors.current
-                    androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Default.Person, null,
-                        Modifier.size(74.dp).background(palette.balanceSurface,
-                            androidx.compose.foundation.shape.RoundedCornerShape(30.dp)).padding(21.dp),
-                        tint = palette.highlight
-                    )
+                RecordHero(
+                    icon = draft.iconId?.let { FinTrackIcons.findIcon(it) },
+                    fallback = DesignIcons.User,
+                    swatch = palette.getOrNull(colorIndex)?.color,
+                    onClick = { picking = !picking }
+                )
+            }
+            if (picking) item {
+                RecordGroup {
+                    ColorSwatches(palette.map { it.color }, colorIndex, {
+                        onIntent(AddPersonIntent.Color(palette[it].id))
+                    })
+                    IconGrid(FinTrackIcons.icons, iconIndex, LocalFintrackColors.current.accent, {
+                        onIntent(AddPersonIntent.Icon(FinTrackIcons.icons[it].id))
+                        picking = false
+                    })
+                    androidx.compose.material3.TextButton(onClick = {
+                        onIntent(AddPersonIntent.Icon(null))
+                        onIntent(AddPersonIntent.Color(null))
+                        picking = false
+                    }) { FintrackBodyMediumText(stringResource(Res.string.person_default_icon)) }
                 }
             }
             item {
                 RecordGroup {
-                    RecordInput(stringResource(Res.string.record_name), state.draft.name,
+                    RecordInput(stringResource(Res.string.record_name), draft.name,
                         stringResource(Res.string.hint_enter_person_name)) { onIntent(AddPersonIntent.UpdateName(it)) }
-                    RecordInput(stringResource(Res.string.description_label), state.draft.description.orEmpty(),
+                    RecordInput(stringResource(Res.string.person_phone), draft.phone.orEmpty(),
+                        keyboard = KeyboardType.Phone) { onIntent(AddPersonIntent.Phone(it)) }
+                    RecordInput(stringResource(Res.string.person_relationship), draft.relationship.orEmpty()) {
+                        onIntent(AddPersonIntent.Relationship(it))
+                    }
+                    RecordInput(stringResource(Res.string.label_note), draft.description.orEmpty(),
                         stringResource(Res.string.hint_optional_note), multiline = true) {
                         onIntent(AddPersonIntent.UpdateDescription(it))
                     }
                 }
             }
-            if (onDeleteClick != null) {
-                item {
-                    EntityDeleteButton(
-                        label = stringResource(Res.string.entity_delete_person),
-                        onClick = onDeleteClick
-                    )
+            if (onDeleteClick != null) item {
+                EntityDeleteButton(stringResource(Res.string.entity_delete_person), onDeleteClick)
+            }
+            val mode = state.mode
+            if (mode is AddPersonMode.Edit && onNavigateToTransactions != null) {
+                recordDetailsHeader(details)
+                if (details.expanded) item {
+                    RecordGroup {
+                        RecordRow(stringResource(Res.string.entity_view_transactions), {
+                            onNavigateToTransactions(draft.toPerson(mode.personId))
+                            onIntent(AddPersonIntent.OnDismiss)
+                        }) { FintrackBodyMediumText(draft.name) }
+                    }
                 }
             }
         }

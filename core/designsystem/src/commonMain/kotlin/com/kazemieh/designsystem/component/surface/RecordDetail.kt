@@ -47,10 +47,16 @@ fun RecordDetail(
     summary: @Composable () -> Unit,
     relatedTitles: List<String>,
     monthlyHistory: Boolean = false,
+    commitmentPreview: (@Composable (showAll: () -> Unit) -> Unit)? = null,
+    commitmentAction: String? = null,
+    onCommitmentAction: (() -> Unit)? = null,
+    onAddDebt: (() -> Unit)? = null,
     information: @Composable ColumnScope.() -> Unit = {},
     related: @Composable (Int) -> Unit
 ) {
-    var page by rememberSaveable { mutableStateOf(0) }
+    var page by rememberSaveable { mutableStateOf(if (commitmentPreview == null) 0 else 1) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val preview = page == 1 && !expanded && commitmentPreview != null
     var section by rememberSaveable { mutableStateOf(0) }
     val palette = LocalFintrackColors.current
     val inset = LocalSpacing.current.pageInset
@@ -66,6 +72,13 @@ fun RecordDetail(
             }
         }
     }
+    val actions: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DetailAction(DesignIcons.Pencil, stringResource(Res.string.edit), onEdit)
+            DetailAction(DesignIcons.ListFilter, stringResource(Res.string.filter), onFilter)
+            if (onDelete != null) DetailAction(DesignIcons.Trash2, stringResource(Res.string.delete), onDelete)
+        }
+    }
     if (showActions) EntityActionsBottomSheet(name, isDefault = onDelete == null,
         onDismiss = { showActions = false }, onEdit = onEdit, onDelete = onDelete ?: {}, onFilter = onFilter)
     FintrackScreen(title = name, onBack = onBack, trailingContent = {
@@ -77,7 +90,7 @@ fun RecordDetail(
             summary()
             Tabs(listOf(stringResource(Res.string.navigation_transactions),
                 stringResource(Res.string.record_commitments), stringResource(Res.string.record_info)),
-                page, { page = it }, Modifier.padding(horizontal = inset, vertical = 8.dp))
+                page, { page = it; expanded = false }, Modifier.padding(horizontal = inset, vertical = 8.dp))
             Box(Modifier.weight(1f)) {
                 when (page) {
                     0 -> LazyColumn(contentPadding = PaddingValues(horizontal = inset, vertical = if (monthlyHistory) 0.dp else 8.dp),
@@ -107,11 +120,7 @@ fun RecordDetail(
                             }
                         }
                         item {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                DetailAction(DesignIcons.Pencil, stringResource(Res.string.edit), onEdit)
-                                DetailAction(DesignIcons.ListFilter, stringResource(Res.string.filter), onFilter)
-                                if (onDelete != null) DetailAction(DesignIcons.Trash2, stringResource(Res.string.delete), onDelete)
-                            }
+                            actions()
                         }
                         items(transactions.size - count) { index ->
                             val row = transactions[index + count]
@@ -122,7 +131,13 @@ fun RecordDetail(
                             RecordGroup { TransactionSummary(row, Modifier.clickable { onTransactionClick(row) }, recent = monthlyHistory) }
                         }
                     }
-                    1 -> Column(Modifier.fillMaxSize()) {
+                    1 -> if (preview && commitmentPreview != null) {
+                        Column(Modifier.fillMaxSize().padding(horizontal = inset).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            commitmentPreview { expanded = true }
+                            actions()
+                        }
+                    } else Column(Modifier.fillMaxSize()) {
                         ScrollableFintrackTabs(relatedTitles, section, { section = it })
                         key(section) { related(section) }
                     }
@@ -137,7 +152,11 @@ fun RecordDetail(
                     }
                 }
             }
-            ListAddButton(stringResource(Res.string.check_record_transaction_title), onAdd)
+            if (preview && commitmentAction != null && onCommitmentAction != null) {
+                ListAddButton(commitmentAction, onCommitmentAction)
+            } else if (page == 1 && section == 0 && onAddDebt != null) {
+                ListAddButton(stringResource(Res.string.add_debt), onAddDebt)
+            } else ListAddButton(stringResource(Res.string.check_record_transaction_title), onAdd)
         }
     }
 }

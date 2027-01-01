@@ -97,13 +97,20 @@ fun RecordInput(
     val colors = LocalFintrackColors.current
     var editing by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val current = if (editing.text == value) editing else TextFieldValue(value, TextRange(value.length))
+    val phone = if (keyboard == KeyboardType.Phone && !focused && value.length > 8) {
+        com.kazemieh.designsystem.component.localizedDigits(
+            value.take(4) + "•".repeat(value.length - 8) + value.takeLast(4)
+        )
+    } else null
     RecordRow(label, onClick = { focus.requestFocus() }) {
         BasicTextField(
             value = current, onValueChange = { editing = it; onChange(it.text) },
             modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }.semantics { contentDescription = label },
             singleLine = !multiline, maxLines = if (multiline) 5 else 1,
             keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-            visualTransformation = if (maskCard && !focused && value.length > 4) VisualTransformation { text ->
+            visualTransformation = if (phone != null) VisualTransformation {
+                TransformedText(androidx.compose.ui.text.AnnotatedString(phone), OffsetMapping.Identity)
+            } else if (maskCard && !focused && value.length > 4) VisualTransformation { text ->
                 val masked = "•••• " + text.text.takeLast(4)
                 TransformedText(androidx.compose.ui.text.AnnotatedString(masked), object : OffsetMapping {
                     override fun originalToTransformed(offset: Int) = if (offset == 0) 0 else masked.length
@@ -114,7 +121,7 @@ fun RecordInput(
             textStyle = MaterialTheme.typography.bodyMedium.copy(
                 color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Left else TextAlign.Right,
-                textDirection = if (keyboard == KeyboardType.Number) TextDirection.Ltr else TextDirection.Content
+                textDirection = if (keyboard == KeyboardType.Number || keyboard == KeyboardType.Phone) TextDirection.Ltr else TextDirection.Content
             ),
             decorationBox = { field ->
                 Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {

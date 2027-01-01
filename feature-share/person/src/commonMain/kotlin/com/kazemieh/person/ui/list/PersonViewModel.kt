@@ -22,6 +22,7 @@ class PersonViewModel(
     private val analytics: com.kazemieh.common.analytics.AnalyticsService,
     private val observePersonsUseCase: ObservePersonsUseCase,
     private val updatePersonPositionsUseCase: UpdatePersonPositionsUseCase,
+    private val checks: com.kazemieh.domain.repository.CheckRepository,
     private val debts: com.kazemieh.domain.repository.DebtRepository
 ) : ViewModel() {
 
@@ -46,7 +47,16 @@ class PersonViewModel(
                 activityJob = viewModelScope.launch {
                     debts.openBalances(intent.currency)
                         .catch { emit(emptyMap()) }
-                        .collect { totals -> _state.update { it.copy(activity = totals) } }
+                        .combine(checks.observeAllChecks().catch { emit(emptyList()) }) { totals, records ->
+                            val next = records.asSequence()
+                                .filter { it.status == com.kazemieh.common.model.CheckStatus.PENDING && it.currencyCode == intent.currency }
+                                .sortedByDescending { it.dueDate }
+                                .associateBy { it.personId }
+                            totals to next
+                        }
+                        .collect { (totals, next) ->
+                            _state.update { it.copy(activity = totals, nextChecks = next) }
+                        }
                 }
             }
             PersonIntent.GetAllPerson -> {
@@ -136,15 +146,15 @@ class PersonViewModel(
         }
     }
 
+    private var personsJob: kotlinx.coroutines.Job? = null
+
     private fun loadAllPersons() {
-        viewModelScope.launch {
+        personsJob?.cancel()
+        personsJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             observePersonsUseCase()
                 .combine(_searchQuery) { persons, query ->
-                    val filtered = persons.filter {
-                        it.name.contains(query, ignoreCase = true) ||
-                                it.description?.contains(query, ignoreCase = true) == true
-                    }
+                    val filtered = persons.filter { it.matchesPerson(query) }
                     persons to filtered
                 }
                 .collect { (all, filtered) ->
@@ -164,6 +174,7 @@ class PersonViewModel(
 }
 
 data class PersonState(
+    val nextChecks: Map<Long, com.kazemieh.common.model.Check> = emptyMap(),
     val activity: Map<Long, RecordActivity> = emptyMap(),
     val persons: List<Person> = emptyList(),
     val filteredPersons: List<Person> = emptyList(),
@@ -197,3 +208,7 @@ sealed interface PersonEffect {
     data object OnDismiss : PersonEffect
     data class OnPersonSelected(val person: Person) : PersonEffect
 }
+
+internal fun Person.matchesPerson(query: String) = query.isBlank() ||
+    name.contains(query, true) || description?.contains(query, true) == true ||
+    phone?.contains(query) == true || relationship?.contains(query, true) == true

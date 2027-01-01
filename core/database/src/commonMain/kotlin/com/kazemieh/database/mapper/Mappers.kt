@@ -198,6 +198,10 @@ fun TagDb.toTag() = Tag(
 
 // Person Mappers
 fun PersonDb.toPerson() = Person(
+    phone = phone,
+    relationship = relationship,
+    iconId = iconId?.toInt(),
+    colorId = colorId?.toInt(),
     id = id,
     name = name,
     description = description,

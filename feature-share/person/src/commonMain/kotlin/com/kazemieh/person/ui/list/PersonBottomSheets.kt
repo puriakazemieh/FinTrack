@@ -69,14 +69,27 @@ fun PersonPickerBottomSheet(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
 
+    val currency = com.kazemieh.designsystem.component.surface.activityCurrencyCode()
+    LaunchedEffect(viewModel, currency) {
+        viewModel.onIntent(PersonIntent.ObserveActivity(currency))
+    }
+    val incoming = stringResource(Res.string.debt_tab_receivable)
+    val outgoing = stringResource(Res.string.debt_tab_payable)
+    val checkIn = stringResource(Res.string.person_incoming)
+    val checkOut = stringResource(Res.string.person_outgoing)
     SelectableFlowRowBottomSheet(
+        personSubtitle = { id ->
+            state.activity[id]?.let { if (it.incoming) incoming else outgoing }
+                ?: state.nextChecks[id]?.let { if (it.isIncoming) checkIn else checkOut }
+        },
         title = stringResource(Res.string.record_person),
         addLabel = stringResource(Res.string.title_new_person),
         searchTitle = stringResource(Res.string.persons),
         items = state.items,
         initialSelection = state.initialSelectionIds.map { it.toItemUi() }.toSet(),
         onConfirm = { selectedItems ->
-            onSubmitClick(selectedItems.map { it.toPerson() }.toSet())
+            val ids = selectedItems.mapTo(mutableSetOf()) { it.id }
+            onSubmitClick(state.persons.filterTo(linkedSetOf()) { it.id in ids })
         },
         onAddClick = { viewModel.onIntent(PersonIntent.ShowAddPerson) },
         onDismiss = onDismiss,
@@ -188,6 +201,7 @@ fun PersonPickerSingleBottomSheet(
 
                 EntityList(
                     addLabel = stringResource(Res.string.title_new_person),
+                    dockAddButton = true,
                     onConfirmItem = if (!isEditMode) { item ->
                         state.persons.find { it.id == item.id }?.let(onPersonClick)
                     } else null,
@@ -198,8 +212,7 @@ fun PersonPickerSingleBottomSheet(
                     showActions = isEditMode && !state.isReorderShow,
                     isReorderMode = state.isReorderShow,
                     onMove = { from, to ->
-                        val list = state.persons.toMutableList()
-                        list.add(to, list.removeAt(from))
+                        val list = state.persons.moveVisible(state.searchQuery, from, to)
                         val positions = list.mapIndexed { index, person ->
                             person.id!! to index
                         }.toMap()
@@ -215,9 +228,11 @@ fun PersonPickerSingleBottomSheet(
                         EntityItem(
                             id = it.id ?: 0,
                             name = it.name,
-                            sub = it.description,
-                            iconId = 1,
-                            colorId = 1
+                            sub = it.relationship ?: it.description,
+                            symbol = if (it.iconId == null) com.kazemieh.designsystem.DesignIcons.User else null,
+                            tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
+                            iconId = it.iconId,
+                            colorId = it.colorId
                         )
                     },
                     onEditClick = { item ->
@@ -231,7 +246,9 @@ fun PersonPickerSingleBottomSheet(
                         }
                     },
                     onItemClick = { item ->
-                        state.persons.find { it.id == item.id }?.let { onPersonClick(it) }
+                        state.persons.find { it.id == item.id }?.let {
+                            if (isEditMode) viewModel.onIntent(PersonIntent.OnEditClick(it)) else onPersonClick(it)
+                        }
                     }
                 )
             }

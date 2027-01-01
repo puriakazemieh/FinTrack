@@ -11,6 +11,7 @@ val transactionPersonModule = module {
     viewModel {
         PersonViewModel(
             debts = get(),
+            checks = get(),
             analytics = get(),
             observePersonsUseCase = get(),
             updatePersonPositionsUseCase = get()

@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.material.icons.filled.Person
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.component.localizedDigits
+import com.kazemieh.designsystem.component.surface.ToolTone
 import androidx.compose.ui.Modifier
 import com.kazemieh.common.model.Person
 import com.kazemieh.designsystem.component.surface.EntityItem
@@ -42,6 +44,7 @@ fun PersonsScreen(
     LaunchedEffect(viewModel, currency) {
         viewModel.onIntent(PersonIntent.ObserveActivity(currency))
     }
+    var managing by remember { mutableStateOf(false) }
     val incoming = stringResource(Res.string.debt_tab_receivable)
     val outgoing = stringResource(Res.string.debt_tab_payable)
 
@@ -49,6 +52,7 @@ fun PersonsScreen(
         title = stringResource(Res.string.persons),
         onBack = onBack,
         isReorderMode = state.isReorderShow,
+        menuIcon = DesignIcons.Ellipsis,
         onStartReorder = { viewModel.onIntent(PersonIntent.OnToggleReorder) },
         onConfirmReorder = {
             val positions = reorderedList.mapIndexed { index, person ->
@@ -62,6 +66,7 @@ fun PersonsScreen(
             EntityList(
                 addLabel = stringResource(Res.string.title_new_person),
                 dockAddButton = true,
+                onManage = { managing = true },
                 onReorder = { viewModel.onIntent(PersonIntent.OnToggleReorder) },
                 title = stringResource(Res.string.persons),
                 query = state.searchQuery,
@@ -70,30 +75,34 @@ fun PersonsScreen(
                 showActions = !state.isReorderShow,
                 isReorderMode = state.isReorderShow,
                 onMove = { from, to ->
-                    reorderedList = reorderedList.toMutableList().apply {
-                        add(to, removeAt(from))
-                    }
+                    reorderedList = reorderedList.moveVisible(state.searchQuery, from, to)
                 },
                 onFilterClick = onNavigateToTransactions?.let { callback ->
                     { item ->
                         state.persons.find { it.id == item.id }?.let { callback(it) }
                     }
                 },
-                items = reorderedList.filter {
-                    it.name.contains(state.searchQuery, ignoreCase = true) ||
-                            it.description?.contains(state.searchQuery, ignoreCase = true) == true
-                }.map {
-                    val total = state.activity[it.id]
+                items = reorderedList.filter { it.matchesPerson(state.searchQuery) }.mapIndexed { index, person ->
+                    val total = state.activity[person.id]
+                    val check = state.nextChecks[person.id]?.takeIf { total == null }
                     EntityItem(
-                        id = it.id ?: 0,
-                        name = it.name,
-                        sub = total?.let { row -> if (row.incoming) incoming else outgoing } ?: it.description,
-                        badge = total?.let { row -> if (hidden) "••••••" else row.amount?.toPersianPrice() ?: "—" },
-                        tone = com.kazemieh.designsystem.component.surface.ToolTone.Default,
-                        symbol = androidx.compose.material.icons.Icons.Default.Person,
+                        id = person.id ?: 0,
+                        name = person.name,
+                        sub = when {
+                            total != null -> if (total.incoming) incoming else outgoing
+                            check != null -> stringResource(if (check.isIncoming) Res.string.person_incoming else Res.string.person_outgoing)
+                            else -> person.relationship
+                        },
+                        badge = when {
+                            total == null && check == null -> null
+                            hidden -> "••••••"
+                            else -> (total?.amount ?: check?.amount)?.let { localizedDigits(it.toPersianPrice()) } ?: "—"
+                        },
+                        tone = if (index % 2 == 0) ToolTone.Default else ToolTone.Insights,
+                        symbol = if (person.iconId == null) DesignIcons.User else null,
                         showBadgeBackground = false,
-                        iconId = 1,
-                        colorId = 1
+                        iconId = person.iconId,
+                        colorId = person.colorId
                     )
                 },
                 onEditClick = { item ->
@@ -112,9 +121,15 @@ fun PersonsScreen(
             )
         }
 
+        if (managing) PersonManageBottomSheet(
+            onDismiss = { managing = false },
+            onNavigateToTransactions = onNavigateToTransactions
+        )
+
         if (state.showAddPerson) {
             AddPersonBottomSheet(
                 selectedPerson = state.selectedPerson,
+                onNavigateToTransactions = onNavigateToTransactions,
                 onDismiss = { viewModel.onIntent(PersonIntent.ResetFlags) },
                 setPerson = { viewModel.onIntent(PersonIntent.SetSelectedPerson(it)) }
             )
@@ -128,4 +143,11 @@ fun PersonsScreen(
             )
         }
     }
+}
+
+internal fun List<Person>.moveVisible(query: String, from: Int, to: Int): List<Person> {
+    val visible = filter { it.matchesPerson(query) }.toMutableList()
+    visible.add(to, visible.removeAt(from))
+    val rows = visible.iterator()
+    return map { if (it.matchesPerson(query)) rows.next() else it }
 }

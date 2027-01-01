@@ -29,7 +29,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section in setOf("tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section in setOf("people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -104,7 +104,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
             (value.all(Char::isDigit) && normalized?.replace(",", "")?.replace("٬", "") == value))
     }
 
-    private fun enter(label: String, value: String) {
+    private fun enter(label: String, value: String, displayed: String = value) {
         // Compose can expose a row label separately from its editable child.
         val row = Rect()
         await(label).getBoundsInScreen(row)
@@ -116,7 +116,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         check(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
         }))
-        await("typed value") { it.hasValue(value) }
+        await("typed value") { it.hasValue(displayed) }
     }
 
     private fun open(key: String, x: Float, y: Float) {
@@ -244,6 +244,115 @@ class RecordDetailsInstrumentation : Instrumentation() {
                             back()
                             passed++
                         }
+                    }
+                }
+                "people", "personForm" -> {
+                    stage = section
+                    if (nodes().none { it.matches("اشخاص") }) scroll()
+                    tap("اشخاص")
+                    await("علی رضایی")
+                    if (section == "people") {
+                        capture("029")
+                        tap("مریم احمدی")
+                        await("تعهدات")
+                        capture("030")
+                        tap("اطلاعات")
+                        await("نام")
+                        tap("تعهدات")
+                        tap("تسویه بدهی")
+                        await("آیا از ثبت تسویه این مورد مطمئن هستید؟")
+                        capture("person-settle")
+                        tap("لغو")
+                        await("تسویه بدهی")
+                        passed++
+                        tap("مشاهده همه")
+                        await("اقساط")
+                        capture("030-related")
+                        tap("تراکنش‌ها")
+                        passed++
+                        tap("ثبت تراکنش")
+                        tap("تمام")
+                        if (nodes().none { it.matches("جزئیات و پیوست‌ها") }) scroll()
+                        tap("جزئیات و پیوست‌ها")
+                        if (nodes().none { it.matches("افراد مرتبط") }) scroll()
+                        tap("افراد مرتبط")
+                        await("تأیید انتخاب")
+                        await("علی رضایی")
+                        capture("083")
+                        var row = await("علی رضایی")
+                        while (!row.isLongClickable) row = checkNotNull(row.parent)
+                        check(row.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK))
+                        tap("لغو")
+                        await("علی رضایی")
+                        tap("علی رضایی")
+                        tap("تأیید انتخاب")
+                        await("both people") { it.text?.toString()?.let { value ->
+                            value.contains("مریم احمدی") && value.contains("علی رضایی")
+                        } == true }
+                        passed++
+                    } else {
+                        if (nodes().none { it.matches("ویرایش و مرتب‌سازی") }) scroll()
+                        tap("ویرایش و مرتب‌سازی")
+                        await("عملیات مریم احمدی")
+                        capture("person-manage")
+                        back()
+                        tap("مریم احمدی")
+                        await("تعهدات")
+                        tap("ویرایش")
+                        await("ذخیره تغییرات")
+                        enter("تلفن", "09120000000", "0912•••0000")
+                        enter("نسبت", "دوست")
+                        enter("یادداشت", "همکار سابق")
+                        capture("067")
+                        tap("تغییر نماد یا رنگ")
+                        uiAutomation.waitForIdle(300, 5000)
+                        capture("person-appearance")
+                        fun chooseCell(grid: Int) {
+                            val grids = nodes().filter { it.isScrollable && it.childCount >= 3 }
+                                .filter { node -> (0 until node.childCount).count { node.getChild(it)?.isClickable == true } >= 3 }
+                            val cell = checkNotNull(grids[grid].getChild(1))
+                            check(cell.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            uiAutomation.waitForIdle(300, 5000)
+                        }
+                        chooseCell(0)
+                        chooseCell(1)
+                        tap("ذخیره تغییرات")
+                        await("تعهدات")
+                        tap("اطلاعات")
+                        await("همکار سابق")
+                        await("دوست")
+                        capture("person-info")
+                        passed++
+                        back()
+                        tap("شخص جدید")
+                        await("ذخیره شخص")
+                        capture("person-add")
+                        tap("ذخیره شخص")
+                        await("لطفاً نام شخص را وارد کنید")
+                        passed++
+                        enter("نام", "QA-test")
+                        tap("ذخیره شخص")
+                        // The add form and the list button have the same title. Wait for the list.
+                        await("علی رضایی")
+                        await("new tag in list") { it.matches("QA-test") && !it.isEditable }
+                        check(await("search") { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "QA-test")
+                        }))
+                        await("tag query") { it.isEditable && it.hasValue("QA-test") }
+                        await("filtered list") { it.matches("QA-test") && !it.isEditable && nodes().none { n -> n.matches("علی رضایی") } }
+                        uiAutomation.waitForIdle(300, 5000)
+                        tap("QA-test")
+                        await("تعهدات")
+                        capture("person-empty")
+                        val ledger = org.koin.java.KoinJavaComponent.getKoin().get<com.kazemieh.domain.repository.TransactionRepository>()
+                        kotlinx.coroutines.runBlocking {
+                            check(ledger.searchPersons("QA-test").first().single().name == "QA-test")
+                            val saved = ledger.searchPersons("09120000000").first().single()
+                            check(saved.name == "مریم احمدی" && saved.relationship == "دوست" &&
+                                saved.description == "همکار سابق" && saved.phone == "09120000000")
+                            check(saved.iconId != null && saved.colorId != null)
+                        }
+                        passed++
                     }
                 }
                 "tags", "tagForm" -> {

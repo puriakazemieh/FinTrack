@@ -1,0 +1,12 @@
+<resources>
+    <string name="person_phone">تلفن</string>
+    <string name="person_relationship">نسبت</string>
+    <string name="person_owed">بدهی من</string>
+    <string name="person_credit">طلب من</string>
+    <string name="person_settle">تسویه بدهی</string>
+    <string name="person_collect">دریافت طلب</string>
+    <string name="person_outgoing">چک پرداختی</string>
+    <string name="person_incoming">چک دریافتی</string>
+    <string name="person_balanced">بدون مانده</string>
+    <string name="person_default_icon">نماد پیش‌فرض</string>
+</resources>

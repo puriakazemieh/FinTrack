@@ -24,7 +24,14 @@ import com.kazemieh.common.model.CheckStatus
 import com.kazemieh.common.model.DebtType
 import com.kazemieh.common.model.TransactionWithRelations
 import com.kazemieh.common.toPersianPrice
-import com.kazemieh.common.withLRM
+import com.kazemieh.designsystem.DesignIcons
+import com.kazemieh.designsystem.LocalCurrency
+import com.kazemieh.designsystem.LocalCalendarSystem
+import com.kazemieh.designsystem.formatCalendarDate
+import com.kazemieh.designsystem.component.localizedDigits
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import com.kazemieh.designsystem.FintrackGreen
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.LocalHideBalance
@@ -59,7 +66,39 @@ fun PersonDetailScreen(
     viewModel: PersonDetailViewModel = koinViewModel { parametersOf(personId) }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val space = LocalSpacing.current
+    val currency = LocalCurrency.current.code
+    val hidden = LocalHideBalance.current
+    val palette = LocalFintrackColors.current
+    var pendingSettlement by rememberSaveable(personId) { mutableStateOf<Long?>(null) }
+    val open = state.debts.map { it.debt }.filter { !it.isSettled && it.currencyCode == currency }
+    val balance = open.sumOf { if (it.type == DebtType.OWED_TO_ME) it.amount else -it.amount }
+    val payable = balance < 0
+    val debt = open.firstOrNull { (it.type == DebtType.OWED_BY_ME) == payable }
+    val pending = state.debts.firstOrNull { !it.debt.isSettled && it.debt.id == pendingSettlement }?.debt
+    val nextCheck = state.checks.filter { it.currencyCode == currency && it.status == CheckStatus.PENDING }
+        .minByOrNull { it.dueDate }
+    if (pending != null) {
+        AlertDialog(
+            onDismissRequest = { pendingSettlement = null },
+            title = { Text(stringResource(Res.string.settle_debt_desc, state.person?.name.orEmpty())) },
+            text = {
+                Column {
+                    Text(pending.description.orEmpty())
+                    if (!hidden) Text(localizedDigits(pending.amount.toPersianPrice()) + " " + pending.currencyCode)
+                    Text(stringResource(Res.string.debt_settle_confirm))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingSettlement = null
+                    viewModel.onIntent(PersonDetailIntent.SettleDebt(pending.id, ""))
+                }) { Text(stringResource(Res.string.confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingSettlement = null }) { Text(stringResource(Res.string.cancell_)) }
+            }
+        )
+    }
 
     var showAddDebt by remember { mutableStateOf(false) }
     var selectedDebtId by remember { mutableStateOf<Long?>(null) }
@@ -96,12 +135,68 @@ fun PersonDetailScreen(
                 onAdd = { adding = true },
                 relatedTitles = tabs,
 
+                monthlyHistory = true,
+                information = {
+                    record.phone?.let { phone ->
+                        RecordRow(stringResource(Res.string.person_phone), { editing = true }) { Text(phone) }
+                    }
+                    record.relationship?.let { relation ->
+                        RecordRow(stringResource(Res.string.person_relationship), { editing = true }) { Text(relation) }
+                    }
+                },
+                commitmentPreview = { showAll ->
+                    val calendar = LocalCalendarSystem.current
+                    val due = debt?.let { it.dueDate ?: it.date } ?: nextCheck?.dueDate
+                    val date = due?.let { formatCalendarDate(it, calendar) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(date?.substringAfter(" / ")?.replace(" / ", " ") ?: stringResource(Res.string.record_commitments),
+                            Modifier.weight(1f), color = palette.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        TextButton(onClick = showAll) {
+                            Text(stringResource(Res.string.view_all), color = palette.accent, fontSize = 13.sp)
+                        }
+                    }
+                    if (date != null && (debt != null || nextCheck != null)) {
+                        EntityRow(
+                            item = EntityItem(
+                                id = debt?.id ?: requireNotNull(nextCheck).id,
+                                name = if (debt != null) debt.description?.takeIf { it.isNotBlank() }
+                                    ?: stringResource(Res.string.navigation_debts)
+                                else stringResource(if (nextCheck?.isIncoming == true) Res.string.label_incoming_check else Res.string.label_outgoing_check),
+                                sub = date.substringBeforeLast(" / ").replace(" / ", " "),
+                                badge = if (hidden) "••••••" else localizedDigits((debt?.amount ?: requireNotNull(nextCheck).amount).toPersianPrice()),
+                                symbol = DesignIcons.Coins,
+                                tone = ToolTone.Default,
+                                showBadgeBackground = false
+                            ),
+                            mainColor = palette.accent, showActions = false, onEdit = {}, onDelete = {},
+                            onClick = {
+                                if (debt != null) {
+                                    selectedDebtId = debt.id
+                                    showAddDebt = true
+                                } else nextCheck?.let { onCheckClick(it.id) }
+                            }
+                        )
+                    } else EmptyList()
+                },
+                commitmentAction = debt?.let {
+                    stringResource(if (payable) Res.string.person_settle else Res.string.person_collect)
+                },
+                onCommitmentAction = { pendingSettlement = debt?.id },
+                onAddDebt = {
+                    selectedDebtId = null
+                    showAddDebt = true
+                },
                 summary = {
                     FinancialSummaryCard(
-                    title = stringResource(Res.string.record_total),
-                    value = if (LocalHideBalance.current) "••••••" else state.balance.toPersianPrice().withLRM(),
-                    modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 8.dp)
-                )
+                        title = stringResource(when {
+                            payable -> Res.string.person_owed
+                            balance > 0 -> Res.string.person_credit
+                            else -> Res.string.person_balanced
+                        }),
+                        titleIcon = { Icon(DesignIcons.User, null, tint = palette.onBalance) },
+                        value = if (hidden) "••••••" else localizedDigits(kotlin.math.abs(balance).toPersianPrice()),
+                        modifier = Modifier.padding(horizontal = LocalSpacing.current.pageInset, vertical = 4.dp)
+                    )
                 }
             ) { section ->
                 val selectedTabIndex = if (section == 0) 0 else section + 1
@@ -110,26 +205,24 @@ fun PersonDetailScreen(
                         title = stringResource(Res.string.navigation_debts),
                         query = state.searchQuery,
                         onQueryChange = { viewModel.onIntent(PersonDetailIntent.UpdateSearchQuery(it)) },
-                        onAddClick = {
-                            selectedDebtId = null
-                            showAddDebt = true
-                        },
+                        showAddFab = false,
+                        onAddClick = {},
                         summary = listOf(
                             EntitySummary(
                                 label = UiText.StringResourceText(Res.string.total_credits),
-                                value = state.totalCredits.toPersianPrice(),
+                                value = if (hidden) "••••••" else state.totalCredits.toPersianPrice(),
                                 unit = com.kazemieh.designsystem.LocalCurrency.current.symbol,
                                 color = MaterialTheme.colorScheme.primary
                             ),
                             EntitySummary(
                                 label = UiText.StringResourceText(Res.string.total_debts),
-                                value = state.totalDebts.toPersianPrice(),
+                                value = if (hidden) "••••••" else state.totalDebts.toPersianPrice(),
                                 unit = com.kazemieh.designsystem.LocalCurrency.current.symbol,
                                 color = MaterialTheme.colorScheme.error
                             ),
                             EntitySummary(
                                 label = UiText.StringResourceText(Res.string.balance_total),
-                                value = state.balance.toPersianPrice(),
+                                value = if (hidden) "••••••" else state.balance.toPersianPrice(),
                                 unit = com.kazemieh.designsystem.LocalCurrency.current.symbol,
                                 color = if (state.balance >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                             )
@@ -141,7 +234,8 @@ fun PersonDetailScreen(
                                 sub = if (it.debt.isSettled) stringResource(Res.string.debt_settled) else stringResource(
                                     Res.string.label_active
                                 ),
-                                badge = it.debt.amount.toPersianPrice(),
+                                badge = if (hidden) "••••••" else it.debt.amount.toPersianPrice() +
+                                    if (it.debt.currencyCode != currency) " " + it.debt.currencyCode else "",
                                 color = if (it.debt.type == DebtType.OWED_TO_ME) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                                 trailingContent = {
                                     if (!it.debt.isSettled) {
@@ -153,18 +247,13 @@ fun PersonDetailScreen(
                                                 .background(surfaceColors.cardSurface)
                                                 .border(1.dp, surfaceColors.border, RoundedCornerShape(9.dp))
                                                 .clickable {
-                                                    viewModel.onIntent(
-                                                        PersonDetailIntent.SettleDebt(
-                                                            it.debt.id,
-                                                            "" // Handled in VM usually
-                                                        )
-                                                    )
+                                                    pendingSettlement = it.debt.id
                                                 },
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.DoneAll,
-                                                contentDescription = null,
+                                                contentDescription = stringResource(Res.string.settle_debt),
                                                 tint = FintrackGreen,
                                                 modifier = Modifier.size(13.dp)
                                             )

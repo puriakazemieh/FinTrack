@@ -59,14 +59,16 @@ fun SelectableFlowRowBottomSheet(
     addLabel: String? = null,
     searchTitle: String = title,
     tagSubtitle: String? = null,
+    personSubtitle: ((Long) -> String?)? = null,
     content: @Composable () -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val surfaceColors = LocalFintrackColors.current
 
-    val itemsList = if (tagSubtitle != null) items.toList() else items.sortedBy { it.id }
+    val recordPicker = tagSubtitle != null || personSubtitle != null
+    val itemsList = if (recordPicker) items.toList() else items.sortedBy { it.id }
     val sheetHeight = when {
-        tagSubtitle == null -> 442.dp
+        !recordPicker -> 442.dp
         androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f -> 604.dp
         items.size <= 2 -> 414.dp
         else -> 530.dp
@@ -106,9 +108,9 @@ fun SelectableFlowRowBottomSheet(
             ) {
                 ScreenHeader(
                     title = title,
-                    onClose = if (tagSubtitle == null) onDismiss else null,
+                    onClose = if (!recordPicker) onDismiss else null,
                     trailingContent = {
-                        if (showEditButton && (tagSubtitle == null || isEditMode || items.isEmpty())) {
+                        if (showEditButton && (!recordPicker || isEditMode || items.isEmpty())) {
                             TextButton(onClick = { isEditMode = !isEditMode }) {
                                 FintrackLabelMediumText(
                                     text = if (isEditMode) stringResource(Res.string.cancell_) else stringResource(
@@ -156,7 +158,7 @@ fun SelectableFlowRowBottomSheet(
                                 val toggle = {
                                     selectedIds = if (isSelected) selectedIds - item.id else selectedIds + item.id
                                 }
-                                val longPressEdit = tagSubtitle != null && showEditButton
+                                val longPressEdit = recordPicker && showEditButton
                                 FintrackCard(
                                     onClick = if (longPressEdit) null else toggle,
                                     padding = 10.dp,
@@ -181,6 +183,7 @@ fun SelectableFlowRowBottomSheet(
                                                 Icon(when {
                                                     isSelected -> Icons.Default.Check
                                                     tagSubtitle != null -> DesignIcons.Tag
+                                                    personSubtitle != null -> DesignIcons.User
                                                     else -> Icons.Default.Person
                                                 },
                                                     null, Modifier.size(21.dp), tint = surfaceColors.accent)
@@ -204,8 +207,8 @@ fun SelectableFlowRowBottomSheet(
                                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                                 color = surfaceColors.text
                                             )
-                                            if (tagSubtitle != null) {
-                                                FintrackBodySmallText(tagSubtitle, color = surfaceColors.text2)
+                                            (tagSubtitle ?: personSubtitle?.invoke(item.id))?.let { subtitle ->
+                                                FintrackBodySmallText(subtitle, color = surfaceColors.text2)
                                             }
                                         }
 

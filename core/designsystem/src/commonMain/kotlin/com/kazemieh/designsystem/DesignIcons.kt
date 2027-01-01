@@ -328,6 +328,11 @@ object DesignIcons {
         "M9 20h6"
     )
 
+    val User by vector("user",
+        "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2",
+        "M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z"
+    )
+
     val Users by vector("users",
         "M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1",
         "M22 16v-1a3 3 0 0 0-3-3h-4",

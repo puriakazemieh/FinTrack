@@ -367,6 +367,10 @@ class TransactionLocalDataSourceImpl(
             personQueries.updatePerson(
                 name = person.name,
                 description = person.description,
+                phone = person.phone,
+                relationship = person.relationship,
+                iconId = person.iconId?.toLong(),
+                colorId = person.colorId?.toLong(),
                 position = person.position.toLong(),
                 updatedAt = now,
                 syncStatus = 1,
@@ -726,6 +730,10 @@ class TransactionLocalDataSourceImpl(
                 personQueries.addPerson(
                     name = person.name,
                     description = person.description,
+                    phone = person.phone,
+                    relationship = person.relationship,
+                    iconId = person.iconId?.toLong(),
+                    colorId = person.colorId?.toLong(),
                     position = person.position.toLong(),
                     updatedAt = now,
                     syncStatus = 1
@@ -1023,6 +1031,10 @@ class TransactionLocalDataSourceImpl(
                     personQueries.updatePerson(
                         name = person.name,
                         description = person.description,
+                        phone = person.phone,
+                        relationship = person.relationship,
+                        iconId = person.iconId?.toLong(),
+                        colorId = person.colorId?.toLong(),
                         position = person.position.toLong(),
                         updatedAt = person.updatedAt,
                         syncStatus = person.syncStatus.value.toLong(),
@@ -1033,6 +1045,10 @@ class TransactionLocalDataSourceImpl(
                         id = id,
                         name = person.name,
                         description = person.description,
+                        phone = person.phone,
+                        relationship = person.relationship,
+                        iconId = person.iconId?.toLong(),
+                        colorId = person.colorId?.toLong(),
                         position = person.position.toLong(),
                         updatedAt = person.updatedAt,
                         syncStatus = person.syncStatus.value.toLong()

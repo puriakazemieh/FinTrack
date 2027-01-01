@@ -1,0 +1,12 @@
+<resources>
+    <string name="person_phone">Telefon</string>
+    <string name="person_relationship">Beziehung</string>
+    <string name="person_owed">Meine Schulden</string>
+    <string name="person_credit">Meine Forderung</string>
+    <string name="person_settle">Schuld begleichen</string>
+    <string name="person_collect">Zahlung erhalten</string>
+    <string name="person_outgoing">Ausgehender Scheck</string>
+    <string name="person_incoming">Eingehender Scheck</string>
+    <string name="person_balanced">Ausgeglichen</string>
+    <string name="person_default_icon">Standardsymbol</string>
+</resources>

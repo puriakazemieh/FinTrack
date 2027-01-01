@@ -1,0 +1,12 @@
+<resources>
+    <string name="person_phone">Phone</string>
+    <string name="person_relationship">Relationship</string>
+    <string name="person_owed">I owe</string>
+    <string name="person_credit">Owed to me</string>
+    <string name="person_settle">Settle debt</string>
+    <string name="person_collect">Collect payment</string>
+    <string name="person_outgoing">Outgoing check</string>
+    <string name="person_incoming">Incoming check</string>
+    <string name="person_balanced">No balance</string>
+    <string name="person_default_icon">Default icon</string>
+</resources>
