@@ -32,7 +32,6 @@ import com.kazemieh.common.model.Source
 import com.kazemieh.designsystem.LocalFintrackColors
 import com.kazemieh.designsystem.component.CardItem
 import com.kazemieh.designsystem.component.FintrackBodyMediumText
-import com.kazemieh.designsystem.component.FourDigitGroupingTransformation
 import com.kazemieh.designsystem.component.model.ItemUi
 import com.kazemieh.designsystem.component.model.UiText
 import com.kazemieh.designsystem.component.model.asString
@@ -155,13 +154,7 @@ fun AddSourceContent(
     val icons = if (credit) FinTrackSourceIcons.icons else FinTrackIcons.icons
     val draft = state.draft
     val number = KeyboardType.Number
-    val bankSenders = listOf(
-        "blubank" to stringResource(Res.string.bank_blu),
-        "BankMellat" to stringResource(Res.string.bank_mellat),
-        "SaderatBank" to stringResource(Res.string.bank_saderat),
-        "Pasargad" to stringResource(Res.string.bank_pasargad),
-        "SamanBank" to stringResource(Res.string.bank_saman)
-    )
+    val bankSenders = sourceSmsSenderOptions()
 
     AddFrame(
         feedbackText = state.saveError?.asString(),
@@ -205,7 +198,8 @@ fun AddSourceContent(
                     }
                     if (credit) {
                         RecordInput(stringResource(Res.string.card_number_label), draft.cardNumber.orEmpty(),
-                            stringResource(Res.string.label_card_16_digits), number, FourDigitGroupingTransformation(), maskCard = true, numberMaxLength = 16) {
+                            stringResource(Res.string.label_card_16_digits), number, maskCard = true, numberMaxLength = 16,
+                            fourDigitGroupPrefix = "") {
                             onIntent(AddSourceIntent.UpdateCardNumber(it))
                         }
                     }
@@ -259,12 +253,12 @@ fun AddSourceContent(
                                 FintrackBodyMediumText(localizedDigits(draft.expirationYear.orEmpty()))
                             }
                             RecordInput(stringResource(Res.string.label_shaba_no_ir), draft.shabaNumber.orEmpty(),
-                                keyboard = number, transformation = FourDigitGroupingTransformation(), numberMaxLength = 24,
+                                keyboard = number, numberMaxLength = 24, fourDigitGroupPrefix = "IR",
                                 numberPrefix = draft.shabaNumber.orEmpty().take(2).takeIf { it.equals("IR", true) }.orEmpty()) {
                                 onIntent(AddSourceIntent.UpdateShabaNumber(it))
                             }
                             RecordInput(stringResource(Res.string.label_account_number), draft.accountNumber.orEmpty(),
-                                keyboard = number, transformation = FourDigitGroupingTransformation()) { onIntent(AddSourceIntent.UpdateAccountNumber(it)) }
+                                keyboard = number, fourDigitGroupPrefix = "", numberMaxLength = 32) { onIntent(AddSourceIntent.UpdateAccountNumber(it)) }
                             RecordRow(stringResource(Res.string.onboarding_perm_sms_title), { showSmsSenderPicker.value = true }) {
                                 FintrackBodyMediumText(bankSenders.find { it.first == draft.smsSender }?.second
                                     ?: stringResource(Res.string.label_auto_detect), color = surfaceColors.text)
@@ -346,3 +340,12 @@ private fun SourceTypeSelector(
         onSelect = onTypeSelected
     )
 }
+
+@Composable
+internal fun sourceSmsSenderOptions(): List<Pair<String, String>> = listOf(
+    "blubank" to stringResource(Res.string.bank_blu),
+    "BankMellat" to stringResource(Res.string.bank_mellat),
+    "SaderatBank" to stringResource(Res.string.bank_saderat),
+    "Pasargad" to stringResource(Res.string.bank_pasargad),
+    "SamanBank" to stringResource(Res.string.bank_saman)
+)

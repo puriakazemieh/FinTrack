@@ -26,7 +26,9 @@ val transactionFinancialSourceModule = module {
             installmentRepository = get(),
             checkRepository = get(),
             fixedExpenseRepository = get(),
-            budgetRepository = get()
+            budgetRepository = get(),
+            updateSource = get(),
+            setDefaultSource = get()
         )
     }
 }

@@ -9,4 +9,7 @@ class UpdateSourceUseCase(
     suspend operator fun invoke(source: Source): Int {
         return repository.updateSource(source)
     }
+
+    suspend operator fun invoke(id: Long, transform: (Source) -> Source): Int =
+        repository.updateSource(id, transform)
 }

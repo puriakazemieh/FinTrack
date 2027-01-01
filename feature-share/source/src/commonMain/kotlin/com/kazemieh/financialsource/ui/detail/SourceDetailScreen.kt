@@ -2,11 +2,8 @@ package com.kazemieh.financialsource.ui.detail
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import com.kazemieh.designsystem.DesignIcons
-import com.kazemieh.designsystem.component.localizedDigits
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -68,7 +65,7 @@ fun SourceDetailScreen(
             RecordDetail(
                 name = record.name,
                 monthlyHistory = true,
-                description = record.description,
+                description = null,
                 onBack = onBack,
                 transactions = state.transactions,
                 onTransactionClick = onTransactionClick,
@@ -77,14 +74,8 @@ fun SourceDetailScreen(
                 onDelete = if (record.isDefault) null else ({ deleting = true }),
                 onAdd = { adding = true },
                 relatedTitles = tabs,
-                information = {
-                    RecordRow(stringResource(Res.string.record_currency)) {
-                        Text(com.kazemieh.financialsource.ui.list.sourceCurrency(record.currencyCode).symbol)
-                    }
-                    record.cardNumber?.takeIf { it.length >= 4 }?.let { card ->
-                        RecordRow(stringResource(Res.string.card_number_label)) { Text(if (LocalHideBalance.current) "••••" else "•••• " + localizedDigits(card.takeLast(4))) }
-                    }
-                },
+                showBasicInformation = false,
+                information = { SourceInformation(record, state.isSavingInformation, viewModel) },
                 summary = {
                     FinancialSummaryCard(
                         title = stringResource(Res.string.label_balance),

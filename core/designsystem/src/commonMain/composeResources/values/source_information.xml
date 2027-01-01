@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_information_expiry_month">ماه انقضا</string>
+    <string name="source_information_expiry_year">سال انقضا</string>
+    <string name="source_information_sms_sender">فرستندهٔ پیامک بانکی</string>
+</resources>

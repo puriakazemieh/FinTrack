@@ -112,6 +112,7 @@ interface TransactionRepository {
     /** Atomically selects an active source by ID without rewriting balances or bank details. */
     suspend fun setDefaultSource(id: Long): Boolean
     suspend fun updateSource(source: Source): Int
+    suspend fun updateSource(id: Long, transform: (Source) -> Source): Int
     suspend fun deleteSource(from: Source, to: Source?)
     fun observeSources(): Flow<List<Source>>
     fun observeSource(sourceId: Long): Flow<Source?>

@@ -172,7 +172,9 @@ fun NumberEntrySheet(
     maskReadout: Boolean = false,
     startWithCalculator: Boolean = false,
     groupDigits: Boolean = true,
-    phonePrefix: Boolean = false
+    phonePrefix: Boolean = false,
+    fourDigitGroupPrefix: String? = null,
+    acceptInput: (String) -> Boolean = { true }
 ) {
     if (!state.isOpen) return
     val initial = value.map { it.digitToIntOrNull()?.digitToChar() ?: it }.joinToString("")
@@ -182,10 +184,11 @@ fun NumberEntrySheet(
     var calculatorError by rememberSaveable { mutableStateOf(false) }
     fun close() = state.close()
     val plain = !calculator && !groupDigits
-    val valid = if (plain && !fractional && !signed) {
+    val validNumber = if (plain && !fractional && !signed) {
         val digits = if (phonePrefix) draft.removePrefix("+") else draft
         draft.isEmpty() || (digits.isNotEmpty() && digits.all { it in '0'..'9' })
     } else draft.isEmpty() || draft.toDoubleOrNull()?.isFinite() == true
+    val valid = validNumber && acceptInput(draft)
     fun confirm() {
         onChange(draft.removeSuffix("."))
         close()
@@ -197,6 +200,7 @@ fun NumberEntrySheet(
     }
     val preview = when {
         maskReadout -> "•".repeat(draft.length)
+        fourDigitGroupPrefix != null -> draft.groupDigitsByFour(fourDigitGroupPrefix)
         signed && groupDigits -> draft.separateWithCommas().showPositiveSign()
         groupDigits -> draft.separateWithCommas()
         else -> draft
@@ -298,3 +302,6 @@ internal fun String.withNumberKey(key: String?, maxLength: Int): String {
 
 internal fun String.showPositiveSign(): String =
     if (firstOrNull()?.isDigit() == true && any { (it.digitToIntOrNull() ?: 0) > 0 }) "+$this" else this
+
+fun String.groupDigitsByFour(prefix: String = ""): String =
+    if (isEmpty()) "" else (prefix + this).chunked(4).joinToString(" ")

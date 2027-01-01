@@ -35,7 +35,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
         super.onCreate(arguments)
         allowed = arguments?.getString("snapshotOwned") == "true" && arguments.getString("language") == "fa"
         section = arguments?.getString("section").orEmpty()
-        if (section.startsWith("settingsReview") || section in setOf("relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
+        if (section.startsWith("settingsReview") || section in setOf("sourceInfoEdits", "relatedTransactionReceipts", "otherTransactionReceipts", "descriptionDirection", "entityDetailActions", "entityReorderMenu", "sourceNumberKinds", "dateTimePickerDesign", "datePickerBounds", "profileDesign", "periodMonthNames", "periodMonthTools", "transactionSelection", "dashboardReference", "frequentLoan", "frequentNote", "frequentBudget", "frequentFilter", "smsDesign", "dashboard", "dashboardIgnored", "portsPhone", "portsForms", "portsNumbers", "converterDesign", "converterRestore", "marketDesign", "assetDesign", "checkDesign", "debtDesign", "loanDesign", "shopDesign", "fixedDesign", "goalDesign", "budgets", "budgetForm", "budgetCopy", "people", "personForm", "tags", "tagForm", "categories", "categoryForm", "sources", "sourceHome", "persist", "fixture", "groupLedger", "split", "splitManual", "forecast")) allowed = allowed && arguments?.getString("disposableFixture") == "true"
         start()
     }
 
@@ -1580,6 +1580,76 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     await("بانک سامان")
                     passed++
                 }
+                "sourceInfoEdits" -> {
+                    stage = section
+                    val repository = org.koin.java.KoinJavaComponent.getKoin()
+                        .get<com.kazemieh.domain.repository.TransactionRepository>()
+                    val sourceId = 2L
+                    val card = "2900000000000018"
+                    val iban = "IR" + "0".repeat(21) + "123"
+                    val renamed = "QA-source-info"
+                    val account = "0000004123"
+                    val newAccount = "00000012"
+                    fun readSource() = kotlinx.coroutines.runBlocking { checkNotNull(repository.getSourceById(sourceId)) }
+                    fun grouped(value: String) = value.chunked(4).joinToString(" ") {
+                        it.map { c -> c.digitToIntOrNull()?.let { n -> "۰۱۲۳۴۵۶۷۸۹"[n] } ?: c }.joinToString("")
+                    }
+                    fun reveal(label: String) {
+                        repeat(7) {
+                            if (nodes().any { it.matches(label) }) return
+                            scroll()
+                        }
+                        await(label)
+                    }
+                    kotlinx.coroutines.runBlocking {
+                        check(repository.updateSource(sourceId) {
+                            it.copy(
+                                cardNumber = card, shabaNumber = iban, accountNumber = account, cvv2 = "0123",
+                                expirationMonth = "09", expirationYear = "06", branchCode = "005",
+                                branchName = "شعبه نمونه", description = "یادداشت آزمایشی", smsSender = "SamanBank"
+                            )
+                        } == 1)
+                    }
+                    tap("منابع مالی")
+                    tap("سامان")
+                    tap("اطلاعات")
+                    tap("نام")
+                    enter("نام", renamed)
+                    check(nodes().none { it.matches("حذف منبع") })
+                    val changedBalance = readSource().balance + 100L
+                    kotlinx.coroutines.runBlocking { repository.updateSource(sourceId) { it.copy(balance = changedBalance) } }
+                    tap("ذخیره")
+                    await(renamed)
+                    check(readSource().name == renamed && readSource().balance == changedBalance)
+                    reveal(grouped(card))
+                    tap("شماره کارت")
+                    await(grouped(card))
+                    capture("source-info-card-grouping")
+                    back()
+                    reveal(grouped(iban))
+                    reveal("شماره حساب")
+                    reveal(grouped(account))
+                    capture("source-info-bank")
+                    tap("شماره حساب")
+                    await(grouped(account))
+                    tap("پاک‌کردن")
+                    for (key in listOf("۰۰۰", "۰۰۰", "۱", "۲")) tap("رقم $key")
+                    await(grouped(newAccount))
+                    tap("تایید")
+                    await(grouped(newAccount))
+                    reveal("سال انقضا")
+                    tap("سال انقضا")
+                    await("تاریخ انقضای کارت")
+                    tap("۰۷")
+                    tap("تایید")
+                    await("۰۷")
+                    val saved = readSource()
+                    check(saved.accountNumber == newAccount && saved.cardNumber == card && saved.shabaNumber == iban)
+                    check(saved.balance == changedBalance && saved.cvv2 == "0123")
+                    check(saved.expirationMonth == "09" && saved.expirationYear == "07")
+                    check(saved.branchCode == "005" && saved.branchName == "شعبه نمونه" && saved.smsSender == "SamanBank")
+                    passed++
+                }
                 "descriptionDirection" -> {
                     stage = section
                     check("-123".separateWithCommas() == "-123")
@@ -1652,6 +1722,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("QA-bidi")
                     await("negative saved balance") { it.text?.toString()?.trimStart('\u200E') == "-۱۲۳" }
                     tap("اطلاعات")
+                    repeat(4) { if (nodes().none { it.matches(sample) }) scroll() }
                     val savedDescription = await(sample)
                     capture("bidi-description-detail")
                     checkParagraphs(savedDescription)
@@ -1832,6 +1903,7 @@ class RecordDetailsInstrumentation : Instrumentation() {
                     tap("ذخیره تغییرات")
                     await("تعهدات")
                     tap("اطلاعات")
+                    repeat(4) { if (nodes().none { it.matches("QA-source") }) scroll() }
                     await("QA-source")
                     passed++
                     back()

@@ -186,6 +186,9 @@ class TransactionRepositoryImpl(
         return localDataSource.updateSource(source)
     }
 
+    override suspend fun updateSource(id: Long, transform: (Source) -> Source): Int =
+        localDataSource.updateSource(id, transform)
+
     override suspend fun deleteCategory(category: Category, moveCategory: Category?) {
         return localDataSource.deleteCategory(category, moveCategory)
     }

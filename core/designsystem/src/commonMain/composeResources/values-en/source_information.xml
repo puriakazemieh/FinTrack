@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_information_expiry_month">Expiry month</string>
+    <string name="source_information_expiry_year">Expiry year</string>
+    <string name="source_information_sms_sender">Bank SMS sender</string>
+</resources>

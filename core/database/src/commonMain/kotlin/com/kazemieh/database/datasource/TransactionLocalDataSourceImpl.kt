@@ -303,13 +303,15 @@ class TransactionLocalDataSourceImpl(
         }
     }
 
-    override suspend fun updateSource(source: Source): Int = withContext(Dispatchers.Default) {
-        val id = source.id ?: throw IllegalArgumentException("Source ID cannot be null")
-        val now = Clock.System.now().toEpochMilliseconds()
+    override suspend fun updateSource(source: Source): Int =
+        updateSource(requireNotNull(source.id)) { source }
 
+    override suspend fun updateSource(id: Long, transform: (Source) -> Source): Int = withContext(Dispatchers.Default) {
         db.transactionWithResult {
             val current = sourceQueries.getSourceById(id).awaitAsOneOrNull()
             if (current == null || current.syncStatus == 2L) return@transactionWithResult 0
+            val source = transform(current.toSource())
+            val now = Clock.System.now().toEpochMilliseconds()
             if (source.isDefault) {
                 sourceQueries.clearDefaultSource(updatedAt = now, syncStatus = 1, id = id)
             }

@@ -176,6 +176,8 @@ open class FakeTransactionRepository : TransactionRepository {
     override suspend fun addSource(source: Source): Long = 1L
 
     override suspend fun updateSource(source: Source): Int = 1
+    override suspend fun updateSource(id: Long, transform: (Source) -> Source): Int =
+        error("Source field updates must be faked explicitly")
 
     override suspend fun deleteSource(from: Source, to: Source?) {}
 

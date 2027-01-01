@@ -84,6 +84,7 @@ interface TransactionLocalDataSource {
     /** Atomically selects an active source by ID without rewriting balances or bank details. */
     suspend fun setDefaultSource(id: Long): Boolean
     suspend fun updateSource(source: Source): Int
+    suspend fun updateSource(id: Long, transform: (Source) -> Source): Int
     suspend fun updateTag(tag: Tag): Int
     suspend fun updatePerson(person: Person): Int
     suspend fun deleteCategory(category: Category, moveCategory: Category?)

@@ -47,6 +47,7 @@ fun RecordDetail(
     commitmentAction: String? = null,
     onCommitmentAction: (() -> Unit)? = null,
     onAddDebt: (() -> Unit)? = null,
+    showBasicInformation: Boolean = true,
     information: @Composable ColumnScope.() -> Unit = {},
     related: @Composable (Int) -> Unit
 ) {
@@ -132,11 +133,13 @@ fun RecordDetail(
                         ScrollableFintrackTabs(relatedTitles, section, { section = it })
                         key(section) { related(section) }
                     }
-                    else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(inset)) {
+                    else -> Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(inset)) {
                         RecordGroup {
-                            RecordRow(stringResource(Res.string.record_name), onEdit) { Text(name, color = palette.text) }
-                            if (!description.isNullOrBlank()) {
-                                RecordDescription(stringResource(Res.string.description_label), description)
+                            if (showBasicInformation) {
+                                RecordRow(stringResource(Res.string.record_name), onEdit) { Text(name, color = palette.text) }
+                                if (!description.isNullOrBlank()) {
+                                    RecordDescription(stringResource(Res.string.description_label), description)
+                                }
                             }
                             information()
                         }

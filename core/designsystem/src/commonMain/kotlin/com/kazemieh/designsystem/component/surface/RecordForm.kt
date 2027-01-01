@@ -113,6 +113,7 @@ fun RecordInput(
     numberMaxLength: Int = 19,
     allowNegative: Boolean = false,
     numberPrefix: String = "",
+    fourDigitGroupPrefix: String? = null,
     allowNumberCalculator: Boolean = false,
     showNumberCalculator: Boolean = true,
     onChange: (String) -> Unit
@@ -129,6 +130,7 @@ fun RecordInput(
         val display = when {
             value.isEmpty() -> placeholder
             maskCard && value.length > 4 -> "•••• ${value.takeLast(4)}"
+            fourDigitGroupPrefix != null -> value.removePrefix(prefix).groupDigitsByFour(fourDigitGroupPrefix)
             keyboard == KeyboardType.Phone && value.length > 8 ->
                 "${value.take(4)} ${"•".repeat(value.length - 8)} ${value.takeLast(4)}"
             else -> transformation.filter(androidx.compose.ui.text.AnnotatedString(value)).text.text
@@ -160,7 +162,8 @@ fun RecordInput(
             calculator = calculatorAllowed,
             maskReadout = sensitive,
             groupDigits = calculatorAllowed,
-            phonePrefix = keyboard == KeyboardType.Phone)
+            phonePrefix = keyboard == KeyboardType.Phone,
+            fourDigitGroupPrefix = fourDigitGroupPrefix)
         if (calculatorAllowed && showNumberCalculator) {
             NumberEntrySheet(calcEntry, label, value.removePrefix(prefix), ::update,
                 fractional = fractional, signed = allowNegative, maxLength = numberMaxLength,
